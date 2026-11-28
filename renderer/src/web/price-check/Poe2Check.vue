@@ -25,9 +25,7 @@ import { useI18n } from 'vue-i18n'
 import { type Result, ok, err } from 'neverthrow'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
 import { useLeagues } from '@/web/background/Leagues'
-import { addMissingMessages } from '@/web/i18n'
-import { AppConfig } from '@/web/Config'
-import { init as initPoe2Data } from '@/poe2/assets/data'
+import { loadPoe2Data } from './poe2-data'
 import { ItemCategory, ItemRarity, parseClipboard, type ParsedItem } from '@/poe2/parser'
 import { usePoeninja } from '@/poe2/web/background/Prices'
 import CheckedItem from '@/poe2/web/price-check/CheckedItem.vue'
@@ -46,26 +44,15 @@ const { t } = useI18n()
 const leagues = useLeagues()
 const isLeagueSelected = computed(() => Boolean(leagues.selectedId.value))
 
-// the PoE2 data (several MB) loads the first time a PoE2 item is checked, once
-let dataLoad: Promise<void> | undefined
-function loadData () {
-  dataLoad ??= Promise.all([
-    initPoe2Data(AppConfig().language),
-    addMissingMessages(`${import.meta.env.BASE_URL}data/poe2/en/app_i18n.json`)
-  ]).then(() => undefined)
-  return dataLoad
-}
-
 const ready = shallowRef(false)
 const loadError = shallowRef<string | null>(null)
 const item = shallowRef<null | Result<ParsedItem, ParseError>>(null)
 
 watch(() => [props.clipboard, props.checkId], async () => {
   try {
-    await loadData()
+    await loadPoe2Data()
     ready.value = true
   } catch (e) {
-    dataLoad = undefined
     loadError.value = (e as Error).message
     return
   }

@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added (P1): Market search in PoE2
+- Trade → Search (and the Market search panel) now works with Path of Exile 2: PoE2 item names, the PoE2 trade site (trade2), max price in exalted, divine or chaos, and pasted PoE2 trade links. poe.ninja prices in the list stay PoE1 only for now.
+
 ### Changed (P1): Trade site tab follows the game
 - With Path of Exile 2 active, Trade → Trade site opens the PoE2 trade site (trade2) for your PoE2 league; Home and Bulk exchange go there too. When the game switches, the tab moves to that game's trade site.
 

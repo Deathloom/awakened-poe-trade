@@ -10,19 +10,67 @@
 import { DateTime } from 'luxon'
 import { Host } from '@/web/background/IPC'
 import { ITEMS_ITERATOR, type BaseType } from '@/assets/data'
+import { ITEMS_ITERATOR as POE2_ITEMS_ITERATOR } from '@/poe2/assets/data'
 import { RateLimiter } from '@/web/price-check/trade/RateLimiter'
 import {
   getTradeEndpoint, adjustRateLimits, RATE_LIMIT_RULES, preventQueueCreation,
   type TradeResponse, type Account
 } from '@/web/price-check/trade/common'
+import { RateLimiter as Poe2RateLimiter } from '@/poe2/web/price-check/trade/RateLimiter'
+import {
+  adjustRateLimits as poe2AdjustRateLimits, RATE_LIMIT_RULES as POE2_RATE_LIMIT_RULES,
+  preventQueueCreation as poe2PreventQueueCreation
+} from '@/poe2/web/price-check/trade/common'
+
+// Deathloom fork (PoE2 parity P1): PoE2 searches the trade2 API with the same
+// rate limiter the PoE2 price check uses; PoE1 is unchanged.
+export type MarketGame = 'poe1' | 'poe2'
+
+type Limits = typeof RATE_LIMIT_RULES
+interface TradeApi {
+  api: string
+  wait: (rules: Limits['SEARCH']) => Promise<void>
+  adjust: (rules: Limits['SEARCH'], headers: Headers) => void
+  noQueue: (want: Array<{ count: number, limiters: Limits['SEARCH'] }>) => void
+  rules: Limits
+}
+
+function tradeApi (game: MarketGame): TradeApi {
+  return game === 'poe2'
+    ? {
+        api: 'trade2',
+        wait: (r) => Poe2RateLimiter.waitMulti(r as never),
+        adjust: (r, h) => { poe2AdjustRateLimits(r as never, h) },
+        noQueue: (w) => { poe2PreventQueueCreation(w as never) },
+        rules: POE2_RATE_LIMIT_RULES as unknown as Limits
+      }
+    : {
+        api: 'trade',
+        wait: (r) => RateLimiter.waitMulti(r),
+        adjust: (r, h) => { adjustRateLimits(r, h) },
+        noQueue: (w) => { preventQueueCreation(w) },
+        rules: RATE_LIMIT_RULES
+      }
+}
 
 export type ListingStatus = 'online' | 'securable' | 'available' | 'any'
+
+// what the search box lists (PoE1 or PoE2 item data)
+export type MarketItem = Pick<BaseType, 'name' | 'refName' | 'namespace' | 'icon'> & { unique?: { base: string } }
+
+export type MaxCurrency = 'chaos' | 'divine' | 'exalted'
+
+// PoE2's trade2 site prices in exalted orbs, PoE1's in chaos
+export const MAX_CURRENCIES: Record<MarketGame, MaxCurrency[]> = {
+  poe1: ['chaos', 'divine'],
+  poe2: ['exalted', 'divine', 'chaos']
+}
 
 export interface MarketQuery {
   item: Pick<BaseType, 'name' | 'refName' | 'namespace' | 'icon'> & { base?: string }
   status: ListingStatus
   maxPrice?: number
-  maxCurrency: 'chaos' | 'divine'
+  maxCurrency: MaxCurrency
 }
 
 export interface MarketListing {
@@ -56,15 +104,16 @@ export interface MarketResult {
 }
 
 // Item names for the search box: uniques, base types, gems, cards …
-export function findMarketItems (search: string, max = 12): BaseType[] {
+export function findMarketItems (search: string, max = 12, game: MarketGame = 'poe1'): MarketItem[] {
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length || search.trim().length < 3) return []
   const longest = [...words].sort((a, b) => b.length - a.length)[0]
   const seen = new Set<string>()
-  const out: BaseType[] = []
+  const out: MarketItem[] = []
+  const iterate: (probe: string) => Iterable<MarketItem> = game === 'poe2' ? POE2_ITEMS_ITERATOR : ITEMS_ITERATOR
   const firstLetter = longest[0].toUpperCase() + longest.slice(1)
   for (const probe of [firstLetter, longest]) {
-    for (const item of ITEMS_ITERATOR(probe)) {
+    for (const item of iterate(probe)) {
       if (item.namespace === 'AREA' || item.namespace === 'MERCENARY_BUILD') continue
       const lc = item.name.toLowerCase()
       if (!words.every(w => lc.includes(w))) continue
@@ -78,7 +127,7 @@ export function findMarketItems (search: string, max = 12): BaseType[] {
   // exact and "starts with" first, then shorter names
   const lcSearch = search.trim().toLowerCase()
   out.sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length)
-  function rank (it: BaseType) {
+  function rank (it: MarketItem) {
     const lc = it.name.toLowerCase()
     return lc === lcSearch ? 0 : lc.startsWith(lcSearch) ? 1 : 2
   }
@@ -108,8 +157,10 @@ export function buildTradeQuery (q: MarketQuery) {
   return { query, sort: { price: 'asc' } }
 }
 
-export function tradeSiteUrl (league: string, body: unknown, queryId?: string): string {
-  const base = `https://${getTradeEndpoint()}/trade/search/${encodeURIComponent(league)}`
+export function tradeSiteUrl (league: string, body: unknown, queryId?: string, game: MarketGame = 'poe1'): string {
+  const base = game === 'poe2'
+    ? `https://${getTradeEndpoint()}/trade2/search/poe2/${encodeURIComponent(league)}`
+    : `https://${getTradeEndpoint()}/trade/search/${encodeURIComponent(league)}`
   return queryId ? `${base}/${queryId}` : `${base}?q=${encodeURIComponent(JSON.stringify(body))}`
 }
 
@@ -142,36 +193,39 @@ interface FetchResult {
 
 const PAGE = 10
 
-export async function searchMarket (q: MarketQuery, league: string): Promise<MarketResult> {
+export async function searchMarket (q: MarketQuery, league: string, game: MarketGame = 'poe1'): Promise<MarketResult> {
   const body = buildTradeQuery(q)
-  preventQueueCreation([
-    { count: 1, limiters: RATE_LIMIT_RULES.SEARCH },
-    { count: 1, limiters: RATE_LIMIT_RULES.FETCH }
+  const t = tradeApi(game)
+  t.noQueue([
+    { count: 1, limiters: t.rules.SEARCH },
+    { count: 1, limiters: t.rules.FETCH }
   ])
-  await RateLimiter.waitMulti(RATE_LIMIT_RULES.SEARCH)
-  const res = await Host.proxy(`${getTradeEndpoint()}/api/trade/search/${encodeURIComponent(league)}`, {
+  await t.wait(t.rules.SEARCH)
+  const res = await Host.proxy(`${getTradeEndpoint()}/api/${t.api}/search/${encodeURIComponent(league)}`, {
     method: 'POST',
     headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   })
-  adjustRateLimits(RATE_LIMIT_RULES.SEARCH, res.headers)
+  t.adjust(t.rules.SEARCH, res.headers)
   const data = await res.json() as TradeResponse<SearchResponse>
   if (data.error) throw new Error(data.error.message)
 
-  const listings = data.result.length ? await fetchListings(data.id, data.result.slice(0, PAGE)) : []
-  return { queryId: data.id, total: data.total, listings, rest: data.result.slice(PAGE), url: tradeSiteUrl(league, body, data.id) }
+  const listings = data.result.length ? await fetchListings(data.id, data.result.slice(0, PAGE), game) : []
+  return { queryId: data.id, total: data.total, listings, rest: data.result.slice(PAGE), url: tradeSiteUrl(league, body, data.id, game) }
 }
 
 // next page of the same search (each page = one fetch request, rate-limited)
-export async function moreListings (queryId: string, ids: string[]): Promise<MarketListing[]> {
-  preventQueueCreation([{ count: 1, limiters: RATE_LIMIT_RULES.FETCH }])
-  return await fetchListings(queryId, ids.slice(0, PAGE))
+export async function moreListings (queryId: string, ids: string[], game: MarketGame = 'poe1'): Promise<MarketListing[]> {
+  const t = tradeApi(game)
+  t.noQueue([{ count: 1, limiters: t.rules.FETCH }])
+  return await fetchListings(queryId, ids.slice(0, PAGE), game)
 }
 
-async function fetchListings (queryId: string, ids: string[]): Promise<MarketListing[]> {
-  await RateLimiter.waitMulti(RATE_LIMIT_RULES.FETCH)
-  const res = await Host.proxy(`${getTradeEndpoint()}/api/trade/fetch/${ids.join(',')}?query=${queryId}`)
-  adjustRateLimits(RATE_LIMIT_RULES.FETCH, res.headers)
+async function fetchListings (queryId: string, ids: string[], game: MarketGame): Promise<MarketListing[]> {
+  const t = tradeApi(game)
+  await t.wait(t.rules.FETCH)
+  const res = await Host.proxy(`${getTradeEndpoint()}/api/${t.api}/fetch/${ids.join(',')}?query=${queryId}`)
+  t.adjust(t.rules.FETCH, res.headers)
   const data = await res.json() as TradeResponse<{ result: Array<FetchResult | null> }>
   if (data.error) throw new Error(data.error.message)
   const out: MarketListing[] = []
