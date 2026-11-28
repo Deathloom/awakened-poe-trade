@@ -19,6 +19,16 @@ export interface BoardMatch {
   reason: string
 }
 
+// Deathloom fork (PoE2 parity P1): which game a listing is for. Listings
+// posted before PoE2 support carry no game and are PoE1.
+export type BoardGame = 'poe1' | 'poe2'
+export function listingGame (l: { game?: unknown }): BoardGame {
+  return l.game === 'poe2' ? 'poe2' : 'poe1'
+}
+export function forGame<T extends { game?: unknown }> (listings: T[], game: BoardGame): T[] {
+  return listings.filter(l => listingGame(l) === game)
+}
+
 // lower case, no "Superior", no punctuation, single spaces
 export function normName (s: string | undefined): string {
   return (s ?? '').toLowerCase().replace(/^superior\s+/, '').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim()

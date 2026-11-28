@@ -7,7 +7,7 @@ import { join } from 'node:path'
 
 const { findChanges, mergeChanges, parseIndex, takeSnapshot, PullDiffStore, KEEP } = await import('./.build/pull-diff.mjs')
 const { compareBuilds, changeLines } = await import('./.build/build-compare.mjs')
-const { boardMatches, sameThing, unseen, parseWants, parseSeen, pingText } = await import('./.build/board-matching.mjs')
+const { boardMatches, sameThing, unseen, parseWants, parseSeen, pingText, listingGame, forGame } = await import('./.build/board-matching.mjs')
 
 const B = (s) => Buffer.from(s)
 
@@ -113,4 +113,13 @@ test('board matching (Q23): ping once per listing, stored lists checked', () => 
   assert.deepEqual(parseSeen('[1,-2,"3",4.5,5]'), [1, 5])
   assert.match(pingText([{ ...a, name: 'Tabula Rasa', kind: 'sell', author: 'ann' }]).body, /ann sells Tabula Rasa/)
   assert.equal(pingText([{ ...a, name: 'A', kind: 'give', author: 'x' }, { ...b, name: 'B', kind: 'sell', author: 'y' }]).title, "Friends' board: 2 matches for you")
+})
+
+test('board per game (PoE2 parity P1): old listings are PoE1, PoE2 ones only in PoE2', () => {
+  const ls = [{ number: 1, name: 'a' }, { number: 2, name: 'b', game: 'poe2' }, { number: 3, name: 'c', game: 'poe3' }]
+  assert.equal(listingGame(ls[0]), 'poe1')
+  assert.equal(listingGame(ls[1]), 'poe2')
+  assert.equal(listingGame(ls[2]), 'poe1', 'anything else is PoE1')
+  assert.deepEqual(forGame(ls, 'poe1').map(l => l.number), [1, 3])
+  assert.deepEqual(forGame(ls, 'poe2').map(l => l.number), [2])
 })
