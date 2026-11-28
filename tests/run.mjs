@@ -22,6 +22,7 @@ const MODULES = {
   'report-scrub': 'main/src/report-scrub.ts',
   'remote-key-store': 'main/src/remote-key-store.ts',
   'pob-pin': 'main/src/pob/pob-pin.ts',
+  'pob2-lite': 'main/src/pob/pob2-lite.ts',
   'pob-caps': 'ipc/pob-caps.ts',
   'game-storage': 'renderer/src/web/game-storage.ts',
   'play-session': 'renderer/src/web/companion/play-session.ts',

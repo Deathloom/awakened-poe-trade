@@ -86,9 +86,10 @@ export function localPath (pobDir: string, file: ManifestFile): string {
   return path.join(pobDir, sub, ...rel.split('/'))
 }
 
-export function fileUrl (manifest: Manifest, file: ManifestFile, ref = 'master'): string {
+// rawBase: the repo files come from (PoB fork, or upstream PoB-PoE2 for PoB lite)
+export function fileUrl (manifest: Manifest, file: ManifestFile, ref = 'master', rawBase = POB_RAW_BASE): string {
   const base = (manifest.sources[file.part] ?? '').replace('{branch}', ref)
-  if (!base.startsWith('https://raw.githubusercontent.com/Deathloom/PathOfBuilding/')) {
+  if (!base.startsWith(rawBase)) {
     throw new Error(`Unexpected download source for part "${file.part}": ${base}`)
   }
   return base + file.name.split('/').map(encodeURIComponent).join('/')
@@ -149,6 +150,10 @@ export interface SyncOptions {
   manifestUrl?: string
   // PoB fork commit (pob-pin.ts) or branch; default master (tests)
   ref?: string
+  // Deathloom fork (B3): repo to download from (must end with /); default the PoB fork
+  rawBase?: string
+  // keep PoB's settings and builds in Documents\Loot Goblin (src\bundled.cfg); default true
+  bundledCfg?: boolean
 }
 
 async function fetchBuffer (fetchFn: FetchFn, url: string): Promise<Buffer> {
@@ -175,7 +180,9 @@ export async function syncPob (pobDir: string, opts: SyncOptions): Promise<SyncR
   const fetchFn = opts.fetch
   const ref = opts.ref ?? 'master'
   if (!/^[\w.-]+$/.test(ref)) throw new Error(`Bad Path of Building version: ${ref}`)
-  const manifestRes = await fetchFn(opts.manifestUrl ?? `${POB_RAW_BASE}${ref}/manifest.xml`)
+  const rawBase = opts.rawBase ?? POB_RAW_BASE
+  if (!/^https:\/\/raw\.githubusercontent\.com\/[\w.-]+\/[\w.-]+\/$/.test(rawBase)) throw new Error(`Bad Path of Building source: ${rawBase}`)
+  const manifestRes = await fetchFn(opts.manifestUrl ?? `${rawBase}${ref}/manifest.xml`)
   if (!manifestRes.ok) throw new Error(`Couldn't get Path of Building's file list (HTTP ${manifestRes.status})`)
   const remoteText = await manifestRes.text()
   const remote = parseManifest(remoteText)
@@ -199,10 +206,10 @@ export async function syncPob (pobDir: string, opts: SyncOptions): Promise<SyncR
   const updateExe = path.join(pobDir, 'runtime', 'Update.exe')
   if (!fs.existsSync(updateExe)) {
     // same source check as every other file (fileUrl)
-    extras.push({ target: updateExe, url: fileUrl(remote, { part: 'runtime', name: 'Update.exe', sha1: '' }, ref) })
+    extras.push({ target: updateExe, url: fileUrl(remote, { part: 'runtime', name: 'Update.exe', sha1: '' }, ref, rawBase) })
   }
   const bundledCfg = path.join(pobDir, 'src', 'bundled.cfg')
-  if (!fs.existsSync(bundledCfg)) extras.push({ target: bundledCfg, content: '' })
+  if (opts.bundledCfg !== false && !fs.existsSync(bundledCfg)) extras.push({ target: bundledCfg, content: '' })
 
   // Files the previous version had and this one doesn't (as PoB's updater does)
   const remoteNames = new Set(remote.files.map(f => `${f.part}|${f.name}`))
@@ -227,7 +234,7 @@ export async function syncPob (pobDir: string, opts: SyncOptions): Promise<SyncR
   const queue: Array<() => Promise<void>> = [
     ...todo.map(file => async () => {
       const target = localPath(pobDir, file)
-      const data = await fetchBuffer(fetchFn, fileUrl(remote, file, ref))
+      const data = await fetchBuffer(fetchFn, fileUrl(remote, file, ref, rawBase))
       if (!sha1Matches(data, file.sha1)) throw new Error(`${file.name}: download damaged (hash mismatch)`)
       await fs.promises.mkdir(path.dirname(target), { recursive: true })
       await fs.promises.writeFile(target + '.lgdl', data)
