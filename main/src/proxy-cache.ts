@@ -5,7 +5,8 @@
 // Pure logic only (no Electron), tested in tests/logic.test.mjs.
 
 export const NINJA_CACHE_TTL_MS = 10 * 60 * 1000
-export const NINJA_CACHE_MAX_ENTRIES = 8
+// PoE2 prices come as ~25 small lists per league (one per poe.ninja category)
+export const NINJA_CACHE_MAX_ENTRIES = 40
 export const NINJA_CACHE_MAX_BODY_BYTES = 50 * 1024 * 1024
 
 export interface CachedResponse {
@@ -26,7 +27,9 @@ export function isCacheableProxyRequest (method: string | undefined, path: strin
     return false
   }
   if (url.hostname !== 'poe.ninja' || url.port !== '' || url.username || url.password) return false
-  return /^\/(poe1\/|poe2\/)?api\/economy\/current\/dense\/overviews$/.test(url.pathname)
+  return /^\/(poe1\/|poe2\/)?api\/economy\/current\/dense\/overviews$/.test(url.pathname) ||
+    // Deathloom fork (B2): PoE2 price lists, one per category
+    /^\/poe2\/api\/economy\/(exchange\/current\/overview|stash\/current\/item\/overview)$/.test(url.pathname)
 }
 
 export class ResponseCache {

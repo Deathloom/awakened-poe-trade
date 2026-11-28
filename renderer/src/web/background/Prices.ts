@@ -54,7 +54,7 @@ export const usePoeninja = createGlobalState(() => {
   async function load (force: boolean = false) {
     const league = leagues.selected.value
     if (!league || !league.isPopular || league.realm !== 'pc-ggg') return
-    // Deathloom fork: PoE2 prices come in a later phase (poe.ninja/poe2)
+    // Deathloom fork: PoE2 prices live in src/poe2/web/background/Prices.ts
     if (AppConfig().game === 'poe2') return
 
     if (!force && (
