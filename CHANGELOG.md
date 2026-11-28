@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed (P1): Trade site tab follows the game
+- With Path of Exile 2 active, Trade → Trade site opens the PoE2 trade site (trade2) for your PoE2 league; Home and Bulk exchange go there too. When the game switches, the tab moves to that game's trade site.
+
 ## [1.0.99] - 2026-11-27
 
 ### Changed (E3): PoE1 and PoE2 keep their own lists
