@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed (C1 follow-up): icons for the PoE2 0.5.5 items
+- Byrnabas, Eshtera's Path, Safrin's Resolve, Zaida's Longevity, Reverie, Splinter of Lorrata, the Verisiums, Starlit Ore and Lesser Charging Rune now show their icon in the PoE2 price check instead of "?". The icons load from GGG's image server (web.poecdn.com), as for every other item; nothing is bundled. The Road Warrior and Soul Core of Vizoma still have none (GGG's trade data and poe.ninja don't list an image yet).
+
 ### Added (B2): quick poe.ninja prices in PoE2
 - PoE2 price check shows the poe.ninja price next to the trade listings again: currency, fragments, runes, soul cores, essences, omens, catalysts, liquid emotions, idols, Verisium, lineage gems and uniques (matched by base, so Runemastered and Runeforged bases get their own price), with the 7-day trend and a link to the item on poe.ninja. Prices show in exalted or chaos (your pick in the price check) and switch to divines for big values. Downloaded from poe.ninja only (about 22 small lists, at most every 30 minutes while you price check); nothing is sent.
 
@@ -28,7 +31,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Changing the window title or the game no longer needs a manual restart; Orbhoarder restarts by itself when it has to.
 
 ### Fixed (C1): PoE2 0.5.5 items the price check didn't know
-- PoE2 price check now knows the 0.5.5 uniques Byrnabas, Eshtera's Path, Safrin's Resolve, Zaida's Longevity, Reverie, The Road Warrior and Splinter of Lorrata, plus Soul Core of Vizoma, Mutated, Corrupted and Founders Verisium, Starlit Ore and Lesser Charging Rune, and 7 new rune and Expedition mods. Exiled Exchange 2 hasn't shipped these yet; they live in `tools/poe2-additions/` and drop out on their own once EE2 has them (`node tools/poe2-additions.mjs` after each EE2 data refresh). No icons for these yet.
+- PoE2 price check now knows the 0.5.5 uniques Byrnabas, Eshtera's Path, Safrin's Resolve, Zaida's Longevity, Reverie, The Road Warrior and Splinter of Lorrata, plus Soul Core of Vizoma, Mutated, Corrupted and Founders Verisium, Starlit Ore and Lesser Charging Rune, and 7 new rune and Expedition mods. Exiled Exchange 2 hasn't shipped these yet; they live in `tools/poe2-additions/` and drop out on their own once EE2 has them (`node tools/poe2-additions.mjs` after each EE2 data refresh).
 
 ### Added (Q29): League recap card
 - Reference → Tracking → **League recap**: one card for a league with what Orbhoarder kept on this PC: dates and days played, characters (level, deaths, campaign time), maps, hours and profit per hour, best farming strategy, most seen mechanic, trades sold/bought and what they sold for, bosses and voidstones ticked in the Checklist, and challenges done. Pick an earlier league in the list; **Copy** gives plain text to paste for friends.
