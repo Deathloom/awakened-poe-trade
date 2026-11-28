@@ -28,6 +28,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed (P1): Friends' board per game
 - The friends' board shows only listings for the game you are playing. New listings made while playing Path of Exile 2 are marked PoE2 ("[PoE2]" on GitHub) and can be priced in exalted, divine or chaos. Older listings stay PoE1. Board matches and their notifications are kept per game.
 
+### Fixed (P1): Trade companion and This session in PoE2
+- In Path of Exile 2, zone changes are also read from PoE2's "[SCENE] Set Source" log lines, so the trade companion knows who is in your hideout when "Trade accepted" comes. This session's map loot and cost per map are in exalted in PoE2 (no PoE1 divine rate), and the cost per map is kept per game. Trade whispers, the ledger and spoken whisper callouts already worked.
+
 ## [1.0.99] - 2026-11-27
 
 ### Changed (E3): PoE1 and PoE2 keep their own lists
