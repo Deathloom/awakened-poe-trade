@@ -16,6 +16,7 @@
       <label class="text-xs shrink-0 cursor-pointer" :class="matches.size ? 'text-yellow-300' : 'text-gray-400'"
         title="Only friends' listings that match your Shopping list (uniques, gems), your Wanted listings, or what you give / sell">
         <input v-model="onlyMatches" type="checkbox" class="mr-1 align-middle">For you<span v-if="matches.size"> {{ matches.size }}</span></label>
+      <span v-if="game === 'poe2'" class="text-xs text-indigo-300 shrink-0" title="Showing Path of Exile 2 listings; PoE1 listings show while you play PoE1">PoE2</span>
       <span class="ml-auto text-xs text-gray-500 truncate" :title="statusTitle">{{ statusText }}</span>
       <button class="ui-btn ui-btn-quiet shrink-0" title="Refresh" :disabled="!!state.busy" @click="refreshBoard">
         <i class="fas fa-sync-alt" :class="{ 'fa-spin': state.busy === 'Loading…' }" /></button>
@@ -46,7 +47,7 @@
         <span class="text-gray-400">Price</span>
         <input v-model.number="form.amount" type="number" min="0" step="0.5" class="w-20 rounded bg-gray-900 px-1">
         <select v-model="form.currency" class="rounded bg-gray-900 px-1">
-          <option v-for="c of CURRENCIES" :key="c" :value="c">{{ c }}</option>
+          <option v-for="c of currencies" :key="c" :value="c">{{ c }}</option>
         </select>
       </div>
       <input v-model="form.note" class="rounded bg-gray-900 px-1" maxlength="300" placeholder="Note (optional)">
@@ -135,7 +136,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  KINDS, CURRENCIES, useBoard, refreshBoard, postListing, commentOn, closeListing, whisperFor, replyWhisper,
+  KINDS, GAME_CURRENCIES, activeGame, useBoard, refreshBoard, postListing, commentOn, closeListing, whisperFor, replyWhisper,
   inviteCommand, itemFromText, validCharacter, oneLine, loadMyCharacter, saveMyCharacter, currentLeague, postDraft,
   useMatches, boardPing, setBoardPing,
   type BoardKind, type Currency, type Listing, type ListingData
@@ -151,7 +152,10 @@ const onlyMine = ref(false)
 const matches = useMatches()
 const onlyMatches = ref(false)
 const open = ref(new Set<number>())
-const league = currentLeague()
+// PoE2 parity P1: the board shows and posts for the active game
+const game = computed(() => activeGame())
+const currencies = computed(() => GAME_CURRENCIES[game.value])
+const league = computed(() => currentLeague())
 
 const shown = computed(() => listings.value
   .filter(l => l.kind === tab.value && (!onlyMine.value || l.mine) && (!onlyMatches.value || matches.value.has(l.number)))
@@ -215,7 +219,7 @@ function close (l: Listing, reason: 'completed' | 'not_planned') {
 interface Form { kind: BoardKind, item: string, name: string, base?: string, rarity?: string, amount: number | '', currency: Currency, note: string, character: string }
 const form = ref<Form | null>(null)
 function openForm (item = '') {
-  form.value = { kind: tab.value, item: '', name: '', amount: '', currency: 'chaos', note: '', character: myCharacter.value }
+  form.value = { kind: tab.value, item: '', name: '', amount: '', currency: currencies.value[0], note: '', character: myCharacter.value }
   if (item) {
     form.value.item = item
     if (form.value.kind === 'wanted') form.value.kind = 'sell'
@@ -248,8 +252,9 @@ function submit () {
     kind: f.kind,
     name: oneLine(f.name, 120),
     character,
-    league: league || undefined
+    league: league.value || undefined
   }
+  if (game.value === 'poe2') d.game = 'poe2'
   if (f.base && f.base !== d.name) d.base = oneLine(f.base, 80)
   if (f.rarity) d.rarity = oneLine(f.rarity, 20)
   if (f.item.trim() && itemFromText(f.item)) d.item = f.item.replace(/\r/g, '').trim().slice(0, 4000)

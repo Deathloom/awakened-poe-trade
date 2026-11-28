@@ -11,9 +11,10 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import type { BoardState, BoardRawListing } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
+import { gameKey } from '@/web/game-storage'
 import { loadCharLevels, currentChar } from '../companion/char-level'
 import {
-  boardMatches, unseen, parseWants, parseSeen, pingText,
+  boardMatches, unseen, parseWants, parseSeen, pingText, forGame, type BoardGame,
   BOARD_WANTS_KEY, BOARD_SEEN_KEY, BOARD_PING_KEY, type BoardMatch
 } from './matching'
 
@@ -23,8 +24,16 @@ export const KINDS: Array<{ key: BoardKind, label: string, icon: string, hint: s
   { key: 'sell', label: 'Sell', icon: 'fa-coins', hint: 'Priced items for friends first: whisper the seller' },
   { key: 'wanted', label: 'Wanted', icon: 'fa-search', hint: 'What friends need: tick "I have one" and whisper them' }
 ]
-export const CURRENCIES = ['chaos', 'divine'] as const
+export const CURRENCIES = ['chaos', 'divine', 'exalted'] as const
 export type Currency = typeof CURRENCIES[number]
+// prices offered in the form, per game (PoE2 trades in exalted orbs)
+export const GAME_CURRENCIES: Record<BoardGame, Currency[]> = {
+  poe1: ['chaos', 'divine'],
+  poe2: ['exalted', 'divine', 'chaos']
+}
+export function activeGame (): BoardGame {
+  return AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
+}
 
 export interface ListingData {
   kind: BoardKind
@@ -38,6 +47,8 @@ export interface ListingData {
   // character to whisper
   character?: string
   league?: string
+  // PoE2 parity P1: set on PoE2 listings only (none = PoE1, as before)
+  game?: 'poe2'
 }
 
 export interface CommentData {
@@ -119,6 +130,7 @@ function parseData (body: string): ListingData | null {
   if (ch) out.character = ch
   const league = oneLine(raw.league, 60)
   if (league) out.league = league
+  if (raw.game === 'poe2') out.game = 'poe2'
   return out
 }
 
@@ -164,7 +176,7 @@ export function toListing (raw: BoardRawListing, login: string | undefined): Lis
 // ---- writing -----------------------------------------------------------------
 export function listingTitle (d: ListingData): string {
   const price = d.kind === 'sell' && d.price ? ` · ${d.price.amount} ${d.price.currency}` : ''
-  return oneLine(`${d.name}${d.base && d.base !== d.name ? ` (${d.base})` : ''}${price}`, 180)
+  return oneLine(`${d.game === 'poe2' ? '[PoE2] ' : ''}${d.name}${d.base && d.base !== d.name ? ` (${d.base})` : ''}${price}`, 180)
 }
 
 export function listingBody (d: ListingData): string {
@@ -173,6 +185,7 @@ export function listingBody (d: ListingData): string {
   lines.push(`**${kind}**: ${md(d.name)}${d.base && d.base !== d.name ? ` (${md(d.base)})` : ''}`)
   if (d.kind === 'sell' && d.price) lines.push(`Price: ${d.price.amount} ${d.price.currency}`)
   if (d.character) lines.push(`Whisper: ${md('@' + d.character)}`)
+  if (d.game === 'poe2') lines.push('Game: Path of Exile 2')
   if (d.league) lines.push(`League: ${md(d.league)}`)
   if (d.note) lines.push(`Note: ${md(d.note)}`)
   if (d.item) {
@@ -230,11 +243,12 @@ function listen () {
   Host.sendEvent({ name: 'CLIENT->MAIN::board', payload: { op: 'state' } })
 }
 
+// only the active game's listings (PoE2 parity P1)
 export function useBoard () {
   listen()
-  const listings = computed(() => state.value.listings
+  const listings = computed(() => forGame(state.value.listings
     .map(l => toListing(l, state.value.login))
-    .filter((l): l is Listing => l != null))
+    .filter((l): l is Listing => l != null), activeGame()))
   return { state, listings }
 }
 
@@ -276,18 +290,21 @@ export const postDraft = ref<{ item: string, at: number } | null>(null)
 function get (k: string): string | null { try { return localStorage.getItem(k) } catch { return null } }
 function put (k: string, v: string) { try { localStorage.setItem(k, v) } catch {} }
 
-// names still to buy on the Shopping list (uniques, gems), shared by the windows
-const shoppingNames = shallowRef<string[]>(parseWants(get(BOARD_WANTS_KEY)))
+// names still to buy on the Shopping list (uniques, gems), shared by the windows.
+// PoE2 parity P1: kept per game, like the Shopping list (PoE2 = key + ".poe2"),
+// and so is the list of matches already told about.
+const shoppingNames = shallowRef<string[]>(parseWants(get(gameKey(BOARD_WANTS_KEY))))
 export const boardPing = ref(get(BOARD_PING_KEY) !== 'off')
 window.addEventListener('storage', (e) => {
-  if (e.key === BOARD_WANTS_KEY) shoppingNames.value = parseWants(e.newValue)
+  // a game switch pokes this with the other game's key and no value: read it
+  if (e.key === gameKey(BOARD_WANTS_KEY)) shoppingNames.value = parseWants(get(gameKey(BOARD_WANTS_KEY)))
   if (e.key === BOARD_PING_KEY) boardPing.value = e.newValue !== 'off'
 })
 export function setShoppingNames (names: string[]) {
   const next = parseWants(JSON.stringify({ names: [...new Set(names)] }))
   if (next.join('\n') === shoppingNames.value.join('\n')) return
   shoppingNames.value = next
-  put(BOARD_WANTS_KEY, JSON.stringify({ names: next, at: new Date().toISOString() }))
+  put(gameKey(BOARD_WANTS_KEY), JSON.stringify({ names: next, at: new Date().toISOString() }))
 }
 export function setBoardPing (on: boolean) {
   boardPing.value = on
@@ -313,8 +330,9 @@ export function startBoardPing () {
     if (!state.value.signedIn) return
     put(USED_KEY, '1')
     const matches = boardMatches(listings.value, shoppingNames.value)
-    const { fresh, keep } = unseen(matches, parseSeen(get(BOARD_SEEN_KEY)))
-    put(BOARD_SEEN_KEY, JSON.stringify(keep))
+    const seenKey = gameKey(BOARD_SEEN_KEY)
+    const { fresh, keep } = unseen(matches, parseSeen(get(seenKey)))
+    put(seenKey, JSON.stringify(keep))
     if (!fresh.length || !boardPing.value) return
     const byNumber = new Map(listings.value.map(l => [l.number, l]))
     const rows = fresh.map((m: BoardMatch) => ({ ...m, name: byNumber.get(m.number)?.name ?? '', kind: byNumber.get(m.number)?.kind ?? '', author: byNumber.get(m.number)?.author ?? '' }))
