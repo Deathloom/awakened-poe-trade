@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { tradeSitePages, tradeSiteGame, isTradeSitePage } = await import('./.build/trade-links.mjs')
+const { tradeSitePages, tradeSiteGame, isTradeSitePage, parseTradeLink } = await import('./.build/trade-links.mjs')
 
 test('trade site pages: PoE1 /trade, PoE2 /trade2/…/poe2', () => {
   assert.deepEqual(tradeSitePages('poe1', 'Covens of Umbra'), {
@@ -28,4 +28,15 @@ test('trade site game: by path, other hosts are not trade pages', () => {
   assert.equal(tradeSiteGame('https://evil.example/trade2'), undefined)
   assert.equal(tradeSiteGame('http://www.pathofexile.com/trade2'), undefined)
   assert.equal(isTradeSitePage('https://www.pathofexile.com/trade2/exchange/poe2/Standard'), true)
+})
+
+test('pasted trade links: PoE1 and PoE2, rebuilt from their parts', () => {
+  const a = parseTradeLink('https://www.pathofexile.com/trade/search/Covens%20of%20Umbra/AbC123?x=1')
+  assert.deepEqual(a, { url: 'https://www.pathofexile.com/trade/search/Covens%20of%20Umbra/AbC123', kind: 'search', league: 'Covens of Umbra', id: 'AbC123', game: 'poe1' })
+  const b = parseTradeLink(' pathofexile.com/trade2/exchange/poe2/Forbidden%20Rites/Zx9Y ')
+  assert.deepEqual(b, { url: 'https://www.pathofexile.com/trade2/exchange/poe2/Forbidden%20Rites/Zx9Y', kind: 'exchange', league: 'Forbidden Rites', id: 'Zx9Y', game: 'poe2' })
+  assert.equal(parseTradeLink('https://www.pathofexile.com/trade2/search/Standard/abcd'), null, 'trade2 needs the poe2 part')
+  assert.equal(parseTradeLink('https://www.pathofexile.com/trade/search/poe2/Standard/abcd'), null, 'PoE1 links have no poe2 part')
+  assert.equal(parseTradeLink('https://evil.example/trade2/search/poe2/Standard/abcd'), null)
+  assert.equal(parseTradeLink('https://www.pathofexile.com/trade2/search/poe2/a%2Fb/abcd'), null, 'no slash in a league')
 })

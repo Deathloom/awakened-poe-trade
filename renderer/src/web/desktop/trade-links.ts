@@ -28,15 +28,20 @@ export function tradeSiteGame (url: string): 'poe1' | 'poe2' | undefined {
   return undefined
 }
 
-// Deathloom fork: a pasted trade site search link (PoE1, www.pathofexile.com) ->
-// the same link rebuilt from its parts, so nothing else in the text is opened
-export function parseTradeLink (text: string): { url: string, kind: 'search' | 'exchange', league: string, id: string } | null {
-  const m = /^\s*(?:https?:\/\/)?(?:www\.)?pathofexile\.com\/trade\/(search|exchange)\/([^/?#\s]{1,60})\/([A-Za-z0-9]{4,40})\/?(?:[?#]\S*)?\s*$/i.exec(text)
+// Deathloom fork: a pasted trade site search link (www.pathofexile.com) ->
+// the same link rebuilt from its parts, so nothing else in the text is opened.
+// PoE1: /trade/search/<league>/<id>; PoE2: /trade2/search/poe2/<league>/<id>.
+export function parseTradeLink (text: string): { url: string, kind: 'search' | 'exchange', league: string, id: string, game: 'poe1' | 'poe2' } | null {
+  const m = /^\s*(?:https?:\/\/)?(?:www\.)?pathofexile\.com\/(trade2?)\/(search|exchange)\/(?:(poe2)\/)?([^/?#\s]{1,60})\/([A-Za-z0-9]{4,40})\/?(?:[?#]\S*)?\s*$/i.exec(text)
   if (!m) return null
+  const game = m[1].toLowerCase() === 'trade2' ? 'poe2' : 'poe1'
+  // trade2 links always carry the poe2 realm part; PoE1 links never do
+  if ((game === 'poe2') !== (m[3] != null)) return null
   let league: string
-  try { league = decodeURIComponent(m[2]) } catch { return null }
+  try { league = decodeURIComponent(m[4]) } catch { return null }
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f/\\]/.test(league)) return null
-  const kind = m[1].toLowerCase() as 'search' | 'exchange'
-  return { url: `https://www.pathofexile.com/trade/${kind}/${encodeURIComponent(league)}/${m[3]}`, kind, league, id: m[3] }
+  const kind = m[2].toLowerCase() as 'search' | 'exchange'
+  const path = game === 'poe2' ? `trade2/${kind}/poe2` : `trade/${kind}`
+  return { url: `https://www.pathofexile.com/${path}/${encodeURIComponent(league)}/${m[5]}`, kind, league, id: m[5], game }
 }

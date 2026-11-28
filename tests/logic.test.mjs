@@ -315,7 +315,7 @@ test('per-game storage keys: PoE1 keeps the old key', () => {
   assert.equal(gameStorage.gameKey('deathloom.trade-ledger.v1'), 'deathloom.trade-ledger.v1.poe2')
   assert.equal(gameStorage.gameKey('deathloom.trade-ledger.v1', 'poe1'), 'deathloom.trade-ledger.v1')
   gameStorage.setStorageGame('poe1')
-  assert.equal(game.POE1_ONLY_VIEWS.has('levelling'), true); assert.equal(game.POE1_ONLY_PANELS.has('trades'), false)
+  assert.equal(game.POE1_ONLY_VIEWS.has('levelling'), true); assert.equal(game.POE1_ONLY_PANELS.has('trades'), false) ; assert.equal(game.POE1_ONLY_PANELS.has('search'), false, 'market search works in PoE2 (P1)')
 })
 
 test('auto game switch: titles, tasklist, settings switch', () => {
