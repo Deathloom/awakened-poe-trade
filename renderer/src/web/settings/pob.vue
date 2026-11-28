@@ -2,6 +2,7 @@
   <!-- Deathloom fork: Path of Building settings (build impact, folders, player).
        Hotkeys are in Hotkeys, panel placement in Panels, startup and updates in General. -->
   <div class="max-w-2xl p-2">
+    <Pob2Lite v-if="poe2" class="mb-4" />
     <div class="mb-4">
       <ui-toggle v-model="pob.enabled">Show build impact when price-checking</ui-toggle>
       <div class="text-gray-500 text-sm mt-1">
@@ -60,6 +61,7 @@
         Leave empty to use the player folder from PoB's build sharing (Sync…), or the builds folder itself if you don't share builds.
       </div>
     </div>
+    <Pob2Lite v-if="!poe2" class="mb-2" />
     <div class="mt-4 mb-2 text-gray-500 text-sm">
       Comparing with your live character (equipped gear, tree, gems, following the character you play) is
       turned off: GGG's rules don't allow shared apps to read character data from pathofexile.com outside
@@ -71,16 +73,18 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, computed } from 'vue'
 import UiToggle from '@/web/ui/UiToggle.vue'
 import PobInstallStatus from '@/web/pob/PobInstallStatus.vue'
+import Pob2Lite from '@/web/pob/Pob2Lite.vue'
+import { isPoe2 } from '@/web/desktop/panels'
 import { configProp } from './utils'
 import { Host } from '@/web/background/IPC'
 import { usePobConfig } from './pob-config'
 
 export default defineComponent({
   name: 'Path of Building',
-  components: { UiToggle, PobInstallStatus },
+  components: { UiToggle, PobInstallStatus, Pob2Lite },
   props: configProp(),
   setup (props) {
     const pob = usePobConfig(() => props.config)
@@ -153,6 +157,8 @@ export default defineComponent({
     }
 
     return {
+      // Deathloom fork (B3): PoB lite for PoE2 goes first while playing PoE2
+      poe2: computed(() => isPoe2()),
       pob,
       defaults,
       existingPob,

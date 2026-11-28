@@ -8,6 +8,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added (B3): Path of Building for PoE2 (PoB lite)
+- Settings → Path of Building → **Path of Building (PoE2)**: **Open** starts the official Path of Building for PoE2 (v0.23.1). Orbhoarder downloads it once (about 420 MB, hash-checked) the first time you open it and keeps it on that release; a newer release comes with an Orbhoarder update. Also in the tray menu, and the Open Path of Building hotkey opens it while you play PoE2.
+- Paste a build link (pobb.in, poe.ninja, maxroll.gg, poe2db.tw, pastebin.com, rentry.co) and **Open build**: PoB opens with that build. A pasted PoB code is put on the clipboard for PoB's Import box.
+- Your PoE2 builds stay in Documents\Path of Building (PoE2), shared with any PoB for PoE2 you already have. Build impact, the build panels and build sharing stay PoE1 only.
+
 ### Fixed (C1 follow-up): icons for the PoE2 0.5.5 items
 - Byrnabas, Eshtera's Path, Safrin's Resolve, Zaida's Longevity, Reverie, Splinter of Lorrata, the Verisiums, Starlit Ore and Lesser Charging Rune now show their icon in the PoE2 price check instead of "?". The icons load from GGG's image server (web.poecdn.com), as for every other item; nothing is bundled. The Road Warrior and Soul Core of Vizoma still have none (GGG's trade data and poe.ninja don't list an image yet).
 
