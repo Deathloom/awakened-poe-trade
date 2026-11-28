@@ -11,6 +11,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Added (P1): Market search in PoE2
 - Trade → Search (and the Market search panel) now works with Path of Exile 2: PoE2 item names, the PoE2 trade site (trade2), max price in exalted, divine or chaos, and pasted PoE2 trade links. poe.ninja prices in the list stay PoE1 only for now.
 
+### Added (B2): quick poe.ninja prices in PoE2
+- PoE2 price check shows the poe.ninja price next to the trade listings again: currency, fragments, runes, soul cores, essences, omens, catalysts, liquid emotions, idols, Verisium, lineage gems and uniques (matched by base, so Runemastered and Runeforged bases get their own price), with the 7-day trend and a link to the item on poe.ninja. Prices show in exalted or chaos (your pick in the price check) and switch to divines for big values. Downloaded from poe.ninja only (about 22 small lists, at most every 30 minutes while you price check); nothing is sent.
+
 ### Changed (P1): Trade site tab follows the game
 - With Path of Exile 2 active, Trade → Trade site opens the PoE2 trade site (trade2) for your PoE2 league; Home and Bulk exchange go there too. When the game switches, the tab moves to that game's trade site.
 

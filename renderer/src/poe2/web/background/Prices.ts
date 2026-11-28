@@ -4,6 +4,8 @@ import { useLeagues } from "@/web/background/Leagues";
 import { AppConfig } from "@/web/Config";
 import { PriceCheckWidget } from "@/web/overlay/widgets";
 import { DropEntry, ITEM_BY_REF, ITEM_DROP as DATA_ITEM_DROP } from "@/poe2/assets/data";
+import { Host } from "@/web/background/IPC";
+import { NINJA_CATEGORIES, ninjaListPath, toDbEntry, coreRate } from "./ninja-poe2";
 
 export type NinjaSchema = NinjaSchemaV1;
 type NinjaSchemaV1 = {
@@ -157,6 +159,8 @@ export const usePoeninja = createGlobalState(() => {
   async function load(force: boolean = false) {
     const league = leagues.selected.value;
     if (!league || !league.isPopular || league.realm !== "pc-ggg") return;
+    // Deathloom fork: only while playing PoE2 (a game switch changes the league)
+    if (AppConfig().game !== "poe2") return;
     if (
       !force &&
       (Date.now() - lastUpdateTime < UPDATE_INTERVAL_MS ||
@@ -169,9 +173,8 @@ export const usePoeninja = createGlobalState(() => {
       downloadController = new AbortController();
 
       // Deathloom fork: EE2 downloads item-drop data and prices from its own server
-      // (api.exiledexchange2.dev). Orbhoarder takes prices from poe.ninja only, so
-      // the PoE2 price list stays empty until poe.ninja PoE2 prices are added (B2);
-      // price check then shows trade2 listings only.
+      // (api.exiledexchange2.dev). Orbhoarder takes prices from poe.ninja only (B2):
+      // one public list per category, the same ones poe.ninja's own pages load.
       ITEM_DROP.value = DATA_ITEM_DROP ?? [];
       availableCoreCurrencies.value = getAvailableCoreCurrencies().map(
         (currency) => ({
@@ -186,14 +189,40 @@ export const usePoeninja = createGlobalState(() => {
         selectedCoreCurrencyId.value = "exalted";
       }
 
-      PRICES_DB = [];
+      const core = selectedCoreCurrencyId.value;
+      const signal = downloadController.signal;
+      const db: PriceDatabase = [];
+      let rate: number | undefined;
+      // one at a time: about 22 small lists, every ~30 min while price checking
+      for (const category of NINJA_CATEGORIES) {
+        let json: unknown;
+        try {
+          const response = await Host.proxy(ninjaListPath(category, league.id), { signal });
+          if (!response.ok) throw new Error(`poe.ninja ${category.type}: ${response.status}`);
+          json = await response.json();
+        } catch (e) {
+          if ((e as Error)?.name === "AbortError") throw e;
+          // without currency there is no exchange rate: try again later
+          if (category.type === "Currency") throw e;
+          console.warn("[poe2 prices]", e);
+          continue;
+        }
+        rate ??= coreRate(json, core);
+        const entry = toDbEntry(category, json);
+        if (entry) db.push(entry);
+      }
+      if (!rate) throw new Error("poe.ninja: no PoE2 exchange rate");
+
+      PRICES_DB = db;
+      xchgRate.value = rate;
+      xchgRateCurrency.value = core;
 
       // Clear cache
       priceCache = new Map<string, CurrencyValue>();
 
       lastUpdateTime = Date.now();
     } catch (e) {
-      console.warn(e);
+      if ((e as Error)?.name !== "AbortError") console.warn("[poe2 prices]", e);
     } finally {
       isLoading.value = false;
     }
