@@ -75,6 +75,7 @@ const MODULES = {
   'build-progress': 'renderer/src/web/pob/build-progress.ts',
   'boss-readiness': 'renderer/src/web/pob/boss-readiness.ts',
   'league-recap': 'renderer/src/web/cheats/league-recap.ts',
+  'trade-links': 'renderer/src/web/desktop/trade-links.ts',
   'gem-profit': 'renderer/src/web/market-history/gem-profit.ts',
   'bulk-sell': 'renderer/src/web/market-history/bulk-sell.ts',
   viscera: 'renderer/src/web/money/viscera.ts',
