@@ -5,6 +5,7 @@
 import { CLIENT_STRINGS as _$ } from '@/assets/data'
 import { TRADE_WHISPER, TRADE_BULK_WHISPER } from '@/web/client-log/client-log'
 import { isTrialDoneText } from './lab-helper'
+import { storageGame } from '../game-storage'
 
 export type LogEvent =
   | { type: 'trade', direction: 'from' | 'to', char: string, item: string, price: string, league: string, tab?: { name: string, left: number, top: number }, message?: string, bulk: boolean }
@@ -59,9 +60,14 @@ const KITAVA = /^: You have been permanently weakened by Kitava's (?<which>cruel
 const ATLAS_POINT = /^: You have received (?:an|(?<n>\d+)) Atlas Skill Points?\.$/
 const AFK = /^: AFK mode is now (?<on>ON|OFF)/
 const LOADING = /^\[LOADING SCREEN\] \((?<zone>.+)\) Duration = (?<s>[\d.]+) seconds/
+// Deathloom fork (PoE2 parity P1): PoE2's Client.txt names the area you load
+// into on a "[SCENE] Set Source [Clearfell Encampment]" line (guess from player
+// logs: PoE2 may not write "You have entered …"). Read as a zone change in PoE2
+// mode only, so PoE1 is unchanged; a second zone event for the same area is harmless.
+const SCENE = /^\[SCENE\] Set Source \[(?<zone>[^\]]{1,80})\]$/
 const GENERATING = /Generating level (?<level>\d+) area "(?<code>[^"]+)"(?: with seed (?<seed>\d+))?/
 
-export function parseLogLine (line: string, language = 'en'): LogEvent | null {
+export function parseLogLine (line: string, language = 'en', game = storageGame()): LogEvent | null {
   const gen = line.match(GENERATING)
   if (gen) return { type: 'area', level: Number(gen.groups!.level), code: gen.groups!.code, seed: gen.groups!.seed }
 
@@ -70,6 +76,11 @@ export function parseLogLine (line: string, language = 'en'): LogEvent | null {
 
   let m: RegExpMatchArray | null
   if ((m = text.match(ENTERED))) return { type: 'zone', name: m.groups!.zone }
+  if (game === 'poe2' && (m = text.match(SCENE))) {
+    const zone = m.groups!.zone.trim()
+    // "(null)" / "(unknown)" while loading
+    return zone && !/^\(.*\)$/.test(zone) ? { type: 'zone', name: zone } : null
+  }
   if (TRADE_ACCEPTED.test(text)) return { type: 'tradeResult', accepted: true }
   if (TRADE_CANCELLED.test(text)) return { type: 'tradeResult', accepted: false }
   if ((m = text.match(LEVEL_UP))) return { type: 'level', char: m.groups!.char, cls: m.groups!.cls, level: Number(m.groups!.level) }

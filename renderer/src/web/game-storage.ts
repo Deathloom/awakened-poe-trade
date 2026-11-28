@@ -15,6 +15,10 @@ export function gameKey (base: string, game: Game = current): string {
   return game === 'poe2' ? `${base}.poe2` : base
 }
 
+// the active game (Config.ts keeps it current); used by the Client.txt reader
+export function storageGame (): Game {
+  return current
+}
 export function setStorageGame (game: Game) {
   if (game === current) return
   current = game
