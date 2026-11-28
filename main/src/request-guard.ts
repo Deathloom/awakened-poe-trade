@@ -149,6 +149,8 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   'CLIENT->MAIN::tools',
   'CLIENT->MAIN::pob-pick-folder',
   'CLIENT->MAIN::pob-install',
+  // Deathloom fork (B3): downloads and starts PoB-PoE2 on this PC
+  'CLIENT->MAIN::pob2',
   'CLIENT->MAIN::pob-copy-builds',
   'CLIENT->MAIN::pob-setup-probe',
   'CLIENT->MAIN::hud-size',
