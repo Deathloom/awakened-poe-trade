@@ -13,7 +13,7 @@
         <template v-else-if="gameMode === 'auto'">Follows whichever game window has focus (now: {{ game === 'poe2' ? 'Path of Exile 2' : 'Path of Exile 1' }}).</template>
         <template v-else>Stays on this game even when the other one is open.</template>
         <template v-if="game === 'poe2'">
-          PoE2: price check uses the PoE2 trade site (English game client only; no quick poe.ninja price yet); PoE1-only tabs are hidden.
+          PoE2: price check uses the PoE2 trade site with quick poe.ninja prices (English game client only); PoE1-only tabs are hidden.
         </template>
       </div>
     </div>

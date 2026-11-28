@@ -112,7 +112,8 @@ export class HttpProxy {
         req.resume()
         ninjaCache.fetch(target, () => downloadToMemory(requestOptions).then((fresh) => {
           // only real downloads (not cache hits): the alerts follow the same refresh, no extra requests
-          if (onNinjaDownload) {
+          // price alerts are PoE1 only (their rules hold PoE1 leagues and names)
+          if (onNinjaDownload && !target.startsWith('poe.ninja/poe2/')) {
             try { onNinjaDownload(target, fresh) } catch (err) { logger.write(`error [price-alerts] ${(err as Error).message}`) }
           }
           return fresh
