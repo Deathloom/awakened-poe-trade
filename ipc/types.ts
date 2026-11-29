@@ -1133,6 +1133,9 @@ export interface PobSyncState {
   mismatch?: string
   // Deathloom fork (Q22): friends' builds the last Pulls changed, newest first
   changes?: PullChange[]
+  // Deathloom fork (PoE2 wave 5): PoE2 builds lying loose in PoB-PoE2's build folder
+  // (Push uploads only your player folder); undefined outside PoE2 / without a player
+  loose?: number
 }
 
 // Deathloom fork (Q22): a friend's build a Pull changed (old copy kept by main)
@@ -1148,7 +1151,7 @@ export interface PullChange {
 
 type IpcPobSyncRequest =
   Event<'CLIENT->MAIN::pob-sync', {
-    op: 'status' | 'signIn' | 'cancelSignIn' | 'signOut' | 'pull' | 'push' | 'syncNow' | 'configure' | 'clearChanges'
+    op: 'status' | 'signIn' | 'cancelSignIn' | 'signOut' | 'pull' | 'push' | 'syncNow' | 'configure' | 'clearChanges' | 'shareLoose'
     // configure
     player?: string
     autoSync?: boolean

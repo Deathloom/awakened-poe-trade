@@ -21,7 +21,7 @@
     </div>
 
     <template v-if="visible">
-    <build-sync v-if="showSync && !poe2" class="shrink-0 border-b border-gray-700" :hud="hud" @synced="pickerRef?.request()" />
+    <build-sync v-if="showSync" class="shrink-0 border-b border-gray-700" :hud="hud" @synced="pickerRef?.request()" />
     <build-import v-if="showImport && !poe2" class="shrink-0 border-b border-gray-700" :hud="hud"
       @imported="pickerRef?.request()" />
     <!-- Deathloom fork (PoE2 wave P4): PoE2 builds are made / imported in PoB-PoE2 -->
@@ -53,7 +53,7 @@
       </div>
       <div v-if="showHelp" class="mx-1 mb-1 rounded bg-gray-900 px-2 py-1 text-xs text-gray-400">
         <b class="text-gray-300">Trade</b>: this item on the trade site (uniques: any copy) ·
-        <template v-if="!poe2"><b class="text-gray-300">Upgrade</b>: any base of this kind with at least these values (uniques: better rolls) ·</template>
+        <b class="text-gray-300">Upgrade</b>: any base of this kind with at least these values (uniques: better rolls) ·
         <b class="text-gray-300">⋯</b>: copy the name for the in-game market, craft it, stash / vendor search, price check<template v-if="desktop"> (opens over the game)</template>.
       </div>
       <template v-for="group of groups" :key="group.key">
@@ -77,7 +77,7 @@
               <span v-if="copiedKey === item.slot" class="text-xs text-green-400">Copied</span>
               <button class="ui-btn" :title="item.rarity === 'Unique' ? 'This unique on the official trade site (any rolls)' : 'This item (its base, all its mods at least these values) on the official trade site'"
                 @click="openTrade(item)">Trade</button>
-              <button v-if="!poe2" class="ui-btn" :title="item.rarity === 'Unique' ? 'Better rolls: this unique with at least these values' : 'An upgrade: any base of this kind with at least these values'"
+              <button class="ui-btn" :title="item.rarity === 'Unique' ? 'Better rolls: this unique with at least these values' : 'An upgrade: any base of this kind with at least these values'"
                 @click="openTrade(item, true)">Upgrade</button>
               <ui-menu :items="rowMenu(item)" align-right title="More for this item" />
             </div>
@@ -193,7 +193,7 @@ function toggleHelp () { showHelp.value = !showHelp.value; try { localStorage.se
 // one menu with labels for everything that used to be a row of icons
 const headerMenu = computed<UiMenuItem[]>(() => [
   { label: poe2.value ? 'Import a build (opens Path of Building PoE2)' : 'Import a build (PoB code or link)', icon: 'fas fa-file-import', checked: showImport.value, action: () => { showImport.value = !showImport.value } },
-  ...(poe2.value ? [] : [{ label: 'Build sharing (GitHub sync)', icon: 'fas fa-cloud', checked: showSync.value, action: () => { showSync.value = !showSync.value } }]),
+  { label: 'Build sharing (GitHub sync)', icon: 'fas fa-cloud', checked: showSync.value, action: () => { showSync.value = !showSync.value } },
   { divider: true },
   { label: 'What changes between stages', icon: 'fas fa-route', checked: showSteps.value, action: () => { showSteps.value = !showSteps.value } },
   ...(props.desktop

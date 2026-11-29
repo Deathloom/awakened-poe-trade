@@ -30,6 +30,11 @@ export function pob2BuildsFolder (): string {
   return pob2BuildsDir(documents, settings, path.join)
 }
 
+// Deathloom fork (PoE2 wave 5): PoB-PoE2's user folder (Settings.xml; Orbhoarder's PoE2 BuildSync.json)
+export function pob2UserDir (): string {
+  return path.join(app.getPath('documents'), 'Path of Building (PoE2)')
+}
+
 function sha256 (data: Buffer): string {
   return crypto.createHash('sha256').update(data).digest('hex')
 }
@@ -151,6 +156,7 @@ export class Pob2Lite {
       }
       this.beforeReplace()
       for (const f of fetched) {
+        await fs.promises.mkdir(path.dirname(f.target), { recursive: true })
         await fs.promises.writeFile(f.target + '.lgdl', f.data)
         await fs.promises.rename(f.target + '.lgdl', f.target)
       }

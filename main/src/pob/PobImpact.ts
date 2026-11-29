@@ -7,7 +7,7 @@
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process'
 import * as fs from 'fs/promises'
-import { readFileSync } from 'fs'
+import { readFileSync, readdirSync } from 'fs'
 import * as path from 'path'
 import { applyBuildOp, realFileInside, type BuildFileOp } from './BuildFiles'
 import { parseBuildXml } from './build-xml'
@@ -23,8 +23,17 @@ import { findExistingBuilds, copyBuilds } from './ExistingPob'
 import { isCodeError } from '../ErrorReporter'
 import { pobCapsFromReady, pobCapFor, pobSupports, pobNeedsUpdate, type PobCaps } from '../../../ipc/pob-caps'
 import { shouldAnnounce } from './announce'
-import { pob2Dir, pob2BuildsFolder, pob2HelperReady } from './Pob2Lite'
+import { pob2Dir, pob2BuildsFolder, pob2HelperReady, pob2UserDir } from './Pob2Lite'
+import { poe2SyncPlayer } from './poe2-sync'
 import type { Game } from '../../../ipc/game'
+
+// Deathloom fork (PoE2 wave 5): a folder with a PoB build in it (or one level down)
+function hasXml (dir: string, depth = 0): boolean {
+  let entries
+  try { entries = readdirSync(dir, { withFileTypes: true }) } catch { return false }
+  return entries.some(e => (e.isFile() && e.name.toLowerCase().endsWith('.xml')) ||
+    (depth < 1 && e.isDirectory() && !e.name.startsWith('.') && hasXml(path.join(dir, e.name), depth + 1)))
+}
 
 const STARTUP_TIMEOUT = 90_000
 const REQUEST_TIMEOUT = 30_000
@@ -88,7 +97,10 @@ export class PobImpact {
   // download ready (true when it can be used).
   private game: Game = 'poe1'
   pob2Prepare: () => Promise<boolean> = async () => false
-  private characterBuilds = new CharacterBuilds(path.join(app.getPath('userData'), 'apt-data', 'pob-characters.json'))
+  private characterBuilds1 = new CharacterBuilds(path.join(app.getPath('userData'), 'apt-data', 'pob-characters.json'))
+  // Deathloom fork (PoE2 wave 5): PoE2 characters remember PoE2 builds (own file)
+  private characterBuilds2 = new CharacterBuilds(path.join(app.getPath('userData'), 'apt-data', 'pob-characters.poe2.json'))
+  private get characterBuilds () { return this.game === 'poe2' ? this.characterBuilds2 : this.characterBuilds1 }
 
   constructor (
     private server: ServerEvents,
@@ -278,10 +290,17 @@ export class PobImpact {
 
   isPoe2 (): boolean { return this.game === 'poe2' }
 
-  // PoE2: PoB-PoE2's folder (once it has Orbhoarder's server) and build folder
+  // PoE2: PoB-PoE2's folder (once it has Orbhoarder's server) and build folder.
+  // Wave 5: with PoE2 build sharing set up, your builds are <builds>\<player> (what Push
+  // uploads) once that folder has a build; before that the build folder itself. The
+  // character being played comes from Client.txt like PoE1 (no pathofexile.com).
   private forGame (cfg: PobConfig): PobConfig {
     if (this.game !== 'poe2') return cfg
-    return { ...cfg, pobDir: pob2HelperReady() ? pob2Dir() : '', buildsDir: pob2BuildsFolder(), player: '', liveGear: false, characterAuto: false }
+    const buildsDir = pob2BuildsFolder()
+    let player = ''
+    try { player = poe2SyncPlayer(readFileSync(path.join(pob2UserDir(), 'BuildSync.json'), 'utf8')) } catch {}
+    if (player && !hasXml(path.join(buildsDir, player))) player = ''
+    return { ...cfg, pobDir: pob2HelperReady() ? pob2Dir() : '', buildsDir, player, liveGear: false }
   }
 
   configure (raw: PobConfig | undefined) {
@@ -1046,7 +1065,7 @@ export class PobImpact {
     await fs.rename(tmp, buildPath)
     this.logger.write(`info [PoB] edited ${rel}: ${ops.map(o => o.op).join(', ')}`)
     this.loadedKey = null
-    if (this.game !== 'poe2') this.onPlayerFilesChanged()
+    if (this.game !== 'poe2' || this.cfg?.player) this.onPlayerFilesChanged()
     return await this.builds()
   }
 
@@ -1063,7 +1082,7 @@ export class PobImpact {
       await this.writeActive(root, result)
     }
     // auto sync pushes the change (a delete is deleted on GitHub too)
-    if (this.game !== 'poe2') this.onPlayerFilesChanged()
+    if (this.game !== 'poe2' || this.cfg?.player) this.onPlayerFilesChanged()
     const list = await this.listBuilds()
     return { path: result, list }
   }
@@ -1093,7 +1112,7 @@ export class PobImpact {
     if (!list.builds.includes(rel)) throw new Error(`Build not found in your folder: ${rel}`)
     await this.writeActive(root, rel)
     if (!this.viewingOwn()) return
-    if (this.game !== 'poe2') this.onPlayerFilesChanged()
+    if (this.game !== 'poe2' || this.cfg?.player) this.onPlayerFilesChanged()
     if (remember && this.activeCharacter) {
       // picked by hand while playing this character: use it again next time
       await this.characterBuilds.set(this.activeCharacter, rel).catch((err: Error) => {

@@ -130,3 +130,68 @@ test('poe2 bulk + sell: exalted ratios and notes', () => {
   assert.equal(mt.buyHint(rising).text, 'Rising: buy soon')
   assert.equal(mt.buyHint({ chaos: 10, graph: [0, -5, -10, -15, -20] }).text, 'Falling: can wait')
 })
+
+// PoE2 wave 5: Shopping from the PoE2 build, waystone warnings
+const bw = await import('./.build/poe2-build-wants.mjs')
+const wr = await import('./.build/poe2-waystone-rules.mjs')
+const mm = await import('./.build/map-mods.mjs')
+
+test('poe2 build wants: uniques not ticked, priced by name (own base first), swap / rares left out', () => {
+  const item = (slot, name, rarity, baseName, group = 'gear') => ({ slot, label: slot, group, name, title: rarity === 'Unique' ? name : undefined, baseName, rarity, type: '', mods: [], searchText: name, text: '' })
+  const items = [
+    item('Helmet', 'Goldrim', 'Unique', 'Felt Cap'),
+    item('Ring 1', 'Blackheart', 'Unique', 'Iron Ring'),
+    item('Ring 2', 'Blackheart', 'Unique', 'Iron Ring'),
+    item('Body', 'Doom Shell', 'Rare', 'Plate'),
+    item('Weapon 1 Swap', 'Quill Rain', 'Unique', 'Shortbow', 'swap'),
+    item('Belt', 'Nobody Sells This', 'Unique', 'Belt'),
+    item('Amulet', 'Got It', 'Unique', 'Amber Amulet')
+  ]
+  const L = (name, variant, chaos, ns = 'UNIQUE') => ({ ns, name, variant, chaos, category: 'unique-armours', type: 'UniqueArmours', url: '' })
+  const listings = [L('Goldrim', 'Runemastered Felt Cap', 3), L('Goldrim', 'Felt Cap', 5), L('Blackheart', 'Iron Ring', 2), L('Quill Rain', 'Shortbow', 1), L('Got It', 'Amber Amulet', 9), L('Goldrim', undefined, 1, 'ITEM')]
+  const owned = { Amulet: 'Got It|Amber Amulet' }
+  const w = bw.poe2BuildWants(items, owned, listings)
+  assert.deepEqual(w.add.map(l => `${l.name}·${l.variant}`), ['Goldrim·Felt Cap', 'Blackheart·Iron Ring'])
+  assert.deepEqual(w.noPrice, ['Nobody Sells This'])
+  assert.equal(w.owned, 1)
+})
+
+test('poe2 waystone rules: extra damage vs resistances, max res vs over-cap, recovery, cooldown', () => {
+  const profile = (stats) => ({ stats: { Life: 4000, ...stats }, mainGems: [], gems: [], itemMods: [] })
+  const lines = ['Monsters deal 30% of Damage as Extra Fire', 'Monsters deal 30% of Damage as Extra Cold', 'Monsters deal 20% of Damage as Extra Chaos',
+    '-10% maximum Player Resistances', 'Players have 40% less Recovery Rate of Life and Energy Shield', 'Players have 20% less Cooldown Recovery Rate', 'Area contains 2 additional Shrines']
+  const p = profile({ FireResist: 75, ColdResist: 60, LightningResist: 75, ChaosResist: -20, FireResistOverCap: 20, ColdResistOverCap: 0, LightningResistOverCap: 30, LifeRegenRecovery: 200, Cooldown: 0 })
+  const w = wr.waystoneWarnings(lines, p)
+  assert.deepEqual(w.map(x => x.mod), ['Monsters deal 30% of Damage as Extra Cold', 'Monsters deal 20% of Damage as Extra Chaos', '-10% maximum Player Resistances', 'Players have 40% less Recovery Rate of Life and Energy Shield'])
+  assert.match(w[0].reason, /cold resistance is 60%/)
+  // fine build: nothing flagged
+  const tank = profile({ FireResist: 75, ColdResist: 75, LightningResist: 75, ChaosResist: 40, FireResistOverCap: 30, ColdResistOverCap: 30, LightningResistOverCap: 30 })
+  assert.deepEqual(wr.waystoneWarnings(lines, tank), [])
+  // never saved in PoB (no stats): no guesses
+  assert.deepEqual(wr.waystoneWarnings(lines, { stats: {}, mainGems: [], gems: [], itemMods: [] }), [])
+  assert.deepEqual(wr.waystoneWarnings(lines, null), [])
+})
+
+test('poe2 map mod presets: texts and search snippets each find exactly their waystone mod', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { fileURLToPath } = await import('node:url')
+  const file = fileURLToPath(new URL('../renderer/public/data/poe2/en/stats.ndjson', import.meta.url))
+  const mods = []
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    if (!line.trim()) continue
+    const d = JSON.parse(line)
+    if (!(d.fromAreaMods || String(d.id ?? '').startsWith('map_'))) continue
+    for (const m of d.matchers) mods.push({ ref: d.ref, text: m.string.replace(/#/g, '10') })
+  }
+  for (const p of mm.MAP_MOD_PRESETS_POE2) {
+    const byText = mods.filter(m => mm.entryRegex(p.text).test(m.text))
+    assert.ok(byText.length, `${p.label}: no waystone mod has "${p.text}"`)
+    const refs = new Set(mods.filter(m => new RegExp(p.search, 'i').test(m.text)).map(m => m.ref))
+    const want = new Set(byText.map(m => m.ref))
+    for (const r of refs) assert.ok(want.has(r), `${p.label}: search "${p.search}" also matches "${r}"`)
+    assert.ok(p.search.length <= 20)
+  }
+  assert.equal(mm.mapModPresets('poe2'), mm.MAP_MOD_PRESETS_POE2)
+  assert.equal(mm.mapModPresets('poe1'), mm.MAP_MOD_PRESETS)
+  assert.equal(mm.presetLabel('damage as extra fire'), 'Extra fire damage')
+})

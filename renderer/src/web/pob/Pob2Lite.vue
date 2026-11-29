@@ -11,7 +11,7 @@
     <div class="text-gray-500 text-sm mb-2">
       The official Path of Building for PoE2, at a release Orbhoarder picked. Downloads once (about 420 MB), the first time you open it
       (also from the tray menu, or the Open Path of Building hotkey while playing PoE2). Your PoE2 builds stay in Documents\Path of Building (PoE2), shared with any PoB for PoE2 you already have.
-      Orbhoarder's Build tab, Boss readiness and the price check's build impact use your PoE2 builds from there (save the build in PoB first). Build sharing stays PoE1 only.
+      Orbhoarder's Build tab, Boss readiness and the price check's build impact use your PoE2 builds from there (save the build in PoB first). Build sharing (Friends → Build sharing) shares them through the same GitHub repos as PoE1, in their own poe2 folder.
     </div>
     <div class="flex gap-1">
       <input v-model.trim="pasted" class="rounded bg-gray-800 px-1 flex-1 min-w-0 font-sans placeholder:text-gray-600 placeholder:italic"
