@@ -67,7 +67,8 @@ const MAX_ITEMS = 60
 const MAX_GROUPS = 60
 
 export function parseBuildXml (xml: string, sel: PobSetSelection = {}): PobBuildSummary {
-  if (!/<PathOfBuilding[\s>]/.test(xml)) throw new Error('Not a Path of Building build file')
+  // PathOfBuilding2: PoB-PoE2's files (same layout)
+  if (!/<PathOfBuilding2?[\s>]/.test(xml)) throw new Error('Not a Path of Building build file')
   const b = block(xml, 'Build')
   const stats: Record<string, number> = {}
   for (const s of blocks(b?.body ?? '', 'PlayerStat')) {

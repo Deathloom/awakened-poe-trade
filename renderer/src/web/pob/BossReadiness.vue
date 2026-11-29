@@ -44,6 +44,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
 import { useLeagues } from '@/web/background/Leagues'
+import { AppConfig } from '@/web/Config'
 import { loadNotes, notesBusy, notesError, notesState, buildLabel } from './build-notes'
 import { loadProgress } from '../cheats/progress'
 import { readinessAll, VERDICT_LABEL, type Boss, type Readiness, type Verdict } from './boss-readiness'
@@ -67,7 +68,9 @@ const stats = computed(() => {
   return s && Object.keys(s).length ? s : null
 })
 const buildName = computed(() => notesState.value ? buildLabel(notesState.value.build) : '')
-const rows = computed<Readiness[]>(() => stats.value ? readinessAll(stats.value, uber.value) : [])
+// Deathloom fork (P4): PoE2 has its own bosses
+const game = computed(() => AppConfig().game === 'poe2' ? 'poe2' as const : 'poe1' as const)
+const rows = computed<Readiness[]>(() => stats.value ? readinessAll(stats.value, uber.value, game.value) : [])
 
 // "beaten" ticks from the league checklist (read only)
 const leagues = useLeagues()

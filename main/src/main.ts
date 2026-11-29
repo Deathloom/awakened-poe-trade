@@ -155,6 +155,10 @@ app.on('ready', async () => {
   // Deathloom fork (B3): PoB lite for PoE2
   const pob2 = new Pob2Lite(eventPipe, logger)
   tray.openPob2 = () => { void pob2.open() }
+  // Deathloom fork (PoE2 wave P4): the build tools in PoE2 run on PoB-PoE2
+  pobImpact.pob2Prepare = async () => await pob2.prepareForBuildTools()
+  pob2.beforeReplace = () => { if (pobImpact.isPoe2()) pobImpact.stop() }
+  pob2.onReady = () => { if (pobImpact.isPoe2()) pobImpact.refreshDefaults() }
   let currentGame = asGame(undefined)
   pobImpact.installStatus = () => pobImpact.pobDir() ? null : pobInstaller.statusText()
   tray.pobStatus = () => pobImpact.pobDir() ? null : pobInstaller.statusText()
@@ -340,6 +344,7 @@ app.on('ready', async () => {
         appUpdater.setChannel(cfg.pob?.updateChannel)
         appUpdater.checkAtStartup()
         tray.overlayKey = cfg.overlayKey
+        pobImpact.setGame(currentGame)
         pobImpact.configure(cfg.pob)
         pobSync.configure()
         // first settings of this run: get / update Orbhoarder's PoB (not when a PoB folder of your own is set)

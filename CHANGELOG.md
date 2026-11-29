@@ -8,6 +8,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added (P4): Build tools in PoE2
+- **Build tab in PoE2**: gear, gems, passive tree and tree map, build picker, loadouts, Compare builds, Manage builds and Notes now work with your Path of Building (PoE2) builds, using PoB-PoE2's own calculations. Orbhoarder adds its small headless helper (from its PoB fork, hash-checked) to the Path of Building (PoE2) it already downloads; builds are read from PoB-PoE2's build folder (Documents\Path of Building (PoE2)\Builds, or the save path set in it).
+- **Build impact in the PoE2 price check**: what a weapon, armour piece, ring, amulet, belt, flask or charm does to your build (DPS, life, eHP, resistances), best slot first, like PoE1.
+- **Boss readiness in PoE2** (Build → Progress): the PoE2 pinnacle bosses (Arbiter of Ash, Xesht, The King in the Mists, Zarokh, The Trialmaster, uber versions) against rule-of-thumb bars (a guess). Next upgrades shows prices in exalted.
+- Gear panel in PoE2: Trade opens the PoE2 trade site (uniques by name, other items by base type, add the mods there); Import opens the build in Path of Building (PoE2).
+- Not in PoE2 yet: build sharing and its "What changed" (build diff), live character gear, Shopping from the build, craft and Upgrade buttons, map/waystone warnings for the build.
+- PoE1 is unchanged: same PoB, same folders, same sharing.
+
 ### Added (P3): PoE2 campaign guide, loot filter add-on and cheat sheets
 - **Campaign guide in PoE2**: acts 1 to 4 and the three interludes, zone by zone (Levelling tab, the overlay guide panel and the in-game guide window). It moves on by itself when you enter the next zone (from Client.txt); arrows and Go to act work by hand. ⋯ menu: optional steps on/off, Twink run (leaves out league-start vendor checks and town trips), whole act. Route text from Exile UI's PoE2 levelling guide (MIT, Lailloken); our own icons and colours, no images copied. The levelling planner and the Lab stay PoE1.
 - **Loot filter add-on in PoE2**: Market → Shopping → **Loot filter…** writes "your filter + Orbhoarder.filter" in Documents\My Games\Path of Exile 2 with Show blocks for what's on your Shopping list (uniques by base type; currency, runes, omens and the like by name), then your filter unchanged. Keep it updated and Settings → Loot filter work too; PoE1 and PoE2 keep their own picked filter.
