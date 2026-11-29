@@ -22,7 +22,7 @@
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-2">
       <div v-if="!rows.length" class="text-gray-500 py-1">
-        Nothing to sell in bulk yet. Add a stack and how many you have: it shows poe.ninja's price as a bulk ratio. Type the ratio the in-game Currency Exchange offers (like 12c, 8/div or 40:3) to see which pays more, then copy a WTS line.
+        Nothing to sell in bulk yet. Add a stack and how many you have: it shows poe.ninja's price as a bulk ratio. Type the ratio the in-game Currency Exchange offers (like 12{{ unit.short }}, 8/div or 40:3) to see which pays more, then copy a WTS line.
       </div>
       <div v-for="r of rows" :key="r.key" class="py-0.5 border-t border-gray-800">
         <div class="flex items-center gap-2">
@@ -30,21 +30,21 @@
           <input :value="r.qty" type="number" min="1" class="w-14 bg-gray-900 rounded px-1 text-right" title="How many you have"
             @change="edit(r.key, { qty: ($event.target as HTMLInputElement).valueAsNumber })">
           <span class="w-40 truncate text-right" :class="r.ninja != null ? 'text-yellow-300' : 'text-gray-600'" :title="r.ninja != null ? `poe.ninja: ${money(r.ninja)} each` : 'No poe.ninja price'">
-            {{ r.ninja != null ? bulkRatio(r.ninja, divine) : '–' }}</span>
+            {{ r.ninja != null ? bulkRatio(r.ninja, divine, unit) : '–' }}</span>
           <input :value="r.exchange ?? ''" class="w-20 bg-gray-900 rounded px-1" placeholder="Exchange"
             :class="r.exchange && r.exch == null ? 'text-red-400' : ''"
-            title="What the in-game Currency Exchange offers: 12c, 0.5 div, 8/div, 5/c or 40:3 (40 items for 3 chaos)"
+            :title="`What the in-game Currency Exchange offers: 12${unit.short}, 0.5 div, 8/div, 5/${unit.short} or 40:3 (40 items for 3 ${unit.word})`"
             @change="edit(r.key, { exchange: ($event.target as HTMLInputElement).value.trim() || undefined })">
           <button class="ui-btn ui-btn-quiet" :disabled="!r.line" :title="r.line ? `Copies: ${r.line}` : ''" @click="copy(r.line, r.key)">
             <i :class="copiedKey === r.key ? 'fas fa-check text-green-400' : 'far fa-copy'" /></button>
           <ui-menu :items="rowMenu(r)" align-right button-class="ui-btn-quiet" title="More" />
         </div>
         <div v-if="r.cmp || (r.exchange && r.exch == null)" class="flex gap-2 pl-1 text-gray-500">
-          <span v-if="r.exchange && r.exch == null" class="text-red-400">Can't read "{{ r.exchange }}": try 12c, 8/div or 40:3</span>
+          <span v-if="r.exchange && r.exch == null" class="text-red-400">Can't read "{{ r.exchange }}": try 12{{ unit.short }}, 8/div or 40:3</span>
           <template v-else-if="r.cmp">
             <span :class="r.cmp.tone === 'exchange' ? 'text-green-400' : r.cmp.tone === 'ninja' ? 'text-red-400' : ''">{{ r.cmp.text }}</span>
-            <span>Exchange {{ bulkRatio(r.exch!, divine) }}</span>
-            <span class="ml-auto">{{ bulkTotal(r.ask! * r.qty, divine) }} for all</span>
+            <span>Exchange {{ bulkRatio(r.exch!, divine, unit) }}</span>
+            <span class="ml-auto">{{ bulkTotal(r.ask! * r.qty, divine, unit) }} for all</span>
           </template>
         </div>
       </div>
@@ -64,7 +64,7 @@ import { useMarket } from './use-market'
 import { useCopyFeedback } from '../pob/market'
 import { loadBulk, saveBulk, parseExchange, bulkRatio, bulkTotal, compareExchange, askEach, wtsLine, BULK_KEY, type BulkEntry } from './bulk-sell'
 
-const { all, divine, money, open, ninja } = useMarket()
+const { all, divine, money, open, ninja, unit } = useMarket()
 const { copiedKey, copy } = useCopyFeedback()
 ninja.queuePricesFetch()
 
@@ -110,13 +110,13 @@ function clearAll () {
 }
 
 function listingOf (e: BulkEntry): NinjaListing | null {
-  if (e.ns === 'ITEM' && e.name === 'Chaos Orb') return null
+  if (e.ns === 'ITEM' && e.name === unit.value.item) return null
   return all.value.find(it => it.ns === e.ns && it.name === e.name && (it.variant ?? '') === (e.variant ?? '')) ?? null
 }
 const rows = computed(() => list.value.map(e => {
   const listing = listingOf(e)
   const ninjaEach = listing?.chaos ?? null
-  const exch = parseExchange(e.exchange, divine.value)
+  const exch = parseExchange(e.exchange, divine.value, unit.value)
   const ask = askEach(exch, ninjaEach)
   return {
     ...e,
@@ -126,11 +126,11 @@ const rows = computed(() => list.value.map(e => {
     exch,
     ask,
     cmp: compareExchange(exch, ninjaEach),
-    line: wtsLine([{ label: e.label, qty: e.qty, each: ask }], divine.value)
+    line: wtsLine([{ label: e.label, qty: e.qty, each: ask }], divine.value, unit.value)
   }
 }))
 const total = computed(() => rows.value.reduce((a, r) => a + (r.ask ?? 0) * r.qty, 0))
-const allLine = computed(() => wtsLine(rows.value.map(r => ({ label: r.label, qty: r.qty, each: r.ask })), divine.value))
+const allLine = computed(() => wtsLine(rows.value.map(r => ({ label: r.label, qty: r.qty, each: r.ask })), divine.value, unit.value))
 function rowMenu (r: { key: string, listing: NinjaListing | null }): UiMenuItem[] {
   return [
     { label: 'Open on poe.ninja', icon: 'fas fa-external-link-alt', disabled: !r.listing, action: () => { if (r.listing) open(r.listing.url) } },

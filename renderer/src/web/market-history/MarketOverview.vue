@@ -14,11 +14,11 @@
     </div>
     <div class="flex flex-wrap items-center gap-2 px-2 py-1 shrink-0 text-xs">
       <select v-model="group" class="bg-gray-900 rounded px-1 py-0.5">
-        <option v-for="g of MARKET_GROUPS" :key="g.id" :value="g.id">{{ g.label }}</option>
+        <option v-for="g of groups" :key="g.id" :value="g.id">{{ g.label }}</option>
       </select>
       <input v-model="search" class="bg-gray-900 rounded px-1 py-0.5 flex-1 min-w-[8rem]" placeholder="Search…" spellcheck="false">
       <label class="flex items-center gap-x-1 text-gray-400" title="Hide cheap items (their % moves are mostly noise)">
-        at least <input v-model.number="minChaos" type="number" min="0" class="bg-gray-900 rounded px-1 w-14"> c
+        at least <input v-model.number="minChaos" type="number" min="0" class="bg-gray-900 rounded px-1 w-14"> {{ unit.short }}
       </label>
     </div>
     <div v-if="mode === 'outlook'" class="px-2 pb-1 text-xs text-gray-500 shrink-0">
@@ -82,7 +82,9 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { usePoeninja, type NinjaListing } from '@/web/background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
 import { isWatched, toggleWatch, watchKey, watchFull, MAX_ITEMS } from './watchlist'
-import { MARKET_GROUPS, OUTLOOK_MIN_DAYS, WILD_PCT, trendOf, isSteadyClimber, backtestSummary, type Trend } from './market-trends'
+import { AppConfig } from '@/web/Config'
+import { coreUnitFor } from './core-unit'
+import { marketGroupsFor, OUTLOOK_MIN_DAYS, WILD_PCT, trendOf, isSteadyClimber, backtestSummary, type Trend } from './market-trends'
 
 type Mode = 'prices' | 'rising' | 'falling' | 'outlook'
 const MODES: Array<{ id: Mode, label: string, tip: string }> = [
@@ -95,6 +97,9 @@ const MODES: Array<{ id: Mode, label: string, tip: string }> = [
 const ninja = usePoeninja()
 const leagues = useLeagues()
 const leagueId = computed(() => leagues.selectedId.value)
+// Deathloom fork (PoE2 parity P2): PoE2 groups and prices in exalted
+const unit = computed(() => coreUnitFor(AppConfig().game))
+const groups = computed(() => marketGroupsFor(AppConfig().game))
 
 const MODE_KEY = 'deathloom.market-overview.v1'
 let saved: { mode?: Mode, group?: string, minChaos?: number } = {}
@@ -133,13 +138,13 @@ const all = computed<Row[]>(() => {
 // the picked group and minimum price (shown above the Outlook list)
 const backtest = computed(() => {
   if (mode.value !== 'outlook') return null
-  const g = MARKET_GROUPS.find(x => x.id === group.value) ?? MARKET_GROUPS[0]
+  const g = groups.value.find(x => x.id === group.value) ?? groups.value[0]
   const min = Number(minChaos.value) || 0
   return backtestSummary(all.value.filter(r => g.match(r.item.category) && r.item.chaos >= min).map(r => r.item))
 })
 
 const filtered = computed(() => {
-  const g = MARKET_GROUPS.find(x => x.id === group.value) ?? MARKET_GROUPS[0]
+  const g = groups.value.find(x => x.id === group.value) ?? groups.value[0]
   const q = search.value.trim().toLowerCase()
   const min = Number(minChaos.value) || 0
   let list = all.value.filter(r => g.match(r.item.category) && r.item.chaos >= min &&
@@ -177,7 +182,7 @@ function categoryLabel (c: string) {
 function price (chaos: number) {
   const v = ninja.autoCurrency(chaos)
   const n = v.min >= 100 ? Math.round(v.min) : Math.round(v.min * 10) / 10
-  return `${n} ${v.currency === 'div' ? 'div' : 'c'}`
+  return `${n} ${v.currency === 'div' ? 'div' : unit.value.short}`
 }
 function pct (v: number | undefined) {
   if (v == null || !Number.isFinite(v)) return '–'

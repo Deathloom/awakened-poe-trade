@@ -8,6 +8,7 @@ import { createGlobalState } from '@vueuse/core'
 import { Host } from '@/web/background/IPC'
 import { emptyAlertState, type PriceAlertInput, type PriceAlertState, type PriceAlertFired } from '@ipc/price-alerts'
 import { gameKey } from '../game-storage'
+import { AppConfig } from '@/web/Config'
 
 const DISMISSED_KEY = 'deathloom.price-alerts.dismissed.v1'
 // fired alerts older than this aren't shown as new any more
@@ -81,7 +82,9 @@ export const usePriceAlerts = createGlobalState(() => {
     saveDismissed()
   }
   function rulesFor (league: string | undefined, type: string | undefined, name: string, variant?: string) {
-    return state.value.rules.filter(r => r.league === league && r.name === name &&
+    // Deathloom fork (PoE2 parity P2): only the active game's alerts
+    const game = AppConfig().game === 'poe2' ? 'poe2' : undefined
+    return state.value.rules.filter(r => r.league === league && r.game === game && r.name === name &&
       (r.variant ?? '') === (variant ?? '') && (!type || r.type === type))
   }
 

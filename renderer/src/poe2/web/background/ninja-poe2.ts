@@ -156,3 +156,80 @@ export function coreRate (json: unknown, core: 'exalted' | 'chaos'): number | un
   const rate = c.rates?.[core]
   return isPrice(rate) && rate > 0 ? rate : undefined
 }
+
+// Deathloom fork (PoE2 parity P2): the Market tools (overview, watchlist, sell /
+// buy / bulk lists, farming) work on one flat list priced in the "core" currency.
+// For PoE2 that is the Exalted Orb (the chaos-like small unit there). poe.ninja's
+// PoE2 values are in divines, so each price is divines × exalted-per-divine and the
+// 7-day line is moved into exalted terms with the Exalted Orb's own line.
+export interface Poe2Listing {
+  name: string
+  variant?: string
+  // price in exalted orbs (the field is called chaos so the PoE1 tools take it as is)
+  chaos: number
+  // % change against 7 days ago, per day (last = 7-day change), in exalted terms
+  graph: Array<number | null>
+  ns: string
+  // poe.ninja page slug
+  category: string
+  // poe.ninja API type (price alerts)
+  type: string
+  detailsId: string
+}
+
+interface DbLine { name: string, variant?: string, primaryValue: number, detailsId: string, sparkline: { data: Array<number | null> } }
+
+export function dbLines (entry: PriceDbEntry): DbLine[] {
+  try {
+    const v = JSON.parse(`[${entry.lines}]`)
+    return Array.isArray(v) ? v : []
+  } catch { return [] }
+}
+
+// Exalted Orb's line in a currency list (divine terms), for exaltedGraph
+export function exaltedLine (entry: PriceDbEntry | null): Array<number | null> {
+  if (!entry) return []
+  return dbLines(entry).find(l => l.name === 'Exalted Orb')?.sparkline.data ?? []
+}
+
+// An item's % line in divines → in exalted: (1 + g) / (1 + e) − 1 per day, lined up at
+// the end (both lines end today). Days the exalted line lacks keep the divine value.
+export function exaltedGraph (g: Array<number | null>, ex: Array<number | null>): Array<number | null> {
+  const off = ex.length - g.length
+  return g.map((v, i) => {
+    const e = ex[i + off]
+    if (v == null || typeof e !== 'number' || e <= -100) return v
+    return Math.round(((1 + v / 100) / (1 + e / 100) - 1) * 100 * 100) / 100
+  })
+}
+
+export function toListings (category: NinjaCategory, entry: PriceDbEntry | null, exPerDiv: number, exLine: Array<number | null>): Poe2Listing[] {
+  if (!entry || !(exPerDiv > 0)) return []
+  const seen = new Set<string>()
+  const out: Poe2Listing[] = []
+  for (const l of dbLines(entry)) {
+    // first line per name + variant wins (toDbEntry sorts the best one first)
+    const key = `${l.name}|${l.variant ?? ''}`
+    if (seen.has(key) || !isPrice(l.primaryValue)) continue
+    seen.add(key)
+    out.push({
+      name: l.name,
+      variant: l.variant,
+      chaos: l.primaryValue * exPerDiv,
+      graph: exaltedGraph(l.sparkline?.data ?? [], exLine),
+      ns: category.ns,
+      category: category.url,
+      type: category.type,
+      detailsId: l.detailsId
+    })
+  }
+  return out
+}
+
+// poe.ninja PoE2 league slug: "Forbidden Rites" → "forbiddenrites", "HC Forbidden Rites" → "forbiddenriteshc"
+export function ninjaLeagueSlug (league: string): string {
+  if (league === 'Standard') return 'standard'
+  if (league === 'Hardcore') return 'hardcore'
+  const s = league.toLowerCase().replaceAll(' ', '')
+  return s.startsWith('hc') ? s.slice(2) + 'hc' : s
+}

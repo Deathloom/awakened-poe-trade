@@ -11,7 +11,7 @@ import { app, Notification } from 'electron'
 import type { ServerEvents } from './server'
 import type { Logger } from './RemoteLogger'
 import {
-  checkAlerts, ninjaLeague, readAlertState, validateAlertInput, alertText, isDuplicateAlert,
+  checkAlerts, checkAlerts2, ninjaLeague, ninja2List, readAlertState, validateAlertInput, alertText, isDuplicateAlert,
   shouldNotifyPc, cleanAckIds, PHONE_ACK_WAIT_MS, PRICE_ALERT_LAST_SAVE_MS,
   type PriceAlertState, type PriceAlertFired
 } from '../../ipc/price-alerts'
@@ -82,12 +82,16 @@ export class PriceAlerts {
   // a fresh (not cached) poe.ninja price list arrived; `target` is the path after /proxy/
   onNinjaDownload (target: string, statusCode: number, body: Uint8Array) {
     if (statusCode !== 200 || !this.state.rules.length) return
+    // PoE1: the one dense list per league; PoE2 (parity P2): one list per type
     const league = ninjaLeague(target)
-    if (!league || !this.state.rules.some(r => r.league === league)) return
+    const list2 = league ? null : ninja2List(target)
+    if (league && !this.state.rules.some(r => r.league === league && !r.game)) return
+    if (list2 && !this.state.rules.some(r => r.game === 'poe2' && r.league === list2.league && r.type === list2.type)) return
+    if (!league && !list2) return
     try {
       const blob = Buffer.from(body.buffer, body.byteOffset, body.byteLength).toString('utf8')
       const now = Date.now()
-      const res = checkAlerts(this.state, blob, league, now)
+      const res = league ? checkAlerts(this.state, blob, league, now) : checkAlerts2(this.state, JSON.parse(blob), list2!, now)
       this.state = res.state
       // only the "now" prices moved: keep them in memory (a 'list' or a new
       // connection gets them), save + show them at most once an hour

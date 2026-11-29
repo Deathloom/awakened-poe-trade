@@ -8,6 +8,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added (P2): Market tab in PoE2
+- The Market tab and Market panel now work with Path of Exile 2, priced from poe.ninja's PoE2 lists in **exalted** (big values in divines): All prices (rising, falling, outlook, PoE2 groups), Watched items with their week of prices and % alerts, the divine ratio chip (exalted per divine), Sell list and Bulk sell (type Exchange ratios like 12ex, 8/div or 40:3; WTS lines and ~price notes in exalted).
+- PoE2 **Shopping** is a list you fill in yourself (no PoE2 build to read yet): price now, a week of prices and "Rising: buy soon" / "Falling: can wait".
+- **Price alerts** (above / below a price) work for PoE2 items, in exalted or divine; they are checked when the PoE2 price lists are downloaded anyway, no extra requests. PoE1 and PoE2 alerts never mix.
+- Market search shows poe.ninja prices for PoE2 items too.
+- PoE1 is unchanged: still chaos, the same lists and the same alerts.
+
 ### Added (B3): Path of Building for PoE2 (PoB lite)
 - Settings → Path of Building → **Path of Building (PoE2)**: **Open** starts the official Path of Building for PoE2 (v0.23.1). Orbhoarder downloads it once (about 420 MB, hash-checked) the first time you open it and keeps it on that release; a newer release comes with an Orbhoarder update. Also in the tray menu, and the Open Path of Building hotkey opens it while you play PoE2.
 - Paste a build link (pobb.in, poe.ninja, maxroll.gg, poe2db.tw, pastebin.com, rentry.co) and **Open build**: PoB opens with that build. A pasted PoB code is put on the clipboard for PoB's Import box.

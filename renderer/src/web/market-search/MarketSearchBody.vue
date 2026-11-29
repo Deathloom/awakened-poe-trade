@@ -134,15 +134,14 @@ watch(game, (g) => {
 }, { immediate: true })
 
 // Deathloom fork: quick poe.ninja prices in the suggestions (replaces the upstream Item search widget).
-// PoE1 only for now: PoE2 poe.ninja prices come later.
+// PoE2 (parity P2): the same poe.ninja PoE2 prices as the Market tab, in exalted.
 const ninja = usePoeninja()
 ninja.queuePricesFetch()
 function ninjaPrice (item: MarketItem): string {
-  if (game.value === 'poe2') return ''
   const p = ninja.findPriceByQuery({ ns: item.namespace, name: item.refName, variant: item.unique?.base })
   if (!p) return ''
   const v = ninja.autoCurrency(p.chaos)
-  return `${displayRounding(v.min)} ${v.currency === 'div' ? 'div' : 'c'}`
+  return `${displayRounding(v.min)} ${v.currency === 'div' ? 'div' : (game.value === 'poe2' ? 'ex' : 'c')}`
 }
 
 const leagues = useLeagues()

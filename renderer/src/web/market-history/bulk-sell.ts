@@ -5,6 +5,7 @@
 // tests/logic.test.mjs); the panel is MarketBulk.vue. Nothing here talks to GGG,
 // reads the game or sends anything: the player pastes the line themselves.
 import { gameKey } from '../game-storage'
+import { CHAOS_UNIT, type CoreUnit } from './core-unit'
 
 export interface BulkEntry { ns: string, name: string, variant?: string, label: string, qty: number, exchange?: string }
 export const BULK_KEY = 'deathloom.bulk-sell.v1'
@@ -30,17 +31,18 @@ export function saveBulk (list: BulkEntry[]) {
 //   "8/div", "8 per div" 8 items for 1 divine
 //   "5/c", "5 per chaos" 5 items for 1 chaos
 //   "40:3", "40 for 3c"  40 items for 3 chaos ("40:1 div" / "40 for 1 div" in divines)
-export function parseExchange (text: string | undefined, divine: number | undefined): number | null {
+// Deathloom fork (PoE2 parity P2): PoE2 counts in exalted ("12ex", "8/ex", "40:3 ex"); a bare number is that unit
+export function parseExchange (text: string | undefined, divine: number | undefined, core: CoreUnit = CHAOS_UNIT): number | null {
   const t = (text ?? '').trim().toLowerCase().replace(/,/g, '.').replace(/\s+/g, ' ')
   if (!t) return null
   const unit = (u: string | undefined): number | null => {
-    if (!u || /^c(haos)?$/.test(u)) return 1
+    if (!u || (core.short === 'c' ? /^c(haos)?$/ : /^(ex|exa|exalted)$/).test(u)) return 1
     if (/^d(iv(ine)?s?)?$/.test(u)) return divine && divine > 0 ? divine : null
     return null
   }
   const num = '(\\d+(?:\\.\\d+)?)'
-  const u = '\\s*(c|chaos|d|div|divs|divine)?'
-  let m = new RegExp(`^${num}\\s*(?:/|per)\\s*(c|chaos|d|div|divine)$`).exec(t)
+  const u = '\\s*(c|chaos|ex|exa|exalted|d|div|divs|divine)?'
+  let m = new RegExp(`^${num}\\s*(?:/|per)\\s*(c|chaos|ex|exa|exalted|d|div|divine)$`).exec(t)
   if (m) {
     const n = Number(m[1]); const k = unit(m[2])
     return n > 0 && k != null ? k / n : null
@@ -64,19 +66,19 @@ function nice (n: number): string {
 }
 
 // One item's price as players quote bulk: "3 div each", "12 c each (12 per div)", "8 per chaos"
-export function bulkRatio (each: number, divine: number | undefined): string {
+export function bulkRatio (each: number, divine: number | undefined, core: CoreUnit = CHAOS_UNIT): string {
   if (!(each > 0)) return '–'
   if (divine && each >= divine) return `${nice(each / divine)} div each`
   if (each >= 1) {
     const perDiv = divine ? Math.floor(divine / each) : 0
-    return perDiv >= 2 ? `${nice(each)} c each (${perDiv} per div)` : `${nice(each)} c each`
+    return perDiv >= 2 ? `${nice(each)} ${core.short} each (${perDiv} per div)` : `${nice(each)} ${core.short} each`
   }
-  return `${nice(1 / each)} per chaos`
+  return `${nice(1 / each)} per ${core.word}`
 }
 
-export function bulkTotal (chaos: number, divine: number | undefined): string {
+export function bulkTotal (chaos: number, divine: number | undefined, core: CoreUnit = CHAOS_UNIT): string {
   if (divine && chaos >= divine) return `${nice(chaos / divine)} div`
-  return `${nice(chaos)} c`
+  return `${nice(chaos)} ${core.short}`
 }
 
 // Currency Exchange vs poe.ninja for one item
@@ -97,9 +99,9 @@ export function askEach (exchange: number | null, ninja: number | null): number 
 }
 
 // Text for trade chat. The player pastes it; nothing is sent for them.
-export function wtsLine (rows: Array<{ label: string, qty: number, each: number | null }>, divine: number | undefined): string {
+export function wtsLine (rows: Array<{ label: string, qty: number, each: number | null }>, divine: number | undefined, core: CoreUnit = CHAOS_UNIT): string {
   const parts = rows
     .filter(r => r.each != null && r.each > 0 && r.qty > 0)
-    .map(r => `${r.qty}x ${r.label} at ${bulkRatio(r.each!, divine)}, ${bulkTotal(r.each! * r.qty, divine)} for all`)
+    .map(r => `${r.qty}x ${r.label} at ${bulkRatio(r.each!, divine, core)}, ${bulkTotal(r.each! * r.qty, divine, core)} for all`)
   return parts.length ? `WTS ${parts.join(' | ')}` : ''
 }
