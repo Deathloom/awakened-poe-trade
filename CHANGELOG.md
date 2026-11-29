@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.100] - 2026-11-29
+
+**In short:** Orbhoarder now does nearly everything for Path of Exile 2 that it does for PoE1. Prices from poe.ninja in exalted (price check, Market, watchlist, price alerts, Shopping, Sell and Bulk sell, Farming), the PoE2 trade site in Trade and Market search, the friends' board per game, the trade companion and This session, a PoE2 campaign guide that follows your zones, the loot filter add-on, PoE2 cheat sheets, and the official Path of Building for PoE2 built in: Build tab, build impact in the price check, Boss readiness, build sharing with friends, Shopping from your build and waystone warnings. PoE1 works as before. Details per part below.
+
 ### Added (PoE2 wave 5): Closing the PoE2 build tool gaps
 - **Build sharing in PoE2** (Friends → Build sharing, Build panel ⋯): Pull / Push / Sync now and "What changed" for your Path of Building (PoE2) builds. Same GitHub sign-in and repos as PoE1, in their own `poe2` folder, so PoE1 and PoE2 builds never mix; the first time it takes your PoE1 sharing settings. Orbhoarder adds the PoB fork's sync files (hash-checked) to its Path of Building (PoE2). PoB-PoE2 saves builds into its build folder, but only your own folder is uploaded: **Move into my folder** moves them there (nothing overwritten). This also makes the friends' board work again while playing PoE2.
 - **Follows your PoE2 character**: like PoE1, the character levelling up in Client.txt picks the build you used with it last (PoE2 characters remember PoE2 builds). No pathofexile.com character data, same as PoE1 (GGG's rules).
@@ -21,7 +25,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Build impact in the PoE2 price check**: what a weapon, armour piece, ring, amulet, belt, flask or charm does to your build (DPS, life, eHP, resistances), best slot first, like PoE1.
 - **Boss readiness in PoE2** (Build → Progress): the PoE2 pinnacle bosses (Arbiter of Ash, Xesht, The King in the Mists, Zarokh, The Trialmaster, uber versions) against rule-of-thumb bars (a guess). Next upgrades shows prices in exalted.
 - Gear panel in PoE2: Trade opens the PoE2 trade site (uniques by name, other items by base type, add the mods there); Import opens the build in Path of Building (PoE2).
-- Not in PoE2 yet: build sharing and its "What changed" (build diff), live character gear, Shopping from the build, craft and Upgrade buttons, map/waystone warnings for the build.
+- Not in PoE2: live character gear (same as PoE1, GGG's rules) and the craft buttons.
 - PoE1 is unchanged: same PoB, same folders, same sharing.
 
 ### Added (P3): PoE2 campaign guide, loot filter add-on and cheat sheets
@@ -32,7 +36,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added (P2): Market tab in PoE2
 - The Market tab and Market panel now work with Path of Exile 2, priced from poe.ninja's PoE2 lists in **exalted** (big values in divines): All prices (rising, falling, outlook, PoE2 groups), Watched items with their week of prices and % alerts, the divine ratio chip (exalted per divine), Sell list and Bulk sell (type Exchange ratios like 12ex, 8/div or 40:3; WTS lines and ~price notes in exalted).
-- PoE2 **Shopping** is a list you fill in yourself (no PoE2 build to read yet): price now, a week of prices and "Rising: buy soon" / "Falling: can wait".
+- PoE2 **Shopping**: add what you want by hand (or From build, see wave 5): price now, a week of prices and "Rising: buy soon" / "Falling: can wait".
 - **Price alerts** (above / below a price) work for PoE2 items, in exalted or divine; they are checked when the PoE2 price lists are downloaded anyway, no extra requests. PoE1 and PoE2 alerts never mix.
 - Market search shows poe.ninja prices for PoE2 items too.
 - PoE1 is unchanged: still chaos, the same lists and the same alerts.
@@ -44,7 +48,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Added (B3): Path of Building for PoE2 (PoB lite)
 - Settings → Path of Building → **Path of Building (PoE2)**: **Open** starts the official Path of Building for PoE2 (v0.23.1). Orbhoarder downloads it once (about 420 MB, hash-checked) the first time you open it and keeps it on that release; a newer release comes with an Orbhoarder update. Also in the tray menu, and the Open Path of Building hotkey opens it while you play PoE2.
 - Paste a build link (pobb.in, poe.ninja, maxroll.gg, poe2db.tw, pastebin.com, rentry.co) and **Open build**: PoB opens with that build. A pasted PoB code is put on the clipboard for PoB's Import box.
-- Your PoE2 builds stay in Documents\Path of Building (PoE2), shared with any PoB for PoE2 you already have. Build impact, the build panels and build sharing stay PoE1 only.
+- Your PoE2 builds stay in Documents\Path of Building (PoE2), shared with any PoB for PoE2 you already have.
 
 ### Fixed (C1 follow-up): icons for the PoE2 0.5.5 items
 - Byrnabas, Eshtera's Path, Safrin's Resolve, Zaida's Longevity, Reverie, Splinter of Lorrata, the Verisiums, Starlit Ore and Lesser Charging Rune now show their icon in the PoE2 price check instead of "?". The icons load from GGG's image server (web.poecdn.com), as for every other item; nothing is bundled. The Road Warrior and Soul Core of Vizoma still have none (GGG's trade data and poe.ninja don't list an image yet).
@@ -53,7 +57,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - PoE2 price check shows the poe.ninja price next to the trade listings again: currency, fragments, runes, soul cores, essences, omens, catalysts, liquid emotions, idols, Verisium, lineage gems and uniques (matched by base, so Runemastered and Runeforged bases get their own price), with the 7-day trend and a link to the item on poe.ninja. Prices show in exalted or chaos (your pick in the price check) and switch to divines for big values. Downloaded from poe.ninja only (about 22 small lists, at most every 30 minutes while you price check); nothing is sent.
 
 ### Added (P1): Market search in PoE2
-- Trade → Search (and the Market search panel) now works with Path of Exile 2: PoE2 item names, the PoE2 trade site (trade2), max price in exalted, divine or chaos, and pasted PoE2 trade links. poe.ninja prices in the list stay PoE1 only for now.
+- Trade → Search (and the Market search panel) now works with Path of Exile 2: PoE2 item names, the PoE2 trade site (trade2), max price in exalted, divine or chaos, and pasted PoE2 trade links.
 
 ### Changed (P1): Trade site tab follows the game
 - With Path of Exile 2 active, Trade → Trade site opens the PoE2 trade site (trade2) for your PoE2 league; Home and Bulk exchange go there too. When the game switches, the tab moves to that game's trade site.
