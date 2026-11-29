@@ -79,14 +79,14 @@
       <div class="rounded px-2 py-1.5 mb-2 bg-gray-900">
         <div class="lg-head flex items-baseline"><i class="fas fa-arrow-up mr-1 text-gray-500" />
           <span>Next upgrades</span>
-          <span class="ml-2 text-gray-600 normal-case">PoB impact per chaos</span>
+          <span class="ml-2 text-gray-600 normal-case">PoB impact per {{ unitName }}</span>
           <button class="ml-auto ui-btn ui-btn-quiet text-xs" :disabled="ranking || !candidates.uniques.length"
             :title="`Path of Building compares each unique of the build you haven't ticked with your character file (${candidates.uniques.length} to check, one at a time)`"
             @click="rank"><i class="fas fa-sort-amount-down mr-1" :class="{ 'fa-spin': ranking }" />{{ ranking ? `${rankDone} / ${candidates.uniques.length}` : (ranked ? 'Rank again' : 'Rank') }}</button>
         </div>
         <div v-if="rankError" class="text-xs text-gray-400">{{ rankError }}</div>
         <div v-else-if="!ranked && !ranking" class="text-xs text-gray-500">
-          <template v-if="candidates.uniques.length">Click Rank: the {{ candidates.uniques.length }} unique{{ candidates.uniques.length === 1 ? '' : 's' }} you haven't ticked, best gain per chaos first.</template>
+          <template v-if="candidates.uniques.length">Click Rank: the {{ candidates.uniques.length }} unique{{ candidates.uniques.length === 1 ? '' : 's' }} you haven't ticked, best gain per {{ unitName }} first.</template>
           <template v-else-if="gear">No unticked uniques to rank.</template>
         </div>
         <template v-else-if="ranked">
@@ -96,7 +96,7 @@
             <span class="truncate min-w-0" :style="{ color: rarityColour(u.item.rarity) }" :title="`${u.item.label} · compared in ${u.impact.slot}`">{{ u.item.searchText }}</span>
             <span v-if="u.impact.dpsPct" class="text-xs shrink-0" :class="u.impact.dpsPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.dpsPct) }} DPS</span>
             <span v-if="u.impact.ehpPct" class="text-xs shrink-0" :class="u.impact.ehpPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.ehpPct) }} eHP</span>
-            <span class="ml-auto text-xs text-yellow-200 shrink-0" title="Cheapest listing on poe.ninja">{{ fmtChaos(u.chaos) }}c</span>
+            <span class="ml-auto text-xs text-yellow-200 shrink-0" title="Cheapest listing on poe.ninja">{{ fmtChaos(u.chaos) }}{{ unitShort }}</span>
             <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="`Copy '${u.item.searchText}': press / in game, then Ctrl+V`" @click="copy(u.item.searchText, u.item.slot)">
               <i class="far" :class="copiedKey === u.item.slot ? 'fa-check' : 'fa-copy'" /></button>
           </div>
@@ -120,6 +120,7 @@
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { PobBuildInfo, PobGearItem, PobImpactResult, PobPlanGem, PobPlanNode } from '@ipc/types'
 import { usePoeninja } from '@/web/background/Prices'
+import { AppConfig } from '@/web/Config'
 import { myCharacterHint } from './use-my-character'
 import { useCopyFeedback } from './market'
 import { Host } from '@/web/background/IPC'
@@ -209,6 +210,9 @@ onUnmounted(() => {
 
 // ---- Q18: next upgrades ----
 const ninja = usePoeninja()
+// Deathloom fork (PoE2 wave P4): PoE2 prices are in exalted orbs
+const unitName = computed(() => AppConfig().game === 'poe2' ? 'exalted' : 'chaos')
+const unitShort = computed(() => AppConfig().game === 'poe2' ? 'ex' : 'c')
 ninja.queuePricesFetch()
 const { copiedKey, copy } = useCopyFeedback()
 const candidates = computed(() => upgradeCandidates(gear.value?.items ?? []))

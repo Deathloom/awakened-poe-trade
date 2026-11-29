@@ -26,6 +26,33 @@ const SITES: Array<{ id: string, re: RegExp }> = [
   { id: 'rentry', re: /^https?:\/\/(?:www\.)?rentry\.co\/(\w+)\/?$/i }
 ]
 
+// Deathloom fork (PoE2 wave P4): Orbhoarder's headless PoB server for PoE2. The same
+// src/ImpactServer.lua the PoE1 PoB fork has (it also runs inside PoB-PoE2, smoke-tested
+// there by the fork's smoke-poe2 job) and its console host runtime/PoBHeadless.exe,
+// copied into the PoB-PoE2 folder from the PoB fork at a fixed commit. Checked against
+// these hashes, so a change on the fork's side reaches players only with a PR here.
+// PoB-PoE2's own updater never removes them (they aren't in its manifest).
+export const POB2_HELPER_REF = 'ac788f1a9dd8a554bb717d86121f1b6d2df250bc'
+export const POB2_HELPER_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding/'
+export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, bytes: number }> = [
+  { path: 'src/ImpactServer.lua', sha256: '47071c6e5c4dc2925e8d675fb115d6e7a69d098d9a852c5d51cf928c2e7e039f', bytes: 89142 },
+  { path: 'runtime/PoBHeadless.exe', sha256: '2d8ed1766a51d511d206481d47934594937ec33e9c44cf61dab8df4459f4ae09', bytes: 41472 }
+]
+export function pob2HelperUrl (file: { path: string }): string {
+  return `${POB2_HELPER_BASE}${POB2_HELPER_REF}/${file.path}`
+}
+
+// PoB-PoE2's build folder: <Documents>\Path of Building (PoE2)\Builds unless its
+// Settings.xml names another (Options → Build save path: <Misc buildPath="…"/>).
+// settingsXml: that file's text, or '' when there is none.
+export function pob2BuildsDir (documents: string, settingsXml: string, join: (...p: string[]) => string): string {
+  const m = /<Misc\b[^>]*\sbuildPath="([^"]+)"/.exec(settingsXml)
+  const custom = m?.[1].replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim()
+  // PoB writes it with a trailing slash; ignore relative or odd values
+  if (custom && /^[A-Za-z]:[\\/]|^\\\\/.test(custom)) return custom.replace(/[\\/]+$/, '')
+  return join(documents, 'Path of Building (PoE2)', 'Builds')
+}
+
 export const POB2_SITES_TEXT = 'pobb.in, poe.ninja (PoE2), maxroll.gg (PoE2), poe2db.tw, pastebin.com, rentry.co'
 
 export type Pob2Paste =

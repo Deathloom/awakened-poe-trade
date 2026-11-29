@@ -4,21 +4,41 @@
 // PoB), checks for a pin change once per app start when it's there, and opens the
 // window, optionally with a pasted build.
 
-import { net, clipboard } from 'electron'
+import { app, net, clipboard } from 'electron'
 import { spawn } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import * as crypto from 'crypto'
 import type { Pob2State } from '../../../ipc/types'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { syncPob, readLocalManifest, type FetchFn } from './PobDownload'
 import { APP_DOCS_FOLDER } from './defaults'
-import { POB2_PIN, POB2_RAW_BASE, POB2_EXE_NAMES, POB2_VERSION, parsePob2Paste } from './pob2-lite'
+import { POB2_PIN, POB2_RAW_BASE, POB2_EXE_NAMES, POB2_VERSION, POB2_HELPER_FILES, pob2HelperUrl, pob2BuildsDir, parsePob2Paste } from './pob2-lite'
 
 export function pob2Dir (): string {
   const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local')
   return path.join(local, APP_DOCS_FOLDER, 'PathOfBuilding-PoE2')
+}
+
+// Deathloom fork (PoE2 wave P4): PoB-PoE2's build folder (its Settings.xml can move it)
+export function pob2BuildsFolder (): string {
+  const documents = app.getPath('documents')
+  let settings = ''
+  try { settings = fs.readFileSync(path.join(documents, 'Path of Building (PoE2)', 'Settings.xml'), 'utf8') } catch {}
+  return pob2BuildsDir(documents, settings, path.join)
+}
+
+function sha256 (data: Buffer): string {
+  return crypto.createHash('sha256').update(data).digest('hex')
+}
+
+// Orbhoarder's headless server files are in the PoB-PoE2 folder, as pinned
+export function pob2HelperReady (dir = pob2Dir()): boolean {
+  return POB2_HELPER_FILES.every(f => {
+    try { return sha256(fs.readFileSync(path.join(dir, ...f.path.split('/')))) === f.sha256 } catch { return false }
+  })
 }
 
 function findExe (dir: string): string | undefined {
@@ -36,6 +56,10 @@ export class Pob2Lite {
   state: Pob2State
   private running: Promise<boolean> | null = null
   private checked = false
+  // Deathloom fork (P4): stop the headless PoB-PoE2 before files are replaced; told when
+  // PoB-PoE2 (with Orbhoarder's server files) became usable for the build tools
+  beforeReplace: () => void = () => {}
+  onReady: () => void = () => {}
 
   constructor (
     private server: ServerEvents,
@@ -72,7 +96,7 @@ export class Pob2Lite {
   private async run (): Promise<boolean> {
     const dir = pob2Dir()
     if (this.checked && findExe(dir)) return true
-    if (installedAtPin(dir)) { this.checked = true; return true }
+    if (installedAtPin(dir)) { this.checked = true; await this.ensureHelper(dir); return true }
     const fresh = !findExe(dir)
     this.publish({ state: fresh ? 'installing' : 'updating', error: undefined, message: 'Getting the file list…', done: 0, total: 0 })
     try {
@@ -83,6 +107,7 @@ export class Pob2Lite {
         rawBase: POB2_RAW_BASE,
         bundledCfg: false,
         full: fresh,
+        beforeReplace: () => { this.beforeReplace() },
         onProgress: (p) => {
           this.publish({
             done: p.done,
@@ -93,6 +118,7 @@ export class Pob2Lite {
       })
       this.logger.write(`info [PoB PoE2] ${res.version}: ${res.downloaded} files (${Math.round(res.bytes / 1048576)} MB), ${res.removed} removed`)
       this.checked = true
+      await this.ensureHelper(dir)
       this.publish({ state: 'ready', version: res.version, message: undefined, error: undefined })
       return true
     } catch (err) {
@@ -107,6 +133,43 @@ export class Pob2Lite {
       this.publish({ state: 'error', error: msg, message: undefined })
       return false
     }
+  }
+
+  // Deathloom fork (P4): put Orbhoarder's headless server (ImpactServer.lua +
+  // PoBHeadless.exe from the PoB fork, hash-checked) into the PoB-PoE2 folder. Failure
+  // only costs the build tools in PoE2; the PoB-PoE2 window still opens.
+  private async ensureHelper (dir: string) {
+    if (pob2HelperReady(dir)) { this.onReady(); return }
+    try {
+      const fetched: Array<{ target: string, data: Buffer }> = []
+      for (const f of POB2_HELPER_FILES) {
+        const res = await net.fetch(pob2HelperUrl(f))
+        if (!res.ok) throw new Error(`${f.path}: HTTP ${res.status}`)
+        const data = Buffer.from(await res.arrayBuffer())
+        if (data.length !== f.bytes || sha256(data) !== f.sha256) throw new Error(`${f.path}: download damaged (hash mismatch)`)
+        fetched.push({ target: path.join(dir, ...f.path.split('/')), data })
+      }
+      this.beforeReplace()
+      for (const f of fetched) {
+        await fs.promises.writeFile(f.target + '.lgdl', f.data)
+        await fs.promises.rename(f.target + '.lgdl', f.target)
+      }
+      this.logger.write('info [PoB PoE2] build tools server installed')
+      this.onReady()
+    } catch (err) {
+      this.logger.write(`error [PoB PoE2] build tools server: ${(err as Error).message}`)
+    }
+  }
+
+  // Deathloom fork (P4): get PoB-PoE2 ready for the build tools (Build tab, price check
+  // impact) without opening its window; only when it was downloaded before (the first
+  // ~420 MB download stays a click in Settings → Path of Building)
+  async prepareForBuildTools (): Promise<boolean> {
+    const dir = pob2Dir()
+    if (!findExe(dir)) return false
+    if (!await this.ensure()) return false
+    if (!pob2HelperReady(dir)) await this.ensureHelper(dir)
+    return pob2HelperReady(dir)
   }
 
   // Open the PoB-PoE2 window; `pasted`: a build link (opened in PoB) or a PoB code

@@ -290,6 +290,9 @@ test('build files: read and compare two builds', () => {
   assert.deepEqual(c.tree.onlyA, [1]); assert.deepEqual(c.tree.onlyB, [4, 5]); assert.equal(c.tree.same, 3)
   assert.deepEqual(c.tree.masteriesChanged, [100])
   assert.throws(() => buildXml.parseBuildXml('<html></html>'))
+  // PoE2 wave P4: PoB-PoE2 files (root PathOfBuilding2) read the same way
+  const p2 = buildXml.parseBuildXml('<PathOfBuilding2><Build level="40" className="Witch"><PlayerStat stat="Life" value="900"/></Build></PathOfBuilding2>')
+  assert.equal(p2.stats.Life, 900)
   assert.equal(compare.fmtStat(1234567), '1.23M')
 })
 
@@ -315,7 +318,7 @@ test('per-game storage keys: PoE1 keeps the old key', () => {
   assert.equal(gameStorage.gameKey('deathloom.trade-ledger.v1'), 'deathloom.trade-ledger.v1.poe2')
   assert.equal(gameStorage.gameKey('deathloom.trade-ledger.v1', 'poe1'), 'deathloom.trade-ledger.v1')
   gameStorage.setStorageGame('poe1')
-  assert.equal(game.POE1_ONLY_VIEWS.has('levelling'), false, 'PoE2 guide (P3)'); assert.equal(game.POE1_ONLY_PANELS.has('guide'), false); assert.equal(game.POE1_ONLY_PANELS.has('cheats'), false); assert.equal(game.POE1_ONLY_VIEWS.has('build'), true); assert.equal(game.POE1_ONLY_PANELS.has('trades'), false) ; assert.equal(game.POE1_ONLY_PANELS.has('search'), false, 'market search works in PoE2 (P1)'); assert.equal(game.POE1_ONLY_PANELS.has('market'), false, 'Market works in PoE2 (P2)'); assert.equal(game.POE1_ONLY_VIEWS.has('market'), false)
+  assert.equal(game.POE1_ONLY_VIEWS.has('levelling'), false, 'PoE2 guide (P3)'); assert.equal(game.POE1_ONLY_PANELS.has('guide'), false); assert.equal(game.POE1_ONLY_PANELS.has('cheats'), false); assert.equal(game.POE1_ONLY_VIEWS.has('build'), false, 'build tools on PoB-PoE2 (P4)'); assert.equal(game.POE1_ONLY_PANELS.has('gear'), false); assert.equal(game.POE1_ONLY_PANELS.has('progress'), false); assert.equal(game.POE1_ONLY_PANELS.has('trades'), false) ; assert.equal(game.POE1_ONLY_PANELS.has('search'), false, 'market search works in PoE2 (P1)'); assert.equal(game.POE1_ONLY_PANELS.has('market'), false, 'Market works in PoE2 (P2)'); assert.equal(game.POE1_ONLY_VIEWS.has('market'), false)
 })
 
 test('auto game switch: titles, tasklist, settings switch', () => {

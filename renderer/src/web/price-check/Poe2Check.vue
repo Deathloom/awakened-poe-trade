@@ -15,6 +15,8 @@
   </template>
   <template v-else-if="item?.isOk()">
     <unidentified-resolver :item="item.value" @identify="item = ok($event)" />
+    <!-- Deathloom fork (PoE2 wave P4): what the item does to your build (PoB-PoE2) -->
+    <build-impact v-if="impactItem" :item="impactItem" class="mx-4 mt-4 -mb-2" />
     <checked-item v-if="isLeagueSelected" :item="item.value" :advanced-check="advancedCheck" />
   </template>
 </template>
@@ -30,6 +32,15 @@ import { ItemCategory, ItemRarity, parseClipboard, type ParsedItem } from '@/poe
 import { usePoeninja } from '@/poe2/web/background/Prices'
 import CheckedItem from '@/poe2/web/price-check/CheckedItem.vue'
 import UnidentifiedResolver from '@/poe2/web/price-check/unidentified-resolver/UnidentifiedResolver.vue'
+import BuildImpact from './build-impact/BuildImpact.vue'
+
+// not gear: PoB has nothing to compare
+const NOT_GEAR = new Set<ItemCategory>([
+  ItemCategory.Unknown, ItemCategory.Map, ItemCategory.Waystone, ItemCategory.Currency, ItemCategory.Gem,
+  ItemCategory.SkillGem, ItemCategory.SupportGem, ItemCategory.MetaGem, ItemCategory.UncutGem,
+  ItemCategory.DivinationCard, ItemCategory.Tablet, ItemCategory.MapFragment, ItemCategory.Invitation,
+  ItemCategory.Relic, ItemCategory.Augment, ItemCategory.Wombgift, ItemCategory.Voidstone
+])
 
 type ParseError = { name: string, message: string, rawText: string, format?: string[] }
 
@@ -47,6 +58,14 @@ const isLeagueSelected = computed(() => Boolean(leagues.selectedId.value))
 const ready = shallowRef(false)
 const loadError = shallowRef<string | null>(null)
 const item = shallowRef<null | Result<ParsedItem, ParseError>>(null)
+// gear only (one object per check, so the impact panel asks PoB once)
+const impactItem = computed(() => {
+  const v = item.value
+  if (!v?.isOk()) return null
+  const it = v.value
+  if (it.category == null || NOT_GEAR.has(it.category)) return null
+  return { rawText: it.rawText || props.clipboard, rarity: it.rarity }
+})
 
 watch(() => [props.clipboard, props.checkId], async () => {
   try {

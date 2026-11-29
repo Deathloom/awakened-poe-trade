@@ -35,3 +35,22 @@ test('pob2 lite: a PoB code is passed on for the clipboard, whitespace removed',
   assert.match(p.POB2_PIN, /^[0-9a-f]{40}$/)
   assert.ok(p.POB2_RAW_BASE.endsWith('/PathOfBuilding-PoE2/'))
 })
+
+test('pob2 lite (P4): build tools server files pinned to a PoB fork commit, hash-checked', () => {
+  assert.match(p.POB2_HELPER_REF, /^[0-9a-f]{40}$/)
+  assert.deepEqual(p.POB2_HELPER_FILES.map(f => f.path), ['src/ImpactServer.lua', 'runtime/PoBHeadless.exe'])
+  for (const f of p.POB2_HELPER_FILES) {
+    assert.match(f.sha256, /^[0-9a-f]{64}$/)
+    assert.ok(f.bytes > 1000)
+    assert.equal(p.pob2HelperUrl(f), `https://raw.githubusercontent.com/Deathloom/PathOfBuilding/${p.POB2_HELPER_REF}/${f.path}`)
+  }
+})
+
+test('pob2 lite (P4): PoB-PoE2 build folder, default or its Settings.xml build path', () => {
+  const join = (...a) => a.join('\\')
+  assert.equal(p.pob2BuildsDir('C:\\Docs', '', join), 'C:\\Docs\\Path of Building (PoE2)\\Builds')
+  assert.equal(p.pob2BuildsDir('C:\\Docs', '<Settings><Misc buildSortMode="NAME" buildPath="D:/PoE2 builds/"/></Settings>', join), 'D:/PoE2 builds')
+  assert.equal(p.pob2BuildsDir('C:\\Docs', '<Misc buildPath="D:\\B &amp; C\\"/>', join), 'D:\\B & C')
+  // relative or odd values are ignored
+  assert.equal(p.pob2BuildsDir('C:\\Docs', '<Misc buildPath="../x"/>', join), 'C:\\Docs\\Path of Building (PoE2)\\Builds')
+})
