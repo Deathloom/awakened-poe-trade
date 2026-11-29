@@ -21,7 +21,7 @@ import { LazyLevellingBody as LevellingBody } from '../ui/LazyBodies'
 const props = defineProps<{ active: boolean }>()
 const TABS = [
   { id: 'guide', label: 'Guide', icon: 'fa-route', title: 'Campaign guide, quest gems, gem swaps and the next passives' },
-  { id: 'lab', label: 'Lab', icon: 'fa-dungeon', title: "Today's labyrinth layouts on poelab.com (community site, shown as-is) and your run checklist" }
+  { id: 'lab', label: 'Lab', icon: 'fa-dungeon', title: "Today's labyrinth layouts on poelab.com (community site, shown as-is) and your run checklist", poe1Only: true }
 ] as const
 const sub = useSubTab('levelling', TABS.map(t => t.id), 'guide')
 const labOpened = ref(props.active && sub.value === 'lab')

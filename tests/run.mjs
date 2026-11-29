@@ -68,6 +68,8 @@ const MODULES = {
   'pace-log': 'renderer/src/web/companion/pace-log.ts',
   'char-level': 'renderer/src/web/companion/char-level.ts',
   'loot-filter': 'ipc/loot-filter.ts',
+  'poe2-guide': 'renderer/src/web/companion/poe2-guide.ts',
+  'sheets-poe2': 'renderer/src/web/cheats/sheets-poe2.ts',
   'loot-filter-files': 'main/src/LootFilterFiles.ts',
   'lab-helper': 'renderer/src/web/companion/lab-helper.ts',
   i18n: 'renderer/src/web/i18n.ts',

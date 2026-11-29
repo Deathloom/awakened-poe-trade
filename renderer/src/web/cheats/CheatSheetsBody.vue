@@ -4,15 +4,15 @@
     <div class="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-gray-700 shrink-0">
       <span v-if="!only" class="lg-head mr-1"><i class="fas fa-book mr-1 text-gray-500" />Cheat sheets</span>
       <button v-for="s of tabs" :key="s.id" class="ui-tab"
-        :class="{ 'ui-tab-on': tab === s.id }" @click="setTab(s.id)">{{ s.label }}</button>
+        :class="{ 'ui-tab-on': curTab === s.id }" @click="setTab(s.id)">{{ s.label }}</button>
       <PatchNotesLink class="ml-auto" show-title />
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-3">
-      <ThreadPlanner v-if="tab === 'threads'" />
-      <ChallengeTracker v-else-if="tab === 'challenges'" @open-tab="setTab" />
-      <BenchRecipes v-else-if="tab === 'bench'" />
-      <LeagueRecap v-else-if="tab === 'recap'" />
-      <template v-else-if="tab === 'progress'">
+      <ThreadPlanner v-if="curTab === 'threads'" />
+      <ChallengeTracker v-else-if="curTab === 'challenges'" @open-tab="setTab" />
+      <BenchRecipes v-else-if="curTab === 'bench'" />
+      <LeagueRecap v-else-if="curTab === 'recap'" />
+      <template v-else-if="curTab === 'progress'">
         <div class="text-gray-400">League start, then endgame: tick what you've done this league ({{ league || 'no league picked' }}). Saved on this PC.</div>
         <div v-for="g of PROGRESS" :key="g.title">
           <div class="text-gray-100 font-semibold mb-0.5">{{ g.title }} <span class="text-gray-500">{{ g.items.filter(i => ticks.has(i.id)).length }}/{{ g.items.length }}</span></div>
@@ -63,6 +63,8 @@ import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
 import { PROGRESS, loadProgress, saveProgress } from './progress'
 import { SHEETS, OWN_TABS, sectionsFor } from './sheets'
+import { POE2_SHEETS } from './sheets-poe2'
+import { gameKey } from '../game-storage'
 import ChallengeTracker from './ChallengeTracker.vue'
 import { setSub } from '../desktop/view-route'
 import { VENDOR_RECIPES } from '../companion/vendor-recipes'
@@ -86,32 +88,35 @@ function toggleFate () {
 // group at a time (sheets, recipes, tracking); the panel shows them all
 const props = defineProps<{ only?: 'sheets' | 'recipes' | 'tracking' }>()
 const GROUP_TABS: Record<string, string[]> = { recipes: ['recipes', 'bench'], tracking: ['threads', 'challenges', 'progress', 'recap'] }
-const allTabs = [...SHEETS.map(s => ({ id: s.id, label: s.label })), ...OWN_TABS]
-// Deathloom fork (PoE2 parity P2): PoE2 Tracking has the league recap only (Thread
-// planner, Challenges and the checklist are PoE1 league content). ReferenceBody
-// remounts this on a game switch.
-const poe2Tracking = props.only === 'tracking' && AppConfig().game === 'poe2'
-const tabs = props.only == null
-  ? allTabs
+// Deathloom fork (PoE2 parity P2/P3): PoE2 has its own sheets (sheets-poe2.ts) and,
+// of the own tabs, the league recap only (Thread planner, Challenges, the checklist
+// and the recipes are PoE1 content). Follows a game switch without a remount.
+const poe2 = computed(() => AppConfig().game === 'poe2')
+const sheetList = computed(() => poe2.value ? POE2_SHEETS : SHEETS)
+const allTabs = computed(() => [...sheetList.value.map(s => ({ id: s.id, label: s.label })), ...(poe2.value ? OWN_TABS.filter(t => t.id === 'recap') : OWN_TABS)])
+const tabs = computed(() => props.only == null
+  ? allTabs.value
   : props.only === 'sheets'
-    ? allTabs.filter(t => SHEETS.some(s => s.id === t.id))
-    : (poe2Tracking ? ['recap'] : GROUP_TABS[props.only]).map(id => allTabs.find(t => t.id === id)!)
-const KEY = props.only ? `deathloom.cheats.tab.${props.only}.v1` : 'deathloom.cheats.tab.v1'
-const tab = ref((() => {
-  try { const v = localStorage.getItem(KEY); return tabs.some(t => t.id === v) ? v! : tabs[0].id } catch { return tabs[0].id }
-})())
+    ? allTabs.value.filter(t => sheetList.value.some(s => s.id === t.id))
+    : (poe2.value && props.only === 'tracking' ? ['recap'] : GROUP_TABS[props.only]).map(id => allTabs.value.find(t => t.id === id)).filter(t => t != null))
+// PoE1 keeps its key; PoE2 remembers its own tab ("<key>.poe2")
+const KEY = computed(() => gameKey(props.only ? `deathloom.cheats.tab.${props.only}.v1` : 'deathloom.cheats.tab.v1', poe2.value ? 'poe2' : 'poe1'))
+function savedTab () { try { return localStorage.getItem(KEY.value) } catch { return null } }
+const tab = ref(savedTab())
+watch(KEY, () => { tab.value = savedTab() })
+const curTab = computed(() => tabs.value.some(t => t.id === tab.value) ? tab.value! : (tabs.value[0]?.id ?? ''))
 function setTab (id: string) {
   // a challenge's cheat sheet link in Reference → Tracking: open it under Reference → Cheat sheets
-  if (props.only && !tabs.some(t => t.id === id)) {
+  if (props.only && !tabs.value.some(t => t.id === id)) {
     const group = Object.keys(GROUP_TABS).find(g => GROUP_TABS[g].includes(id)) ?? 'sheets'
     try { localStorage.setItem(`deathloom.cheats.tab.${group}.v1`, id) } catch {}
     setSub('reference', group)
     return
   }
   tab.value = id
-  try { localStorage.setItem(KEY, id) } catch {}
+  try { localStorage.setItem(KEY.value, id) } catch {}
 }
-const sheet = computed(() => SHEETS.find(s => s.id === tab.value) ?? (OWN_TABS.some(t => t.id === tab.value) ? null : SHEETS[0]))
+const sheet = computed(() => sheetList.value.find(s => s.id === curTab.value) ?? (OWN_TABS.some(t => t.id === curTab.value) ? null : sheetList.value[0]))
 
 // per-sheet focus switch (Covens: levelling / mapping profit / bosses)
 const FOCUS_KEY = 'deathloom.cheats.focus.v1'
