@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.101] - 2026-11-29
+
+**In short:** a new **Web tab** puts poe.ninja (stash tracker, builds, economy) inside the Orbhoarder window, and the PoE2 Build tab and Levelling panel no longer fail with "cannot open HeadlessWrapper.lua"; existing installs fix themselves.
+
 ### Added
 - **Web tab** (Orbhoarder window): poe.ninja inside the window, with buttons for its **Stash tracker** (PoE1), **Builds**, **Economy** and **Account**; follows PoE1/PoE2. Sign in to poe.ninja there (through GGG's own sign-in page). Its own session, kept signed in; Orbhoarder never reads the page, its cookies or your stash, and links to other sites open in your browser.
 
