@@ -134,3 +134,29 @@ test('PoE2 trade: rare bow becomes a trade2 search with its mods', () => {
   assert.match(ids, /"(explicit|implicit|pseudo|rune)\.[a-z_0-9]+"/)
   assert.equal(req.query.filters.type_filters.filters.category.option, 'weapon.bow')
 })
+
+// Wave 5: Trade / Upgrade from a PoB-PoE2 gear item (headless PoB's game-format text)
+const POB_RING = (cls) => [
+  `Item Class: ${cls}`, 'Rarity: Rare', 'Smoke Loop', 'Iron Ring', '--------',
+  'Item Level: 80', '--------',
+  '{ Implicit Modifier }', 'Adds 1 to 4 Physical Damage to Attacks', '--------',
+  '{ Prefix Modifier }', '+60 to maximum Life', '{ Suffix Modifier }', '+40% to Lightning Resistance', '{ Suffix Modifier }', '+30 to Strength', ''
+].join('\n')
+
+test('PoE2 gear trade: PoB-PoE2 ring gets its mods as minimums, Upgrade drops the base', () => {
+  for (const cls of ['Rings', 'Ring']) {
+    const exact = poe2.poe2GearTradeRequest(POB_RING(cls), 'exact', 'Standard')
+    assert.equal(typeof exact, 'object', `${cls}: ${exact}`)
+    assert.ok(exact.ticked >= 3, `${cls}: ticked ${exact.ticked}`)
+    const stats = JSON.stringify(exact.query.query.stats)
+    assert.match(stats, /pseudo_total_life","value":\{"min":\d+\},"disabled":false/)
+    assert.match(stats, /elemental_resistance","value":\{"min":40\},"disabled":false/)
+    assert.match(stats, /strength","value":\{"min":30\},"disabled":false/)
+    assert.equal(exact.query.query.status.option, 'online')
+    assert.equal(exact.query.query.type, 'Iron Ring')
+    const up = poe2.poe2GearTradeRequest(POB_RING(cls), 'upgrade', 'Standard')
+    assert.equal(up.query.query.type, undefined)
+    assert.equal(up.query.query.filters.type_filters.filters.category.option, 'accessory.ring')
+  }
+  assert.equal(typeof poe2.poe2GearTradeRequest('nope', 'exact', 'Standard'), 'string')
+})

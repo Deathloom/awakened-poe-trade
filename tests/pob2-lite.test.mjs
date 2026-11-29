@@ -38,7 +38,9 @@ test('pob2 lite: a PoB code is passed on for the clipboard, whitespace removed',
 
 test('pob2 lite (P4): build tools server files pinned to a PoB fork commit, hash-checked', () => {
   assert.match(p.POB2_HELPER_REF, /^[0-9a-f]{40}$/)
-  assert.deepEqual(p.POB2_HELPER_FILES.map(f => f.path), ['src/ImpactServer.lua', 'runtime/PoBHeadless.exe'])
+  assert.deepEqual(p.POB2_HELPER_FILES.map(f => f.path), ['src/ImpactServer.lua', 'runtime/PoBHeadless.exe',
+    // wave 5: build sharing in PoE2
+    'src/SyncServer.lua', 'src/Modules/BuildSync.lua', 'src/Modules/BuildSyncCore.lua', 'src/Modules/BuildSyncAuth.lua', 'src/Modules/BuildSyncWorker.lua'])
   for (const f of p.POB2_HELPER_FILES) {
     assert.match(f.sha256, /^[0-9a-f]{64}$/)
     assert.ok(f.bytes > 1000)
@@ -53,4 +55,40 @@ test('pob2 lite (P4): PoB-PoE2 build folder, default or its Settings.xml build p
   assert.equal(p.pob2BuildsDir('C:\\Docs', '<Misc buildPath="D:\\B &amp; C\\"/>', join), 'D:\\B & C')
   // relative or odd values are ignored
   assert.equal(p.pob2BuildsDir('C:\\Docs', '<Misc buildPath="../x"/>', join), 'C:\\Docs\\Path of Building (PoE2)\\Builds')
+})
+
+// PoE2 wave 5: build sharing in PoE2 (own BuildSync.json, root "poe2", PoE1's settings the first time)
+const ps = await import('./.build/poe2-sync.mjs')
+
+test('poe2 sync: first PoE2 file takes PoE1 settings, root poe2, PoB-PoE2 build folder', () => {
+  const poe1 = JSON.stringify({ settings: { owner: 'POE-Builds', repo: 'poe-builds', branch: 'main', root: 'poe1', player: 'Gerhard', repoPrefix: 'builds-' }, prefs: { autoSync: true, setupAsked: true }, state: { k: { a: 1 } }, buildPath: 'C:/Docs/Loot Goblin/Builds/' })
+  const out = JSON.parse(ps.poe2SyncFile(poe1, null, 'C:\\Docs\\Path of Building (PoE2)\\Builds'))
+  assert.deepEqual(out.settings, { owner: 'POE-Builds', repo: 'poe-builds', branch: 'main', player: 'Gerhard', repoPrefix: 'builds-', root: 'poe2' })
+  assert.deepEqual(out.prefs, { autoSync: true, setupAsked: true })
+  // PoE1's sync state and build folder are not taken over
+  assert.deepEqual(out.state, {})
+  assert.equal(out.buildPath, 'C:\\Docs\\Path of Building (PoE2)\\Builds/')
+  // no PoE1 file: defaults (PoB's own) + root poe2
+  assert.deepEqual(JSON.parse(ps.poe2SyncFile(null, null, 'D:/B/')).settings, { root: 'poe2' })
+  assert.deepEqual(JSON.parse(ps.poe2SyncFile('{bad', null, 'D:/B')).settings, { root: 'poe2' })
+})
+
+test('poe2 sync: an existing PoE2 file keeps its settings; root and build folder are put right', () => {
+  const ok = ps.poe2SyncFile(null, null, 'D:/B')
+  assert.equal(ps.poe2SyncFile('{}', ok, 'D:/B'), null)
+  const moved = JSON.parse(ps.poe2SyncFile(null, ok, 'E:/Other'))
+  assert.equal(moved.buildPath, 'E:/Other/')
+  const tampered = JSON.stringify({ settings: { root: 'poe1', player: 'Me' }, state: { x: 1 }, buildPath: 'D:/B/' })
+  const fixed = JSON.parse(ps.poe2SyncFile('{"settings":{"player":"Other"}}', tampered, 'D:/B'))
+  assert.deepEqual(fixed.settings, { root: 'poe2', player: 'Me' })
+  assert.deepEqual(fixed.state, { x: 1 })
+})
+
+test('poe2 sync: player folder and loose builds to move', () => {
+  assert.equal(ps.poe2SyncPlayer('{"settings":{"player":"Me.2"}}'), 'Me.2')
+  assert.equal(ps.poe2SyncPlayer('{"settings":{"player":".."}}'), '')
+  assert.equal(ps.poe2SyncPlayer('{"settings":{"player":"a/b"}}'), '')
+  assert.equal(ps.poe2SyncPlayer(null), '')
+  assert.deepEqual(ps.looseBuildMoves(['b.xml', 'A.XML', 'notes.txt', '.hidden.xml', 'Settings.xml2'], ['a.xml']),
+    [{ name: 'A.XML', skip: 'exists' }, { name: 'b.xml' }])
 })

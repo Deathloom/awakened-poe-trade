@@ -107,7 +107,7 @@ const { findPriceByQuery, queuePricesFetch } = usePoeninja()
 // Deathloom fork (PoE2 parity P2): PoE2 prices are in exalted
 const poe2 = computed(() => AppConfig().game === 'poe2')
 const unit = computed(() => coreUnitFor(AppConfig().game))
-const SHOP_TIP_POE2 = 'Things you want to buy: price now, a week of prices, and whether to buy now or wait'
+const SHOP_TIP_POE2 = 'Things you want to buy (From build adds your PoE2 build\'s uniques): price now, a week of prices, and whether to buy now or wait'
 const leagues = useLeagues()
 const league = computed(() => leagues.selectedId.value)
 

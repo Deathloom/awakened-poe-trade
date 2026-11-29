@@ -3,7 +3,7 @@
 // characters. Orbhoarder only puts the text on the clipboard: one click = one
 // copy; you paste it in game yourself (Ctrl+F, Ctrl+V).
 import type { PobSocketGroup } from '@ipc/types'
-import { MAP_MOD_PRESETS } from './map-mods'
+import { MAP_MOD_PRESETS, MAP_MOD_PRESETS_POE2 } from './map-mods'
 
 export const MAX_SEARCH = 50
 
@@ -50,7 +50,7 @@ export function gemParts (groups: PobSocketGroup[]): string[] {
 
 // map mods to avoid -> one "!a|b" string (a negated search can't be split)
 export function avoidString (mapMods: string[]): { text: string, dropped: number } {
-  const parts = mapMods.map(m => MAP_MOD_PRESETS.find(p => p.text === m)?.search ??
+  const parts = mapMods.map(m => (MAP_MOD_PRESETS.find(p => p.text === m) ?? MAP_MOD_PRESETS_POE2.find(p => p.text === m))?.search ??
     m.split('#').map(escapeRe).join('\\d+'))
   const kept: string[] = []
   for (const p of parts) {

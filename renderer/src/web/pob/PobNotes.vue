@@ -38,7 +38,7 @@
         <div class="text-gray-300 mb-1"><i class="fas fa-skull-crossbones mr-1 text-gray-500" />Map mods this build can't run</div>
         <div class="text-gray-500 mb-1">The map check (price check a map) warns about these. Mods to avoid with <b>every</b> build: Settings → Maps.</div>
         <div v-if="state.own" class="grid grid-cols-2 gap-x-2">
-          <ui-checkbox v-for="p of MAP_MOD_PRESETS" :key="p.text"
+          <ui-checkbox v-for="p of presets" :key="p.text"
             :modelValue="draft.mapMods.includes(p.text)" @update:modelValue="toggleMod(p.text, $event)">{{ p.label }}</ui-checkbox>
         </div>
         <div v-if="customMods.length || !state.own" class="mt-1 flex flex-wrap gap-1">
@@ -88,7 +88,8 @@ import type { BuildNotesData } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import UiCheckbox from '@/web/ui/UiCheckbox.vue'
 import { notesState, notesError, notesBusy, loadNotes, saveNotes, buildLabel, filterLink } from './build-notes'
-import { MAP_MOD_PRESETS, presetLabel } from './map-mods'
+import { mapModPresets, presetLabel } from './map-mods'
+import { AppConfig } from '@/web/Config'
 import { buildSearchStrings } from './search-strings'
 import MySearchStrings from './MySearchStrings.vue'
 import { useCopyFeedback } from './market'
@@ -109,7 +110,9 @@ watch(notesState, (s) => {
 
 const dirty = computed(() => Boolean(state.value?.own) && JSON.stringify(draft.value) !== JSON.stringify(state.value?.data ?? empty()))
 const link = computed(() => filterLink(draft.value.filter))
-const customMods = computed(() => draft.value.mapMods.filter(m => !MAP_MOD_PRESETS.some(p => p.text === m)))
+// Deathloom fork (PoE2 wave 5): PoE2 builds get PoE2 waystone mods to pick from
+const presets = computed(() => mapModPresets(AppConfig().game))
+const customMods = computed(() => draft.value.mapMods.filter(m => !presets.value.some(p => p.text === m)))
 
 function toggleMod (text: string, on: boolean) {
   const list = draft.value.mapMods.filter(m => m !== text)

@@ -17,6 +17,8 @@
     <unidentified-resolver :item="item.value" @identify="item = ok($event)" />
     <!-- Deathloom fork (PoE2 wave P4): what the item does to your build (PoB-PoE2) -->
     <build-impact v-if="impactItem" :item="impactItem" class="mx-4 mt-4 -mb-2" />
+    <!-- PoE2 wave 5: waystone mods bad for your build -->
+    <poe2-waystone-warnings v-if="isWaystone" :raw-text="item.value.rawText || clipboard" class="mx-4 mt-4 -mb-2" />
     <checked-item v-if="isLeagueSelected" :item="item.value" :advanced-check="advancedCheck" />
   </template>
 </template>
@@ -33,6 +35,7 @@ import { usePoeninja } from '@/poe2/web/background/Prices'
 import CheckedItem from '@/poe2/web/price-check/CheckedItem.vue'
 import UnidentifiedResolver from '@/poe2/web/price-check/unidentified-resolver/UnidentifiedResolver.vue'
 import BuildImpact from './build-impact/BuildImpact.vue'
+import Poe2WaystoneWarnings from './Poe2WaystoneWarnings.vue'
 
 // not gear: PoB has nothing to compare
 const NOT_GEAR = new Set<ItemCategory>([
@@ -65,6 +68,11 @@ const impactItem = computed(() => {
   const it = v.value
   if (it.category == null || NOT_GEAR.has(it.category)) return null
   return { rawText: it.rawText || props.clipboard, rarity: it.rarity }
+})
+
+const isWaystone = computed(() => {
+  const v = item.value
+  return Boolean(v?.isOk() && (v.value.category === ItemCategory.Waystone || v.value.category === ItemCategory.Map))
 })
 
 watch(() => [props.clipboard, props.checkId], async () => {

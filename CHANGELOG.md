@@ -8,6 +8,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added (PoE2 wave 5): Closing the PoE2 build tool gaps
+- **Build sharing in PoE2** (Friends → Build sharing, Build panel ⋯): Pull / Push / Sync now and "What changed" for your Path of Building (PoE2) builds. Same GitHub sign-in and repos as PoE1, in their own `poe2` folder, so PoE1 and PoE2 builds never mix; the first time it takes your PoE1 sharing settings. Orbhoarder adds the PoB fork's sync files (hash-checked) to its Path of Building (PoE2). PoB-PoE2 saves builds into its build folder, but only your own folder is uploaded: **Move into my folder** moves them there (nothing overwritten). This also makes the friends' board work again while playing PoE2.
+- **Follows your PoE2 character**: like PoE1, the character levelling up in Client.txt picks the build you used with it last (PoE2 characters remember PoE2 builds). No pathofexile.com character data, same as PoE1 (GGG's rules).
+- **Shopping from your PoE2 build**: Market → Shopping → **From build** adds the build's uniques you haven't ticked as got it, at poe.ninja PoE2 prices. Rares and gems stay manual.
+- **Waystone warnings for your build**: price check a waystone; mods on your build's Notes list ("can't run", now with PoE2 waystone mods to tick) and mods that look dangerous for its PoB stats (extra elemental/chaos damage vs your resistances, less max resistances vs over-cap, Elemental Weakness, less recovery for regen/leech builds, less cooldown recovery, ES builds; a guess) are shown in red, with the spoken callout.
+- **Trade and Upgrade with stat filters in PoE2** (Build → Gear, HUD): the item's mods as minimums through the PoE2 price check's own filters; Upgrade = any base of the same kind with those mods (uniques: better rolls). Falls back to the base-type search if the item can't be read.
+- PoE1 is unchanged.
+
 ### Added (P4): Build tools in PoE2
 - **Build tab in PoE2**: gear, gems, passive tree and tree map, build picker, loadouts, Compare builds, Manage builds and Notes now work with your Path of Building (PoE2) builds, using PoB-PoE2's own calculations. Orbhoarder adds its small headless helper (from its PoB fork, hash-checked) to the Path of Building (PoE2) it already downloads; builds are read from PoB-PoE2's build folder (Documents\Path of Building (PoE2)\Builds, or the save path set in it).
 - **Build impact in the PoE2 price check**: what a weapon, armour piece, ring, amulet, belt, flask or charm does to your build (DPS, life, eHP, resistances), best slot first, like PoE1.

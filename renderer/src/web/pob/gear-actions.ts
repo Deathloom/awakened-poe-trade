@@ -5,6 +5,8 @@
 import { Host } from '@/web/background/IPC'
 import { openTradeLink } from '@/web/desktop/trade-tab'
 import { tradeSitePages } from '@/web/desktop/trade-links'
+import { loadPoe2Data } from '@/web/price-check/poe2-data'
+import { poe2GearTradeRequest } from './poe2-gear-trade'
 import { AppConfig } from '@/web/Config'
 import { useLeagues } from '@/web/background/Leagues'
 import { parseClipboard } from '@/parser'
@@ -72,7 +74,7 @@ export function tradeSiteUrl (query: unknown, league: string, queryId?: string) 
 // upgrade (idea 8): any base of the same kind, with at least the values this item
 // has on the stats the price check picks by default (life, resistances, …)
 export function openTradeSearch (text: string, upgrade = false): string | null {
-  if (AppConfig().game === 'poe2') return openPoe2TradeSearch(text)
+  if (AppConfig().game === 'poe2') return openPoe2TradeSearch(text, upgrade)
   const q = tradeQueryFor(text, upgrade ? 'upgrade' : 'exact')
   if (typeof q === 'string') return q
   openTradeLink(tradeSiteUrl(q.query, q.league))
@@ -80,8 +82,8 @@ export function openTradeSearch (text: string, upgrade = false): string | null {
 }
 
 // Deathloom fork (PoE2 wave P4): a PoB-PoE2 item on the PoE2 trade site. Uniques by
-// name, others by base type (online, cheapest first); PoE2 stat filters aren't built
-// from PoB text yet, so the mods are left for you to add on the site.
+// name, others by base type (online, cheapest first). Wave 5: the fallback when the
+// PoE2 price check's parser can't read the item (poe2-gear-trade.ts does the stats).
 export function poe2TradeQuery (text: string): { query: unknown } | string {
   const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
   const r = lines.findIndex(l => /^Rarity:/i.test(l))
@@ -96,12 +98,25 @@ export function poe2TradeQuery (text: string): { query: unknown } | string {
   return { query: { query: q, sort: { price: 'asc' } } }
 }
 
-function openPoe2TradeSearch (text: string): string | null {
+// Deathloom fork (PoE2 wave 5): with the PoE2 price check's stat filters (Upgrade too);
+// the plain base-type search above when the item can't be read that way
+function openPoe2TradeSearch (text: string, upgrade: boolean): string | null {
   const league = useLeagues().selectedId.value
   if (!league) return 'Pick a league first (price check window title).'
-  const q = poe2TradeQuery(text)
-  if (typeof q === 'string') return q
-  openTradeLink(`${tradeSitePages('poe2', league).search}?q=${encodeURIComponent(JSON.stringify(q.query))}`)
+  const open = (query: unknown) => {
+    openTradeLink(`${tradeSitePages('poe2', league).search}?q=${encodeURIComponent(JSON.stringify(query))}`)
+  }
+  const simple = () => {
+    const q = poe2TradeQuery(text)
+    if (typeof q !== 'string') open(q.query)
+  }
+  const first = poe2TradeQuery(text)
+  if (typeof first === 'string') return first
+  loadPoe2Data().then(() => {
+    const r = poe2GearTradeRequest(text, upgrade ? 'upgrade' : 'exact', league)
+    if (typeof r === 'string') simple()
+    else open(r.query)
+  }, () => { simple() })
   return null
 }
 

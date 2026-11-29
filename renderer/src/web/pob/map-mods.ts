@@ -36,8 +36,37 @@ export const MAP_MOD_PRESETS: MapModPreset[] = [
   { label: 'Reduced flask charges', text: 'reduced flask charges gained', search: 'uced flask charges g' }
 ]
 
+// Deathloom fork (PoE2 wave 5): PoE2 waystone mods for the same Notes list (texts from
+// the PoE2 stats.ndjson; search snippets checked in tests/poe2-market.test.mjs)
+export const MAP_MOD_PRESETS_POE2: MapModPreset[] = [
+  { label: 'Extra fire damage', text: 'damage as extra fire', search: 'extra f' },
+  { label: 'Extra cold damage', text: 'damage as extra cold', search: 'extra co' },
+  { label: 'Extra lightning damage', text: 'damage as extra lightning', search: 'extra l' },
+  { label: 'Extra chaos damage', text: 'damage as extra chaos', search: 'extra ch' },
+  { label: 'Less max resistances', text: 'maximum player resistances', search: 'um pl' },
+  { label: 'Less recovery rate', text: 'less recovery rate', search: 'ss rec' },
+  { label: 'Less armour, evasion and ES', text: 'less armour, evasion and energy shield', search: 'ss arm' },
+  { label: 'Less max life and ES', text: 'less maximum life and energy shield', search: 'ss max' },
+  { label: 'Less cooldown recovery', text: 'less cooldown recovery rate', search: 'ss coo' },
+  { label: 'Elemental Weakness curse', text: 'cursed with elemental weakness', search: 'l weak' },
+  { label: 'Enfeeble curse', text: 'cursed with enfeeble', search: 'enfee' },
+  { label: 'Temporal Chains curse', text: 'cursed with temporal chains', search: 'l chai' },
+  { label: 'Marked for Death', text: 'marked for death', search: 'for dea' },
+  { label: 'No damage 3 of every 10 s', text: 'deal no damage for 3 out of every 10 seconds', search: 'no dam' },
+  { label: 'Monsters steal charges', text: 'steal power, frenzy and endurance', search: 'steal p' },
+  { label: 'Monsters poison on hit', text: 'chance to poison on hit', search: 'son on' },
+  { label: 'Monsters bleed on hit', text: 'inflict bleeding on hit', search: 'bleeding on' },
+  { label: 'Monsters are Armoured', text: 'monsters are armoured', search: 'armoured' },
+  { label: 'Monsters are Evasive', text: 'monsters are evasive', search: 'evasive' },
+  { label: 'Reduced flask charges', text: 'reduced flask charges', search: 'uced fl' }
+]
+
+export function mapModPresets (game: string | undefined): MapModPreset[] {
+  return game === 'poe2' ? MAP_MOD_PRESETS_POE2 : MAP_MOD_PRESETS
+}
+
 export function presetLabel (text: string): string {
-  return MAP_MOD_PRESETS.find(p => p.text === text)?.label ?? text
+  return MAP_MOD_PRESETS.find(p => p.text === text)?.label ?? MAP_MOD_PRESETS_POE2.find(p => p.text === text)?.label ?? text
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

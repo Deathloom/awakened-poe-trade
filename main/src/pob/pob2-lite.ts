@@ -36,7 +36,16 @@ export const POB2_HELPER_REF = 'ac788f1a9dd8a554bb717d86121f1b6d2df250bc'
 export const POB2_HELPER_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding/'
 export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, bytes: number }> = [
   { path: 'src/ImpactServer.lua', sha256: '47071c6e5c4dc2925e8d675fb115d6e7a69d098d9a852c5d51cf928c2e7e039f', bytes: 89142 },
-  { path: 'runtime/PoBHeadless.exe', sha256: '2d8ed1766a51d511d206481d47934594937ec33e9c44cf61dab8df4459f4ae09', bytes: 41472 }
+  { path: 'runtime/PoBHeadless.exe', sha256: '2d8ed1766a51d511d206481d47934594937ec33e9c44cf61dab8df4459f4ae09', bytes: 41472 },
+  // Deathloom fork (PoE2 wave 5): build sharing in PoE2. The fork's headless sync
+  // (SyncServer.lua + the BuildSync modules it loads; PoB-PoE2's own runtime has the
+  // dkjson / sha1 / base64 / lcurl they need). Run with --user <PoB-PoE2 user folder>,
+  // so PoE2 has its own BuildSync.json (root "poe2" in the same repos, see poe2-sync.ts).
+  { path: 'src/SyncServer.lua', sha256: 'c62a956a38b9e9135909384e6de4dad43641d4c2d7ac50c30717c36c4340b276', bytes: 22498 },
+  { path: 'src/Modules/BuildSync.lua', sha256: 'b8d7ef020c3028bec0900a8278907d907f0ede060ed507be6dc723cb47b0613c', bytes: 42564 },
+  { path: 'src/Modules/BuildSyncCore.lua', sha256: '2845f958077fc0c3ade37747f071e085244e3586259f4dc9372cd35fe1d264f3', bytes: 10843 },
+  { path: 'src/Modules/BuildSyncAuth.lua', sha256: 'bb93eb6e50181b18ff9bfda8c5cf7ef0fb07c47e82a1059bc6ada190ea6c0bc5', bytes: 5382 },
+  { path: 'src/Modules/BuildSyncWorker.lua', sha256: '38ebe497628277a9b4342367e131060b64836bfc2e7cceee072325d148a44ee7', bytes: 9835 }
 ]
 export function pob2HelperUrl (file: { path: string }): string {
   return `${POB2_HELPER_BASE}${POB2_HELPER_REF}/${file.path}`
