@@ -41,6 +41,7 @@
               Atlas builds are saved in your builds folder (Atlas) and sync with your builds, so friends who can see your builds see your atlas builds too
               (listed under their name, read-only: ⋯ → Copy to my atlas builds). Also on the All tab (Edit layout → Add panel → Atlas tree).</li>
             <li><b>Trade</b>: <b>Whispers and ledger</b> (incoming and outgoing trade whispers and your ledger), <b>Search</b> (Market search, below) and <b>Trade site</b> (below).</li>
+            <li><b>Web</b>: poe.ninja in the window, with buttons for its <b>Stash tracker</b> (PoE1 only), <b>Builds</b>, <b>Economy</b> and <b>Account</b> (sign in there; poe.ninja's "Log in" uses GGG's own sign-in page). Switches between PoE1 and PoE2 with the game. Signed in separately from your browser; Orbhoarder never reads the page or your stash. Links to other sites open in your browser.</li>
             <li><b>Friends</b>: <b>Build sharing</b> (the same as Build ⋯ → Build sharing) and <b>Board</b>: the friends' trade board, only for your group (POE-Builds members, GitHub sign-in).
               <b>Give</b>: free items, press <b>Claim</b> and the poster invites you. <b>Sell</b>: priced items for friends first, press <b>Whisper</b>.
               <b>Wanted</b>: what someone needs, press <b>I have one</b> and whisper them. <b>Post</b> adds your own: paste the item text (Ctrl+C on the item in game)
