@@ -135,3 +135,17 @@ export const MARKET_GROUPS: MarketGroup[] = [
   { id: 'beasts', label: 'Beasts', match: c => c === 'beasts' },
   { id: 'bases', label: 'Base types, flasks, cluster jewels', match: c => ['base-types', 'flasks', 'cluster-jewels'].includes(c) }
 ]
+
+// Deathloom fork (PoE2 parity P2): PoE2 groups, by poe.ninja PoE2 page slug (ninja-poe2.ts)
+export const MARKET_GROUPS_POE2: MarketGroup[] = [
+  { id: 'all', label: 'Everything', match: () => true },
+  { id: 'currency', label: 'Currency', match: c => c === 'currency' },
+  { id: 'fragments', label: 'Fragments, breach, delirium, expedition', match: c => ['fragments', 'breach-catalyst', 'liquid-emotions', 'expedition', 'abyssal-bones', 'verisium'].includes(c) },
+  { id: 'crafting', label: 'Crafting (essences, omens, runes, soul cores, idols)', match: c => ['essences', 'omens', 'runes', 'soul-cores', 'idols'].includes(c) },
+  { id: 'gems', label: 'Uncut and lineage gems', match: c => ['uncut-gems', 'lineage-support-gems'].includes(c) },
+  { id: 'uniques', label: 'Uniques', match: c => c.startsWith('unique-') }
+]
+
+export function marketGroupsFor (game: 'poe1' | 'poe2' | undefined): MarketGroup[] {
+  return game === 'poe2' ? MARKET_GROUPS_POE2 : MARKET_GROUPS
+}

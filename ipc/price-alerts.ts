@@ -5,7 +5,9 @@
 // Pure logic only (no Electron, no Vue), tested in tests/logic.test.mjs.
 
 export type PriceAlertDir = 'above' | 'below'
-export type PriceAlertUnit = 'chaos' | 'div'
+// Deathloom fork (PoE2 parity P2): PoE2 alerts are in exalted or divine
+export type PriceAlertUnit = 'chaos' | 'div' | 'exalted'
+const UNITS: readonly string[] = ['chaos', 'div', 'exalted']
 
 // What the PC sends to add an alert
 export interface PriceAlertInput {
@@ -19,6 +21,8 @@ export interface PriceAlertInput {
   dir: PriceAlertDir
   value: number
   unit: PriceAlertUnit
+  // 'poe2' for a PoE2 alert (checked against poe.ninja's PoE2 lists); missing = PoE1
+  game?: 'poe2'
 }
 
 export interface PriceAlertRule extends PriceAlertInput {
@@ -41,7 +45,7 @@ export interface PriceAlertFired {
   dir: PriceAlertDir
   value: number
   unit: PriceAlertUnit
-  // price that crossed the line, in the alert's unit, and in chaos
+  // price that crossed the line, in the alert's unit, and in chaos (PoE2: exalted)
   price: number
   chaos: number
   at: number
@@ -95,15 +99,20 @@ export function validateAlertInput (input: unknown, existing: number): PriceAler
     variant = v
   }
   if (o.dir !== 'above' && o.dir !== 'below') return 'Pick above or below.'
-  if (o.unit !== 'chaos' && o.unit !== 'div') return 'Pick chaos or divine.'
+  const game = o.game === 'poe2' ? 'poe2' : undefined
+  if (game ? (o.unit !== 'exalted' && o.unit !== 'div') : (o.unit !== 'chaos' && o.unit !== 'div')) {
+    return game ? 'Pick exalted or divine.' : 'Pick chaos or divine.'
+  }
   const value = typeof o.value === 'number' ? o.value : NaN
   if (!Number.isFinite(value) || value <= 0 || value > 1e7) return 'Type a price above 0.'
-  return { league, type, name, variant, label, dir: o.dir, value, unit: o.unit }
+  const out: PriceAlertInput = { league, type, name, variant, label, dir: o.dir, value, unit: o.unit as PriceAlertUnit }
+  if (game) out.game = game
+  return out
 }
 
 // the same item, direction, price and unit is already an alert
 export function isDuplicateAlert (rules: PriceAlertInput[], input: PriceAlertInput): boolean {
-  return rules.some(r => r.league === input.league && r.type === input.type && r.name === input.name &&
+  return rules.some(r => r.league === input.league && (r.game ?? '') === (input.game ?? '') && r.type === input.type && r.name === input.name &&
     (r.variant ?? '') === (input.variant ?? '') && r.dir === input.dir && r.unit === input.unit && r.value === input.value)
 }
 
@@ -203,26 +212,42 @@ export function checkAlerts (
   blob: string,
   league: string,
   now: number
-): { state: PriceAlertState, fired: PriceAlertFired[], changed: boolean, lastChanged: boolean } {
-  const mine = state.rules.filter(r => r.league === league)
-  if (!mine.length) return { state, fired: [], changed: false, lastChanged: false }
+): AlertCheck {
   const divine = ninjaDivine(blob)
+  return checkAlertsWith(state, now, rule => {
+    if (rule.league !== league || rule.game) return null
+    const chaos = ninjaChaos(blob, rule.type, rule.name, rule.variant)
+    if (chaos == null) return null
+    return { core: chaos, price: rule.unit === 'div' ? (divine ? chaos / divine : null) : chaos }
+  })
+}
+
+export interface AlertCheck { state: PriceAlertState, fired: PriceAlertFired[], changed: boolean, lastChanged: boolean }
+
+// Shared step: `priceOf` gives a rule's price now (in its unit, and in chaos / PoE2
+// exalted) from the list that just arrived, or null when that list doesn't have it
+// (then the rule is left as it is).
+function checkAlertsWith (
+  state: PriceAlertState,
+  now: number,
+  priceOf: (rule: PriceAlertRule) => { core: number, price: number | null } | null
+): AlertCheck {
   const fired: PriceAlertFired[] = []
   // changed: something worth saving and showing (armed, fired); lastChanged: only
   // the "now" price moved (kept in memory, saved now and then by main)
   let changed = false
   let lastChanged = false
   const rules = state.rules.map(rule => {
-    if (rule.league !== league) return rule
-    const chaos = ninjaChaos(blob, rule.type, rule.name, rule.variant)
-    let price: number | null = null
-    if (chaos != null) price = rule.unit === 'div' ? (divine ? chaos / divine : null) : chaos
+    const p = priceOf(rule)
+    if (!p) return rule
+    const chaos = p.core
+    const price = p.price
     const step = stepRule(rule, price, now)
     if (step.rule !== rule) {
       if (onlyLastDiffers(rule, step.rule)) lastChanged = true
       else changed = true
     }
-    if (step.fire && price != null && chaos != null) {
+    if (step.fire && price != null) {
       fired.push({
         id: `${rule.id}-${now}`,
         ruleId: rule.id,
@@ -268,7 +293,7 @@ export function fmtAlertPrice (n: number): string {
 }
 
 export function unitLabel (unit: PriceAlertUnit): string {
-  return unit === 'div' ? 'div' : 'c'
+  return unit === 'div' ? 'div' : unit === 'exalted' ? 'ex' : 'c'
 }
 
 // "Mageblood is above 150 div (now 152 div)"
@@ -313,10 +338,77 @@ export function readAlertState (raw: unknown): PriceAlertState {
       const league = cleanText(x.league, 80)
       const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
       if (typeof x.id !== 'string' || !ID_RE.test(x.id) || typeof x.ruleId !== 'string' || !ID_RE.test(x.ruleId) || !label ||
-        !league || (x.dir !== 'above' && x.dir !== 'below') || (x.unit !== 'chaos' && x.unit !== 'div') ||
+        !league || (x.dir !== 'above' && x.dir !== 'below') || typeof x.unit !== 'string' || !UNITS.includes(x.unit) ||
         !num(x.value) || !num(x.price) || !num(x.chaos) || !num(x.at)) continue
-      out.fired.push({ id: x.id, ruleId: x.ruleId, league, label, dir: x.dir, value: x.value as number, unit: x.unit, price: x.price as number, chaos: x.chaos as number, at: x.at as number })
+      out.fired.push({ id: x.id, ruleId: x.ruleId, league, label, dir: x.dir, value: x.value as number, unit: x.unit as PriceAlertUnit, price: x.price as number, chaos: x.chaos as number, at: x.at as number })
     }
   }
   return out
+}
+
+// ---- PoE2 (parity P2) ---------------------------------------------------------
+// poe.ninja has one PoE2 list per type (exchange or stash listings), values in
+// divines. Each fresh list checks the PoE2 alerts of that league and type only.
+
+// `path` is the part after `/proxy/`; the league and list type of a PoE2 price list, else null
+export function ninja2List (path: string): { league: string, type: string } | null {
+  let url: URL
+  try {
+    url = new URL('https://' + path)
+  } catch {
+    return null
+  }
+  if (url.hostname !== 'poe.ninja') return null
+  if (!/^\/poe2\/api\/economy\/(exchange\/current\/overview|stash\/current\/item\/overview)$/.test(url.pathname)) return null
+  const league = url.searchParams.get('league')
+  const type = url.searchParams.get('type')
+  if (!league || !type || !TYPE_RE.test(type)) return null
+  return { league, type }
+}
+
+interface Ninja2Json {
+  core?: { rates?: Record<string, unknown>, primary?: unknown }
+  items?: Array<{ id?: unknown, name?: unknown }>
+  lines?: Array<{ id?: unknown, name?: unknown, baseType?: unknown, primaryValue?: unknown, listingCount?: unknown, corrupted?: unknown }>
+}
+
+const finitePos = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
+
+// exalted orbs per divine from a PoE2 list's `core` block
+export function ninja2Exalted (json: unknown): number | null {
+  const c = (json as Ninja2Json | null)?.core
+  const rate = c?.primary === 'divine' ? c.rates?.exalted : undefined
+  return finitePos(rate) && rate > 0 ? rate : null
+}
+
+// one item's price in divines. Exchange lists: by name (items → id → line). Stash
+// lists: name + variant (the unique's base, or "Relic"); the most-listed
+// uncorrupted line first, like the price check (ninja-poe2.ts toDbEntry).
+export function ninja2Divine (json: unknown, name: string, variant?: string): number | null {
+  const j = json as Ninja2Json | null
+  if (!j || !Array.isArray(j.lines)) return null
+  if (Array.isArray(j.items)) {
+    const item = j.items.find(i => i?.name === name)
+    if (!item) return null
+    const line = j.lines.find(l => l?.id === item.id)
+    return line && finitePos(line.primaryValue) ? line.primaryValue : null
+  }
+  const lines = j.lines
+    .filter(l => l?.name === name && finitePos(l.primaryValue) &&
+      (variant == null || variant === 'Relic' || l.baseType === variant))
+    .sort((a, b) => (Number(a.corrupted === true) - Number(b.corrupted === true)) ||
+      ((finitePos(b.listingCount) ? b.listingCount : 0) - (finitePos(a.listingCount) ? a.listingCount : 0)))
+  const v = lines[0]?.primaryValue
+  return finitePos(v) ? v : null
+}
+
+export function checkAlerts2 (state: PriceAlertState, json: unknown, list: { league: string, type: string }, now: number): AlertCheck {
+  const exalted = ninja2Exalted(json)
+  return checkAlertsWith(state, now, rule => {
+    if (rule.game !== 'poe2' || rule.league !== list.league || rule.type !== list.type) return null
+    const div = ninja2Divine(json, rule.name, rule.variant)
+    if (div == null) return null
+    const ex = exalted ? div * exalted : null
+    return { core: ex ?? 0, price: rule.unit === 'div' ? div : ex }
+  })
 }

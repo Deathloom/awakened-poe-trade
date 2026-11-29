@@ -1,5 +1,6 @@
 <template>
-  <!-- Deathloom fork (20 Nov): sell list — what you plan to sell, its value now and whether to wait -->
+  <!-- Deathloom fork (20 Nov): sell list — what you plan to sell, its value now and whether to wait.
+       PoE2 parity P2: mode="buy" is the PoE2 Shopping list (what you want to buy) -->
   <div class="flex flex-col h-full min-h-0 text-xs">
     <div class="px-2 py-1 shrink-0">
       <div class="flex items-center gap-2">
@@ -15,7 +16,7 @@
       </div>
     </div>
     <div class="flex items-baseline gap-2 px-2 pb-1 shrink-0">
-      <span class="text-gray-300">Worth now:</span>
+      <span class="text-gray-300">{{ buy ? 'Costs now:' : 'Worth now:' }}</span>
       <span class="text-yellow-300 text-sm">{{ money(total.chaos) }}</span>
       <span v-if="total.missing" class="text-gray-500">({{ total.missing }} without a price)</span>
       <button v-if="list.length" class="ui-btn ui-btn-quiet ml-auto" :class="{ 'ui-btn-danger': confirmClear }" @click="clearAll">
@@ -23,7 +24,8 @@
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-2">
       <div v-if="!list.length" class="text-gray-500 py-1">
-        Nothing on your sell list. Add what you want to sell: it shows today's value, a week of prices, and whether the price is falling (sell soon) or climbing (you can wait).
+        <template v-if="buy">Nothing on your shopping list. Add what you want to buy: it shows today's price, a week of prices, and whether the price is climbing (buy soon) or falling (you can wait).</template>
+        <template v-else>Nothing on your sell list. Add what you want to sell: it shows today's value, a week of prices, and whether the price is falling (sell soon) or climbing (you can wait).</template>
       </div>
       <div v-for="r of rows" :key="r.key" class="flex items-center gap-2 py-0.5 border-t border-gray-800">
         <span class="flex-1 min-w-0 truncate" :title="r.label">{{ r.label }}</span>
@@ -33,14 +35,14 @@
         <span class="w-14 text-right" :class="r.listing ? 'text-yellow-300' : 'text-gray-600'" :title="r.listing ? `1 = ${money(r.listing.chaos)}` : 'No poe.ninja price'">
           {{ r.listing ? money(r.listing.chaos * r.qty) : '–' }}</span>
         <span class="w-24 truncate" :class="r.hint?.tone === 'sell' ? 'text-red-400' : r.hint?.tone === 'wait' ? 'text-green-400' : 'text-gray-500'">{{ r.hint?.text ?? '' }}</span>
-        <button class="ui-btn ui-btn-quiet" :disabled="!r.listing" :title="r.listing ? `Copies '${note(r.listing.chaos)}' for a premium stash tab or item note` : ''"
+        <button v-if="!buy" class="ui-btn ui-btn-quiet" :disabled="!r.listing" :title="r.listing ? `Copies '${note(r.listing.chaos)}' for a premium stash tab or item note` : ''"
           @click="r.listing && copy(note(r.listing.chaos), r.key)">
           <i :class="copiedKey === r.key ? 'fas fa-check text-green-400' : 'far fa-copy'" /></button>
         <ui-menu :items="rowMenu(r)" align-right button-class="ui-btn-quiet" title="More" />
       </div>
     </div>
     <div class="px-2 py-1 text-gray-500 shrink-0">
-      <i class="fas fa-info-circle mr-1" />Prices are poe.ninja's. Copy puts a price note on the clipboard: right-click the item in a premium stash tab and paste it.
+      <i class="fas fa-info-circle mr-1" />Prices are poe.ninja's<template v-if="poe2">, in exalted (big ones in divines)</template>.<template v-if="buy"> Tick off what you bought with Remove.</template><template v-else> Copy puts a price note on the clipboard: right-click the item in a premium stash tab and paste it.</template>
     </div>
   </div>
 </template>
@@ -53,17 +55,20 @@ import PriceSpark from './PriceSpark.vue'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { useMarket } from './use-market'
 import { useCopyFeedback } from '../pob/market'
-import { loadSellList, saveSellList, sellHint, sellTotal, priceNote, SELL_KEY, type SellEntry } from './market-tools'
+import { loadSellList, saveSellList, sellHint, buyHint, sellTotal, priceNote, SELL_KEY, BUY_KEY, type SellEntry } from './market-tools'
 
-const { all, divine, money, open, ninja } = useMarket()
+const props = defineProps<{ mode?: 'sell' | 'buy' }>()
+const buy = props.mode === 'buy'
+const LIST_KEY = buy ? BUY_KEY : SELL_KEY
+const { all, divine, money, open, ninja, unit, poe2 } = useMarket()
 const { copiedKey, copy } = useCopyFeedback()
 ninja.queuePricesFetch()
 
-const list = ref<SellEntry[]>(loadSellList())
-function onStorage (e: StorageEvent) { if (e.key === gameKey(SELL_KEY)) list.value = loadSellList() }
+const list = ref<SellEntry[]>(loadSellList(LIST_KEY))
+function onStorage (e: StorageEvent) { if (e.key === gameKey(LIST_KEY)) list.value = loadSellList(LIST_KEY) }
 onMounted(() => window.addEventListener('storage', onStorage))
 onUnmounted(() => window.removeEventListener('storage', onStorage))
-function save () { saveSellList(list.value) }
+function save () { saveSellList(list.value, LIST_KEY) }
 const keyOf = (e: { ns: string, name: string, variant?: string }) => `${e.ns}|${e.name}|${e.variant ?? ''}`
 
 const query = ref('')
@@ -105,14 +110,21 @@ function listingOf (e: SellEntry): NinjaListing | null {
 }
 const rows = computed(() => list.value.map(e => {
   const listing = listingOf(e)
-  return { ...e, key: keyOf(e), listing, hint: sellHint(listing) }
+  return { ...e, key: keyOf(e), listing, hint: buy ? buyHint(listing) : sellHint(listing) }
 }))
 const total = computed(() => sellTotal(list.value, e => listingOf(e)?.chaos ?? null))
-function note (chaos: number) { return priceNote(chaos, divine.value) }
+function note (chaos: number) { return priceNote(chaos, divine.value, '~price', unit.value.word) }
 function rowMenu (r: { key: string, listing: NinjaListing | null }): UiMenuItem[] {
+  if (buy) {
+    return [
+      { label: 'Open on poe.ninja', icon: 'fas fa-external-link-alt', disabled: !r.listing, action: () => { if (r.listing) open(r.listing.url) } },
+      { divider: true },
+      { label: 'Remove (bought)', icon: 'fas fa-check', action: () => remove(r.key) }
+    ]
+  }
   return [
     { label: 'Open on poe.ninja', icon: 'fas fa-external-link-alt', disabled: !r.listing, action: () => { if (r.listing) open(r.listing.url) } },
-    { label: 'Copy ~b/o note instead', icon: 'far fa-copy', disabled: !r.listing, action: () => { if (r.listing) copy(priceNote(r.listing.chaos, divine.value, '~b/o'), r.key) } },
+    { label: 'Copy ~b/o note instead', icon: 'far fa-copy', disabled: !r.listing, action: () => { if (r.listing) copy(priceNote(r.listing.chaos, divine.value, '~b/o', unit.value.word), r.key) } },
     { divider: true },
     { label: 'Remove (sold)', icon: 'fas fa-check', action: () => remove(r.key) }
   ]

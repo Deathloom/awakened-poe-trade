@@ -3,6 +3,7 @@ import { createGlobalState } from '@vueuse/core'
 import { Host } from '@/web/background/IPC'
 import { useLeagues } from './Leagues'
 import { AppConfig } from '@/web/Config'
+import { NINJA_CATEGORIES, ninjaListPath, toDbEntry, coreRate, toListings, exaltedLine, ninjaLeagueSlug, type PriceDbEntry } from '@/poe2/web/background/ninja-poe2'
 
 interface NinjaDenseInfo {
   chaos: number
@@ -54,8 +55,9 @@ export const usePoeninja = createGlobalState(() => {
   async function load (force: boolean = false) {
     const league = leagues.selected.value
     if (!league || !league.isPopular || league.realm !== 'pc-ggg') return
-    // Deathloom fork: PoE2 prices live in src/poe2/web/background/Prices.ts
-    if (AppConfig().game === 'poe2') return
+    // Deathloom fork: the PoE2 price check has its own store (src/poe2/web/background/Prices.ts);
+    // the Market tools get PoE2 prices from here, in exalted (PoE2 parity P2)
+    if (AppConfig().game === 'poe2') return loadPoe2(league.id, force)
 
     if (!force && (
       (Date.now() - lastUpdateTime) < UPDATE_INTERVAL_MS ||
@@ -84,9 +86,60 @@ export const usePoeninja = createGlobalState(() => {
     }
   }
 
+  // Deathloom fork (PoE2 parity P2): PoE2 lists for the Market tools. Same public
+  // poe.ninja lists the PoE2 price check loads (main caches them for both), turned
+  // into one flat list in exalted; xchgRate = exalted per divine.
+  let POE2_ITEMS: NinjaListing[] = []
+  async function loadPoe2 (leagueId: string, force: boolean) {
+    if (!force && (
+      (Date.now() - lastUpdateTime) < UPDATE_INTERVAL_MS ||
+      (Date.now() - lastInterestTime) > INTEREST_SPAN_MS
+    )) return
+    if (downloadController) downloadController.abort()
+    try {
+      isLoading.value = true
+      downloadController = new AbortController()
+      const signal = downloadController.signal
+      const lists: Array<{ category: typeof NINJA_CATEGORIES[number], entry: PriceDbEntry | null }> = []
+      let rate: number | undefined
+      for (const category of NINJA_CATEGORIES) {
+        let json: unknown
+        try {
+          const response = await Host.proxy(ninjaListPath(category, leagueId), { signal })
+          if (!response.ok) throw new Error(`poe.ninja ${category.type}: ${response.status}`)
+          json = await response.json()
+        } catch (e) {
+          if ((e as Error)?.name === 'AbortError' || category.type === 'Currency') throw e
+          console.warn('[prices poe2]', e)
+          continue
+        }
+        rate ??= coreRate(json, 'exalted')
+        lists.push({ category, entry: toDbEntry(category, json) })
+      }
+      if (!rate) throw new Error('poe.ninja: no PoE2 exalted rate')
+      const exLine = exaltedLine(lists.find(l => l.category.type === 'Currency')?.entry ?? null)
+      const slug = ninjaLeagueSlug(leagueId)
+      const out: NinjaListing[] = []
+      for (const { category, entry } of lists) {
+        for (const it of toListings(category, entry, rate, exLine)) {
+          out.push({ ...it, url: `https://poe.ninja/poe2/economy/${slug}/${it.category}/${it.detailsId}` })
+        }
+      }
+      POE2_ITEMS = out
+      PRICES_DB = []
+      allCache = null
+      xchgRate.value = rate
+      dbVersion.value++
+      lastUpdateTime = Date.now()
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   // Deathloom fork: every priced item (market overview), parsed once per download
   let allCache: NinjaListing[] | null = null
   function allItems (): NinjaListing[] {
+    if (AppConfig().game === 'poe2') return POE2_ITEMS
     if (allCache) return allCache
     const out: NinjaListing[] = []
     for (const { ns, url, lines } of PRICES_DB) {
@@ -128,6 +181,9 @@ export const usePoeninja = createGlobalState(() => {
   }
 
   function findPriceByQuery (query: DbQuery) {
+    if (AppConfig().game === 'poe2') {
+      return POE2_ITEMS.find(it => it.ns === query.ns && it.name === query.name && (it.variant ?? undefined) === (query.variant ?? undefined)) ?? null
+    }
     // NOTE: order of keys is important
     const searchString = JSON.stringify({
       name: query.name,
@@ -181,6 +237,8 @@ export const usePoeninja = createGlobalState(() => {
   watch(leagues.selectedId, () => {
     xchgRate.value = undefined
     PRICES_DB = []
+    POE2_ITEMS = []
+    lastUpdateTime = 0
     allCache = null
     dbVersion.value++
     load(true)
