@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- **Web tab** (Orbhoarder window): poe.ninja inside the window, with buttons for its **Stash tracker** (PoE1), **Builds**, **Economy** and **Account**; follows PoE1/PoE2. Sign in to poe.ninja there (through GGG's own sign-in page). Its own session, kept signed in; Orbhoarder never reads the page, its cookies or your stash, and links to other sites open in your browser.
+
 ### Fixed
 - **PoE2 Build tab and Levelling panel**: "Path of Building exited (code 1): cannot open HeadlessWrapper.lua". Path of Building (PoE2)'s download left out a file Orbhoarder's build tools need; Orbhoarder now adds it (hash-checked) the next time you play PoE2, so existing installs fix themselves.
 

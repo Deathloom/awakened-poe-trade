@@ -14,6 +14,11 @@ export const TRADE_PARTITION = 'persist:loot-goblin-trade-site'
 // Nothing is read from or copied off the page.
 export const LAB_PARTITION = 'persist:loot-goblin-poelab'
 const LAB_HOSTS = ['poelab.com']
+// Web tab: poe.ninja (stash tracker, builds, economy), shown as-is. You sign in
+// to poe.ninja there (its "Log in" goes through GGG's own sign-in page); the
+// tab's session is its own, Orbhoarder never reads the page, its cookies or
+// your stash.
+export const NINJA_PARTITION = 'persist:loot-goblin-poe-ninja'
 
 // Where the tab may go: GGG's site plus the sign-in pages its "Sign in with"
 // buttons lead to (Steam, Epic, Xbox/Microsoft, PlayStation). Anything else
@@ -42,7 +47,9 @@ function hostIn (url: string, hosts: string[]): boolean {
 interface SiteTab { partition: string, hosts: string[], ready: boolean }
 const SITE_TABS: SiteTab[] = [
   { partition: TRADE_PARTITION, hosts: ALLOWED_HOSTS, ready: false },
-  { partition: LAB_PARTITION, hosts: LAB_HOSTS, ready: false }
+  { partition: LAB_PARTITION, hosts: LAB_HOSTS, ready: false },
+  // poe.ninja plus GGG's sign-in (and the pages GGG's sign-in leads to)
+  { partition: NINJA_PARTITION, hosts: ['poe.ninja', ...ALLOWED_HOSTS], ready: false }
 ]
 
 // A trade page the app itself may open in the tab (search results, a search query)

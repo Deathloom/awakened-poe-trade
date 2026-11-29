@@ -40,7 +40,7 @@
 
     <!-- All: customisable (Edit layout in the top bar) -->
     <AllLayout v-if="view === 'overview'" class="lg-view" :editing="editLayout" @done="editLayout = false" />
-    <div v-else-if="view !== 'trade' && view !== 'levelling'" class="flex-1 min-h-0 p-2">
+    <div v-else-if="view !== 'trade' && view !== 'levelling' && view !== 'web'" class="flex-1 min-h-0 p-2">
       <div :key="view" class="h-full min-h-0 lg-view">
         <BuildTab v-if="view === 'build'" />
         <MappingBody v-else-if="view === 'mapping'" />
@@ -66,6 +66,11 @@
          alive like the Trade site; the guide itself only runs while it's shown -->
     <div v-if="levellingOpened" v-show="view === 'levelling'" class="flex-1 min-h-0 p-2">
       <LevellingTab :active="view === 'levelling'" />
+    </div>
+    <!-- Web (poe.ninja: stash tracker, builds, economy): kept once opened so the
+         page stays signed in, like the Trade site -->
+    <div v-if="webOpened" v-show="view === 'web'" class="flex-1 min-h-0 p-2">
+      <NinjaSiteBody />
     </div>
     <!-- first-run setup (opens by itself on a new install) -->
     <WidgetSetupGuide v-if="!IS_DESKTOP2" desktop />
@@ -93,6 +98,7 @@ import DesktopSettings from './DesktopSettings.vue'
 import FeedbackDialog from './FeedbackDialog.vue'
 import TradeBody from './TradeBody.vue'
 import LevellingTab from './LevellingTab.vue'
+import NinjaSiteBody from './NinjaSiteBody.vue'
 import BuildTab from './BuildTab.vue'
 import MappingBody from './MappingBody.vue'
 import { tradeTabRequest } from './trade-tab'
@@ -140,6 +146,7 @@ const VIEWS = [
   { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Ways to make currency: gem levelling, crafting costs, currency counter, Farming, Viscera, Temple, Wombgifts' },
   { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: whispers and ledger, Market search, GGG's trade site" },
   { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: "Friends' trade board and build sharing" },
+  { key: 'web', label: 'Web', icon: 'fa-window-maximize', title: 'poe.ninja in the window: stash tracker (PoE1), builds, economy; sign in to poe.ninja there (Orbhoarder never sees the page)' },
   { key: 'reference', label: 'Reference', icon: 'fa-book', title: 'Cheat sheets, vendor and bench recipes, your league tracking (Thread planner, Challenges, checklist) and Help' },
   { key: 'settings', label: 'Settings', icon: 'fa-cog', title: 'All Orbhoarder settings (same as Shift+Space → Settings)' }
 ] as const
@@ -211,6 +218,10 @@ watch(tradeTabRequest, () => { setSub('trade', 'site'); setView('trade') })
 // Levelling tab: same, mounted the first time it's shown
 const levellingOpened = ref(view.value === 'levelling')
 watch(view, (v) => { if (v === 'levelling') levellingOpened.value = true })
+
+// Web tab: same, mounted the first time it's shown
+const webOpened = ref(view.value === 'web')
+watch(view, (v) => { if (v === 'web') webOpened.value = true })
 
 // in game or not (from the HUD state main sends to every window)
 const playing = ref<boolean | null>(null)
