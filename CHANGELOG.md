@@ -8,6 +8,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.101] - 2026-11-29
+
+**In short:** a new **Web tab** puts poe.ninja (stash tracker, builds, economy) inside the Orbhoarder window, and the PoE2 Build tab and Levelling panel no longer fail with "cannot open HeadlessWrapper.lua"; existing installs fix themselves.
+
+### Added
+- **Web tab** (Orbhoarder window): poe.ninja inside the window, with buttons for its **Stash tracker** (PoE1), **Builds**, **Economy** and **Account**; follows PoE1/PoE2. Sign in to poe.ninja there (through GGG's own sign-in page). Its own session, kept signed in; Orbhoarder never reads the page, its cookies or your stash, and links to other sites open in your browser.
+
+### Fixed
+- **PoE2 Build tab and Levelling panel**: "Path of Building exited (code 1): cannot open HeadlessWrapper.lua". Path of Building (PoE2)'s download left out a file Orbhoarder's build tools need; Orbhoarder now adds it (hash-checked) the next time you play PoE2, so existing installs fix themselves.
+
 ## [1.0.100] - 2026-11-29
 
 **In short:** Orbhoarder now does nearly everything for Path of Exile 2 that it does for PoE1. Prices from poe.ninja in exalted (price check, Market, watchlist, price alerts, Shopping, Sell and Bulk sell, Farming), the PoE2 trade site in Trade and Market search, the friends' board per game, the trade companion and This session, a PoE2 campaign guide that follows your zones, the loot filter add-on, PoE2 cheat sheets, and the official Path of Building for PoE2 built in: Build tab, build impact in the price check, Boss readiness, build sharing with friends, Shopping from your build and waystone warnings. PoE1 works as before. Details per part below.

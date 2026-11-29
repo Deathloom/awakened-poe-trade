@@ -34,7 +34,12 @@ const SITES: Array<{ id: string, re: RegExp }> = [
 // PoB-PoE2's own updater never removes them (they aren't in its manifest).
 export const POB2_HELPER_REF = 'ac788f1a9dd8a554bb717d86121f1b6d2df250bc'
 export const POB2_HELPER_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding/'
-export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, bytes: number }> = [
+export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, bytes: number, upstream?: true }> = [
+  // ImpactServer.lua / SyncServer.lua dofile() it. PoB-PoE2 has it in git but not in its
+  // manifest.xml, so the manifest download never brings it ("cannot open
+  // HeadlessWrapper.lua" in 1.0.100). Taken from PoB-PoE2 itself at POB2_PIN
+  // (upstream: true), so it moves with the pin: update its hash when POB2_PIN moves.
+  { path: 'src/HeadlessWrapper.lua', sha256: '39b47bc372ae2a96e8d719b1ae2a0c778218f2144b5225253cab0a1c0d9dfc63', bytes: 5723, upstream: true },
   { path: 'src/ImpactServer.lua', sha256: '47071c6e5c4dc2925e8d675fb115d6e7a69d098d9a852c5d51cf928c2e7e039f', bytes: 89142 },
   { path: 'runtime/PoBHeadless.exe', sha256: '2d8ed1766a51d511d206481d47934594937ec33e9c44cf61dab8df4459f4ae09', bytes: 41472 },
   // Deathloom fork (PoE2 wave 5): build sharing in PoE2. The fork's headless sync
@@ -47,7 +52,8 @@ export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, by
   { path: 'src/Modules/BuildSyncAuth.lua', sha256: 'bb93eb6e50181b18ff9bfda8c5cf7ef0fb07c47e82a1059bc6ada190ea6c0bc5', bytes: 5382 },
   { path: 'src/Modules/BuildSyncWorker.lua', sha256: '38ebe497628277a9b4342367e131060b64836bfc2e7cceee072325d148a44ee7', bytes: 9835 }
 ]
-export function pob2HelperUrl (file: { path: string }): string {
+export function pob2HelperUrl (file: { path: string, upstream?: true }): string {
+  if (file.upstream) return `${POB2_RAW_BASE}${POB2_PIN}/${file.path}`
   return `${POB2_HELPER_BASE}${POB2_HELPER_REF}/${file.path}`
 }
 
