@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+- **PoE2 Build tab and Levelling panel**: "Path of Building exited (code 1): cannot open HeadlessWrapper.lua". Path of Building (PoE2)'s download left out a file Orbhoarder's build tools need; Orbhoarder now adds it (hash-checked) the next time you play PoE2, so existing installs fix themselves.
+
 ## [1.0.100] - 2026-11-29
 
 **In short:** Orbhoarder now does nearly everything for Path of Exile 2 that it does for PoE1. Prices from poe.ninja in exalted (price check, Market, watchlist, price alerts, Shopping, Sell and Bulk sell, Farming), the PoE2 trade site in Trade and Market search, the friends' board per game, the trade companion and This session, a PoE2 campaign guide that follows your zones, the loot filter add-on, PoE2 cheat sheets, and the official Path of Building for PoE2 built in: Build tab, build impact in the price check, Boss readiness, build sharing with friends, Shopping from your build and waystone warnings. PoE1 works as before. Details per part below.

@@ -28,6 +28,12 @@ test('pob2 lite: PoE1 links, odd links and injection attempts are refused', () =
   assert.equal(kind('hello'), 'bad')
 })
 
+test('pob2 lite: HeadlessWrapper.lua comes from PoB-PoE2 at the pin (its manifest leaves it out)', () => {
+  const hw = p.POB2_HELPER_FILES.find(f => f.path === 'src/HeadlessWrapper.lua')
+  assert.ok(hw?.upstream)
+  assert.equal(p.pob2HelperUrl(hw), `${p.POB2_RAW_BASE}${p.POB2_PIN}/src/HeadlessWrapper.lua`)
+})
+
 test('pob2 lite: a PoB code is passed on for the clipboard, whitespace removed', () => {
   const code = 'eNrtfWtz2kqy8Of9FSq'.repeat(5)
   assert.deepEqual(p.parsePob2Paste(code.slice(0, 40) + '\n ' + code.slice(40)), { kind: 'code', code })
@@ -38,13 +44,18 @@ test('pob2 lite: a PoB code is passed on for the clipboard, whitespace removed',
 
 test('pob2 lite (P4): build tools server files pinned to a PoB fork commit, hash-checked', () => {
   assert.match(p.POB2_HELPER_REF, /^[0-9a-f]{40}$/)
-  assert.deepEqual(p.POB2_HELPER_FILES.map(f => f.path), ['src/ImpactServer.lua', 'runtime/PoBHeadless.exe',
+  assert.deepEqual(p.POB2_HELPER_FILES.map(f => f.path), [
+    // 1.0.100 hotfix: PoB-PoE2's own HeadlessWrapper.lua (not in its manifest)
+    'src/HeadlessWrapper.lua',
+    'src/ImpactServer.lua', 'runtime/PoBHeadless.exe',
     // wave 5: build sharing in PoE2
     'src/SyncServer.lua', 'src/Modules/BuildSync.lua', 'src/Modules/BuildSyncCore.lua', 'src/Modules/BuildSyncAuth.lua', 'src/Modules/BuildSyncWorker.lua'])
   for (const f of p.POB2_HELPER_FILES) {
     assert.match(f.sha256, /^[0-9a-f]{64}$/)
     assert.ok(f.bytes > 1000)
-    assert.equal(p.pob2HelperUrl(f), `https://raw.githubusercontent.com/Deathloom/PathOfBuilding/${p.POB2_HELPER_REF}/${f.path}`)
+    assert.equal(p.pob2HelperUrl(f), f.upstream
+      ? `https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/${p.POB2_PIN}/${f.path}`
+      : `https://raw.githubusercontent.com/Deathloom/PathOfBuilding/${p.POB2_HELPER_REF}/${f.path}`)
   }
 })
 
