@@ -61,4 +61,6 @@ test('league recap: copied text', () => {
   assert.match(t, /Challenges: 12\/40/)
   assert.doesNotMatch(t, /https?:/)
   assert.equal(lr.fmtHours(90 * 60_000), '1h 30m')
+  // PoE2 (parity P2): profit in exalted
+  assert.match(lr.recapText(lr.leagueRecap(input), 'ex'), /Maps: 11 in 1\.8 h, profit 750ex/)
 })

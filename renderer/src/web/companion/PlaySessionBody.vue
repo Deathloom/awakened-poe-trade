@@ -29,7 +29,7 @@
           Loot{{ current ? '' : ' (last map)' }}:</span>
         <span class="text-yellow-300 mr-1">{{ money(lootTarget.loot ?? 0) }}</span>
         <button v-for="b of LOOT_STEPS" :key="b" class="ui-btn" @click="addLoot(b)">+{{ b }}{{ unit }}</button>
-        <button v-if="divine" class="ui-btn" :title="`1 divine = ${Math.round(divine)} c`" @click="addLoot(divine)">+1 div</button>
+        <button v-if="divine" class="ui-btn" :title="`1 divine = ${Math.round(divine)} ${unit}`" @click="addLoot(divine)">+1 div</button>
         <input v-model.number="lootInput" type="number" min="0" class="w-14 bg-gray-900 rounded px-1" :placeholder="unit" :title="`Type an amount in ${unitName} and press Enter`"
           @keydown.enter="lootInput && addLoot(lootInput); lootInput = null">
         <button v-if="lootTarget.loot" class="ui-btn" title="Clear this map's loot" @click="setLoot(0)"><i class="fas fa-undo" /></button>
@@ -201,12 +201,12 @@ const zones = computed(() => topZones(s.value, 8, now.value))
 const LOOT_STEPS = [5, 20, 50]
 const ninja = usePoeninja()
 ninja.queuePricesFetch()
-// Deathloom fork (PoE2 parity P1): PoE2 loot is typed in exalted orbs; the
-// PoE1 divine rate doesn't apply there (no +1 div until PoE2 prices land)
+// Deathloom fork (PoE2 parity P1): PoE2 loot is typed in exalted orbs.
+// P2: the shared price store gives exalted per divine in PoE2, so +1 div works there too
 const poe2 = computed(() => AppConfig().game === 'poe2')
 const unit = computed(() => poe2.value ? 'ex' : 'c')
 const unitName = computed(() => poe2.value ? 'exalted' : 'chaos')
-const divine = computed(() => poe2.value ? undefined : ninja.xchgRate.value)
+const divine = computed(() => ninja.xchgRate.value)
 const cost = ref(loadMapCost())
 const lootInput = ref<number | null>(null)
 // the map loot goes on: the one you're in, else the last one finished

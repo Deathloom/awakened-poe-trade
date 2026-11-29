@@ -60,6 +60,7 @@
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import PatchNotesLink from '../patch-notes/PatchNotesLink.vue'
 import { useLeagues } from '@/web/background/Leagues'
+import { AppConfig } from '@/web/Config'
 import { PROGRESS, loadProgress, saveProgress } from './progress'
 import { SHEETS, OWN_TABS, sectionsFor } from './sheets'
 import ChallengeTracker from './ChallengeTracker.vue'
@@ -86,11 +87,15 @@ function toggleFate () {
 const props = defineProps<{ only?: 'sheets' | 'recipes' | 'tracking' }>()
 const GROUP_TABS: Record<string, string[]> = { recipes: ['recipes', 'bench'], tracking: ['threads', 'challenges', 'progress', 'recap'] }
 const allTabs = [...SHEETS.map(s => ({ id: s.id, label: s.label })), ...OWN_TABS]
+// Deathloom fork (PoE2 parity P2): PoE2 Tracking has the league recap only (Thread
+// planner, Challenges and the checklist are PoE1 league content). ReferenceBody
+// remounts this on a game switch.
+const poe2Tracking = props.only === 'tracking' && AppConfig().game === 'poe2'
 const tabs = props.only == null
   ? allTabs
   : props.only === 'sheets'
     ? allTabs.filter(t => SHEETS.some(s => s.id === t.id))
-    : GROUP_TABS[props.only].map(id => allTabs.find(t => t.id === id)!)
+    : (poe2Tracking ? ['recap'] : GROUP_TABS[props.only]).map(id => allTabs.find(t => t.id === id)!)
 const KEY = props.only ? `deathloom.cheats.tab.${props.only}.v1` : 'deathloom.cheats.tab.v1'
 const tab = ref((() => {
   try { const v = localStorage.getItem(KEY); return tabs.some(t => t.id === v) ? v! : tabs[0].id } catch { return tabs[0].id }

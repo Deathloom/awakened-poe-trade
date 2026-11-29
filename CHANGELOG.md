@@ -15,6 +15,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Market search shows poe.ninja prices for PoE2 items too.
 - PoE1 is unchanged: still chaos, the same lists and the same alerts.
 
+### Added (P2): Farming and League recap in PoE2
+- Mapping → **Farming** shows in PoE2: profit per map and per hour by strategy, the weekly card and the profit-drop nudge, from the waystones This session tracked, in exalted. This session gets **+1 div** in PoE2 too (exalted per divine from poe.ninja).
+- Reference → Tracking shows the **League recap** in PoE2 (maps, hours, profit in exalted, best strategy, trades); characters, the league checklist and challenges stay PoE1.
+
 ### Added (B3): Path of Building for PoE2 (PoB lite)
 - Settings → Path of Building → **Path of Building (PoE2)**: **Open** starts the official Path of Building for PoE2 (v0.23.1). Orbhoarder downloads it once (about 420 MB, hash-checked) the first time you open it and keeps it on that release; a newer release comes with an Orbhoarder update. Also in the tray menu, and the Open Path of Building hotkey opens it while you play PoE2.
 - Paste a build link (pobb.in, poe.ninja, maxroll.gg, poe2db.tw, pastebin.com, rentry.co) and **Open build**: PoB opens with that build. A pasted PoB code is put on the clipboard for PoB's Import box.

@@ -234,7 +234,9 @@ export const usePoeninja = createGlobalState(() => {
     load()
   }, RETRY_INTERVAL_MS)
 
-  watch(leagues.selectedId, () => {
+  // Deathloom fork (PoE2 parity P2): a game switch with the same league name
+  // (Standard) must not keep the other game's prices
+  watch([leagues.selectedId, () => AppConfig().game], () => {
     xchgRate.value = undefined
     PRICES_DB = []
     POE2_ITEMS = []
