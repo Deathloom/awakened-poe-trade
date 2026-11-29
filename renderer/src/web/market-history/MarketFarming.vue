@@ -38,7 +38,7 @@
         <div v-if="week.tip" class="text-gray-300"><i class="fas fa-lightbulb mr-1 text-gray-500" />{{ week.tip }}</div>
       </div>
       <div v-if="!stats.length" class="text-gray-500 py-1">
-        No maps with loot yet. Play maps with This session open and add each map's loot there (+10c, +50c, +1 div or type it). Then the profit per hour of each strategy shows up here.
+        No maps with loot yet. Play maps with This session open and add each map's loot there (+20{{ unit.short }}, +50{{ unit.short }}, +1 div or type it). Then the profit per hour of each strategy shows up here.
       </div>
       <table v-else class="w-full">
         <tr class="text-gray-500 sticky top-0 bg-gray-800">
@@ -72,7 +72,7 @@ import FarmNudge from './FarmNudge.vue'
 import { weeklyReport, FARM_RUNS_KEY, FARM_STRATEGY_KEY, farmingStats, loadFarmRuns, loadStrategy, mergeRuns, runsFromSession, saveStrategy } from './market-tools'
 import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '../companion/play-session'
 
-const { money, league } = useMarket()
+const { money, league, unit } = useMarket()
 const strategy = ref(loadStrategy())
 function setStrategy () { saveStrategy(strategy.value) }
 const by = ref<'strategy' | 'mechanic'>('strategy')

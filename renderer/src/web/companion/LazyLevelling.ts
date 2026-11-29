@@ -9,7 +9,8 @@
 // says so with a Retry button, and showing the panel again tries again.
 // The planner doesn't need the route to work (the hidden one in the All layout
 // keeps the tree map up to date): without it, it shows act 1 and no guide points.
-import { defineComponent, h, markRaw, ref, shallowRef, type Component } from 'vue'
+import { computed, defineComponent, h, markRaw, ref, shallowRef, type Component } from 'vue'
+import { AppConfig } from '@/web/Config'
 import { loadRoute } from './campaign-route'
 import { lazyOnce } from './lazy-data'
 
@@ -44,5 +45,35 @@ function afterRoute (name: string, load: () => Promise<{ default: Component }>, 
   })
 }
 
-export const LazyCampaignGuide = afterRoute('LazyCampaignGuide', () => import('./CampaignGuideBody.vue'))
+const LazyPoe1Guide = afterRoute('LazyPoe1Guide', () => import('./CampaignGuideBody.vue'))
+// Deathloom fork (PoE2 parity P3): PoE2 has its own guide (poe2-guide.ts, own route
+// file), so PoE1's route isn't loaded in PoE2 and PoE1's guide is unchanged
+const loadPoe2Guide = lazyOnce(() => import('./Poe2GuideBody.vue').then(m => m.default))
+const LazyPoe2Guide = defineComponent({
+  name: 'LazyPoe2Guide',
+  inheritAttrs: false,
+  setup (_props, { attrs }) {
+    const inner = shallowRef<Component | null>(null)
+    const failed = ref(false)
+    const tryLoad = () => {
+      failed.value = false
+      loadPoe2Guide().then(c => { inner.value = markRaw(c) }, (err: unknown) => { console.error(err); failed.value = true })
+    }
+    tryLoad()
+    return () => inner.value
+      ? h(inner.value, attrs)
+      : failed.value
+        ? h('div', { class: 'p-2 text-sm text-gray-500' }, ["Couldn't load this panel. ", h('button', { class: 'ui-btn', onClick: tryLoad }, 'Retry')])
+        : null
+  }
+})
+// the guide for the active game (follows a game switch without a restart)
+export const LazyCampaignGuide = defineComponent({
+  name: 'LazyCampaignGuide',
+  inheritAttrs: false,
+  setup (_props, { attrs }) {
+    const poe2 = computed(() => AppConfig().game === 'poe2')
+    return () => poe2.value ? h(LazyPoe2Guide, { ...attrs, key: 'poe2' }) : h(LazyPoe1Guide, { ...attrs, key: 'poe1' })
+  }
+})
 export const LazyPobNext = afterRoute('LazyPobNext', () => import('../pob/PobNext.vue'), true)

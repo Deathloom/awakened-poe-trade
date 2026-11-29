@@ -15,6 +15,10 @@
   </template>
   <template v-else-if="item?.isOk()">
     <unidentified-resolver :item="item.value" @identify="item = ok($event)" />
+    <!-- Deathloom fork (PoE2 wave P4): what the item does to your build (PoB-PoE2) -->
+    <build-impact v-if="impactItem" :item="impactItem" class="mx-4 mt-4 -mb-2" />
+    <!-- PoE2 wave 5: waystone mods bad for your build -->
+    <poe2-waystone-warnings v-if="isWaystone" :raw-text="item.value.rawText || clipboard" class="mx-4 mt-4 -mb-2" />
     <checked-item v-if="isLeagueSelected" :item="item.value" :advanced-check="advancedCheck" />
   </template>
 </template>
@@ -25,13 +29,21 @@ import { useI18n } from 'vue-i18n'
 import { type Result, ok, err } from 'neverthrow'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
 import { useLeagues } from '@/web/background/Leagues'
-import { addMissingMessages } from '@/web/i18n'
-import { AppConfig } from '@/web/Config'
-import { init as initPoe2Data } from '@/poe2/assets/data'
+import { loadPoe2Data } from './poe2-data'
 import { ItemCategory, ItemRarity, parseClipboard, type ParsedItem } from '@/poe2/parser'
 import { usePoeninja } from '@/poe2/web/background/Prices'
 import CheckedItem from '@/poe2/web/price-check/CheckedItem.vue'
 import UnidentifiedResolver from '@/poe2/web/price-check/unidentified-resolver/UnidentifiedResolver.vue'
+import BuildImpact from './build-impact/BuildImpact.vue'
+import Poe2WaystoneWarnings from './Poe2WaystoneWarnings.vue'
+
+// not gear: PoB has nothing to compare
+const NOT_GEAR = new Set<ItemCategory>([
+  ItemCategory.Unknown, ItemCategory.Map, ItemCategory.Waystone, ItemCategory.Currency, ItemCategory.Gem,
+  ItemCategory.SkillGem, ItemCategory.SupportGem, ItemCategory.MetaGem, ItemCategory.UncutGem,
+  ItemCategory.DivinationCard, ItemCategory.Tablet, ItemCategory.MapFragment, ItemCategory.Invitation,
+  ItemCategory.Relic, ItemCategory.Augment, ItemCategory.Wombgift, ItemCategory.Voidstone
+])
 
 type ParseError = { name: string, message: string, rawText: string, format?: string[] }
 
@@ -46,26 +58,28 @@ const { t } = useI18n()
 const leagues = useLeagues()
 const isLeagueSelected = computed(() => Boolean(leagues.selectedId.value))
 
-// the PoE2 data (several MB) loads the first time a PoE2 item is checked, once
-let dataLoad: Promise<void> | undefined
-function loadData () {
-  dataLoad ??= Promise.all([
-    initPoe2Data(AppConfig().language),
-    addMissingMessages(`${import.meta.env.BASE_URL}data/poe2/en/app_i18n.json`)
-  ]).then(() => undefined)
-  return dataLoad
-}
-
 const ready = shallowRef(false)
 const loadError = shallowRef<string | null>(null)
 const item = shallowRef<null | Result<ParsedItem, ParseError>>(null)
+// gear only (one object per check, so the impact panel asks PoB once)
+const impactItem = computed(() => {
+  const v = item.value
+  if (!v?.isOk()) return null
+  const it = v.value
+  if (it.category == null || NOT_GEAR.has(it.category)) return null
+  return { rawText: it.rawText || props.clipboard, rarity: it.rarity }
+})
+
+const isWaystone = computed(() => {
+  const v = item.value
+  return Boolean(v?.isOk() && (v.value.category === ItemCategory.Waystone || v.value.category === ItemCategory.Map))
+})
 
 watch(() => [props.clipboard, props.checkId], async () => {
   try {
-    await loadData()
+    await loadPoe2Data()
     ready.value = true
   } catch (e) {
-    dataLoad = undefined
     loadError.value = (e as Error).message
     return
   }

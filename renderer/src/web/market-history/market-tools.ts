@@ -27,12 +27,13 @@ export function cheapestByName (items: NinjaListing[], ns: string, name: string)
 }
 
 // Text for a premium stash tab / item note: "~price 3 divine" or "~price 45 chaos"
-export function priceNote (chaos: number, divine: number | undefined, kind: '~price' | '~b/o' = '~price'): string {
+// (PoE2: "~price 45 exalted")
+export function priceNote (chaos: number, divine: number | undefined, kind: '~price' | '~b/o' = '~price', unitWord = 'chaos'): string {
   if (divine && chaos >= divine) {
     const d = Math.round(chaos / divine * 10) / 10
     return `${kind} ${d} divine`
   }
-  return `${kind} ${Math.max(1, Math.round(chaos))} chaos`
+  return `${kind} ${Math.max(1, Math.round(chaos))} ${unitWord}`
 }
 
 // Short hint from the 7-day trend: sell now, can wait, or steady
@@ -44,6 +45,14 @@ export function sellHint (item: NinjaListing | null): SellHint | null {
   if (t.change <= -10 || t.recent <= -8) return { text: 'Falling: sell soon', tone: 'sell' }
   if (t.change >= 10 && t.fit >= 0.6 && t.recent >= 0) return { text: 'Rising: can wait', tone: 'wait' }
   return { text: 'Steady', tone: 'flat' }
+}
+
+// Deathloom fork (PoE2 parity P2): the same trend read the other way, for a buy list.
+// tone 'sell' = act now (it's rising), 'wait' = it's getting cheaper
+export function buyHint (item: NinjaListing | null): SellHint | null {
+  const h = sellHint(item)
+  if (!h || h.tone === 'flat') return h
+  return h.tone === 'sell' ? { text: 'Falling: can wait', tone: 'wait' } : { text: 'Rising: buy soon', tone: 'sell' }
 }
 
 // ---- build shopping list ----------------------------------------------------
@@ -108,14 +117,18 @@ export function shoppingList (gear: ShopGear[], gems: ShopGem[], items: NinjaLis
 export interface SellEntry { ns: string, name: string, variant?: string, label: string, qty: number }
 export const SELL_KEY = 'deathloom.sell-list.v1'
 
-export function loadSellList (): SellEntry[] {
+// Deathloom fork (PoE2 parity P2): the PoE2 Shopping tab is a buy list you fill in
+// yourself (no PoB-PoE2 build to read yet); same entries, own key
+export const BUY_KEY = 'deathloom.buy-list.v1'
+
+export function loadSellList (key: string = SELL_KEY): SellEntry[] {
   try {
-    const v = JSON.parse(localStorage.getItem(gameKey(SELL_KEY)) ?? '[]')
+    const v = JSON.parse(localStorage.getItem(gameKey(key)) ?? '[]')
     return Array.isArray(v) ? v.filter(e => e && typeof e.name === 'string' && typeof e.ns === 'string').slice(0, 200) : []
   } catch { return [] }
 }
-export function saveSellList (list: SellEntry[]) {
-  try { localStorage.setItem(gameKey(SELL_KEY), JSON.stringify(list)) } catch {}
+export function saveSellList (list: SellEntry[], key: string = SELL_KEY) {
+  try { localStorage.setItem(gameKey(key), JSON.stringify(list)) } catch {}
 }
 export function sellTotal (list: SellEntry[], price: (e: SellEntry) => number | null): { chaos: number, missing: number } {
   let chaos = 0

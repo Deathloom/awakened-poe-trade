@@ -24,7 +24,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useLeagues } from '@/web/background/Leagues'
-import { tradeTabUrl } from './trade-tab'
+import { AppConfig } from '@/web/Config'
+import { tradeTabUrl, tradeSitePages, tradeSiteGame } from './trade-tab'
 
 // must match main/src/windowing/trade-tab.ts (main refuses any other partition)
 const PARTITION = 'persist:loot-goblin-trade-site'
@@ -42,11 +43,14 @@ interface WebviewTag extends HTMLElement {
 
 const leagues = useLeagues()
 const league = computed(() => leagues.selectedId.value ?? '')
-const home = computed(() => `https://www.pathofexile.com/trade/search/${encodeURIComponent(league.value)}`)
-const exchange = computed(() => `https://www.pathofexile.com/trade/exchange/${encodeURIComponent(league.value)}`)
+// Deathloom fork (PoE2 parity P1): PoE2 mode uses the trade2 site
+const game = computed(() => AppConfig().game === 'poe2' ? 'poe2' : 'poe1')
+const pages = computed(() => tradeSitePages(game.value, league.value))
+const home = computed(() => league.value ? pages.value.search : pages.value.root)
+const exchange = computed(() => league.value ? pages.value.exchange : pages.value.root)
 
 // first page: what the overlay asked for, else the league's search page
-const initial = tradeTabUrl.value ?? (league.value ? home.value : 'https://www.pathofexile.com/trade')
+const initial = tradeTabUrl.value ?? home.value
 tradeTabUrl.value = undefined
 
 const webviewEl = shallowRef<WebviewTag>()
@@ -82,6 +86,12 @@ watch(tradeTabUrl, (to) => {
     tradeTabUrl.value = undefined
     go(to)
   }
+})
+
+// game switched while the tab shows the other game's trade site: go to this game's search
+watch(home, (to) => {
+  const at = tradeSiteGame(url.value)
+  if (at && at !== game.value) go(to)
 })
 
 onMounted(() => {

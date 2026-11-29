@@ -14,8 +14,8 @@
         <option value="below">below</option>
       </select>
       <input v-model.number="value" type="number" min="0" step="any" class="rounded px-1 w-20" @keydown.enter="add">
-      <select v-model="unit" class="rounded px-1">
-        <option value="chaos">chaos</option>
+      <select v-model="unitPick" class="rounded px-1">
+        <option :value="coreUnit">{{ unit.word }}</option>
         <option value="div">divine</option>
       </select>
       <button class="ui-btn" :disabled="!canAdd" @click="add">Add</button>
@@ -32,10 +32,12 @@ import { usePoeninja } from '@/web/background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
 import { ruleText, fmtAlertPrice, type PriceAlertDir, type PriceAlertUnit } from '@ipc/price-alerts'
 import { usePriceAlerts, IS_OTHER_DEVICE } from './price-alerts-store'
+import { AppConfig } from '@/web/Config'
+import { coreUnitFor } from './core-unit'
 
 const props = defineProps<{
   item: { type?: string, name: string, variant?: string, label: string }
-  // poe.ninja price now (chaos)
+  // poe.ninja price now (chaos; PoE2: exalted)
   chaos?: number | null
 }>()
 
@@ -46,17 +48,21 @@ const league = computed(() => leagues.selectedId.value)
 const rules = computed(() => alerts.rulesFor(league.value, props.item.type, props.item.name, props.item.variant))
 
 const divine = computed(() => ninja.xchgRate.value)
-const unit = ref<PriceAlertUnit>(props.chaos != null && divine.value && props.chaos >= divine.value ? 'div' : 'chaos')
+// Deathloom fork (PoE2 parity P2): PoE2 alerts are in exalted or divine
+const poe2 = AppConfig().game === 'poe2'
+const unit = computed(() => coreUnitFor(poe2 ? 'poe2' : 'poe1'))
+const coreUnit: PriceAlertUnit = poe2 ? 'exalted' : 'chaos'
+const unitPick = ref<PriceAlertUnit>(props.chaos != null && divine.value && props.chaos >= divine.value ? 'div' : coreUnit)
 const dir = ref<PriceAlertDir>('above')
 const value = ref<number | ''>('')
 
 // the price now in the picked unit
 const nowIn = computed(() => {
   if (props.chaos == null) return null
-  if (unit.value === 'chaos') return props.chaos
+  if (unitPick.value !== 'div') return props.chaos
   return divine.value ? props.chaos / divine.value : null
 })
-const nowText = computed(() => nowIn.value == null ? '' : `${fmtAlertPrice(nowIn.value)} ${unit.value === 'div' ? 'div' : 'c'}`)
+const nowText = computed(() => nowIn.value == null ? '' : `${fmtAlertPrice(nowIn.value)} ${unitPick.value === 'div' ? 'div' : unit.value.short}`)
 const canAdd = computed(() => Boolean(props.item.type && league.value && typeof value.value === 'number' && value.value > 0))
 // already past the line: it only fires after the price comes back and crosses again
 const warning = computed(() => {
@@ -75,7 +81,8 @@ function add () {
     label: props.item.label,
     dir: dir.value,
     value: value.value,
-    unit: unit.value
+    unit: unitPick.value,
+    ...(poe2 ? { game: 'poe2' as const } : {})
   })
   value.value = ''
 }

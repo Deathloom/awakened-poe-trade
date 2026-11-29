@@ -8,6 +8,66 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.100] - 2026-11-29
+
+**In short:** Orbhoarder now does nearly everything for Path of Exile 2 that it does for PoE1. Prices from poe.ninja in exalted (price check, Market, watchlist, price alerts, Shopping, Sell and Bulk sell, Farming), the PoE2 trade site in Trade and Market search, the friends' board per game, the trade companion and This session, a PoE2 campaign guide that follows your zones, the loot filter add-on, PoE2 cheat sheets, and the official Path of Building for PoE2 built in: Build tab, build impact in the price check, Boss readiness, build sharing with friends, Shopping from your build and waystone warnings. PoE1 works as before. Details per part below.
+
+### Added (PoE2 wave 5): Closing the PoE2 build tool gaps
+- **Build sharing in PoE2** (Friends → Build sharing, Build panel ⋯): Pull / Push / Sync now and "What changed" for your Path of Building (PoE2) builds. Same GitHub sign-in and repos as PoE1, in their own `poe2` folder, so PoE1 and PoE2 builds never mix; the first time it takes your PoE1 sharing settings. Orbhoarder adds the PoB fork's sync files (hash-checked) to its Path of Building (PoE2). PoB-PoE2 saves builds into its build folder, but only your own folder is uploaded: **Move into my folder** moves them there (nothing overwritten). This also makes the friends' board work again while playing PoE2.
+- **Follows your PoE2 character**: like PoE1, the character levelling up in Client.txt picks the build you used with it last (PoE2 characters remember PoE2 builds). No pathofexile.com character data, same as PoE1 (GGG's rules).
+- **Shopping from your PoE2 build**: Market → Shopping → **From build** adds the build's uniques you haven't ticked as got it, at poe.ninja PoE2 prices. Rares and gems stay manual.
+- **Waystone warnings for your build**: price check a waystone; mods on your build's Notes list ("can't run", now with PoE2 waystone mods to tick) and mods that look dangerous for its PoB stats (extra elemental/chaos damage vs your resistances, less max resistances vs over-cap, Elemental Weakness, less recovery for regen/leech builds, less cooldown recovery, ES builds; a guess) are shown in red, with the spoken callout.
+- **Trade and Upgrade with stat filters in PoE2** (Build → Gear, HUD): the item's mods as minimums through the PoE2 price check's own filters; Upgrade = any base of the same kind with those mods (uniques: better rolls). Falls back to the base-type search if the item can't be read.
+- PoE1 is unchanged.
+
+### Added (P4): Build tools in PoE2
+- **Build tab in PoE2**: gear, gems, passive tree and tree map, build picker, loadouts, Compare builds, Manage builds and Notes now work with your Path of Building (PoE2) builds, using PoB-PoE2's own calculations. Orbhoarder adds its small headless helper (from its PoB fork, hash-checked) to the Path of Building (PoE2) it already downloads; builds are read from PoB-PoE2's build folder (Documents\Path of Building (PoE2)\Builds, or the save path set in it).
+- **Build impact in the PoE2 price check**: what a weapon, armour piece, ring, amulet, belt, flask or charm does to your build (DPS, life, eHP, resistances), best slot first, like PoE1.
+- **Boss readiness in PoE2** (Build → Progress): the PoE2 pinnacle bosses (Arbiter of Ash, Xesht, The King in the Mists, Zarokh, The Trialmaster, uber versions) against rule-of-thumb bars (a guess). Next upgrades shows prices in exalted.
+- Gear panel in PoE2: Trade opens the PoE2 trade site (uniques by name, other items by base type, add the mods there); Import opens the build in Path of Building (PoE2).
+- Not in PoE2: live character gear (same as PoE1, GGG's rules) and the craft buttons.
+- PoE1 is unchanged: same PoB, same folders, same sharing.
+
+### Added (P3): PoE2 campaign guide, loot filter add-on and cheat sheets
+- **Campaign guide in PoE2**: acts 1 to 4 and the three interludes, zone by zone (Levelling tab, the overlay guide panel and the in-game guide window). It moves on by itself when you enter the next zone (from Client.txt); arrows and Go to act work by hand. ⋯ menu: optional steps on/off, Twink run (leaves out league-start vendor checks and town trips), whole act. Route text from Exile UI's PoE2 levelling guide (MIT, Lailloken); our own icons and colours, no images copied. The levelling planner and the Lab stay PoE1.
+- **Loot filter add-on in PoE2**: Market → Shopping → **Loot filter…** writes "your filter + Orbhoarder.filter" in Documents\My Games\Path of Exile 2 with Show blocks for what's on your Shopping list (uniques by base type; currency, runes, omens and the like by name), then your filter unchanged. Keep it updated and Settings → Loot filter work too; PoE1 and PoE2 keep their own picked filter.
+- **Cheat sheets in PoE2**: Reference → Cheat sheets (and the Cheat sheets panel) show PoE2 sheets: Ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss, Waystones and atlas. Our own short text.
+- PoE1 is unchanged: its guide, planner, filter add-on and sheets work as before.
+
+### Added (P2): Market tab in PoE2
+- The Market tab and Market panel now work with Path of Exile 2, priced from poe.ninja's PoE2 lists in **exalted** (big values in divines): All prices (rising, falling, outlook, PoE2 groups), Watched items with their week of prices and % alerts, the divine ratio chip (exalted per divine), Sell list and Bulk sell (type Exchange ratios like 12ex, 8/div or 40:3; WTS lines and ~price notes in exalted).
+- PoE2 **Shopping**: add what you want by hand (or From build, see wave 5): price now, a week of prices and "Rising: buy soon" / "Falling: can wait".
+- **Price alerts** (above / below a price) work for PoE2 items, in exalted or divine; they are checked when the PoE2 price lists are downloaded anyway, no extra requests. PoE1 and PoE2 alerts never mix.
+- Market search shows poe.ninja prices for PoE2 items too.
+- PoE1 is unchanged: still chaos, the same lists and the same alerts.
+
+### Added (P2): Farming and League recap in PoE2
+- Mapping → **Farming** shows in PoE2: profit per map and per hour by strategy, the weekly card and the profit-drop nudge, from the waystones This session tracked, in exalted. This session gets **+1 div** in PoE2 too (exalted per divine from poe.ninja).
+- Reference → Tracking shows the **League recap** in PoE2 (maps, hours, profit in exalted, best strategy, trades); characters, the league checklist and challenges stay PoE1.
+
+### Added (B3): Path of Building for PoE2 (PoB lite)
+- Settings → Path of Building → **Path of Building (PoE2)**: **Open** starts the official Path of Building for PoE2 (v0.23.1). Orbhoarder downloads it once (about 420 MB, hash-checked) the first time you open it and keeps it on that release; a newer release comes with an Orbhoarder update. Also in the tray menu, and the Open Path of Building hotkey opens it while you play PoE2.
+- Paste a build link (pobb.in, poe.ninja, maxroll.gg, poe2db.tw, pastebin.com, rentry.co) and **Open build**: PoB opens with that build. A pasted PoB code is put on the clipboard for PoB's Import box.
+- Your PoE2 builds stay in Documents\Path of Building (PoE2), shared with any PoB for PoE2 you already have.
+
+### Fixed (C1 follow-up): icons for the PoE2 0.5.5 items
+- Byrnabas, Eshtera's Path, Safrin's Resolve, Zaida's Longevity, Reverie, Splinter of Lorrata, the Verisiums, Starlit Ore and Lesser Charging Rune now show their icon in the PoE2 price check instead of "?". The icons load from GGG's image server (web.poecdn.com), as for every other item; nothing is bundled. The Road Warrior and Soul Core of Vizoma still have none (GGG's trade data and poe.ninja don't list an image yet).
+
+### Added (B2): quick poe.ninja prices in PoE2
+- PoE2 price check shows the poe.ninja price next to the trade listings again: currency, fragments, runes, soul cores, essences, omens, catalysts, liquid emotions, idols, Verisium, lineage gems and uniques (matched by base, so Runemastered and Runeforged bases get their own price), with the 7-day trend and a link to the item on poe.ninja. Prices show in exalted or chaos (your pick in the price check) and switch to divines for big values. Downloaded from poe.ninja only (about 22 small lists, at most every 30 minutes while you price check); nothing is sent.
+
+### Added (P1): Market search in PoE2
+- Trade → Search (and the Market search panel) now works with Path of Exile 2: PoE2 item names, the PoE2 trade site (trade2), max price in exalted, divine or chaos, and pasted PoE2 trade links.
+
+### Changed (P1): Trade site tab follows the game
+- With Path of Exile 2 active, Trade → Trade site opens the PoE2 trade site (trade2) for your PoE2 league; Home and Bulk exchange go there too. When the game switches, the tab moves to that game's trade site.
+
+### Changed (P1): Friends' board per game
+- The friends' board shows only listings for the game you are playing. New listings made while playing Path of Exile 2 are marked PoE2 ("[PoE2]" on GitHub) and can be priced in exalted, divine or chaos. Older listings stay PoE1. Board matches and their notifications are kept per game.
+
+### Fixed (P1): Trade companion and This session in PoE2
+- In Path of Exile 2, zone changes are also read from PoE2's "[SCENE] Set Source" log lines, so the trade companion knows who is in your hideout when "Trade accepted" comes. This session's map loot and cost per map are in exalted in PoE2 (no PoE1 divine rate), and the cost per map is kept per game. Trade whispers, the ledger and spoken whisper callouts already worked.
+
 ## [1.0.99] - 2026-11-27
 
 ### Changed (E3): PoE1 and PoE2 keep their own lists
@@ -22,7 +82,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Changing the window title or the game no longer needs a manual restart; Orbhoarder restarts by itself when it has to.
 
 ### Fixed (C1): PoE2 0.5.5 items the price check didn't know
-- PoE2 price check now knows the 0.5.5 uniques Byrnabas, Eshtera's Path, Safrin's Resolve, Zaida's Longevity, Reverie, The Road Warrior and Splinter of Lorrata, plus Soul Core of Vizoma, Mutated, Corrupted and Founders Verisium, Starlit Ore and Lesser Charging Rune, and 7 new rune and Expedition mods. Exiled Exchange 2 hasn't shipped these yet; they live in `tools/poe2-additions/` and drop out on their own once EE2 has them (`node tools/poe2-additions.mjs` after each EE2 data refresh). No icons for these yet.
+- PoE2 price check now knows the 0.5.5 uniques Byrnabas, Eshtera's Path, Safrin's Resolve, Zaida's Longevity, Reverie, The Road Warrior and Splinter of Lorrata, plus Soul Core of Vizoma, Mutated, Corrupted and Founders Verisium, Starlit Ore and Lesser Charging Rune, and 7 new rune and Expedition mods. Exiled Exchange 2 hasn't shipped these yet; they live in `tools/poe2-additions/` and drop out on their own once EE2 has them (`node tools/poe2-additions.mjs` after each EE2 data refresh).
 
 ### Added (Q29): League recap card
 - Reference → Tracking → **League recap**: one card for a league with what Orbhoarder kept on this PC: dates and days played, characters (level, deaths, campaign time), maps, hours and profit per hour, best farming strategy, most seen mechanic, trades sold/bought and what they sold for, bosses and voidstones ticked in the Checklist, and challenges done. Pick an earlier league in the list; **Copy** gives plain text to paste for friends.

@@ -22,8 +22,10 @@
 
     <template v-if="visible">
     <build-sync v-if="showSync" class="shrink-0 border-b border-gray-700" :hud="hud" @synced="pickerRef?.request()" />
-    <build-import v-if="showImport" class="shrink-0 border-b border-gray-700" :hud="hud"
+    <build-import v-if="showImport && !poe2" class="shrink-0 border-b border-gray-700" :hud="hud"
       @imported="pickerRef?.request()" />
+    <!-- Deathloom fork (PoE2 wave P4): PoE2 builds are made / imported in PoB-PoE2 -->
+    <pob2-lite v-if="showImport && poe2" class="shrink-0 border-b border-gray-700" />
     <loadout-editor v-if="desktop && showEdit" class="shrink-0 border-b border-gray-700" @changed="pickerRef?.request()" />
     <build-manager v-if="desktop && showManage" class="shrink-0 border-b border-gray-700" @changed="pickerRef?.request()" />
     <build-compare v-if="desktop && showCompare" class="shrink-0 border-b border-gray-700" />
@@ -119,7 +121,7 @@
           </div>
         </div>
       </template>
-      <wickerman-card ref="wickRef" />
+      <wickerman-card v-if="!poe2" ref="wickRef" />
       <div v-if="itemSet" class="px-1 pt-2 text-xs text-gray-600">Item set: {{ pobText(itemSet) }}</div>
     </div>
     </template>
@@ -142,6 +144,7 @@ import WickermanCard from './WickermanCard.vue'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import BuildSync from './BuildSync.vue'
 import BuildImport from './BuildImport.vue'
+import Pob2Lite from './Pob2Lite.vue'
 // Gems, Tree, Tree map and Compare load the first time they are shown (F4)
 import type PobGemsPanel from './PobGems.vue'
 import type PobTreePanel from './PobTree.vue'
@@ -160,6 +163,8 @@ import { GEAR_OWNED_KEY, gearItemId, gearOwnedKey, parseGearOwned, saveShared, t
 // desktop: inside the desktop window (whole panel area; Trade / price check by the overlay too)
 const props = defineProps<{ active: boolean, hud?: boolean, desktop?: boolean }>()
 const { copiedKey, copy } = useCopyFeedback()
+// Deathloom fork (PoE2 wave P4): the panel runs on PoB-PoE2 (main switches by game)
+const poe2 = computed(() => AppConfig().game === 'poe2')
 
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -187,7 +192,7 @@ const showHelp = ref((() => { try { return localStorage.getItem(HELP_KEY) !== '0
 function toggleHelp () { showHelp.value = !showHelp.value; try { localStorage.setItem(HELP_KEY, showHelp.value ? '1' : '0') } catch {} }
 // one menu with labels for everything that used to be a row of icons
 const headerMenu = computed<UiMenuItem[]>(() => [
-  { label: 'Import a build (PoB code or link)', icon: 'fas fa-file-import', checked: showImport.value, action: () => { showImport.value = !showImport.value } },
+  { label: poe2.value ? 'Import a build (opens Path of Building PoE2)' : 'Import a build (PoB code or link)', icon: 'fas fa-file-import', checked: showImport.value, action: () => { showImport.value = !showImport.value } },
   { label: 'Build sharing (GitHub sync)', icon: 'fas fa-cloud', checked: showSync.value, action: () => { showSync.value = !showSync.value } },
   { divider: true },
   { label: 'What changes between stages', icon: 'fas fa-route', checked: showSteps.value, action: () => { showSteps.value = !showSteps.value } },
@@ -315,7 +320,7 @@ function toggleOwned (item: PobGearItem) {
 function rowMenu (item: PobGearItem): UiMenuItem[] {
   return [
     { label: 'Copy name for the in-game market', icon: 'far fa-copy', hint: `Copies '${item.searchText}': press / in game, then Ctrl+V`, action: () => copy(item.searchText, item.slot) },
-    ...(item.rarity === 'Rare' || item.rarity === 'Magic'
+    ...((item.rarity === 'Rare' || item.rarity === 'Magic') && !poe2.value
       ? [{ label: 'Craft it', icon: 'fas fa-flask', hint: 'Craft tab with this base and mods, and a step-by-step plan', action: () => requestCraft(item) }]
       : []),
     { label: 'Stash / vendor search (regex)', icon: 'fas fa-code', checked: regexSlot.value === item.slot, action: () => toggleRegex(item.slot) },

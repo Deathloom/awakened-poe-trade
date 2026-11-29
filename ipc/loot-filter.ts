@@ -128,7 +128,9 @@ export function addonBlocks (w: LootFilterWants, opts: { source: string, game: G
     ADDON_MARKER,
     `# Made by Orbhoarder from "${isFilterFileName(opts.source) ? opts.source : 'your filter'}"${opts.when ? ` on ${opts.when}` : ''}.`,
     '# Orbhoarder writes this whole file again each time; edit your own filter instead.',
-    '# Below: what your build still needs (Market > Shopping), then your filter unchanged.',
+    opts.game === 'poe2'
+      ? '# Below: what is on your Shopping list (Market > Shopping), then your filter unchanged.'
+      : '# Below: what your build still needs (Market > Shopping), then your filter unchanged.',
     ''
   ]
   const style = (border: string, icon: string, effect: string) => [
@@ -146,7 +148,7 @@ export function addonBlocks (w: LootFilterWants, opts: { source: string, game: G
       ...style('175 96 37', 'Brown', 'Brown'), '')
   }
   if (w.bases.length) {
-    lines.push('# Orbhoarder: bases your build needs',
+    lines.push(opts.game === 'poe2' ? '# Orbhoarder: items on your Shopping list' : '# Orbhoarder: bases your build needs',
       'Show',
       '  Rarity <= Rare',
       `  BaseType == ${quoted(w.bases)}`,
@@ -173,6 +175,27 @@ export function wantsFromShop (rows: Array<{ kind: 'unique' | 'rare' | 'gem', ow
     if (r.kind === 'unique') w.uniqueBases.push(r.name)
     else if (r.kind === 'rare') w.bases.push(r.name)
     else w.gems.push(gemBaseType(r.name, r.support === true))
+  }
+  return w
+}
+
+// Deathloom fork (PoE2 parity P3): the PoE2 Shopping list is a buy list you fill in
+// (poe.ninja names). Uniques go in by base type (poe.ninja's variant, else what
+// `baseOf` finds in the item data); currency, runes, omens, lineage gems and the
+// like by their own name (filters match those by BaseType).
+export function wantsFromBuyList (
+  entries: Array<{ ns: string, name: string, variant?: string }>,
+  baseOf: (unique: string) => string | null = () => null
+): LootFilterWants {
+  const w: LootFilterWants = { bases: [], uniqueBases: [], gems: [] }
+  for (const e of entries) {
+    if (!e || typeof e.name !== 'string' || !e.name) continue
+    if (e.ns === 'UNIQUE') {
+      const base = (e.variant && e.variant !== 'Relic' ? e.variant : null) ?? baseOf(e.name)
+      if (base && !w.uniqueBases.includes(base)) w.uniqueBases.push(base)
+    } else if (!w.bases.includes(e.name)) {
+      w.bases.push(e.name)
+    }
   }
   return w
 }

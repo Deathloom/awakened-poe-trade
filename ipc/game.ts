@@ -121,6 +121,9 @@ export function applyGameSwitch (cfg: GameSwitchable, to: Game): boolean {
 
 // Deathloom fork (wave 6): panels and Orbhoarder window tabs that only work for
 // PoE1 (PoB builds, PoE1 campaign / atlas / league planners, poe.ninja PoE1
-// prices, PoE1 trade search). Hidden everywhere while PoE2 is the active game.
-export const POE1_ONLY_PANELS: ReadonlySet<string> = new Set(['guide', 'atlas', 'gear', 'tree', 'progress', 'market', 'money', 'cheats', 'search'])
-export const POE1_ONLY_VIEWS: ReadonlySet<string> = new Set(['levelling', 'build', 'craft', 'market', 'profit'])
+// prices). Hidden everywhere while PoE2 is the active game.
+// PoE2 parity P3: the campaign guide ('guide', Levelling tab) and the cheat sheets
+// ('cheats') have PoE2 versions now. P4: Build tab, gear/tree/progress panels run on
+// PoB-PoE2 (main/src/pob/Pob2Lite.ts).
+export const POE1_ONLY_PANELS: ReadonlySet<string> = new Set(['atlas', 'money'])
+export const POE1_ONLY_VIEWS: ReadonlySet<string> = new Set(['craft', 'profit'])

@@ -541,6 +541,8 @@ export type IpcEvent =
   IpcPobSetupProbeRequest |
   IpcPobSetupProbeResult |
   IpcPobInstallRequest |
+  IpcPob2Request |
+  IpcPob2State |
   IpcPobInstallState |
   IpcPobCopyBuildsRequest |
   IpcPobCopyBuildsResult |
@@ -1056,6 +1058,31 @@ type IpcPobInstallRequest =
 type IpcPobInstallState =
   Event<'MAIN->CLIENT::pob-install-state', PobInstallState>
 
+// Deathloom fork (B3): PoB lite for PoE2 (official PathOfBuilding-PoE2, pinned)
+export interface Pob2State {
+  // missing: not downloaded yet (downloads on the first Open); installing: first
+  // download; updating: moving to a newer pinned release
+  state: 'missing' | 'installing' | 'updating' | 'ready' | 'error'
+  version?: string
+  // the release Orbhoarder installs
+  pinned: string
+  done: number
+  total: number
+  message?: string
+  error?: string
+}
+
+type IpcPob2Request =
+  Event<'CLIENT->MAIN::pob2', {
+    // status: just send the state; open: open the window (downloads it first if needed);
+    // import: open it with a pasted build link (or put a PoB code on the clipboard)
+    op: 'status' | 'open' | 'import'
+    text?: string
+  }>
+
+type IpcPob2State =
+  Event<'MAIN->CLIENT::pob2-state', Pob2State>
+
 // Deathloom fork: copy the builds of that earlier PoB install into the player
 // folder (main uses the folder it found itself, never a path from the page)
 type IpcPobCopyBuildsRequest =
@@ -1106,6 +1133,9 @@ export interface PobSyncState {
   mismatch?: string
   // Deathloom fork (Q22): friends' builds the last Pulls changed, newest first
   changes?: PullChange[]
+  // Deathloom fork (PoE2 wave 5): PoE2 builds lying loose in PoB-PoE2's build folder
+  // (Push uploads only your player folder); undefined outside PoE2 / without a player
+  loose?: number
 }
 
 // Deathloom fork (Q22): a friend's build a Pull changed (old copy kept by main)
@@ -1121,7 +1151,7 @@ export interface PullChange {
 
 type IpcPobSyncRequest =
   Event<'CLIENT->MAIN::pob-sync', {
-    op: 'status' | 'signIn' | 'cancelSignIn' | 'signOut' | 'pull' | 'push' | 'syncNow' | 'configure' | 'clearChanges'
+    op: 'status' | 'signIn' | 'cancelSignIn' | 'signOut' | 'pull' | 'push' | 'syncNow' | 'configure' | 'clearChanges' | 'shareLoose'
     // configure
     player?: string
     autoSync?: boolean

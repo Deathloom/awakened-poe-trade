@@ -23,6 +23,9 @@ import { isCodeError } from '../ErrorReporter'
 import { PullDiffStore, takeSnapshot, type Snapshot } from './pull-diff'
 import { realFileInside } from './BuildFiles'
 import { parseBuildXml } from './build-xml'
+import { pob2UserDir, pob2BuildsFolder } from './Pob2Lite'
+import { pobUserDir } from './defaults'
+import { poe2SyncFile, looseBuildMoves } from './poe2-sync'
 
 const REPLY_PREFIX = '@pob '
 const START_TIMEOUT = 30_000
@@ -48,10 +51,13 @@ export class PobSync {
   private queue: Promise<unknown> = Promise.resolve()
   private device: Device | null = null
   private pushTimer: NodeJS.Timeout | null = null
-  private startupDone = false
+  // Deathloom fork (PoE2 wave 5): one first Pull per game per app start
+  private startupDone = new Set<string>()
   private lastPobDir = ''
-  // Deathloom fork (Q22): old copies of friends' builds a Pull changed
-  private diffs = new PullDiffStore(path.join(app.getPath('userData'), 'pull-diff'))
+  // Deathloom fork (Q22): old copies of friends' builds a Pull changed (PoE2: own store)
+  private diffs1 = new PullDiffStore(path.join(app.getPath('userData'), 'pull-diff'))
+  private diffs2 = new PullDiffStore(path.join(app.getPath('userData'), 'pull-diff-poe2'))
+  private get diffs () { return this.impact.isPoe2() ? this.diffs2 : this.diffs1 }
   private changesLoaded = false
 
   constructor (
@@ -114,13 +120,20 @@ export class PobSync {
   configure () {
     const pobDir = this.pobDir()
     if (pobDir === this.lastPobDir && this.state.status) return
+    if (pobDir !== this.lastPobDir) {
+      // Deathloom fork (PoE2 wave 5): other game (or other PoB): its own sync state and changes
+      this.changesLoaded = false
+      this.state = { ...this.state, status: null, last: null, changes: [], loose: undefined, mismatch: undefined }
+    }
     this.lastPobDir = pobDir
+    const game = this.impact.isPoe2() ? 'poe2' : 'poe1'
     void this.enqueue(async () => {
+      await this.loadChanges()
       await this.refreshStatus()
       const st = this.state.status
-      if (st) await this.privateByDefault(st)
-      if (!this.startupDone && st) {
-        this.startupDone = true
+      if (st && game === 'poe1') await this.privateByDefault(st)
+      if (!this.startupDone.has(game) && st) {
+        this.startupDone.add(game)
         if (st.signedIn && st.prefs.autoSync) {
           await this.runSync('pull', true)
         }
@@ -189,6 +202,9 @@ export class PobSync {
           this.publish({ error: undefined })
         })
         return
+      case 'shareLoose':
+        await this.enqueue(async () => { await this.shareLoose() })
+        return
       case 'pull':
       case 'push':
       case 'syncNow':
@@ -217,6 +233,59 @@ export class PobSync {
     }
   }
 
+  // Deathloom fork (PoE2 wave 5): PoB-PoE2 saves builds into the build folder itself,
+  // Push uploads only <builds>\<player>. Builds still lying loose there (PoE2 only).
+  private async looseBuilds (): Promise<{ buildsDir: string, player: string, moves: Array<{ name: string, skip?: 'exists' }> } | null> {
+    if (!this.impact.isPoe2()) return null
+    const player = this.state.status?.settings.player ?? ''
+    const buildsDir = pob2BuildsFolder()
+    if (!player || !/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(player)) return null
+    const names = async (dir: string) => (await fs.promises.readdir(dir, { withFileTypes: true }).catch(() => []))
+      .filter(e => e.isFile()).map(e => e.name)
+    return { buildsDir, player, moves: looseBuildMoves(await names(buildsDir), await names(path.join(buildsDir, player))) }
+  }
+
+  private async publishLoose () {
+    const l = await this.looseBuilds().catch(() => null)
+    this.publish({ loose: l ? l.moves.filter(m => !m.skip).length : undefined })
+  }
+
+  // "Share my PoE2 builds": move the loose builds into your player folder (Push uploads it)
+  private async shareLoose () {
+    const l = await this.looseBuilds()
+    if (!l) throw new Error('Set your player folder first (and switch to PoE2).')
+    await fs.promises.mkdir(path.join(l.buildsDir, l.player), { recursive: true })
+    let moved = 0
+    for (const m of l.moves) {
+      if (m.skip) continue
+      const from = await realFileInside(l.buildsDir, m.name).catch(() => null)
+      if (!from) continue
+      const to = path.join(l.buildsDir, l.player, m.name)
+      if (fs.existsSync(to)) continue
+      await fs.promises.rename(from, to)
+      moved += 1
+    }
+    const skipped = l.moves.filter(m => m.skip).length
+    this.logger.write(`info [PoB sync] PoE2: moved ${moved} build(s) into the player folder${skipped ? `, ${skipped} skipped (name taken)` : ''}`)
+    this.impact.refreshDefaults()
+    this.publish({ notice: `Moved ${moved} build${moved === 1 ? '' : 's'} into your folder "${l.player}"${skipped ? ` (${skipped} left: a build of that name is already there)` : ''}. Path of Building (PoE2) shows them in that folder.` })
+    await this.publishLoose()
+    this.schedulePush()
+  }
+
+  // PoE2: PoB-PoE2's BuildSync.json (first time from PoE1's sync settings; root "poe2")
+  private preparePoe2SyncFile () {
+    const userDir = pob2UserDir()
+    const file = path.join(userDir, 'BuildSync.json')
+    const read = (f: string) => { try { return fs.readFileSync(f, 'utf8') } catch { return null } }
+    const poe1 = read(path.join(pobUserDir({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, documents: app.getPath('documents') }, this.impact.pobDir()), 'BuildSync.json'))
+    const next = poe2SyncFile(poe1, read(file), pob2BuildsFolder())
+    if (next == null) return
+    fs.mkdirSync(userDir, { recursive: true })
+    fs.writeFileSync(file + '.lg-tmp', next, 'utf8')
+    fs.renameSync(file + '.lg-tmp', file)
+  }
+
   private async refreshStatus () {
     try {
       const [reply] = await this.run([{ cmd: 'status' }])
@@ -238,6 +307,7 @@ export class PobSync {
       buildPath: String(reply.buildPath ?? '')
     }
     this.publish({ status, mismatch: this.mismatch(status) })
+    if (this.impact.isPoe2()) void this.publishLoose()
   }
 
   // Orbhoarder's builds folder / player vs. what PoB syncs
@@ -381,6 +451,9 @@ export class PobSync {
   // Runs the commands one after another in one SyncServer process and returns the replies
   private async run (commands: Array<Record<string, unknown>>, onProgress?: (text: string) => void): Promise<any[]> {
     const pobDir = this.pobDir()
+    if (!pobDir && this.impact.isPoe2()) {
+      throw new Error('Build sharing in PoE2 needs Path of Building (PoE2): Settings → Path of Building → Path of Building (PoE2) → Open (downloads it once).')
+    }
     if (!pobDir) {
       throw new Error(this.impact.installStatus() ?? 'No Path of Building folder (Settings → Path of Building).')
     }
@@ -392,6 +465,11 @@ export class PobSync {
     // For testing on Linux: APT_POB_LAUNCHER="wine" runs the exe through Wine
     const launcher = process.env.APT_POB_LAUNCHER
     const args = ['SyncServer.lua', '--documents', app.getPath('documents')]
+    // Deathloom fork (PoE2 wave 5): inside PoB-PoE2, with PoE2's own BuildSync.json
+    if (this.impact.isPoe2()) {
+      this.preparePoe2SyncFile()
+      args.push('--user', pob2UserDir() + path.sep)
+    }
     if (process.env.APT_POB_SYNC_TEST_BASE) args.push('--test-base', process.env.APT_POB_SYNC_TEST_BASE)
     const cmd = launcher ?? exe
     const proc = spawn(cmd, launcher ? [exe, ...args] : args, { cwd: srcDir, windowsHide: true })

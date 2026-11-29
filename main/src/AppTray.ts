@@ -20,6 +20,8 @@ export class AppTray {
   openDesktop: () => void = () => {}
   // Deathloom fork: optional second window (Settings → Path of Building)
   openDesktop2: (() => void) | null = null
+  // Deathloom fork (B3): PoB lite for PoE2
+  openPob2: () => void = () => {}
 
   constructor (server: ServerEvents) {
     let trayImage = nativeImage.createFromPath(
@@ -79,6 +81,10 @@ export class AppTray {
       {
         label: 'Open Path of Building',
         click: () => { void this.openPob() }
+      },
+      {
+        label: 'Open Path of Building (PoE2)',
+        click: () => { this.openPob2() }
       },
       {
         // Deathloom fork: problem reports go to the group's private builds repo

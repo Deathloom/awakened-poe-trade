@@ -163,13 +163,13 @@ export function keepLastSession (s: PlaySession) {
 // ---- Map profit ----------------------------------------------------------
 export function loadMapCost (): number {
   try {
-    const v = Number(localStorage.getItem(MAP_COST_KEY))
+    const v = Number(localStorage.getItem(gameKey(MAP_COST_KEY)))
     return Number.isFinite(v) && v > 0 ? v : 0
   } catch { return 0 }
 }
 
 export function saveMapCost (chaos: number) {
-  try { localStorage.setItem(MAP_COST_KEY, String(Math.max(0, chaos || 0))) } catch {}
+  try { localStorage.setItem(gameKey(MAP_COST_KEY), String(Math.max(0, chaos || 0))) } catch {}
 }
 
 // add (or with set, replace) loot value on a map of the session; reads the

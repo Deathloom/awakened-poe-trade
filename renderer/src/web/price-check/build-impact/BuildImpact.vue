@@ -84,8 +84,10 @@ import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
 import { ParsedItem, ItemRarity } from '@/parser'
 
+// Deathloom fork (PoE2 wave P4): the PoE2 price check passes its own parsed item;
+// only the text and rarity are used (main picks PoB or PoB-PoE2 by game)
 const props = defineProps<{
-  item: ParsedItem
+  item: Pick<ParsedItem, 'rawText'> & { rarity?: string }
 }>()
 
 // "lower is better" isn't needed for the summary stats: more of each is better
@@ -167,7 +169,7 @@ function setMode (m: Mode) {
   showAllSlots.value = false
 }
 
-function isEquipment (item: ParsedItem) {
+function isEquipment (item: Pick<ParsedItem, 'rawText'> & { rarity?: string }) {
   if (item.rawText === 'VIRTUAL_ITEM') return false
   if (!Object.values(ItemRarity).includes(item.rarity as ItemRarity)) return false
   // Let PoB decide the rest; non-gear is hidden when PoB can't place it

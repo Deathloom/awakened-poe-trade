@@ -7,7 +7,7 @@
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process'
 import * as fs from 'fs/promises'
-import { readFileSync } from 'fs'
+import { readFileSync, readdirSync } from 'fs'
 import * as path from 'path'
 import { applyBuildOp, realFileInside, type BuildFileOp } from './BuildFiles'
 import { parseBuildXml } from './build-xml'
@@ -23,6 +23,17 @@ import { findExistingBuilds, copyBuilds } from './ExistingPob'
 import { isCodeError } from '../ErrorReporter'
 import { pobCapsFromReady, pobCapFor, pobSupports, pobNeedsUpdate, type PobCaps } from '../../../ipc/pob-caps'
 import { shouldAnnounce } from './announce'
+import { pob2Dir, pob2BuildsFolder, pob2HelperReady, pob2UserDir } from './Pob2Lite'
+import { poe2SyncPlayer } from './poe2-sync'
+import type { Game } from '../../../ipc/game'
+
+// Deathloom fork (PoE2 wave 5): a folder with a PoB build in it (or one level down)
+function hasXml (dir: string, depth = 0): boolean {
+  let entries
+  try { entries = readdirSync(dir, { withFileTypes: true }) } catch { return false }
+  return entries.some(e => (e.isFile() && e.name.toLowerCase().endsWith('.xml')) ||
+    (depth < 1 && e.isDirectory() && !e.name.startsWith('.') && hasXml(path.join(dir, e.name), depth + 1)))
+}
 
 const STARTUP_TIMEOUT = 90_000
 const REQUEST_TIMEOUT = 30_000
@@ -80,7 +91,16 @@ export class PobImpact {
   onPlayerFilesChanged: () => void = () => {}
   // Deathloom fork: why Orbhoarder's PoB isn't usable yet (null = it is), from PobInstaller
   installStatus: () => string | null = () => null
-  private characterBuilds = new CharacterBuilds(path.join(app.getPath('userData'), 'apt-data', 'pob-characters.json'))
+  // Deathloom fork (PoE2 wave P4): the game being played picks the PoB: PoE1 = the PoB
+  // fork (settings), PoE2 = PoB-PoE2 (PoB lite's download + Orbhoarder's headless server,
+  // its own build folder, no build sharing or live character). pob2Prepare gets that
+  // download ready (true when it can be used).
+  private game: Game = 'poe1'
+  pob2Prepare: () => Promise<boolean> = async () => false
+  private characterBuilds1 = new CharacterBuilds(path.join(app.getPath('userData'), 'apt-data', 'pob-characters.json'))
+  // Deathloom fork (PoE2 wave 5): PoE2 characters remember PoE2 builds (own file)
+  private characterBuilds2 = new CharacterBuilds(path.join(app.getPath('userData'), 'apt-data', 'pob-characters.poe2.json'))
+  private get characterBuilds () { return this.game === 'poe2' ? this.characterBuilds2 : this.characterBuilds1 }
 
   constructor (
     private server: ServerEvents,
@@ -258,16 +278,41 @@ export class PobImpact {
     return this.rawCfg?.pobDir || this.defaults().pobDir
   }
 
+  // Deathloom fork (P4): PoE1 / PoE2 switch (restarts the headless PoB on the other one)
+  setGame (game: Game) {
+    if (game === this.game) return
+    this.game = game
+    this.logger.write(`info [PoB] game: ${game}`)
+    this.stop()
+    this.activeCharacter = null
+    this.configure(this.rawCfg)
+  }
+
+  isPoe2 (): boolean { return this.game === 'poe2' }
+
+  // PoE2: PoB-PoE2's folder (once it has Orbhoarder's server) and build folder.
+  // Wave 5: with PoE2 build sharing set up, your builds are <builds>\<player> (what Push
+  // uploads) once that folder has a build; before that the build folder itself. The
+  // character being played comes from Client.txt like PoE1 (no pathofexile.com).
+  private forGame (cfg: PobConfig): PobConfig {
+    if (this.game !== 'poe2') return cfg
+    const buildsDir = pob2BuildsFolder()
+    let player = ''
+    try { player = poe2SyncPlayer(readFileSync(path.join(pob2UserDir(), 'BuildSync.json'), 'utf8')) } catch {}
+    if (player && !hasXml(path.join(buildsDir, player))) player = ''
+    return { ...cfg, pobDir: pob2HelperReady() ? pob2Dir() : '', buildsDir, player, liveGear: false }
+  }
+
   configure (raw: PobConfig | undefined) {
     // Deathloom fork: a PoB folder setting pointing at the copy that used to be
     // inside the install folder means "Orbhoarder's PoB" now
     if (raw?.pobDir && isLegacyPobSetting(raw.pobDir)) raw = { ...raw, pobDir: '' }
     this.rawCfg = raw
-    const cfg = raw && withDefaults(raw, this.defaults())
+    const cfg = raw && this.forGame(withDefaults(raw, this.defaults()))
     // Deathloom fork: the log goes into problem reports, so only say what kind of
     // setting is used, never folder paths, the player name or other values
     const kind = (v: unknown) => v ? 'custom' : 'default'
-    this.logger.write(`info [PoB] settings: ${raw ? `enabled=${String(raw.enabled)} pobDir=${kind(raw.pobDir)} buildsDir=${kind(raw.buildsDir)} player=${raw.player ? 'set' : 'not set'} (${Object.keys(raw).length} settings)` : 'none'}`)
+    this.logger.write(`info [PoB] settings (${this.game}): ${raw ? `enabled=${String(raw.enabled)} pobDir=${kind(raw.pobDir)} buildsDir=${kind(raw.buildsDir)} player=${raw.player ? 'set' : 'not set'} (${Object.keys(raw).length} settings)` : 'none'}`)
     // Live-gear settings don't need a PoB restart
     const procKey = (c: PobConfig | undefined) => JSON.stringify(c && [c.enabled, c.pobDir, c.buildsDir, c.player])
     const same = procKey(cfg) === procKey(this.cfg)
@@ -622,6 +667,9 @@ export class PobImpact {
     // New player, or the active build was renamed/deleted: use the newest build
     // in the folder and remember it (active.txt)
     const builds = await this.findBuilds(playerDir)
+    if (!builds.length && this.game === 'poe2') {
+      throw new Error('No PoE2 build yet. Open Path of Building (PoE2) (Settings → Path of Building, or the Open PoB hotkey), make or import a build and save it.')
+    }
     if (!builds.length) {
       throw new Error('No build yet. Open Path of Building from Orbhoarder, create or import a build and save it (it saves into your folder). ' +
         'Builds in another PoB? Settings → Path of Building → Copy builds.')
@@ -710,7 +758,14 @@ export class PobImpact {
   // Start PoB if needed and make sure it holds the current active build
   private async ensureBuild (): Promise<PobBuildInfo> {
     if (!this.cfg?.enabled) throw new Error('Path of Building is turned off in settings (Path of Building page)')
-    if (!this.cfg.player && this.rawCfg) {
+    if (this.game === 'poe2' && !this.cfg.pobDir) {
+      // PoB-PoE2 downloaded but Orbhoarder's server not there yet (first use, pin change)
+      if (await this.pob2Prepare()) this.configure(this.rawCfg)
+      if (!this.cfg?.pobDir) {
+        throw new Error('Path of Building (PoE2) is needed for this. Settings → Path of Building → Path of Building (PoE2) → Open (downloads it once, ~420 MB), then make or import a build there and save it.')
+      }
+    }
+    if (!this.cfg.player && this.rawCfg && this.game !== 'poe2') {
       // PoB's build sharing may have been set up since (player folder in BuildSync.json)
       const next = withDefaults(this.rawCfg, this.defaults())
       if (next.player) this.configure(this.rawCfg)
@@ -849,6 +904,8 @@ export class PobImpact {
 
   // Copy the earlier PoB install's builds into the player folder (or the builds folder)
   async copyExistingBuilds (source?: string) {
+    // Deathloom fork (P4): copies PoE1 builds; PoE2 builds live in PoB-PoE2's own folder
+    if (this.game === 'poe2') throw new Error('Switch to PoE1 to copy PoE1 builds. PoE2 builds stay in Path of Building (PoE2)\'s own folder.')
     if (source && !this.pickedFolders.has(path.resolve(source).toLowerCase())) {
       throw new Error('Choose the folder with Choose folder… first')
     }
@@ -1008,7 +1065,7 @@ export class PobImpact {
     await fs.rename(tmp, buildPath)
     this.logger.write(`info [PoB] edited ${rel}: ${ops.map(o => o.op).join(', ')}`)
     this.loadedKey = null
-    this.onPlayerFilesChanged()
+    if (this.game !== 'poe2' || this.cfg?.player) this.onPlayerFilesChanged()
     return await this.builds()
   }
 
@@ -1025,7 +1082,7 @@ export class PobImpact {
       await this.writeActive(root, result)
     }
     // auto sync pushes the change (a delete is deleted on GitHub too)
-    this.onPlayerFilesChanged()
+    if (this.game !== 'poe2' || this.cfg?.player) this.onPlayerFilesChanged()
     const list = await this.listBuilds()
     return { path: result, list }
   }
@@ -1055,7 +1112,7 @@ export class PobImpact {
     if (!list.builds.includes(rel)) throw new Error(`Build not found in your folder: ${rel}`)
     await this.writeActive(root, rel)
     if (!this.viewingOwn()) return
-    this.onPlayerFilesChanged()
+    if (this.game !== 'poe2' || this.cfg?.player) this.onPlayerFilesChanged()
     if (remember && this.activeCharacter) {
       // picked by hand while playing this character: use it again next time
       await this.characterBuilds.set(this.activeCharacter, rel).catch((err: Error) => {

@@ -2,10 +2,10 @@
   <!-- Deathloom fork (20 Nov): divine ratio + wallet in the Market header; click for a converter -->
   <div ref="root" class="relative shrink-0">
     <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': open }" :disabled="!divine"
-      :title="divine ? 'Divine price, your wallet and a chaos ↔ divine converter' : 'Waiting for poe.ninja prices'" @click="open = !open">
-      <span class="text-yellow-300">1 div = {{ divine ? Math.round(divine) : '…' }} c</span>
+      :title="divine ? `Divine price, your wallet and a ${unit.word} ↔ divine converter` : 'Waiting for poe.ninja prices'" @click="open = !open">
+      <span class="text-yellow-300">1 div = {{ divine ? Math.round(divine) : '…' }} {{ unit.short }}</span>
       <price-spark v-if="series.length > 1" :series="series" :width="36" />
-      <span v-if="wallet.chaos > 0" class="text-gray-400">· {{ money(wallet.chaos) }}</span>
+      <span v-if="!poe2 && wallet.chaos > 0" class="text-gray-400">· {{ money(wallet.chaos) }}</span>
     </button>
     <div v-if="open && divine" class="absolute right-0 z-50 mt-1 w-64 rounded bg-gray-800 border border-gray-600 shadow-lg p-2 text-xs space-y-2">
       <div>
@@ -19,14 +19,15 @@
         <div class="text-gray-400 mb-0.5">Convert</div>
         <div class="flex items-center gap-1">
           <input v-model.number="amount" type="number" min="0" class="w-20 bg-gray-900 rounded px-1 text-right">
-          <select v-model="from" class="bg-gray-900 rounded px-1"><option value="chaos">chaos</option><option value="div">divine</option></select>
+          <select v-model="from" class="bg-gray-900 rounded px-1"><option value="chaos">{{ unit.word }}</option><option value="div">divine</option></select>
           <span class="text-gray-400">=</span>
           <span class="text-yellow-300">{{ converted }}</span>
         </div>
       </div>
-      <div>
+      <!-- PoE2: no Currency counter (Profit is PoE1 only) -->
+      <div v-if="!poe2">
         <div class="text-gray-400 mb-0.5">Wallet (Profit → Currency counter)</div>
-        <div v-if="wallet.chaos > 0" class="text-gray-200">{{ money(wallet.chaos) }}<span class="text-gray-500"> ({{ Math.round(wallet.chaos) }} c)</span></div>
+        <div v-if="wallet.chaos > 0" class="text-gray-200">{{ money(wallet.chaos) }}<span class="text-gray-500"> ({{ Math.round(wallet.chaos) }} {{ unit.short }})</span></div>
         <div v-else class="text-gray-500">Type what's in your stash in Profit → Currency counter to see your total here.</div>
         <div v-if="wallet.missing.length" class="text-gray-500">No price for: {{ wallet.missing.join(', ') }}</div>
       </div>
@@ -41,7 +42,7 @@ import { useMarket } from './use-market'
 import { convert, divineSeries } from './market-tools'
 import { COUNTER_KEY, counterTotal, loadCounter } from '../money/money'
 
-const { divine, itemIndex, itemPrice, money } = useMarket()
+const { divine, itemIndex, itemPrice, money, unit, poe2 } = useMarket()
 const open = ref(false)
 const amount = ref(100)
 const from = ref<'chaos' | 'div'>('chaos')
@@ -50,7 +51,7 @@ const change = computed(() => series.value.length > 1 ? (series.value[series.val
 const converted = computed(() => {
   const v = convert(Number(amount.value), from.value, divine.value)
   if (v == null) return '–'
-  return from.value === 'chaos' ? `${(Math.round(v * 100) / 100)} div` : `${Math.round(v)} c`
+  return from.value === 'chaos' ? `${(Math.round(v * 100) / 100)} div` : `${Math.round(v)} ${unit.value.short}`
 })
 const counter = shallowRef(loadCounter())
 const wallet = computed(() => counterTotal(counter.value, itemPrice))

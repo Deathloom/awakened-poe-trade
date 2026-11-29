@@ -29,6 +29,7 @@ import { PobImpact } from './pob/PobImpact'
 import { PobSync } from './pob/PobSync'
 import { PobImport } from './pob/PobImport'
 import { PobInstaller, shouldAutoInstall } from './pob/PobInstaller'
+import { Pob2Lite } from './pob/Pob2Lite'
 import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
 import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup } from './tools'
@@ -151,6 +152,14 @@ app.on('ready', async () => {
   pobSync.onCodeError = (message) => { errorReporter.capture('pob', message, undefined, 'SyncServer') }
   // Deathloom fork: Orbhoarder's own PoB (downloaded on first run, then kept current)
   const pobInstaller = new PobInstaller(eventPipe, logger)
+  // Deathloom fork (B3): PoB lite for PoE2
+  const pob2 = new Pob2Lite(eventPipe, logger)
+  tray.openPob2 = () => { void pob2.open() }
+  // Deathloom fork (PoE2 wave P4): the build tools in PoE2 run on PoB-PoE2
+  pobImpact.pob2Prepare = async () => await pob2.prepareForBuildTools()
+  pob2.beforeReplace = () => { if (pobImpact.isPoe2()) pobImpact.stop() }
+  pob2.onReady = () => { if (pobImpact.isPoe2()) pobImpact.refreshDefaults() }
+  let currentGame = asGame(undefined)
   pobImpact.installStatus = () => pobImpact.pobDir() ? null : pobInstaller.statusText()
   tray.pobStatus = () => pobImpact.pobDir() ? null : pobInstaller.statusText()
   pobInstaller.beforeReplace = () => { pobImpact.stop() }
@@ -274,7 +283,8 @@ app.on('ready', async () => {
       })
       const shortcuts = await Shortcuts.create(logger, overlay, poeWindow, gameConfig, eventPipe)
       shortcuts.hud = hud
-      shortcuts.openPob = () => { void tray.openPob() }
+      // the Open Path of Building hotkey opens the PoB of the game you're playing
+      shortcuts.openPob = () => { if (currentGame === 'poe2') void pob2.open(); else void tray.openPob() }
       shortcuts.openWindowView = (view) => {
         desktop.openView(view, (v) => {
           eventPipe.sendEventTo('broadcast', { name: 'MAIN->CLIENT::desktop-view', payload: { view: v } })
@@ -330,9 +340,11 @@ app.on('ready', async () => {
         gameLogWatcher.restart(cfg.clientLog ?? '', asGame(cfg.game))
         gameConfig.readConfig(cfg.gameConfig ?? '', asGame(cfg.game))
         lootFilter.game = asGame(cfg.game)
+        currentGame = asGame(cfg.game)
         appUpdater.setChannel(cfg.pob?.updateChannel)
         appUpdater.checkAtStartup()
         tray.overlayKey = cfg.overlayKey
+        pobImpact.setGame(currentGame)
         pobImpact.configure(cfg.pob)
         pobSync.configure()
         // first settings of this run: get / update Orbhoarder's PoB (not when a PoB folder of your own is set)

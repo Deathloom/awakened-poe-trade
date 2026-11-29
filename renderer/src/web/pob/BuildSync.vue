@@ -77,6 +77,16 @@
       </div>
       <button v-if="state.last && !state.busy" class="self-start text-xs text-gray-500 hover:text-gray-300" @click="showLines = !showLines">
         {{ showLines ? 'Hide details' : 'Details' }}</button>
+      <!-- Deathloom fork (PoE2 wave 5): PoE2 builds share through the "poe2" folder of the same repos -->
+      <div v-if="poe2" class="text-xs text-gray-500">
+        PoE2 builds: Path of Building (PoE2)'s build folder, your own in its folder "{{ status.settings.player || '…' }}".
+        Same sign-in and repos as PoE1; PoE1 and PoE2 builds stay apart.
+      </div>
+      <div v-if="poe2 && state.loose" class="flex items-center gap-x-2 text-yellow-300">
+        <span class="flex-1">{{ state.loose }} PoE2 build{{ state.loose === 1 ? ' is' : 's are' }} not in your folder yet, so Push skips {{ state.loose === 1 ? 'it' : 'them' }}.</span>
+        <button v-if="!hud" class="btn-mini shrink-0" :disabled="Boolean(state.busy)"
+          title="Moves the builds lying in Path of Building (PoE2)'s build folder into your folder (nothing is overwritten)" @click="send({ op: 'shareLoose' })">Move into my folder</button>
+      </div>
       <!-- Deathloom fork (Q22): what changed in friends' builds with the last Pulls -->
       <PullChanges v-if="state.changes?.length" :changes="state.changes" />
     </template>
@@ -94,6 +104,7 @@ import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { IpcEventPayload, PobSyncState } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import PullChanges from './PullChanges.vue'
+import { AppConfig } from '@/web/Config'
 
 defineProps<{ hud?: boolean }>()
 const emit = defineEmits<{
@@ -101,6 +112,7 @@ const emit = defineEmits<{
   (e: 'synced'): void
 }>()
 
+const poe2 = computed(() => AppConfig().game === 'poe2')
 const state = shallowRef<PobSyncState>({ busy: null, status: null, signIn: null, last: null })
 const status = computed(() => state.value.status)
 const player = ref('')

@@ -28,13 +28,13 @@
         <span class="lg-sub mr-1" :title="'Add what this map dropped (your estimate). ' + (current ? 'Current map.' : 'Last map.')">
           Loot{{ current ? '' : ' (last map)' }}:</span>
         <span class="text-yellow-300 mr-1">{{ money(lootTarget.loot ?? 0) }}</span>
-        <button v-for="b of LOOT_STEPS" :key="b" class="ui-btn" @click="addLoot(b)">+{{ b }}c</button>
-        <button v-if="divine" class="ui-btn" :title="`1 divine = ${Math.round(divine)} c`" @click="addLoot(divine)">+1 div</button>
-        <input v-model.number="lootInput" type="number" min="0" class="w-14 bg-gray-900 rounded px-1" placeholder="c" title="Type an amount in chaos and press Enter"
+        <button v-for="b of LOOT_STEPS" :key="b" class="ui-btn" @click="addLoot(b)">+{{ b }}{{ unit }}</button>
+        <button v-if="divine" class="ui-btn" :title="`1 divine = ${Math.round(divine)} ${unit}`" @click="addLoot(divine)">+1 div</button>
+        <input v-model.number="lootInput" type="number" min="0" class="w-14 bg-gray-900 rounded px-1" :placeholder="unit" :title="`Type an amount in ${unitName} and press Enter`"
           @keydown.enter="lootInput && addLoot(lootInput); lootInput = null">
         <button v-if="lootTarget.loot" class="ui-btn" title="Clear this map's loot" @click="setLoot(0)"><i class="fas fa-undo" /></button>
         <span class="ml-auto text-gray-500" title="What running one map costs you (map, threads, astrolabes…), taken off the profit">
-          Cost/map <input :value="cost || ''" type="number" min="0" class="w-12 bg-gray-900 rounded px-1" placeholder="0" @change="setCost(($event.target as HTMLInputElement).valueAsNumber)"> c</span>
+          Cost/map <input :value="cost || ''" type="number" min="0" class="w-12 bg-gray-900 rounded px-1" placeholder="0" @change="setCost(($event.target as HTMLInputElement).valueAsNumber)"> {{ unit }}</span>
       </div>
 
       <div v-if="current" class="text-gray-200">
@@ -111,6 +111,7 @@ import {
   addMapLoot, mapProfit, loadMapCost, saveMapCost, MAP_COST_KEY, loadLastSession, keepLastSession, LAST_SESSION_KEY
 } from './play-session'
 import { usePoeninja } from '@/web/background/Prices'
+import { AppConfig } from '@/web/Config'
 import UiMenu, { type UiMenuItem } from '@/web/ui/UiMenu.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from './char-level'
 import FarmNudge from '@/web/market-history/FarmNudge.vue'
@@ -200,6 +201,11 @@ const zones = computed(() => topZones(s.value, 8, now.value))
 const LOOT_STEPS = [5, 20, 50]
 const ninja = usePoeninja()
 ninja.queuePricesFetch()
+// Deathloom fork (PoE2 parity P1): PoE2 loot is typed in exalted orbs.
+// P2: the shared price store gives exalted per divine in PoE2, so +1 div works there too
+const poe2 = computed(() => AppConfig().game === 'poe2')
+const unit = computed(() => poe2.value ? 'ex' : 'c')
+const unitName = computed(() => poe2.value ? 'exalted' : 'chaos')
 const divine = computed(() => ninja.xchgRate.value)
 const cost = ref(loadMapCost())
 const lootInput = ref<number | null>(null)
@@ -225,7 +231,7 @@ const farmRuns = computed(() => mergeRuns(archived.value, runsFromSession(s.valu
 function money (chaos: number) {
   const d = divine.value
   if (d && Math.abs(chaos) >= d) return `${(chaos / d).toFixed(1)} div`
-  return `${Math.round(chaos)} c`
+  return `${Math.round(chaos)} ${unit.value}`
 }
 
 // Last session (summary)

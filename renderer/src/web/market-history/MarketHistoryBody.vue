@@ -5,7 +5,7 @@
       <span class="text-gray-500"><i class="fas fa-chart-line mr-1" />Market</span>
       <!-- Deathloom fork: Market overview is a tab here (was its own panel); 20 Nov: market tools tabs -->
       <div class="flex flex-wrap gap-px">
-        <button v-for="t of shownTabs" :key="t.id" class="ui-tab" :class="{ 'ui-tab-on': curTab === t.id }" :title="t.tip" @click="setTab(t.id)">{{ t.label }}</button>
+        <button v-for="t of shownTabs" :key="t.id" class="ui-tab" :class="{ 'ui-tab-on': curTab === t.id }" :title="poe2 && t.id === 'shop' ? SHOP_TIP_POE2 : t.tip" @click="setTab(t.id)">{{ t.label }}</button>
       </div>
       <div class="ml-auto flex items-center gap-x-2">
         <span class="text-xs text-gray-500">{{ league ?? 'no league' }}</span>
@@ -14,26 +14,28 @@
     </div>
     <div v-if="curTab === 'all'" class="flex-1 min-h-0" :style="fill ? {} : { height: '26rem' }"><MarketOverview /></div>
     <div v-else-if="curTab !== 'watched'" class="flex-1 min-h-0" :style="fill ? {} : { height: '26rem' }">
-      <market-shopping v-if="curTab === 'shop'" />
-      <market-sell v-else-if="curTab === 'sell'" />
+      <!-- PoE2 (parity P2): no PoB-PoE2 build to read yet, so Shopping is a list you fill in -->
+      <market-sell v-if="curTab === 'shop' && poe2" key="buy" mode="buy" />
+      <market-shopping v-else-if="curTab === 'shop'" />
+      <market-sell v-else-if="curTab === 'sell'" key="sell" />
       <market-bulk v-else />
     </div>
     <div v-else class="overflow-y-auto min-h-0 p-1">
       <price-alerts-summary />
       <div v-if="watchNotice" class="p-1 mb-1 rounded bg-red-900 text-red-100 text-xs">{{ watchNotice }}</div>
       <div v-if="!items.length" class="p-1 text-gray-500">
-        Nothing watched yet. Press the <i class="far fa-star" /> next to an item in the market list, or next to its poe.ninja price in a price check.
+        Nothing watched yet. Press the <i class="far fa-star" /> next to an item in the market list<template v-if="!poe2">, or next to its poe.ninja price in a price check</template>.
       </div>
       <div v-for="w of items" :key="w.key" class="rounded bg-gray-900 mb-1 p-1">
         <div class="flex items-center gap-x-2">
           <img v-if="w.icon" :src="w.icon" class="w-6 h-6 object-contain shrink-0" />
           <span class="truncate flex-1" :title="w.label">{{ w.label }}</span>
-          <span v-if="w.now" class="text-yellow-300 shrink-0">{{ fmt(w.now.chaos) }} c</span>
+          <span v-if="w.now" class="text-yellow-300 shrink-0">{{ fmt(w.now.chaos) }} {{ unit.short }}</span>
           <span v-else class="text-gray-600 shrink-0 text-xs">no price</span>
           <span v-if="w.change != null" class="text-xs shrink-0 w-12 text-right" :class="w.change >= 0 ? 'text-green-500' : 'text-red-400'">
             {{ w.change >= 0 ? '+' : '' }}{{ Math.round(w.change) }}%</span>
           <button class="ui-btn ui-btn-quiet shrink-0" :class="{ 'ui-btn-on': w.alert }" :disabled="!w.now"
-            :title="w.alert ? `Alert when the price moves ${w.alert.pct}% from ${fmt(w.alert.base)} c (click to change)` : 'Price alert: tell me when the price moves (click: 10%, 20%, 50%, off)'"
+            :title="w.alert ? `Alert when the price moves ${w.alert.pct}% from ${fmt(w.alert.base)} ${unit.short} (click to change)` : 'Price alert: tell me when the price moves (click: 10%, 20%, 50%, off)'"
             @click="cycleAlert(w)"><i class="fas fa-bell mr-1" />{{ w.alert ? w.alert.pct + '%' : 'Alert' }}</button>
           <button v-if="alertCount(w)" class="ui-btn ui-btn-quiet shrink-0" :class="{ 'ui-btn-on': alertOpen === w.key }"
             :title="`${alertCount(w)} price line(s): tell me when the price goes above / below (click to see)`" @click="toggleAlert(w.key)"><i class="fas fa-bell mr-1" />{{ alertCount(w) }} {{ alertCount(w) === 1 ? 'line' : 'lines' }}</button>
@@ -75,6 +77,8 @@ import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import VueApexcharts from '../ui/LazyChart'
 import { usePoeninja } from '@/web/background/Prices'
+import { AppConfig } from '@/web/Config'
+import { coreUnitFor } from './core-unit'
 import { useLeagues } from '@/web/background/Leagues'
 import { watchlist, removeWatch, recordPrices, setAlert, watchNotice, ALERT_STEPS, type WatchedItem } from './watchlist'
 
@@ -100,6 +104,10 @@ function setTab (t: Tab) {
   try { localStorage.setItem(TAB_KEY, t) } catch {}
 }
 const { findPriceByQuery, queuePricesFetch } = usePoeninja()
+// Deathloom fork (PoE2 parity P2): PoE2 prices are in exalted
+const poe2 = computed(() => AppConfig().game === 'poe2')
+const unit = computed(() => coreUnitFor(AppConfig().game))
+const SHOP_TIP_POE2 = 'Things you want to buy (From build adds your PoE2 build\'s uniques): price now, a week of prices, and whether to buy now or wait'
 const leagues = useLeagues()
 const league = computed(() => leagues.selectedId.value)
 
@@ -130,7 +138,7 @@ function cycleAlert (w: WatchedItem & { now: { chaos: number } | null }) {
   setAlert(w.key, ALERT_STEPS[(i + 1) % ALERT_STEPS.length], w.now?.chaos)
 }
 function notify (label: string, change: number, chaos: number) {
-  const text = `${label}: ${change >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(change))}% to ${fmt(chaos)} c`
+  const text = `${label}: ${change >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(change))}% to ${fmt(chaos)} ${unit.value.short}`
   try {
     // eslint-disable-next-line no-new
     new Notification('Orbhoarder price alert', { body: text, silent: false })
@@ -181,6 +189,6 @@ const lineOptions = {
   chart: { sparkline: { enabled: true }, animations: { enabled: false } },
   stroke: { curve: 'straight', width: 1.5, colors: ['#ecc94b'] },
   xaxis: { type: 'datetime' },
-  tooltip: { enabled: true, theme: 'dark', x: { format: 'dd MMM HH:mm' }, y: { formatter: (v: number) => `${fmt(v)} c` } }
+  tooltip: { enabled: true, theme: 'dark', x: { format: 'dd MMM HH:mm' }, y: { formatter: (v: number) => `${fmt(v)} ${unit.value.short}` } }
 }
 </script>

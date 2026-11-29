@@ -207,8 +207,24 @@ export function verdictOf (checks: ReadinessCheck[]): Verdict {
   return far ? 'not' : 'close'
 }
 
-export function readinessAll (stats: Record<string, number | undefined>, uber: boolean): Readiness[] {
-  return BOSSES.filter(b => b.uber === uber).map(b => readiness(b, stats))
+// Deathloom fork (PoE2 wave P4): PoE2 pinnacle bosses (endgame atlas and the
+// trials). Names as of PoE2 0.5; bars lower than PoE1's (PoE2 DPS numbers are
+// smaller) and a guess like the PoE1 ones. No Checklist ticks (PoE1 tracking).
+const P2 = P(1_000_000, 6_000, 0)
+const P2_UBER = P(5_000_000, 10_000, 30)
+export const BOSSES_POE2: Boss[] = [
+  { id: 'p2-arbiter', name: 'The Arbiter of Ash', uber: false, hits: ['Fire', 'Physical'], ...P2, mechanics: ['Big fire slams and burning ground: cap fire resistance and keep moving off the ash.', 'Watch the wind-up of his large attacks and dodge-roll through or away.'] },
+  { id: 'p2-xesht', name: 'Xesht, We That Are One', uber: false, hits: ['Lightning', 'Physical'], ...P2, mechanics: ['Breach boss: several bodies and tentacles; keep an eye on all of them.', 'Lightning beams and ground hands: step out of the marked areas.'] },
+  { id: 'p2-king', name: 'The King in the Mists', uber: false, hits: ['Cold', 'Physical'], ...P2, mechanics: ['Ritual boss: the fog hides attacks; stay where you can see the arena edge.', 'Cold hits and chilled ground: cap cold resistance and keep moving.'] },
+  { id: 'p2-zarokh', name: 'Zarokh, the Temporal', uber: false, hits: ['Physical', 'Chaos'], ...P2, mechanics: ['Trial of the Sekhemas final boss: time-slow zones and clones.', 'Honour is your life there: avoid the hits rather than tanking them.'] },
+  { id: 'p2-trialmaster', name: 'The Trialmaster', uber: false, hits: ['Physical', 'Lightning', 'Chaos'], ...P2, mechanics: ['Trial of Chaos final boss: the trial mods you took stack up; pick them with your build in mind.'] },
+  { id: 'p2-u-arbiter', name: 'Uber Arbiter of Ash', uber: true, hits: ['Fire', 'Physical'], ...P2_UBER, mechanics: ['Harder fire hits: fire resistance over the cap helps.'] },
+  { id: 'p2-u-xesht', name: 'Uber Xesht', uber: true, hits: ['Lightning', 'Physical'], ...P2_UBER, mechanics: ['More bodies and faster beams.'] },
+  { id: 'p2-u-king', name: 'Uber King in the Mists', uber: true, hits: ['Cold', 'Physical'], ...P2_UBER, mechanics: ['Thicker fog and heavier cold hits.'] }
+]
+
+export function readinessAll (stats: Record<string, number | undefined>, uber: boolean, game: 'poe1' | 'poe2' = 'poe1'): Readiness[] {
+  return (game === 'poe2' ? BOSSES_POE2 : BOSSES).filter(b => b.uber === uber).map(b => readiness(b, stats))
 }
 
 export const VERDICT_LABEL: Record<Verdict, string> = { ready: 'Ready', close: 'Close', not: 'Not yet', unknown: 'No stats' }

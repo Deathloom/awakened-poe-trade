@@ -4,3 +4,5 @@ export { init, ITEM_BY_REF, STAT_BY_MATCH_STR } from '@/poe2/assets/data'
 export * as fixtures from './items'
 export { createPresets } from '@/poe2/web/price-check/filters/create-presets'
 export { createTradeRequest } from '@/poe2/web/price-check/trade/pathofexile-trade'
+// Deathloom fork (PoE2 wave 5): Trade / Upgrade for PoB-PoE2 gear
+export { poe2GearTradeRequest } from '@/web/pob/poe2-gear-trade'

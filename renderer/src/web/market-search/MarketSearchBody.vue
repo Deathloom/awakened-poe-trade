@@ -26,14 +26,16 @@
     </div>
     <div v-if="link" class="mx-1 mb-1 px-2 py-1 rounded bg-gray-900 shrink-0 text-xs">
       <div class="flex items-center gap-x-2">
-        <span class="text-gray-300 truncate"><i class="fas fa-link mr-1" />Trade site {{ link.kind }} · {{ link.league }}</span>
+        <span class="text-gray-300 truncate"><i class="fas fa-link mr-1" />{{ link.game === 'poe2' ? 'PoE2 trade' : 'Trade' }} site {{ link.kind }} · {{ link.league }}</span>
         <button class="ui-btn ml-auto shrink-0" @click="openLink"><i class="fas fa-store mr-1" />Open this search</button>
       </div>
-      <div v-if="league && link.league.toLowerCase() !== league.toLowerCase()" class="text-yellow-400 mt-0.5">
+      <div v-if="link.game !== game" class="text-yellow-400 mt-0.5">
+        This link is for Path of Exile {{ link.game === 'poe2' ? '2' : '1' }}. It opens as it is.</div>
+      <div v-else-if="league && link.league.toLowerCase() !== league.toLowerCase()" class="text-yellow-400 mt-0.5">
         This link is for {{ link.league }}; your league is {{ league }}. It opens as it is.</div>
     </div>
     <div v-else-if="badLink" class="mx-1 mb-1 px-2 py-1 rounded bg-gray-900 shrink-0 text-xs text-gray-400">
-      Only pathofexile.com trade search links (…/trade/search/League/id or …/trade/exchange/League/id) can be opened here.</div>
+      Only pathofexile.com trade search links (…/trade/search/League/id, …/trade/exchange/League/id or the PoE2 …/trade2/search/poe2/League/id) can be opened here.</div>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-1 shrink-0 text-xs text-gray-400">
       <label>Sellers
         <select v-model="status" class="rounded bg-gray-900 px-1 ml-1">
@@ -46,13 +48,13 @@
       <label>Max price
         <input v-model.number="maxPrice" type="number" min="0" step="any" class="rounded bg-gray-900 px-1 w-16 ml-1">
         <select v-model="maxCurrency" class="rounded bg-gray-900 px-1">
-          <option value="chaos">chaos</option>
-          <option value="divine">divine</option>
+          <option v-for="c of currencies" :key="c" :value="c">{{ c }}</option>
         </select>
       </label>
       <span class="ml-auto">{{ league || 'no league' }}</span>
     </div>
 
+    <div v-if="dataError" class="px-2 py-1 text-red-400">PoE2 item names could not be loaded: {{ dataError }}</div>
     <div v-if="error" class="px-2 py-1 text-red-400">{{ error }}</div>
     <div v-if="result" class="flex items-center gap-x-2 px-2 pb-1 text-xs text-gray-400 shrink-0">
       <span>{{ result.total }} listed · showing {{ listings.length }}</span>
@@ -110,24 +112,36 @@
 
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { BaseType } from '@/assets/data'
+import { AppConfig } from '@/web/Config'
+import { loadPoe2Data } from '@/web/price-check/poe2-data'
 import { useLeagues } from '@/web/background/Leagues'
 import { usePoeninja, displayRounding } from '@/web/background/Prices'
 import { runChat, chatMode } from '@/web/companion/chat'
 import { openTradeLink, parseTradeLink } from '@/web/desktop/trade-tab'
 import {
-  findMarketItems, searchMarket, moreListings, whisperText, hideoutCommand,
-  type ListingStatus, type MarketListing, type MarketResult
+  findMarketItems, searchMarket, moreListings, whisperText, hideoutCommand, MAX_CURRENCIES,
+  type ListingStatus, type MarketListing, type MarketResult, type MarketItem, type MaxCurrency
 } from './market-api'
 
-// Deathloom fork: quick poe.ninja prices in the suggestions (replaces the upstream Item search widget)
+// Deathloom fork (PoE2 parity P1): PoE2 mode searches PoE2 items on the trade2 site
+const game = computed(() => AppConfig().game === 'poe2' ? 'poe2' : 'poe1')
+const poe2Ready = ref(false)
+const dataError = ref('')
+watch(game, (g) => {
+  if (g !== 'poe2' || poe2Ready.value) return
+  loadPoe2Data().then(() => { poe2Ready.value = true; dataError.value = '' })
+    .catch((e) => { dataError.value = (e as Error).message })
+}, { immediate: true })
+
+// Deathloom fork: quick poe.ninja prices in the suggestions (replaces the upstream Item search widget).
+// PoE2 (parity P2): the same poe.ninja PoE2 prices as the Market tab, in exalted.
 const ninja = usePoeninja()
 ninja.queuePricesFetch()
-function ninjaPrice (item: BaseType): string {
+function ninjaPrice (item: MarketItem): string {
   const p = ninja.findPriceByQuery({ ns: item.namespace, name: item.refName, variant: item.unique?.base })
   if (!p) return ''
   const v = ninja.autoCurrency(p.chaos)
-  return `${displayRounding(v.min)} ${v.currency === 'div' ? 'div' : 'c'}`
+  return `${displayRounding(v.min)} ${v.currency === 'div' ? 'div' : (game.value === 'poe2' ? 'ex' : 'c')}`
 }
 
 const leagues = useLeagues()
@@ -136,19 +150,21 @@ const mode = computed(() => chatMode())
 
 const inputEl = ref<HTMLInputElement>()
 const text = ref('')
-const picked = shallowRef<BaseType | null>(null)
+const picked = shallowRef<MarketItem | null>(null)
 const showSuggest = ref(false)
 const highlight = ref(0)
 // Deathloom fork (idea 5): a pasted trade site link opens that search in the Trade site tab
 const link = computed(() => parseTradeLink(text.value))
 const badLink = computed(() => !link.value && /^\s*(https?:\/\/|www\.)/i.test(text.value))
-const suggestions = computed(() => (picked.value || link.value || badLink.value) ? [] : findMarketItems(text.value))
+const suggestions = computed(() => (picked.value || link.value || badLink.value) ? []
+  : game.value === 'poe2' ? (poe2Ready.value ? findMarketItems(text.value, 12, 'poe2') : [])
+    : findMarketItems(text.value))
 watch(text, (t) => {
   if (picked.value && t !== picked.value.name) picked.value = null
   highlight.value = 0
 })
 
-function kind (b: BaseType) {
+function kind (b: MarketItem) {
   switch (b.namespace) {
     case 'UNIQUE': return 'unique'
     case 'GEM': return 'gem'
@@ -167,7 +183,7 @@ function pickHighlighted () {
   const s = suggestions.value[highlight.value]
   if (s) pick(s)
 }
-function pick (s: BaseType) {
+function pick (s: MarketItem) {
   picked.value = s
   text.value = s.name
   showSuggest.value = false
@@ -176,7 +192,8 @@ function pick (s: BaseType) {
 
 const status = ref<ListingStatus>('online')
 const maxPrice = ref<number | null>(null)
-const maxCurrency = ref<'chaos' | 'divine'>('chaos')
+const currencies = computed(() => MAX_CURRENCIES[game.value])
+const maxCurrency = ref<MaxCurrency>(currencies.value[0])
 
 const busy = ref(false)
 const error = ref('')
@@ -184,6 +201,18 @@ const result = shallowRef<MarketResult | null>(null)
 const listings = shallowRef<MarketListing[]>([])
 const moreIds = ref<string[]>([])
 const open = ref(new Set<string>())
+let resultGame: 'poe1' | 'poe2' = 'poe1'
+
+// game switched: the old pick and results belong to the other game
+watch(game, () => {
+  picked.value = null
+  text.value = ''
+  result.value = null
+  listings.value = []
+  moreIds.value = []
+  error.value = ''
+  if (!currencies.value.includes(maxCurrency.value)) maxCurrency.value = currencies.value[0]
+})
 
 async function run () {
   if (!picked.value || busy.value) return
@@ -197,7 +226,8 @@ async function run () {
       status: status.value,
       maxPrice: maxPrice.value ?? undefined,
       maxCurrency: maxCurrency.value
-    }, league.value)
+    }, league.value, game.value)
+    resultGame = game.value
     result.value = r
     listings.value = r.listings
     moreIds.value = r.rest
@@ -214,7 +244,7 @@ async function more () {
   busy.value = true
   try {
     const page = moreIds.value.slice(0, 10)
-    const got = await moreListings(result.value!.queryId, page)
+    const got = await moreListings(result.value!.queryId, page, resultGame)
     listings.value = [...listings.value, ...got]
     moreIds.value = moreIds.value.slice(page.length)
   } catch (e) {

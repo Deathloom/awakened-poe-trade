@@ -112,6 +112,7 @@ export class HttpProxy {
         req.resume()
         ninjaCache.fetch(target, () => downloadToMemory(requestOptions).then((fresh) => {
           // only real downloads (not cache hits): the alerts follow the same refresh, no extra requests
+          // PoE1 and (parity P2) PoE2 lists: PriceAlerts tells them apart
           if (onNinjaDownload) {
             try { onNinjaDownload(target, fresh) } catch (err) { logger.write(`error [price-alerts] ${(err as Error).message}`) }
           }
