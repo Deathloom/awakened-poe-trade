@@ -8,11 +8,11 @@
       <select v-model="picked" class="ui-input px-1 rounded bg-gray-900 border border-gray-700">
         <option v-for="l of leagueList" :key="l" :value="l">{{ l }}</option>
       </select>
-      <button class="ui-btn ml-auto" :disabled="recap.empty" title="Copy the recap as text (for Discord or a chat with friends)" @click="copy(recapText(recap), 'recap')">
+      <button class="ui-btn ml-auto" :disabled="recap.empty" title="Copy the recap as text (for Discord or a chat with friends)" @click="copy(recapText(recap, unit), 'recap')">
         <i class="far mr-1" :class="copiedKey === 'recap' ? 'fa-check' : 'fa-copy'" />Copy</button>
     </div>
     <div v-if="!leagueList.length" class="text-gray-500">No league picked and nothing kept yet.</div>
-    <div v-else-if="recap.empty" class="text-gray-500">Nothing kept for {{ recap.league }} on this PC yet. Maps with loot typed in (This session), trades, the league checklist and challenge ticks all count.</div>
+    <div v-else-if="recap.empty" class="text-gray-500">Nothing kept for {{ recap.league }} on this PC yet. Maps with loot typed in (This session), trades<template v-if="!poe2">, the league checklist and challenge ticks</template> all count.</div>
     <template v-else>
       <div v-if="recap.from" class="text-gray-400">{{ fmtDate(recap.from) }} to {{ fmtDate(recap.to) }} · {{ recap.days }} day{{ recap.days === 1 ? '' : 's' }}</div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -33,9 +33,9 @@
       </div>
       <div v-if="recap.maps">
         <div class="text-gray-100 font-semibold mb-0.5">Mapping</div>
-        <div class="text-gray-300">{{ recap.maps }} maps in {{ recap.mapHours.toFixed(1) }} h · {{ fmt(recap.profit) }}c profit · {{ fmt(recap.perHour) }}c an hour</div>
+        <div class="text-gray-300">{{ recap.maps }} maps in {{ recap.mapHours.toFixed(1) }} h · {{ fmt(recap.profit) }}{{ unit }} profit · {{ fmt(recap.perHour) }}{{ unit }} an hour</div>
         <div v-if="recap.bestStrategy" class="text-gray-300">Best strategy: <span class="text-green-400">{{ recap.bestStrategy.name }}</span>
-          <span class="text-gray-500"> · {{ fmt(recap.bestStrategy.perHour) }}c/h over {{ recap.bestStrategy.maps }} maps</span></div>
+          <span class="text-gray-500"> · {{ fmt(recap.bestStrategy.perHour) }}{{ unit }}/h over {{ recap.bestStrategy.maps }} maps</span></div>
         <div v-if="recap.topMechanic" class="text-gray-400">Most seen mechanic: {{ recap.topMechanic.name }} ({{ recap.topMechanic.maps }} maps)</div>
       </div>
       <div v-if="recap.sales || recap.purchases">
@@ -49,7 +49,7 @@
         <div v-if="recap.voidstones" class="text-gray-300">Voidstones: {{ recap.voidstones }}/4</div>
       </div>
     </template>
-    <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />Only what Orbhoarder kept on this PC: map runs with loot typed in, trades seen in the game log, characters followed from level 2, and your own ticks. Names are in the copied text; nothing else about you is.</div>
+    <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />Only what Orbhoarder kept on this PC: map runs with loot typed in, trades seen in the game log<template v-if="!poe2">, characters followed from level 2, and your own ticks</template>. Names are in the copied text; nothing else about you is.</div>
   </div>
 </template>
 
@@ -67,11 +67,16 @@ import { leagueRecap, recapText, fmtHours } from './league-recap'
 
 const leagues = useLeagues()
 const current = computed(() => challengeLeague(leagues.selectedId.value, (AppConfig() as Config | null)?.leagueId))
+// Deathloom fork (PoE2 parity P2): PoE2 gets the generic part only (maps, profit in
+// exalted, trades); characters, the checklist and challenges are PoE1 tracking
+const poe2 = (AppConfig() as Config | null)?.game === 'poe2'
+const unit = poe2 ? 'ex' : 'c'
 
-// stored once on open (the card is a look back, not live)
+// stored once on open (the card is a look back, not live; farming runs and the
+// ledger are kept per game)
 const farmRuns = loadFarmRuns()
 const ledger = loadLedger()
-const paceRuns = loadPaceStore().runs
+const paceRuns = poe2 ? [] : loadPaceStore().runs
 
 // the current league first, then other leagues seen in farming runs or trades
 const leagueList = computed(() => {
@@ -91,10 +96,10 @@ const recap = computed(() => {
     farmRuns,
     ledger,
     paceRuns,
-    progress: PROGRESS,
-    progressTicks: loadProgress(league),
-    challengesDone: doneCount(loadChallengeTicks(league), CHALLENGES),
-    challengesTotal: league ? CHALLENGE_TOTAL : 0
+    progress: poe2 ? [] : PROGRESS,
+    progressTicks: poe2 ? new Set<string>() : loadProgress(league),
+    challengesDone: poe2 ? 0 : doneCount(loadChallengeTicks(league), CHALLENGES),
+    challengesTotal: league && !poe2 ? CHALLENGE_TOTAL : 0
   })
 })
 
@@ -105,9 +110,18 @@ const fmtDate = (ms: number) => new Date(ms).toLocaleDateString('en-ZA', { day: 
 const tiles = computed(() => {
   const r = recap.value
   const top = r.characters[0]
+  const maps = { label: 'Maps', value: String(r.maps), sub: r.maps ? `${fmt(r.perHour)}${unit} an hour` : undefined }
+  if (poe2) {
+    return [
+      maps,
+      { label: 'Hours mapping', value: r.mapHours.toFixed(1), sub: undefined },
+      { label: 'Profit', value: `${fmt(r.profit)}${unit}`, sub: undefined },
+      { label: 'Trades', value: String(r.sales + r.purchases), sub: `${r.sales} sold` }
+    ]
+  }
   return [
     { label: 'Highest level', value: top ? String(top.level) : '–', sub: top?.name },
-    { label: 'Maps', value: String(r.maps), sub: r.maps ? `${fmt(r.perHour)}c an hour` : undefined },
+    maps,
     { label: 'Deaths', value: String(r.deaths), sub: r.characters.length ? `${r.characters.length} character${r.characters.length === 1 ? '' : 's'}` : undefined },
     { label: 'Challenges', value: `${r.challengesDone}/${r.challengesTotal}`, sub: r.pinnacles.length ? `${r.pinnacles.length} boss${r.pinnacles.length === 1 ? '' : 'es'} beaten` : undefined }
   ]

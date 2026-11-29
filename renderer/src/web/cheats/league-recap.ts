@@ -147,7 +147,8 @@ export function fmtHours (ms: number): string {
 const fmtDate = (ms: number) => new Date(ms).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })
 
 // plain text for Discord or a chat with friends (no links, nothing private beyond names)
-export function recapText (r: LeagueRecap): string {
+// Deathloom fork (PoE2 parity P2): unit "ex" for PoE2 (loot is typed in exalted)
+export function recapText (r: LeagueRecap, unit = 'c'): string {
   const lines: string[] = [`${r.league} league recap (Orbhoarder)`]
   if (r.from) lines.push(`${fmtDate(r.from)} to ${fmtDate(r.to)}, ${r.days} day${r.days === 1 ? '' : 's'}`)
   if (r.characters.length) {
@@ -155,8 +156,8 @@ export function recapText (r: LeagueRecap): string {
     lines.push(`Deaths: ${r.deaths}`)
   }
   if (r.maps) {
-    lines.push(`Maps: ${r.maps} in ${r.mapHours.toFixed(1)} h, profit ${fmt(r.profit)}c (${fmt(r.perHour)}c/h)`)
-    if (r.bestStrategy) lines.push(`Best strategy: ${r.bestStrategy.name} (${fmt(r.bestStrategy.perHour)}c/h over ${r.bestStrategy.maps} maps)`)
+    lines.push(`Maps: ${r.maps} in ${r.mapHours.toFixed(1)} h, profit ${fmt(r.profit)}${unit} (${fmt(r.perHour)}${unit}/h)`)
+    if (r.bestStrategy) lines.push(`Best strategy: ${r.bestStrategy.name} (${fmt(r.bestStrategy.perHour)}${unit}/h over ${r.bestStrategy.maps} maps)`)
     if (r.topMechanic) lines.push(`Most seen mechanic: ${r.topMechanic.name} (${r.topMechanic.maps} maps)`)
   }
   if (r.sales || r.purchases) {
