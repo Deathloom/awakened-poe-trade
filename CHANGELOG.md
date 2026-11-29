@@ -8,6 +8,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added (P3): PoE2 campaign guide, loot filter add-on and cheat sheets
+- **Campaign guide in PoE2**: acts 1 to 4 and the three interludes, zone by zone (Levelling tab, the overlay guide panel and the in-game guide window). It moves on by itself when you enter the next zone (from Client.txt); arrows and Go to act work by hand. ⋯ menu: optional steps on/off, Twink run (leaves out league-start vendor checks and town trips), whole act. Route text from Exile UI's PoE2 levelling guide (MIT, Lailloken); our own icons and colours, no images copied. The levelling planner and the Lab stay PoE1.
+- **Loot filter add-on in PoE2**: Market → Shopping → **Loot filter…** writes "your filter + Orbhoarder.filter" in Documents\My Games\Path of Exile 2 with Show blocks for what's on your Shopping list (uniques by base type; currency, runes, omens and the like by name), then your filter unchanged. Keep it updated and Settings → Loot filter work too; PoE1 and PoE2 keep their own picked filter.
+- **Cheat sheets in PoE2**: Reference → Cheat sheets (and the Cheat sheets panel) show PoE2 sheets: Ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss, Waystones and atlas. Our own short text.
+- PoE1 is unchanged: its guide, planner, filter add-on and sheets work as before.
+
 ### Added (P2): Market tab in PoE2
 - The Market tab and Market panel now work with Path of Exile 2, priced from poe.ninja's PoE2 lists in **exalted** (big values in divines): All prices (rising, falling, outlook, PoE2 groups), Watched items with their week of prices and % alerts, the divine ratio chip (exalted per divine), Sell list and Bulk sell (type Exchange ratios like 12ex, 8/div or 40:3; WTS lines and ~price notes in exalted).
 - PoE2 **Shopping** is a list you fill in yourself (no PoE2 build to read yet): price now, a week of prices and "Rising: buy soon" / "Falling: can wait".

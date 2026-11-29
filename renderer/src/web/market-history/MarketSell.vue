@@ -19,9 +19,13 @@
       <span class="text-gray-300">{{ buy ? 'Costs now:' : 'Worth now:' }}</span>
       <span class="text-yellow-300 text-sm">{{ money(total.chaos) }}</span>
       <span v-if="total.missing" class="text-gray-500">({{ total.missing }} without a price)</span>
-      <button v-if="list.length" class="ui-btn ui-btn-quiet ml-auto" :class="{ 'ui-btn-danger': confirmClear }" @click="clearAll">
+      <!-- PoE2 parity P3: loot filter add-on from this list (PoE2 Shopping) -->
+      <button v-if="buy && poe2" class="ui-btn ui-btn-quiet ml-auto" :class="{ 'ui-btn-on': lfOpen }" :disabled="IS_OTHER_DEVICE"
+        :title="IS_OTHER_DEVICE ? 'Only on the PC' : 'Make loot filter add-on: a copy of your loot filter that also shows what is on this list'" @click="lfOpen = !lfOpen"><i class="fas fa-filter mr-1" />Loot filter…</button>
+      <button v-if="list.length" class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-danger': confirmClear, 'ml-auto': !(buy && poe2) }" @click="clearAll">
         {{ confirmClear ? 'Clear all? Click again' : 'Clear' }}</button>
     </div>
+    <Poe2LootFilter v-if="buy && poe2 && lfOpen" :list="list" @close="lfOpen = false" />
     <div class="flex-1 min-h-0 overflow-y-auto px-2">
       <div v-if="!list.length" class="text-gray-500 py-1">
         <template v-if="buy">Nothing on your shopping list. Add what you want to buy: it shows today's price, a week of prices, and whether the price is climbing (buy soon) or falling (you can wait).</template>
@@ -56,6 +60,9 @@ import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { useMarket } from './use-market'
 import { useCopyFeedback } from '../pob/market'
 import { loadSellList, saveSellList, sellHint, buyHint, sellTotal, priceNote, SELL_KEY, BUY_KEY, type SellEntry } from './market-tools'
+import Poe2LootFilter from './Poe2LootFilter.vue'
+import { useKeepPoe2AddonUpdated } from './poe2-loot-wants'
+import { IS_OTHER_DEVICE } from './price-alerts-store'
 
 const props = defineProps<{ mode?: 'sell' | 'buy' }>()
 const buy = props.mode === 'buy'
@@ -69,6 +76,10 @@ function onStorage (e: StorageEvent) { if (e.key === gameKey(LIST_KEY)) list.val
 onMounted(() => window.addEventListener('storage', onStorage))
 onUnmounted(() => window.removeEventListener('storage', onStorage))
 function save () { saveSellList(list.value, LIST_KEY) }
+// PoE2 parity P3: loot filter add-on (the buy list is PoE2's Shopping list; this
+// component is remounted on a game switch, MarketHistoryBody keys it by mode)
+const lfOpen = ref(false)
+if (buy && poe2.value) useKeepPoe2AddonUpdated(() => list.value)
 const keyOf = (e: { ns: string, name: string, variant?: string }) => `${e.ns}|${e.name}|${e.variant ?? ''}`
 
 const query = ref('')

@@ -3,22 +3,26 @@
 // windows, so the Shopping panel and Settings → Loot filter see the same).
 import { shallowRef } from 'vue'
 import { Host } from '@/web/background/IPC'
+import { gameKey } from '@/web/game-storage'
 import {
   LF_SETTINGS_KEY, LF_STATUS_KEY, LF_WANTS_KEY, parseLfSettings, parseLfStatus, parseLfWants,
   type LootFilterSettings, type LootFilterStatus, type LootFilterWants
 } from '@ipc/loot-filter'
 
-function get (k: string): string | null { try { return localStorage.getItem(k) } catch { return null } }
-function put (k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
+// Deathloom fork (PoE2 parity P3): per game (PoE2 has its own filter folder and
+// Shopping list): PoE1 keeps the old keys, PoE2 uses "<key>.poe2" (game-storage.ts)
+function get (k: string): string | null { try { return localStorage.getItem(gameKey(k)) } catch { return null } }
+function put (k: string, v: unknown) { try { localStorage.setItem(gameKey(k), JSON.stringify(v)) } catch {} }
 
 export const lfSettings = shallowRef<LootFilterSettings>(parseLfSettings(get(LF_SETTINGS_KEY)))
 export const lfStatus = shallowRef<LootFilterStatus | null>(parseLfStatus(get(LF_STATUS_KEY)))
 export const lfLastWants = shallowRef(parseLfWants(get(LF_WANTS_KEY)))
 
+// another window wrote it, or the game switched (game-storage pokes the new key)
 window.addEventListener('storage', (e) => {
-  if (e.key === LF_SETTINGS_KEY) lfSettings.value = parseLfSettings(e.newValue)
-  if (e.key === LF_STATUS_KEY) lfStatus.value = parseLfStatus(e.newValue)
-  if (e.key === LF_WANTS_KEY) lfLastWants.value = parseLfWants(e.newValue)
+  if (e.key === gameKey(LF_SETTINGS_KEY)) lfSettings.value = parseLfSettings(get(LF_SETTINGS_KEY))
+  if (e.key === gameKey(LF_STATUS_KEY)) lfStatus.value = parseLfStatus(get(LF_STATUS_KEY))
+  if (e.key === gameKey(LF_WANTS_KEY)) lfLastWants.value = parseLfWants(get(LF_WANTS_KEY))
 })
 
 export function setLfSettings (s: Partial<LootFilterSettings>) {
