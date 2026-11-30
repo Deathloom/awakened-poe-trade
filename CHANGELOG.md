@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- **Cheat sheet on zone entry**: entering Delve, Heist (Rogue Harbour and jobs), the Temple of Atzoatl, the Labyrinth or the Sanctum shows the matching cheat sheet as a small card over the game (PoE2: the ascendancy trials sheet in the Trial of the Sekhemas / Chaos). It goes away when you leave; Shift+Space to move or hide it for that visit. Off switch at the bottom of any cheat sheet. New **Temple** and **Lab** cheat sheets.
+
 ## [1.0.101] - 2026-11-29
 
 **In short:** a new **Web tab** puts poe.ninja (stash tracker, builds, economy) inside the Orbhoarder window, and the PoE2 Build tab and Levelling panel no longer fail with "cannot open HeadlessWrapper.lua"; existing installs fix themselves.
