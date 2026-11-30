@@ -9,7 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Changed
-- **Price check data** refreshed from the trade site for PoE1 3.30.0e: legacy and league uniques, map and other stat lines and exchange tags that the last upstream data update dropped are back, so more items price check (#PR).
+- **Price check data** refreshed from the trade site for PoE1 3.30.0e: legacy and league uniques, map and other stat lines and exchange tags that the last upstream data update dropped are back, so more items price check (#378).
 
 ## [1.0.101] - 2026-11-29
 
