@@ -114,6 +114,11 @@ export default defineComponent({
       type: Boolean,
       required: true,
     },
+    // Deathloom fork (W1): set by the instant card (true = Live offers, false = Details)
+    initialSearch: {
+      type: Boolean as PropType<boolean | null>,
+      default: null,
+    },
   },
   setup(props, ctx) {
     const widget = computed(() => AppConfig<PriceCheckWidget>("price-check")!);
@@ -188,6 +193,9 @@ export default defineComponent({
               item.isVeiled,
           );
         }
+
+        // Deathloom fork (W1): set by the instant card
+        if (props.initialSearch != null) doSearch.value = props.initialSearch;
 
         tradeAPI.value = apiToSatisfySearch(
           props.item,

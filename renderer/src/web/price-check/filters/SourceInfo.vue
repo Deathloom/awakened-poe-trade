@@ -5,6 +5,11 @@
       <ItemModifierText :text="stat.text" :roll="stat.roll" :class="{ 'line-through': !stat.contributes }" />
       <div v-if="stat.contributes && stat.contribution" :class="$style['contribution']">{{ stat.contribution }}</div>
     </div>
+    <mod-tier-ladder v-if="item && filter.sources.length <= 2"
+      game="poe1"
+      :info="source.modifier.info"
+      :base-name="item.info.refName"
+      :item-level="item.itemLevel" />
   </div>
 </template>
 
@@ -17,10 +22,13 @@ import type { StatCalculated } from '@/parser/modifiers'
 import type { StatFilter } from './interfaces'
 
 import ItemModifierText from '@/web/ui/ItemModifierText.vue'
+import ModTierLadder from '@/web/price-check/filters/ModTierLadder.vue'
 
 const props = defineProps<{
   source: StatCalculated['sources'][number]
   filter: StatFilter
+  // Deathloom fork (W3): base + item level for the tier list.
+  item?: { info: { refName: string }, itemLevel?: number }
 }>()
 
 const { t } = useI18n()

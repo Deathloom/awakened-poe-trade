@@ -61,6 +61,8 @@ export interface PriceCheckWidget extends Widget {
   currencyVolume: 'none' | 'value' | 'item' | 'both'
   rememberListingType: boolean
   savedAugments: { [key: string]: Array<string | null> }
+  // Deathloom fork (W1): exchange items show a small poe.ninja card first
+  instantCard: boolean
 }
 
 export interface StopwatchWidget extends Widget {
