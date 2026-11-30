@@ -2399,3 +2399,44 @@ test('zone cheat sheet card (N2): show, dismiss for the visit, hide on leaving',
   assert.equal(z.zoneCardOn(), false)
   z.setZoneCardOn(true)
 })
+
+test('diagnostics zip: names, user, keys and LAN addresses redacted; zip opens', async () => {
+  const { redact, redactSettings, namesInSettings, makeZip, crc32 } = await import('./.build/diagnostics.mjs')
+  const { inflateRawSync } = await import('node:zlib')
+  const settings = { accountName: 'Deathloom#1234', clientLog: 'D:\\Users\\gerhard\\poe\\Client.txt', pob: { player: 'friendo', character: 'BigBonk', buildsDir: 'C:\\Users\\Gerhard\\Builds' }, commands: [{ text: '/invite pal', hotkey: 'F5' }], githubToken: 'ghp_x', overlayKey: 'Shift + Space' }
+  const names = namesInSettings(settings)
+  assert.ok(names.includes('Deathloom#1234') && names.includes('Deathloom') && names.includes('BigBonk'))
+  const id = { home: 'C:\\Users\\Gerhard', userName: 'gerhard', names }
+  const log = redact('[1] info [sync] pulled friendo, char BigBonk by deathloom from C:\\Users\\Gerhard\\x and E:\\Users\\Other\\y; http://192.168.1.5:47284/?desktop&key=abcDEF123456789xyz mail a.b@c.com Someone#9876 gerhard ghp_0123456789abcdefABCDEF', id)
+  for (const bad of ['friendo', 'BigBonk', 'eathloom', 'Gerhard', 'gerhard', 'Other', '192.168', 'abcDEF', 'a.b@c.com', 'Someone', 'ghp_']) assert.ok(!log.includes(bad), `${bad} left in: ${log}`)
+  assert.match(log, /%USERPROFILE%\\x/)
+  const s = redactSettings(settings, id)
+  assert.equal(s.githubToken, '<removed>')
+  assert.equal(s.accountName, '<removed>')
+  assert.equal(s.commands[0].text, '<removed>')
+  assert.equal(s.commands[0].hotkey, 'F5')
+  assert.equal(s.overlayKey, 'Shift + Space')
+  assert.equal(s.pob.buildsDir, '%USERPROFILE%\\Builds')
+  assert.ok(!JSON.stringify(s).toLowerCase().includes('gerhard'))
+  // zip: read it back through the central directory
+  assert.equal(crc32(Buffer.from('123456789')), 0xCBF43926)
+  const zip = makeZip([{ name: 'a.txt', data: 'hello hello hello' }, { name: 'b.json', data: '{}' }])
+  const endAt = zip.length - 22
+  assert.equal(zip.readUInt32LE(endAt), 0x06054b50)
+  assert.equal(zip.readUInt16LE(endAt + 10), 2)
+  let p = zip.readUInt32LE(endAt + 16)
+  const got = {}
+  for (let i = 0; i < 2; i++) {
+    const nameLen = zip.readUInt16LE(p + 28)
+    const name = zip.subarray(p + 46, p + 46 + nameLen).toString()
+    const off = zip.readUInt32LE(p + 42)
+    const size = zip.readUInt32LE(p + 20)
+    const lName = zip.readUInt16LE(off + 26)
+    const data = inflateRawSync(zip.subarray(off + 30 + lName, off + 30 + lName + size))
+    assert.equal(crc32(data), zip.readUInt32LE(p + 16))
+    got[name] = data.toString()
+    p += 46 + nameLen
+  }
+  assert.deepEqual(got, { 'a.txt': 'hello hello hello', 'b.json': '{}' })
+  assert.throws(() => makeZip([{ name: '../evil', data: '' }]))
+})

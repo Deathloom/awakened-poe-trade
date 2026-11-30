@@ -707,7 +707,7 @@ export interface RemoteInfo { enabled: boolean, listening: boolean, urls: string
 type IpcToolsRequest =
   Event<'CLIENT->MAIN::tools', {
     requestId: number
-    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open'
+    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save'
     enabled?: boolean
     // backup-save: the backup file's text
     text?: string
@@ -718,6 +718,7 @@ type IpcToolsResult =
     requestId: number
     health?: HealthItem[]
     remote?: RemoteInfo
+    // also diagnostics-save's result
     backup?: { ok: boolean, path?: string, text?: string, error?: string }
   }>
 

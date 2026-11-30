@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 - **Cheat sheet on zone entry**: entering Delve, Heist (Rogue Harbour and jobs), the Temple of Atzoatl, the Labyrinth or the Sanctum shows the matching cheat sheet as a small card over the game (PoE2: the ascendancy trials sheet in the Trial of the Sekhemas / Chaos). It goes away when you leave; Shift+Space to move or hide it for that visit. Off switch at the bottom of any cheat sheet. New **Temple** and **Lab** cheat sheets.
+- **Save diagnostics** (Settings → Tools): one .zip with the app log, system info, health check and settings to attach to a bug report. Windows user name, account / player / character names, sign-in tokens, the phone key, LAN and e-mail addresses are taken out first; nothing is sent, you pick where it's saved
 
 ### Changed
 - Path of Building (PoE1) moves to the PoB fork release c5ffa6f (PoB 2.69.0 + the headless servers report their capabilities on start; PoE2 build tools unchanged) (#377)
