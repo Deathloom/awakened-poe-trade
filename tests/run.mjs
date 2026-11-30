@@ -36,6 +36,7 @@ const MODULES = {
   'search-strings': 'renderer/src/web/pob/search-strings.ts',
   sheets: 'renderer/src/web/cheats/sheets.ts',
   'zone-sheet': 'renderer/src/web/cheats/zone-sheet.ts',
+  'mod-tiers': 'renderer/src/web/price-check/filters/mod-tiers.ts',
   'build-xml': 'main/src/pob/build-xml.ts',
   'build-compare': 'renderer/src/web/pob/compare.ts',
   game: 'ipc/game.ts',
