@@ -8,9 +8,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- **Cheat sheet on zone entry**: entering Delve, Heist (Rogue Harbour and jobs), the Temple of Atzoatl, the Labyrinth or the Sanctum shows the matching cheat sheet as a small card over the game (PoE2: the ascendancy trials sheet in the Trial of the Sekhemas / Chaos). It goes away when you leave; Shift+Space to move or hide it for that visit. Off switch at the bottom of any cheat sheet. New **Temple** and **Lab** cheat sheets. (#382)
 - **Upgrade finder** (Build progress, replaces Next upgrades): every gear slot you haven't ticked, the build's item vs your character in Path of Building (DPS / eHP), ranked by gain per chaos (PoE2: exalted). Uniques priced from poe.ninja; rares and magic get **Price** on click (median of the 10 cheapest similar trade listings, normal rate limit, nothing in the background). Works in PoE1 and PoE2; rare **Price** in Market → Shopping now works in PoE2 too. (#381)
 - **Loot split** (Profit → Loot split, overlay and Orbhoarder window): type a drop's value (div, chaos or in PoE2 exalted) and who was in the party, with a bigger share for whoever did more; each person's share in whole chaos/exalted plus divines, adding up to the drop exactly. **Copy split** puts one line on the clipboard to paste in party chat; nothing is typed into the game. The party list stays on this PC (#379)
 - **Save diagnostics** (Settings → Tools): one .zip with the app log, system info, health check and settings to attach to a bug report. Windows user name, account / player / character names, sign-in tokens, the phone key, LAN and e-mail addresses are taken out first; nothing is sent, you pick where it's saved
+
+### Changed
 - Path of Building (PoE1) moves to the PoB fork release c5ffa6f (PoB 2.69.0 + the headless servers report their capabilities on start; PoE2 build tools unchanged) (#377)
 - **Price check data** refreshed from the trade site for PoE1 3.30.0e: legacy and league uniques, map and other stat lines and exchange tags that the last upstream data update dropped are back, so more items price check (#378).
 

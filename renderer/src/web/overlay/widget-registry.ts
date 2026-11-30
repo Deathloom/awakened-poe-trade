@@ -17,6 +17,7 @@ import WidgetSetupGuide from '../setup/WidgetSetupGuide.vue'
 import WidgetMarketSearch from '../market-search/WidgetMarketSearch.vue'
 import WidgetTradeBoard from '../trade-board/WidgetTradeBoard.vue'
 import WidgetPanel from './WidgetPanel.vue'
+import WidgetZoneSheet from '../cheats/WidgetZoneSheet.vue'
 import { panelWidgetSpecs } from './panel-widgets'
 
 // Deathloom fork: upstream widgets replaced by Orbhoarder panels. Still
@@ -55,6 +56,8 @@ registry.widgets.push(WidgetMarketHistory as unknown as WidgetComponent)
 registry.widgets.push(WidgetSetupGuide as unknown as WidgetComponent)
 registry.widgets.push(WidgetMarketSearch as unknown as WidgetComponent)
 registry.widgets.push(WidgetTradeBoard as unknown as WidgetComponent)
+// N2: matching cheat sheet on zone entry
+registry.widgets.push(WidgetZoneSheet as unknown as WidgetComponent)
 // tree map, atlas tree, this session, market overview (one widget type each)
 for (const spec of panelWidgetSpecs()) {
   registry.widgets.push({ ...(WidgetPanel as object), widget: spec } as unknown as WidgetComponent)

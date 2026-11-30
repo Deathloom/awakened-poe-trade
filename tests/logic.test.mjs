@@ -2351,6 +2351,55 @@ test('market tools (Q20): rare estimate from trade listings', async () => {
   assert.equal(mt.TRADE_CURRENCY_NAMES.exalted, 'Exalted Orb')
 })
 
+test('zone cheat sheet card (N2): area codes and zone names pick the sheet', async () => {
+  const z = await import('./.build/zone-sheet.mjs')
+  const { SHEETS } = await import('./.build/sheets.mjs')
+  const { POE2_SHEETS } = await import('./.build/sheets-poe2.mjs')
+  assert.equal(z.sheetForArea('Delve_Main', 'poe1'), 'delve')
+  assert.equal(z.sheetForArea('HeistHub', 'poe1'), 'heist')
+  assert.equal(z.sheetForArea('HeistMines_1', 'poe1'), 'heist')
+  assert.equal(z.sheetForArea('Labyrinth_Airlock', 'poe1'), 'lab')
+  assert.equal(z.sheetForArea('2_Labyrinth_boss_3', 'poe1'), 'lab')
+  assert.equal(z.sheetForArea('EndGame_Labyrinth_trials_spikes', 'poe1'), null)
+  assert.equal(z.sheetForArea('SanctumFoyer_1_1', 'poe1'), 'sanctum')
+  assert.equal(z.sheetForArea('MapWorldsStrand', 'poe1'), null)
+  assert.equal(z.sheetForArea('HideoutFelled', 'poe1'), null)
+  assert.equal(z.sheetForArea('Delve_Main', 'poe2'), null)
+  assert.equal(z.sheetForArea('g2_13', 'poe2'), 'p2-ascend')
+  assert.equal(z.sheetForZoneName('The Temple of Atzoatl', 'poe1'), 'temple')
+  assert.equal(z.sheetForZoneName('The Rogue Harbour', 'poe1'), 'heist')
+  assert.equal(z.sheetForZoneName('The Coast', 'poe1'), null)
+  assert.equal(z.sheetForZoneName('Trial of the Sekhemas', 'poe2'), 'p2-ascend')
+  assert.equal(z.sheetForZoneName('The Trial of Chaos', 'poe2'), 'p2-ascend')
+  // every sheet a rule can pick exists for that game
+  for (const id of ['delve', 'heist', 'temple', 'lab', 'sanctum']) assert.ok(SHEETS.some(s => s.id === id), id)
+  assert.ok(POE2_SHEETS.some(s => s.id === 'p2-ascend'))
+})
+
+test('zone cheat sheet card (N2): show, dismiss for the visit, hide on leaving', async () => {
+  const z = await import('./.build/zone-sheet.mjs')
+  let s = { sheet: null, dismissed: false }
+  s = z.nextZoneSheet(s, { type: 'area', code: 'Delve_Main' }, 'poe1')
+  assert.deepEqual(s, { sheet: 'delve', dismissed: false })
+  s = { ...s, dismissed: true }
+  // node to node keeps the dismissal; the zone line for the same change does nothing
+  s = z.nextZoneSheet(s, { type: 'area', code: 'Delve_Main' }, 'poe1')
+  assert.deepEqual(s, { sheet: 'delve', dismissed: true })
+  assert.equal(z.nextZoneSheet(s, { type: 'zone', name: 'Azurite Mine' }, 'poe1'), s)
+  // a zone without a sheet hides it and clears the dismissal
+  s = z.nextZoneSheet(s, { type: 'area', code: 'HideoutFelled' }, 'poe1')
+  assert.deepEqual(s, { sheet: null, dismissed: false })
+  // an unknown temple area code: the English zone line still finds it
+  s = z.nextZoneSheet(s, { type: 'area', code: 'SomethingNew' }, 'poe1')
+  s = z.nextZoneSheet(s, { type: 'zone', name: 'The Temple of Atzoatl' }, 'poe1')
+  assert.deepEqual(s, { sheet: 'temple', dismissed: false })
+  // on unless turned off
+  assert.equal(z.zoneCardOn(), true)
+  z.setZoneCardOn(false)
+  assert.equal(z.zoneCardOn(), false)
+  z.setZoneCardOn(true)
+})
+
 test('diagnostics zip: names, user, keys and LAN addresses redacted; zip opens', async () => {
   const { redact, redactSettings, namesInSettings, makeZip, crc32 } = await import('./.build/diagnostics.mjs')
   const { inflateRawSync } = await import('node:zlib')

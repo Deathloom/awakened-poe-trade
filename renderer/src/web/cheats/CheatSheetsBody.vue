@@ -39,6 +39,11 @@
           <button class="ui-btn ui-btn-quiet" @click="toggleFate">{{ fateOpen ? 'Hide Fate reward values' : 'Fate reward values (poe.ninja)' }}</button>
         </template>
         <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />{{ sheet.check }} GGG changes mechanics now and then.</div>
+        <!-- N2: card over the game on zone entry (WidgetZoneSheet.vue) -->
+        <label class="flex items-baseline gap-x-1.5 cursor-pointer text-gray-400">
+          <input type="checkbox" :checked="zoneCard" @change="toggleZoneCard">
+          <span>Show the matching sheet over the game when I enter {{ poe2 ? 'an ascendancy trial' : 'Delve, Heist, the Temple, the Lab or the Sanctum' }}</span>
+        </label>
       </template>
       <template v-else>
         <div class="text-gray-300">Sell these together to any vendor. <span class="text-yellow-300"><i class="fas fa-trophy" /></span> = counts for a challenge this league.</div>
@@ -68,6 +73,7 @@ import { gameKey } from '../game-storage'
 import ChallengeTracker from './ChallengeTracker.vue'
 import { setSub } from '../desktop/view-route'
 import { VENDOR_RECIPES } from '../companion/vendor-recipes'
+import { zoneCardOn, setZoneCardOn } from './zone-sheet'
 
 // Thread planner brings the atlas tree data (~170 kB): loaded when its tab opens
 const ThreadPlanner = defineAsyncComponent(() => import('./ThreadPlanner.vue'))
@@ -132,6 +138,12 @@ function setFocus (id: string) {
   if (!sheet.value) return
   focusBySheet.value = { ...focusBySheet.value, [sheet.value.id]: id }
   try { localStorage.setItem(FOCUS_KEY, JSON.stringify(focusBySheet.value)) } catch {}
+}
+
+const zoneCard = ref(zoneCardOn())
+function toggleZoneCard () {
+  zoneCard.value = !zoneCard.value
+  setZoneCardOn(zoneCard.value)
 }
 
 // Endgame progress (ticks per league)
