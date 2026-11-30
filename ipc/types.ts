@@ -1232,6 +1232,11 @@ export interface BuildMapProfile {
   gems: string[]
   // equipped item mods about curses or exposure (curse immunity, exposure on hit)
   itemMods: string[]
+  // Deathloom fork (W12): for the jewel finders (Forbidden Flame/Flesh need the class)
+  className?: string
+  ascendancy?: string
+  // allocated passive node ids (PoB tree ids, capped)
+  treeNodes?: number[]
 }
 type IpcBuildNotesRequest =
   Event<'CLIENT->MAIN::build-notes', {

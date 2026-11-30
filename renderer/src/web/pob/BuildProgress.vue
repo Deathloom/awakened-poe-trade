@@ -121,6 +121,9 @@
         <div v-if="skipped" class="lg-sub">Only the first {{ MAX_SLOT_CHECKS }} slots are checked.</div>
       </div>
 
+      <!-- W12: Megalomaniac / Watcher's Eye / Forbidden pair finders -->
+      <JewelFinders />
+
       <!-- Q21: boss readiness (the build's saved PoB stats vs a rule-of-thumb bar) -->
       <BossReadiness />
 
@@ -142,6 +145,7 @@ import { myCharacterHint } from './use-my-character'
 import { useCopyFeedback } from './market'
 import { Host } from '@/web/background/IPC'
 import BossReadiness from './BossReadiness.vue'
+import JewelFinders from './JewelFinders.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from '../companion/char-level'
 import { currentPlan, planStep } from './plan-store'
 import {

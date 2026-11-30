@@ -150,6 +150,7 @@ export function parseBuildXml (xml: string, sel: PobSetSelection = {}): PobBuild
 // Deathloom fork (Q4): the part of a build the map check uses (build-aware map
 // mod warnings). Caps everything: friends' builds are someone else's data.
 const MAX_PROFILE_GEMS = 80
+const MAX_PROFILE_NODES = 400
 const MAX_PROFILE_MODS = 20
 export function buildMapProfile (sum: PobBuildSummary): BuildMapProfile {
   const stats: Record<string, number> = {}
@@ -174,7 +175,10 @@ export function buildMapProfile (sum: PobBuildSummary): BuildMapProfile {
     stats,
     mainGems: main ? enabledGems(main) : (sum.mainSkill ? [sum.mainSkill.slice(0, 80)] : []),
     gems,
-    itemMods
+    itemMods,
+    className: sum.className?.slice(0, 40),
+    ascendancy: sum.ascendancy?.slice(0, 40),
+    treeNodes: sum.tree.nodes.filter(n => Number.isInteger(n)).slice(0, MAX_PROFILE_NODES)
   }
 }
 
