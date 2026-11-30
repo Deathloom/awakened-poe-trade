@@ -257,6 +257,8 @@ export interface PricingResult {
   quality?: string
   level?: string
   relativeDate: string
+  /** Deathloom fork (W2): ISO time the listing was indexed (age colour). */
+  indexedAt?: string
   priceAmount: number
   priceCurrency: string
   isMine: boolean
@@ -863,6 +865,7 @@ export async function requestResults (
       quality: result.item.properties?.find(prop => prop.type === 6)?.values[0][0],
       level: result.item.properties?.find(prop => prop.type === 5)?.values[0][0],
       relativeDate: DateTime.fromISO(result.listing.indexed).toRelative({ style: 'short' }) ?? '',
+      indexedAt: result.listing.indexed,
       priceAmount: result.listing.price?.amount ?? 0,
       priceCurrency: result.listing.price?.currency ?? 'no price',
       hasNote: result.item.note != null,

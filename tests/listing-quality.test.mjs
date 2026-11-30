@@ -1,0 +1,61 @@
+// Deathloom fork (W2): price check listing quality (sort by value, bait, spread, chips).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+const lq = await import('./.build/listing-quality.mjs')
+
+const RATE = 200 // chaos per divine
+const L = (id, amount, currency = 'chaos', extra = {}) =>
+  ({ id, accountName: 'acc' + id, priceAmount: amount, priceCurrency: currency, instant: true, ...extra })
+const valueOf = (l) => l.priceCurrency === 'chaos' ? l.priceAmount
+  : l.priceCurrency === 'divine' ? l.priceAmount * RATE
+    : null
+
+test('listing quality: sort by real value, unvalued keep site order at the end', () => {
+  const items = [L('a', 1, 'divine'), L('b', 150), L('x', 3, 'mirror'), L('c', 120), L('y', 1, 'mirror')]
+  assert.deepEqual(lq.sortByValue(items, valueOf).map(l => l.id), ['c', 'b', 'a', 'x', 'y'])
+})
+
+test('listing quality: bait far under the next listings is peeled from the bottom', () => {
+  const items = [L('b1', 1), L('b2', 2), L('r1', 50), L('r2', 55), L('r3', 60), L('r4', 62), L('r5', 70)]
+  const bait = lq.findBait(items, valueOf)
+  assert.deepEqual([...bait].sort(), ['b1', 'b2'])
+  const fair = [L('a', 40), L('b', 50), L('c', 55), L('d', 60)]
+  assert.equal(lq.findBait(fair, valueOf).size, 0)
+})
+
+test('listing quality: whisper-only listing far under the cheapest instant buyout is bait', () => {
+  const items = [L('w', 20, 'chaos', { instant: false }), L('i1', 100), L('i2', 110), L('w2', 90, 'chaos', { instant: false })]
+  const bait = lq.findBait(items, valueOf)
+  assert.ok(bait.has('w'))
+  assert.ok(!bait.has('w2'))
+})
+
+test('listing quality: spread skips bait, needs 3 listings', () => {
+  const items = [L('b', 1), L('a', 50), L('c', 60), L('d', 1, 'divine')]
+  const spread = lq.priceSpread(items, valueOf, new Set(['b']))
+  assert.deepEqual(spread, { low: 50, mid: 60, high: 200, count: 3 })
+  assert.equal(lq.priceSpread(items.slice(0, 2), valueOf, new Set()), null)
+})
+
+test('listing quality: currency chip cycles and filters', () => {
+  assert.equal(lq.nextCurrencyView('all'), 'base')
+  assert.equal(lq.nextCurrencyView('base'), 'divine')
+  assert.equal(lq.nextCurrencyView('divine'), 'all')
+  assert.ok(lq.inCurrencyView(L('a', 1, 'exalted'), 'base', 'exalted'))
+  assert.ok(!lq.inCurrencyView(L('a', 1, 'chaos'), 'divine', 'chaos'))
+  assert.ok(lq.inCurrencyView(L('a', 1, 'mirror'), 'all', 'chaos'))
+})
+
+test('listing quality: age tone, repeat sellers, value format', () => {
+  const now = Date.parse('2026-11-30T12:00:00Z')
+  assert.equal(lq.ageTone('2026-11-30T11:30:00Z', now), 'new')
+  assert.equal(lq.ageTone('2026-11-30T01:00:00Z', now), 'day')
+  assert.equal(lq.ageTone('2026-11-26T12:00:00Z', now), 'week')
+  assert.equal(lq.ageTone('2026-10-01T12:00:00Z', now), 'old')
+  assert.equal(lq.ageTone(undefined, now), null)
+  assert.deepEqual([...lq.repeatSellers([{ accountName: 'a' }, { accountName: 'b' }, { accountName: 'a' }])], ['a'])
+  assert.equal(lq.formatValue(12.34, RATE, 'c'), '12c')
+  assert.equal(lq.formatValue(4.56, RATE, 'c'), '4.6c')
+  assert.equal(lq.formatValue(290, RATE, 'c'), '1.5 div')
+  assert.equal(lq.formatValue(290, undefined, 'ex'), '290ex')
+})

@@ -18,6 +18,7 @@ const MODULES = {
   'proxy-cache': 'main/src/proxy-cache.ts',
   'ninja-poe2': 'renderer/src/poe2/web/background/ninja-poe2.ts',
   'trade-cache': 'renderer/src/web/price-check/trade/Cache.ts',
+  'listing-quality': 'renderer/src/web/price-check/trade/listing-quality.ts',
   'build-files': 'main/src/pob/BuildFiles.ts',
   'report-scrub': 'main/src/report-scrub.ts',
   diagnostics: 'main/src/diagnostics.ts',

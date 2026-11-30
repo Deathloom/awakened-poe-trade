@@ -109,6 +109,8 @@ MIT, same as upstream; see [LICENSE](./LICENSE). The original app is © Alexande
 
 PoE2 price check data and code come from [Exiled Exchange 2](https://github.com/Kvan7/exiled-exchange-2) (MIT, © Alexander Drozdov and the Exiled Exchange 2 contributors), kept apart in `renderer/src/poe2/` and `renderer/public/data/poe2/`. Path of Building for PoE2 is the official [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT), downloaded unchanged from its repository at the release pinned in `main/src/pob/pob2-lite.ts`.
 
+Some price check ideas (listing quality: sort by value, bait marks, Low/≈/High) come from [woke-poe-trade](https://github.com/guybnd/woke-poe-trade) (MIT, © Alexander Drozdov and its contributors), rewritten rather than copied.
+
 Also relies on [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [libuiohook](https://github.com/kwhat/libuiohook), [RePoE](https://github.com/brather1ng/RePoE), [poeprices.info](https://www.poeprices.info/) and [poe.ninja](https://poe.ninja/).
 
 Game data and images © Grinding Gear Games.
