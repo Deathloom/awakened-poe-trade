@@ -3,12 +3,14 @@
 
 import * as fs from 'fs'
 import * as path from 'path'
-import { app, dialog, net } from 'electron'
+import * as os from 'os'
+import { app, dialog, net, screen } from 'electron'
 import type { HealthItem } from '../../ipc/types'
 import { listenInfo } from './server'
 import { remoteKey, newRemoteKey } from './remote-key'
 import { remoteAccessOn, setRemoteAccess, lanAddresses } from './remote-access'
 import { POB_PIN } from './pob/pob-pin'
+import { redact, redactSettings, namesInSettings, makeZip, type Identity } from './diagnostics'
 
 const STABLE_PORT = 47284
 const MAX_BACKUP_BYTES = 5 * 1024 * 1024
@@ -122,6 +124,73 @@ export async function openBackup (): Promise<{ ok: boolean, text?: string, error
     const st = await fs.promises.stat(file)
     if (st.size > MAX_BACKUP_BYTES) return { ok: false, error: 'That file is too large for a backup.' }
     return { ok: true, text: await fs.promises.readFile(file, 'utf8') }
+  } catch (e) {
+    return { ok: false, error: (e as Error).message }
+  }
+}
+
+// Deathloom fork (N4): Save diagnostics: one .zip for a bug report, personal data
+// taken out (see diagnostics.ts). Written only where the person picks; nothing sent.
+export interface DiagnosticsDeps {
+  log: () => string
+  health: () => Promise<HealthItem[]>
+}
+
+async function readJson (file: string): Promise<unknown> {
+  try {
+    const st = await fs.promises.stat(file)
+    if (st.size > MAX_BACKUP_BYTES) return undefined
+    return JSON.parse(await fs.promises.readFile(file, 'utf8'))
+  } catch {
+    return undefined
+  }
+}
+
+export async function saveDiagnostics (d: DiagnosticsDeps): Promise<{ ok: boolean, path?: string, error?: string }> {
+  const name = `Orbhoarder-diagnostics-${new Date().toISOString().slice(0, 10)}.zip`
+  const res = await dialog.showSaveDialog({
+    title: 'Save Orbhoarder diagnostics',
+    defaultPath: path.join(app.getPath('desktop'), name),
+    filters: [{ name: 'Zip file', extensions: ['zip'] }]
+  })
+  if (res.canceled || !res.filePath) return { ok: false }
+  try {
+    const dataDir = path.join(app.getPath('userData'), 'apt-data')
+    const settings = await readJson(path.join(dataDir, process.env.VITE_DEV_SERVER_URL ? 'config.dev.json' : 'config.json'))
+    let userName = ''
+    try { userName = os.userInfo().username } catch {}
+    const id: Identity = { home: os.homedir(), userName, names: namesInSettings(settings) }
+    const health: HealthItem[] = await d.health().catch((e: Error) => [{ name: 'Health check', ok: false, detail: e.message }])
+    const displays = screen.getAllDisplays().map(s => `${s.size.width}x${s.size.height} @${s.scaleFactor}x`)
+    const system = [
+      `Orbhoarder ${app.getVersion()}${app.isPackaged ? '' : ' (from source)'}`,
+      `Electron ${process.versions.electron} · Chrome ${process.versions.chrome} · Node ${process.versions.node}`,
+      `${os.type()} ${os.release()} ${os.arch()} · ${os.cpus()[0]?.model ?? 'unknown CPU'} × ${os.cpus().length}`,
+      `Memory ${Math.round(os.totalmem() / 2 ** 30)} GB (${Math.round(os.freemem() / 2 ** 30)} GB free) · up ${Math.round(process.uptime() / 60)} min`,
+      `Language ${app.getLocale()} · displays ${displays.join(', ')}`,
+      `Path of Building pin ${POB_PIN.slice(0, 7)}`,
+      `Saved ${new Date().toISOString()}`
+    ].join('\n')
+    const healthText = health.map(h => `${h.ok ? 'OK  ' : h.warn ? 'WARN' : 'FAIL'} ${h.name}: ${h.detail}`).join('\n')
+    const log = d.log().split('\n').filter(l => !l.includes('debug [Shortcuts]')).join('\n')
+    const watch = await readJson(path.join(dataDir, 'health-watch.json'))
+    const zip = makeZip([
+      {
+        name: 'README.txt',
+        data: 'Orbhoarder diagnostics for a bug report.\n\n' +
+          'Taken out before saving: your Windows user name and home folder, account,\n' +
+          'player and character names, chat commands you typed, GitHub sign-in tokens,\n' +
+          'session cookies, the phone link key, LAN addresses and e-mail addresses.\n' +
+          'Nothing was sent anywhere. Look through the files before you share them.\n'
+      },
+      { name: 'system.txt', data: redact(system, id) },
+      { name: 'health-check.txt', data: redact(healthText, id) },
+      { name: 'log.txt', data: redact(log, id) },
+      ...(settings !== undefined ? [{ name: 'settings.json', data: JSON.stringify(redactSettings(settings, id), null, 2) }] : []),
+      ...(watch !== undefined ? [{ name: 'health-watch.json', data: redact(JSON.stringify(watch, null, 2), id) }] : [])
+    ])
+    await fs.promises.writeFile(res.filePath, zip)
+    return { ok: true, path: res.filePath }
   } catch (e) {
     return { ok: false, error: (e as Error).message }
   }

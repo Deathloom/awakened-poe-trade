@@ -32,7 +32,7 @@ import { PobInstaller, shouldAutoInstall } from './pob/PobInstaller'
 import { Pob2Lite } from './pob/Pob2Lite'
 import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
-import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup } from './tools'
+import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, saveDiagnostics } from './tools'
 import { AtlasFiles } from './pob/AtlasFiles'
 import { BuildNotes } from './pob/BuildNotes'
 import { TradeBoard } from './pob/TradeBoard'
@@ -133,6 +133,20 @@ app.on('ready', async () => {
         case 'restart': reply({}); setTimeout(() => { app.relaunch(); app.quit() }, 300); break
         case 'backup-save': reply({ backup: await saveBackup(req.text ?? '') }); break
         case 'backup-open': reply({ backup: await openBackup() }); break
+        // Deathloom fork (N4): redacted .zip for bug reports
+        case 'diagnostics-save': reply({
+          backup: await saveDiagnostics({
+            log: () => logger.history,
+            health: async () => await healthCheck({
+              clientLog: () => gameLogWatcher.actualPath,
+              gameConfig: () => gameConfig.actualPath,
+              pobDir: () => pobImpact.pobDir(),
+              pobStatus: () => pobInstaller.statusText(),
+              signedIn: () => pobSync.signedIn,
+              updater: () => appUpdater.info
+            })
+          })
+        }); break
       }
     })().catch((err: Error) => { logger.write(`error [tools] ${req.op}: ${err.message}`) })
   })

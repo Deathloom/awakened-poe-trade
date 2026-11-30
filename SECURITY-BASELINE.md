@@ -39,6 +39,7 @@ Status: ✅ done · ⚠️ accepted / open (reason given) · Last full review: 2
 | 3.3 | Sign-ins (trade site tab, incl. Steam / Epic / Xbox / PlayStation) happen on the provider's own pages in an isolated session; Orbhoarder never reads passwords. Same rule for the planned Discord / Steam friend sign-in | ✅ |
 | 3.4 | Logs and error reports don't include tokens | ✅ (review on every new sign-in feature) |
 | 3.5 | Phone link key kept with Windows' own encryption (Electron safeStorage / DPAPI, this Windows user only); plain file only where the OS offers none | ✅ `remote-key.ts`, `remote-key-store.ts` |
+| 3.6 | Diagnostics zip (N4, Settings → Tools): this PC only (tools channel refused from phones); written only where the person picks, never sent. Log, system info, health check, settings and health-watch go through `redact` (problem-report scrub + account/player/character names, Windows user name anywhere, other `Users\<name>` folders, phone key, LAN IPs, e-mails); settings drop token/secret/session/cookie/auth keys and typed chat text; fixed entry names only | ✅ `diagnostics.ts`, `tools.ts` `saveDiagnostics` |
 
 ## 4. Input validation (ASVS V5)
 

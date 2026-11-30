@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- **Save diagnostics** (Settings → Tools): one .zip with the app log, system info, health check and settings to attach to a bug report. Windows user name, account / player / character names, sign-in tokens, the phone key, LAN and e-mail addresses are taken out first; nothing is sent, you pick where it's saved
 - Path of Building (PoE1) moves to the PoB fork release c5ffa6f (PoB 2.69.0 + the headless servers report their capabilities on start; PoE2 build tools unchanged) (#377)
 
 ## [1.0.101] - 2026-11-29
