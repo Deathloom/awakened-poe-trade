@@ -2,7 +2,7 @@
   <div :class="[$style.filter, 'pc-row', { [$style.grouped]: grouped }]">
     <div v-if="showSourceInfo" :class="$style['mods']">
       <div class="pl-5 py-1" v-for="(source, idx) of filter.sources" :key="idx">
-        <source-info :source="source" :filter="filter" />
+        <source-info :source="source" :filter="filter" :item="item" />
       </div>
     </div>
     <div class="flex flex-col min-w-0 flex-1">
