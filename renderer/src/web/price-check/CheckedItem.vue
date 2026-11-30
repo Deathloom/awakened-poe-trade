@@ -98,6 +98,11 @@ export default defineComponent({
     advancedCheck: {
       type: Boolean,
       required: true
+    },
+    // Deathloom fork (W1): set by the instant card (true = Live offers, false = Details)
+    initialSearch: {
+      type: Boolean as PropType<boolean | null>,
+      default: null
     }
   },
   setup (props) {
@@ -151,6 +156,8 @@ export default defineComponent({
           (item.isVeiled)
         )
       }
+
+      if (props.initialSearch != null) doSearch.value = props.initialSearch
 
       tradeAPI.value = apiToSatisfySearch(props.item, itemStats.value, itemFilters.value)
     }, { immediate: true })
