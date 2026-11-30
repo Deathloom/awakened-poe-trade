@@ -91,6 +91,7 @@ const MODULES = {
   viscera: 'renderer/src/web/money/viscera.ts',
   temple: 'renderer/src/web/money/temple.ts',
   wombgift: 'renderer/src/web/money/wombgift.ts',
+  'loot-split': 'renderer/src/web/money/loot-split.ts',
   'pull-diff': 'main/src/pob/pull-diff.ts',
   'board-matching': 'renderer/src/web/trade-board/matching.ts',
   'health-watch': 'ipc/health-watch.ts',
