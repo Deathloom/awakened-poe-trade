@@ -160,3 +160,13 @@ test('PoE2 gear trade: PoB-PoE2 ring gets its mods as minimums, Upgrade drops th
   }
   assert.equal(typeof poe2.poe2GearTradeRequest('nope', 'exact', 'Standard'), 'string')
 })
+
+test('PoE2 gear trade (N1): similar keeps the price check defaults (no forced minimums)', () => {
+  const sim = poe2.poe2GearTradeRequest(POB_RING('Rings'), 'similar', 'Standard')
+  assert.equal(typeof sim, 'object', String(sim))
+  assert.equal(sim.ticked, 0)
+  assert.equal(sim.query.query.status.option, 'online')
+  const exact = poe2.poe2GearTradeRequest(POB_RING('Rings'), 'exact', 'Standard')
+  const on = (q) => (JSON.stringify(q.query.query.stats).match(/"disabled":false/g) ?? []).length
+  assert.ok(on(sim) <= on(exact))
+})

@@ -23,6 +23,8 @@
     <TemplePlanner v-else-if="tab === 'temple'" :items="all" :money="money" />
     <!-- Deathloom fork (Q14): Wombgift value -->
     <WombgiftValue v-else-if="tab === 'wombgifts'" :items="all" :money="money" />
+    <!-- Deathloom fork (N3): party loot split (copy a share line for party chat) -->
+    <LootSplit v-else-if="tab === 'split'" :divine="divine" />
 
     <!-- Currency counter -->
     <div v-else class="flex-1 min-h-0 flex flex-col">
@@ -74,6 +76,7 @@ import { DEFAULT_CURRENCIES, loadCounter, saveCounter, counterTotal, COUNTER_KEY
 const VisceraPlanner = defineAsyncComponent(async () => await import('./VisceraPlanner.vue'))
 const TemplePlanner = defineAsyncComponent(async () => await import('./TemplePlanner.vue'))
 const WombgiftValue = defineAsyncComponent(async () => await import('./WombgiftValue.vue'))
+const LootSplit = defineAsyncComponent(async () => await import('./LootSplit.vue'))
 
 const TABS = [
   { id: 'gems', label: 'Gems' },
@@ -82,7 +85,8 @@ const TABS = [
   { id: 'farm', label: 'Farming' },
   { id: 'viscera', label: 'Viscera' },
   { id: 'temple', label: 'Temple' },
-  { id: 'wombgifts', label: 'Wombgifts' }
+  { id: 'wombgifts', label: 'Wombgifts' },
+  { id: 'split', label: 'Loot split' }
 ] as const
 type Tab = typeof TABS[number]['id']
 const TAB_KEY = 'deathloom.money-tab.v1'
