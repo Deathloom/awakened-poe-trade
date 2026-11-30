@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+- **Price check data** refreshed from the trade site for PoE1 3.30.0e: legacy and league uniques, map and other stat lines and exchange tags that the last upstream data update dropped are back, so more items price check (#PR).
+
 ## [1.0.101] - 2026-11-29
 
 **In short:** a new **Web tab** puts poe.ninja (stash tracker, builds, economy) inside the Orbhoarder window, and the PoE2 Build tab and Levelling panel no longer fail with "cannot open HeadlessWrapper.lua"; existing installs fix themselves.

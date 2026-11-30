@@ -17,11 +17,11 @@
 {"ref":"# Life Regenerated per Second","better":1,"matchers":[{"string":"# 每秒生命回復 "}],"trade":{"ids":{"pseudo":["pseudo.pseudo_total_life_regen"]}}}
 {"ref":"# Lightning Damage taken per second per Power Charge if\nyour Skills have dealt a Critical Strike Recently","better":1,"matchers":[{"string":"若近期你的技能造成暴擊，\n每秒每顆暴擊球承受 # 閃電傷害"}],"trade":{"ids":{"explicit":["explicit.stat_1964333391"]}}}
 {"ref":"# Mana gained when you Block","better":1,"matchers":[{"string":"當你格擋時獲得 # 魔力"},{"string":"當你格擋時失去 # 魔力","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_2122183138"],"implicit":["implicit.stat_2122183138"],"fractured":["fractured.stat_2122183138"]}}}
-{"ref":"# Maximum Void Charges","better":1,"matchers":[{"string":"# 最大虛空能量球數量"}],"trade":{"ids":{"explicit":["explicit.stat_1209237645"]}}}
+{"ref":"# Maximum Void Charges","better":1,"matchers":[{"string":"# 最大虛空能量球數量"}],"trade":{"ids":{"explicit":["explicit.stat_1209237645"],"implicit":["implicit.stat_1209237645"]}}}
 {"ref":"# Modifiers","better":1,"matchers":[{"string":"# 詞綴 "}],"trade":{"ids":{"pseudo":["pseudo.pseudo_number_of_affix_mods"]}}}
 {"ref":"# Notable Passive Skills","better":1,"matchers":[{"string":"# 強力天賦 "}],"trade":{"ids":{"pseudo":["pseudo.pseudo_number_of_notable_passive_skills"]}}}
 {"ref":"# Physical Damage taken on Minion Death","better":1,"matchers":[{"string":"當你的召喚物死亡時承受 # 點物理傷害"}],"trade":{"ids":{"explicit":["explicit.stat_4176970656"]}}}
-{"ref":"# Prefix Modifier cannot be changed","better":1,"matchers":[{"string":"#條前綴詞綴無法被變更"}],"trade":{"ids":{"explicit":["explicit.stat_181387736"],"crafted":["crafted.stat_181387736"]}}}
+{"ref":"# Prefix Modifier cannot be changed","better":1,"matchers":[{"string":"#條前綴詞綴無法被變更"}],"trade":{"ids":{"explicit":["explicit.stat_181387736"],"crafted":["crafted.stat_181387736"],"fractured":["fractured.stat_181387736"]}}}
 {"ref":"# Prefix Modifiers","better":1,"matchers":[{"string":"# 前綴 "}],"trade":{"ids":{"pseudo":["pseudo.pseudo_number_of_prefix_mods"]}}}
 {"ref":"# Strength per 1 Strength on Allocated Passives in Radius","better":1,"matchers":[{"string":"範圍內每 1 點配置力量為 # 力量"}],"trade":{"ids":{"explicit":["explicit.stat_552705983"]}}}
 {"ref":"# Suffix Modifier cannot be changed","better":1,"matchers":[{"string":"#條後綴詞綴無法被變更"}],"trade":{"ids":{"explicit":["explicit.stat_2390914662"],"fractured":["fractured.stat_2390914662"],"crafted":["crafted.stat_2390914662"]}}}
@@ -816,7 +816,7 @@
 {"ref":"#% increased Damage with Bow Skills","better":1,"matchers":[{"string":"增加 #% 弓技能的傷害"},{"string":"減少 #% 弓技能的傷害","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1241625305"],"fractured":["fractured.stat_1241625305"]}}}
 {"ref":"#% increased Damage with Bows","better":1,"matchers":[{"string":"持弓類武器時增加 #% 傷害"},{"string":"持弓類武器時減少 #% 傷害","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_4188894176"],"fractured":["fractured.stat_4188894176"]}}}
 {"ref":"#% increased Damage with Claws","better":1,"matchers":[{"string":"增加 #% 爪的傷害"},{"string":"減少 #% 爪的傷害","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1069260037"],"fractured":["fractured.stat_1069260037"]}}}
-{"ref":"#% increased Damage with Claws against Enemies that are on Low Life","better":1,"matchers":[{"string":"對貧血的敵人，增加 #% 爪的傷害"}],"trade":{"ids":{"explicit":["explicit.stat_2529155377"]}}}
+{"ref":"#% increased Damage with Claws against Enemies that are on Low Life","better":1,"matchers":[{"string":"對貧血的敵人，增加 #% 爪的傷害"}],"trade":{"ids":{"explicit":["explicit.stat_2529155377"],"fractured":["fractured.stat_2529155377"]}}}
 {"ref":"#% increased Damage with Claws while on Low Life","better":1,"matchers":[{"string":"貧血時增加 #% 爪的傷害"},{"string":"貧血時減少 #% 爪的傷害","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1629782265"]}}}
 {"ref":"#% increased Damage with Daggers","better":1,"matchers":[{"string":"增加 #% 匕首的傷害"},{"string":"減少 #% 匕首的傷害","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_3586984690"],"fractured":["fractured.stat_3586984690"]}}}
 {"ref":"#% increased Damage with Hits against Chilled Enemies","better":1,"matchers":[{"string":"擊中冰緩敵人增加 #% 傷害"},{"string":"擊中冰緩敵人減少 #% 傷害","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_2805714016"],"implicit":["implicit.stat_2805714016"],"fractured":["fractured.stat_2805714016"]}}}
@@ -1389,7 +1389,7 @@
 {"ref":"#% increased Trap Throwing Speed","better":1,"matchers":[{"string":"增加 #% 陷阱投擲速度"},{"string":"減少 #% 陷阱投擲速度","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_118398748"],"implicit":["implicit.stat_118398748"],"fractured":["fractured.stat_118398748"],"crafted":["crafted.stat_118398748"]}}}
 {"ref":"#% increased Trap Trigger Area of Effect","better":1,"matchers":[{"string":"增加 #% 陷阱觸發範圍"},{"string":"減少 #% 陷阱觸發範圍","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_497716276"],"fractured":["fractured.stat_497716276"]}}}
 {"ref":"#% increased Travel Fee","better":-1,"matchers":[{"string":"增加 #% 旅費"},{"string":"減少 #% 旅費","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_2904116257"],"fractured":["fractured.stat_2904116257"]}}}
-{"ref":"#% increased Unarmed Attack Speed with Melee Skills","better":1,"matchers":[{"string":"近戰技能增加 #% 空手攻擊速度"},{"string":"近戰技能減少 #% 空手攻擊速度","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1584440377"]}}}
+{"ref":"#% increased Unarmed Attack Speed with Melee Skills","better":1,"matchers":[{"string":"近戰技能增加 #% 空手攻擊速度"},{"string":"近戰技能減少 #% 空手攻擊速度","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1584440377"],"fractured":["fractured.stat_1584440377"]}}}
 {"ref":"#% increased Unveiled Modifier magnitudes","better":1,"matchers":[{"string":"增加 #% 已揭露詞綴的幅度"}],"trade":{"ids":{"explicit":["explicit.stat_586037801"]}}}
 {"ref":"#% increased Vaal Skill Critical Strike Chance","better":1,"matchers":[{"string":"增加 #% 瓦爾技能暴擊率"},{"string":"減少 #% 瓦爾技能暴擊率","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_3165492062"],"implicit":["implicit.stat_3165492062"],"fractured":["fractured.stat_3165492062"]}}}
 {"ref":"#% increased Valour gained","better":1,"matchers":[{"string":"增加 #% 獲得勇氣"},{"string":"減少 #% 獲得勇氣","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1050359418"],"implicit":["implicit.stat_1050359418"]}}}
@@ -2097,7 +2097,7 @@
 {"ref":"+# to maximum Energy Shield per 100 Reserved Life","better":1,"matchers":[{"string":"每 100 生命保留 # 最大能量護盾"}],"trade":{"ids":{"explicit":["explicit.stat_4270089231"]}}}
 {"ref":"+# to Maximum Energy Shield per 5 Armour on Equipped Shield","better":1,"matchers":[{"string":"裝備的盾牌每 5 點護甲 # 最大能量護盾"}],"trade":{"ids":{"explicit":["explicit.stat_3636098185"]}}}
 {"ref":"+# to Maximum Energy Shield per Blue Socket","better":1,"matchers":[{"string":"每個藍色插槽 # 最大能量護盾"}],"trade":{"ids":{"explicit":["explicit.stat_2906522048"]}}}
-{"ref":"+# to maximum Fortification","better":1,"matchers":[{"string":"# 最大護體"}],"trade":{"ids":{"explicit":["explicit.stat_2094299742"],"implicit":["implicit.stat_2094299742"]}}}
+{"ref":"+# to maximum Fortification","better":1,"matchers":[{"string":"# 最大護體"}],"trade":{"ids":{"explicit":["explicit.stat_2094299742"],"implicit":["implicit.stat_2094299742"],"fractured":["fractured.stat_335507772"]}}}
 {"ref":"+# to maximum Fortification per Endurance Charge","better":1,"matchers":[{"string":"每顆耐力球 # 護體上限"}],"trade":{"ids":{"explicit":["explicit.stat_2032578228"]}}}
 {"ref":"+# to maximum Fortification while affected by Glorious Madness","better":1,"matchers":[{"string":"被榮耀瘋癲影響時，# 最大護體"}],"trade":{"ids":{"explicit":["explicit.stat_2611224062"],"implicit":["implicit.stat_2611224062"]}}}
 {"ref":"+# to maximum Fortification while Focused","better":1,"matchers":[{"string":"專注時 # 最大護體"}],"trade":{"ids":{"explicit":["explicit.stat_922014346"],"fractured":["fractured.stat_922014346"],"crafted":["crafted.stat_922014346"]}}}
@@ -4344,8 +4344,8 @@
 {"ref":"Area contains a buried Apex Sentinel","better":1,"fromAreaMods":"yes","matchers":[{"string":"區域內含有一名埋藏的巔峰守望"}],"trade":{"ids":{"explicit":["explicit.stat_2788592463"]}}}
 {"ref":"Area contains a buried Pandemonium Sentinel","better":1,"fromAreaMods":"yes","matchers":[{"string":"區域內含有一名埋藏的騷動守望"}],"trade":{"ids":{"explicit":["explicit.stat_70969043"]}}}
 {"ref":"Area contains a buried Stalker Sentinel","better":1,"fromAreaMods":"yes","matchers":[{"string":"區域內含有一名埋藏的纏擾守望"}],"trade":{"ids":{"explicit":["explicit.stat_2712450522"]}}}
-{"ref":"Area contains a Mirage","better":1,"fromAreaMods":"yes","matchers":[{"string":"區域內含有一座蜃景"}],"trade":{"ids":{"explicit":["explicit.stat_2436559047"],"enchant":["enchant.stat_2436559047"]}}}
-{"ref":"Area contains a Mirror of Delirium","better":1,"fromAreaMods":"yes","matchers":[{"string":"區域內含有一面譫妄之鏡"}],"trade":{"ids":{"explicit":["explicit.stat_2398157267"],"enchant":["enchant.stat_2398157267"]}}}
+{"ref":"Area contains a Mirage","better":1,"fromAreaMods":"yes","matchers":[{"string":"區域內含有一座蜃景"}],"trade":{"ids":{"explicit":["explicit.stat_2436559047"],"enchant":["enchant.stat_2436559047"],"fractured":["fractured.stat_2436559047"]}}}
+{"ref":"Area contains a Mirror of Delirium","better":1,"fromAreaMods":"yes","matchers":[{"string":"區域內含有一面譫妄之鏡"}],"trade":{"ids":{"explicit":["explicit.stat_2398157267"],"enchant":["enchant.stat_2398157267"],"fractured":["fractured.stat_2398157267"]}}}
 {"ref":"Area contains a Smuggler's Cache","better":1,"fromAreaMods":"yes","matchers":[{"string":"區域含有 1 個走私者的祕寶"}],"trade":{"ids":{"explicit":["explicit.stat_3960907415"],"enchant":["enchant.stat_3960907415"]}}}
 {"ref":"Area contains additional waves of Bone Rhoas","better":1,"matchers":[{"string":"區域含有額外幾波枯骨恐喙鳥"}],"trade":{"ids":{"explicit":["explicit.stat_2210267337"]}}}
 {"ref":"Area contains additional waves of Ghosts","better":1,"matchers":[{"string":"區域含有額外幾波幽靈"}],"trade":{"ids":{"explicit":["explicit.stat_3397728378"]}}}
@@ -4476,7 +4476,7 @@
 {"ref":"Attacks have 25% chance to inflict Bleeding when Hitting Cursed Enemies","better":1,"matchers":[{"string":"當攻擊擊中被詛咒的敵人時有 25% 機率造成流血"}],"trade":{"ids":{"explicit":["explicit.stat_2591028853"]}}}
 {"ref":"Attacks inflict Unnerve on Critical Strike for 4 seconds","better":1,"matchers":[{"string":"暴擊時的攻擊可造成 4 秒膽怯"}],"trade":{"ids":{"explicit":["explicit.stat_3362271649"]}}}
 {"ref":"Attacks that Fire Projectiles Consume up to # additional Steel Shard","better":1,"matchers":[{"string":"會發射投射物的攻擊消耗最多 # 個額外鋼鐵碎片"}],"trade":{"ids":{"explicit":["explicit.stat_591162856"]}}}
-{"ref":"Attacks with Axes or Swords grant # Rage on Hit","better":1,"matchers":[{"string":"使用斧或劍攻擊擊中時獲得 # 層盛怒"}],"trade":{"ids":{"explicit":["explicit.stat_326480871"]}}}
+{"ref":"Attacks with Axes or Swords grant # Rage on Hit","better":1,"matchers":[{"string":"使用斧或劍攻擊擊中時獲得 # 層盛怒"}],"trade":{"ids":{"explicit":["explicit.stat_326480871"],"fractured":["fractured.stat_326480871"]}}}
 {"ref":"Attacks with this Weapon deal # to # added Chaos Damage against\nEnemies affected by at least 5 Poisons","better":1,"matchers":[{"string":"使用此武器攻擊至少有 5 層中毒的敵人，附加 # 至 # 混沌傷害"}],"trade":{"ids":{"explicit":["explicit.stat_3829706447"]}}}
 {"ref":"Attacks with this Weapon deal # to # added Fire Damage to Bleeding Enemies","better":1,"matchers":[{"string":"使用此武器攻擊流血的敵人，附加 # 至 # 火焰傷害"}],"trade":{"ids":{"explicit":["explicit.stat_2453554491"]}}}
 {"ref":"Attacks with this Weapon deal # to # added Physical Damage to Ignited Enemies","better":1,"matchers":[{"string":"使用此武器攻擊被點燃的敵人附加 # 至 # 物理傷害"}],"trade":{"ids":{"explicit":["explicit.stat_2202639361"]}}}
@@ -4790,7 +4790,7 @@
 {"ref":"Consecrated Ground you create while affected by Zealotry causes enemies to take #% increased Damage","better":1,"matchers":[{"string":"被狂熱影響時你製造的奉獻地面，使敵人增加 #% 承受傷害"},{"string":"被狂熱影響時你製造的奉獻地面，使敵人減少 #% 承受傷害","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_2434030180"]}}}
 {"ref":"Consecrated Path","better":0,"mercenary":{"icon":"https://webtw.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvSG9seVBhdGgifV0/d161d61f4f/HolyPath.png"},"matchers":[{"string":"奉獻之路"}],"trade":{"ids":{"pseudo":["mercenary.skill_3093"]}}}
 {"ref":"Consumes 1 Frenzy Charge on use","better":1,"matchers":[{"string":"使用時消耗 # 個狂怒球"},{"string":"使用時消耗 1 個狂怒球","value":1},{"string":"使用時消耗所有狂怒球","value":100}],"trade":{"ids":{"explicit":["explicit.stat_570159344"]}}}
-{"ref":"Consumes a Void Charge to Trigger Level # Void Shot when you fire Arrows with a Non-Triggered Skill","better":1,"matchers":[{"string":"當你發射非觸發型技能的箭矢，消耗 1 顆虛空能量球，觸發等級 # 的虛無疾射"}],"trade":{"ids":{"explicit":["explicit.stat_3262369040"]}}}
+{"ref":"Consumes a Void Charge to Trigger Level # Void Shot when you fire Arrows with a Non-Triggered Skill","better":1,"matchers":[{"string":"當你發射非觸發型技能的箭矢，消耗 1 顆虛空能量球，觸發等級 # 的虛無疾射"}],"trade":{"ids":{"explicit":["explicit.stat_3262369040"],"implicit":["implicit.stat_3262369040"]}}}
 {"ref":"Consumes Maximum Charges to use","better":1,"matchers":[{"string":"使用時消耗最大充能"}],"trade":{"ids":{"explicit":["explicit.stat_3426614534"]}}}
 {"ref":"Contains additional waves of Undead Monsters","better":1,"matchers":[{"string":"含有額外幾波不死怪物"}],"trade":{"ids":{"explicit":["explicit.stat_1968038301"]}}}
 {"ref":"Contains an Expedition Encounter","better":1,"fromAreaMods":"yes","matchers":[{"string":"#% 機率含有 1 個探險事件"},{"string":"含有 1 個額外探險事件","value":100}],"trade":{"ids":{"explicit":["explicit.stat_4154778375"],"implicit":["implicit.stat_4154778375"]}}}
@@ -4830,7 +4830,7 @@
 {"ref":"Critical Strikes have #% chance to inflict Malignant Madness if The Eater of Worlds is dominant","better":1,"matchers":[{"string":"若吞噬天地支配，暴擊有 #% 機率造成惡之狂亂"},{"string":"若吞噬天地支配，暴擊造成惡之狂亂","value":100}],"trade":{"ids":{"explicit":["explicit.stat_1109900829"]}}}
 {"ref":"Critical Strikes have Culling Strike","better":1,"matchers":[{"string":"你的暴擊擁有撲殺能力"}],"trade":{"ids":{"explicit":["explicit.stat_2996445420"]}}}
 {"ref":"Critical Strikes Penetrate #% of Enemy Elemental Resistances while affected by Zealotry","better":1,"matchers":[{"string":"被狂熱影響時，暴擊穿透敵人 #% 元素抗性"}],"trade":{"ids":{"explicit":["explicit.stat_2091518682"]}}}
-{"ref":"Critical Strikes with Bows have a #% chance to Poison the Enemy","better":1,"matchers":[{"string":"使用弓暴擊時有 #% 機率使敵人中毒"},{"string":"使用弓暴擊時使敵人中毒","value":100}],"trade":{"ids":{"explicit":["explicit.stat_1928468569"]}}}
+{"ref":"Critical Strikes with Bows have a #% chance to Poison the Enemy","better":1,"matchers":[{"string":"使用弓暴擊時有 #% 機率使敵人中毒"},{"string":"使用弓暴擊時使敵人中毒","value":100}],"trade":{"ids":{"explicit":["explicit.stat_1928468569"],"fractured":["fractured.stat_1928468569"]}}}
 {"ref":"Critical Strikes with Spells have #% chance to inflict Impale","better":1,"matchers":[{"string":"法術暴擊有 #% 機率造成穿刺"},{"string":"法術暴擊造成穿刺","value":99}],"trade":{"ids":{"explicit":["explicit.stat_4084476257"],"implicit":["implicit.stat_4084476257"]}}}
 {"ref":"Critical Strikes with this Weapon do not deal extra Damage","better":1,"matchers":[{"string":"此武器暴擊不造成額外傷害"}],"trade":{"ids":{"explicit":["explicit.stat_1508661598"]}}}
 {"ref":"Culling Strike","better":1,"matchers":[{"string":"撲殺"}],"trade":{"ids":{"explicit":["explicit.stat_2524254339"],"implicit":["implicit.stat_2524254339"],"fractured":["fractured.stat_2524254339"],"enchant":["enchant.stat_2524254339"]}}}
@@ -5361,7 +5361,7 @@
 {"ref":"Gain a random Shrine Buff for # seconds when you Blind a\nnon-Blinded Rare or Unique Enemy","dp":true,"better":1,"matchers":[{"string":"當你致盲一名未致盲的稀有或傳奇敵人時，\n獲得一個隨機神殿增益效果，持續#秒"}],"trade":{"ids":{"explicit":["explicit.stat_3653779134"]}}}
 {"ref":"Gain a random Shrine Buff for # seconds when you Kill a Rare or Unique Enemy","dp":true,"better":1,"matchers":[{"string":"當你擊殺稀有或傳奇敵人時，獲得 1 種隨機神殿增益效果 # 秒"}],"trade":{"ids":{"explicit":["explicit.stat_3493440964"],"implicit":["implicit.stat_3493440964"]}}}
 {"ref":"Gain a Spirit Charge every second","better":1,"matchers":[{"string":"每 # 秒獲得 1 顆靈體能量球"},{"string":"每秒獲得 1 顆靈體能量球","value":1}],"trade":{"ids":{"explicit":["explicit.stat_328131617"]}}}
-{"ref":"Gain a Void Charge every # seconds","better":1,"matchers":[{"string":"每 # 秒獲得 1 顆虛空能量球"},{"string":"每秒獲得 1 顆虛空能量球","value":1}],"trade":{"ids":{"explicit":["explicit.stat_34273389"]}}}
+{"ref":"Gain a Void Charge every # seconds","better":1,"matchers":[{"string":"每 # 秒獲得 1 顆虛空能量球"},{"string":"每秒獲得 1 顆虛空能量球","value":1}],"trade":{"ids":{"explicit":["explicit.stat_34273389"],"implicit":["implicit.stat_34273389"]}}}
 {"ref":"Gain Absorption Charges instead of Power Charges","better":1,"matchers":[{"string":"獲得吸收球而不暴擊球"}],"trade":{"ids":{"explicit":["explicit.stat_1379726309"]}}}
 {"ref":"Gain Accuracy Rating equal to your Strength","better":1,"matchers":[{"string":"獲得等同你力量點的命中值"}],"trade":{"ids":{"explicit":["explicit.stat_1575519214"],"fractured":["fractured.stat_1575519214"]}}}
 {"ref":"Gain Added Chaos Damage equal to #% of Ward","better":1,"matchers":[{"string":"獲得等同 #% 保護的附加混沌傷害"}],"trade":{"ids":{"explicit":["explicit.stat_3535421504"],"implicit":["implicit.stat_3535421504"]}}}
@@ -5562,7 +5562,7 @@
 {"ref":"Grants Level # Aspect of Solaris","better":1,"matchers":[{"string":"賦予等級 # 的 ​日耀祝福"},{"string":"賦予 ​日耀祝福","value":1}],"trade":{"ids":{"explicit":["explicit.effect_3654111757"]}}}
 {"ref":"Grants Level # Aspect of the Avian","better":1,"matchers":[{"string":"賦予等級 # 的 ​飛羽祝福"},{"string":"賦予 ​飛羽祝福","value":1}],"trade":{"ids":{"explicit":["explicit.effect_3115071909"],"implicit":["implicit.effect_3115071909"]}}}
 {"ref":"Grants Level # Aspect of the Brine King","better":1,"matchers":[{"string":"賦予等級 # 的 ​海洋王祝福"},{"string":"賦予 ​海洋王祝福","value":1}],"trade":{"ids":{"explicit":["explicit.effect_3963374775"]}}}
-{"ref":"Grants Level # Aspect of the Cat","better":1,"matchers":[{"string":"賦予等級 # 的 ​傲貓祝福"},{"string":"賦予 ​傲貓祝福","value":1}],"trade":{"ids":{"explicit":["explicit.effect_771254875"]}}}
+{"ref":"Grants Level # Aspect of the Cat","better":1,"matchers":[{"string":"賦予等級 # 的 ​傲貓祝福"},{"string":"賦予 ​傲貓祝福","value":1}],"trade":{"ids":{"explicit":["explicit.effect_771254875"],"implicit":["implicit.effect_771254875"]}}}
 {"ref":"Grants Level # Aspect of the Crab","better":1,"matchers":[{"string":"賦予等級 # 的 ​蟹將祝福"},{"string":"賦予 ​蟹將祝福","value":1}],"trade":{"ids":{"explicit":["explicit.effect_3385179923"]}}}
 {"ref":"Grants Level # Aspect of the Spider","better":1,"matchers":[{"string":"賦予等級 # 的 ​毒蛛祝福"},{"string":"賦予 ​毒蛛祝福","value":1}],"trade":{"ids":{"explicit":["explicit.effect_149184016"],"implicit":["implicit.effect_149184016"]}}}
 {"ref":"Grants Level # Assassin's Mark","better":1,"matchers":[{"string":"賦予等級 # 的 ​刺客印記"},{"string":"賦予 ​刺客印記","value":1}],"trade":{"ids":{"implicit":["implicit.effect_1576376285"]}}}
@@ -5949,7 +5949,7 @@
 {"ref":"Hits have #% chance to treat Enemy Monster Elemental Resistance values as inverted","better":1,"matchers":[{"string":"擊中有 #% 機率將敵人怪物元素抗性的值視為顛倒"},{"string":"擊中將敵人怪物元素抗性的值視為顛倒","value":100}],"trade":{"ids":{"explicit":["explicit.stat_3593401321"]}}}
 {"ref":"Hits have #% chance to treat Enemy Monster Fire Resistance values as inverted","better":1,"matchers":[{"string":"擊中有#%機率會將敵方怪物的火焰抗性數值視為顛倒"},{"string":"擊中會將敵方怪物的火焰抗性數值視為顛倒","value":100}],"trade":{"ids":{"implicit":["implicit.stat_560643297"]}}}
 {"ref":"Hits have #% chance to treat Enemy Monster Lightning Resistance values as inverted","better":1,"matchers":[{"string":"擊中有#%機率會將敵方怪物的閃電抗性數值視為顛倒"},{"string":"擊中會將敵方怪物的閃電抗性數值視為顛倒","value":100}],"trade":{"ids":{"implicit":["implicit.stat_2705969278"]}}}
-{"ref":"Hits have #% increased Critical Strike Chance against you","better":1,"matchers":[{"string":"對你的擊中增加 #% 暴擊率"},{"string":"對你的擊中減少 #% 暴擊率","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_4270096386"]}}}
+{"ref":"Hits have #% increased Critical Strike Chance against you","better":1,"matchers":[{"string":"對你的擊中增加 #% 暴擊率"},{"string":"對你的擊中減少 #% 暴擊率","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_4270096386"],"implicit":["implicit.stat_165218607"]}}}
 {"ref":"Hits ignore Enemy Monster Chaos Resistance if all Equipped Items are Elder Items","better":1,"matchers":[{"string":"若全部裝備為尊師之物，擊中無視敵人怪物混沌抗性"}],"trade":{"ids":{"explicit":["explicit.stat_89314980"]}}}
 {"ref":"Hits ignore Enemy Monster Chaos Resistance if all Equipped Items are Shaper Items","better":1,"matchers":[{"string":"若全部裝備的物品為塑者之物，擊中無視怪物敵人的混沌抗性"}],"trade":{"ids":{"explicit":["explicit.stat_4234677275"]}}}
 {"ref":"Hits ignore Enemy Monster Fire Resistance while you are Ignited","better":1,"matchers":[{"string":"當你被點燃時，攻擊無視怪物敵人的火焰抗性"}],"trade":{"ids":{"explicit":["explicit.stat_4040152475"]}}}
@@ -6419,10 +6419,10 @@
 {"ref":"Minions convert #% of Fire Damage to Chaos Damage","better":1,"matchers":[{"string":"召喚物將 #% 的火焰傷害轉換為混沌傷害"}],"trade":{"ids":{"explicit":["explicit.stat_2727256287"],"fractured":["fractured.stat_2727256287"]}}}
 {"ref":"Minions convert #% of Physical Damage to Chaos Damage per Empty Socket","better":1,"matchers":[{"string":"每個空插槽會使召喚物轉化 #% 物理傷害為混沌傷害"}],"trade":{"ids":{"explicit":["explicit.stat_3913835403"]}}}
 {"ref":"Minions convert #% of Physical Damage to Chaos Damage per White Socket","better":1,"matchers":[{"string":"每個白色插槽使召喚物轉化 #% 物理傷害為混沌傷害"}],"trade":{"ids":{"explicit":["explicit.stat_199362230"]}}}
-{"ref":"Minions convert #% of Physical Damage to Cold Damage","better":1,"matchers":[{"string":"召喚物轉化 #% 物理傷害為冰冷傷害"}],"trade":{"ids":{"explicit":["explicit.stat_264042266"]}}}
+{"ref":"Minions convert #% of Physical Damage to Cold Damage","better":1,"matchers":[{"string":"召喚物轉化 #% 物理傷害為冰冷傷害"}],"trade":{"ids":{"explicit":["explicit.stat_264042266"],"fractured":["fractured.stat_264042266"]}}}
 {"ref":"Minions convert #% of Physical Damage to Cold Damage per Green Socket","better":1,"matchers":[{"string":"每個綠色插槽使召喚物轉化 #% 物理傷害為冰冷傷害"}],"trade":{"ids":{"explicit":["explicit.stat_306443498"]}}}
 {"ref":"Minions convert #% of Physical Damage to Cold Damage per Socketed Green Gem","better":1,"matchers":[{"string":"插槽中每個綠色寶石會使召喚物轉化 #% 物理傷害為冰冷傷害"}],"trade":{"ids":{"explicit":["explicit.stat_421707701"]}}}
-{"ref":"Minions convert #% of Physical Damage to Fire Damage","better":1,"matchers":[{"string":"召喚物轉化 #% 物理傷害為火焰傷害"}],"trade":{"ids":{"explicit":["explicit.stat_1045292082"]}}}
+{"ref":"Minions convert #% of Physical Damage to Fire Damage","better":1,"matchers":[{"string":"召喚物轉化 #% 物理傷害為火焰傷害"}],"trade":{"ids":{"explicit":["explicit.stat_1045292082"],"fractured":["fractured.stat_1045292082"]}}}
 {"ref":"Minions convert #% of Physical Damage to Fire Damage per Red Socket","better":1,"matchers":[{"string":"每個紅色插槽使召喚物轉化 #% 物理傷害為火焰傷害"}],"trade":{"ids":{"explicit":["explicit.stat_2139569643"]}}}
 {"ref":"Minions convert #% of Physical Damage to Fire Damage per Socketed Red Gem","better":1,"matchers":[{"string":"插槽中每個紅色寶石會使召喚物轉化 #% 物理傷害為火焰傷害"}],"trade":{"ids":{"explicit":["explicit.stat_3011514440"]}}}
 {"ref":"Minions convert #% of Physical Damage to Lightning Damage","better":1,"matchers":[{"string":"召喚物轉化 #% 物理傷害為閃電傷害"}],"trade":{"ids":{"explicit":["explicit.stat_2105061711"],"fractured":["fractured.stat_2105061711"]}}}
@@ -9729,7 +9729,7 @@
 {"ref":"Your Chilling Towers have #% increased Duration","better":1,"anointments":[{"roll":25,"oils":"8,10"}],"matchers":[{"string":"你的冰緩塔增加 #% 持續時間"},{"string":"你的冰緩塔減少 #% 持續時間","negate":true}],"trade":{"ids":{"enchant":["enchant.stat_889454763"]}}}
 {"ref":"Your Chilling Towers have #% increased effect of Chill","better":1,"anointments":[{"roll":25,"oils":"8,8"}],"matchers":[{"string":"你的冰緩塔增加 #% 冰緩效果"},{"string":"你的冰緩塔減少 #% 冰緩效果","negate":true}],"trade":{"ids":{"enchant":["enchant.stat_1139911029"]}}}
 {"ref":"Your Chilling Towers have #% increased Range","better":1,"anointments":[{"roll":25,"oils":"4,6"}],"matchers":[{"string":"你的冰緩塔增加 #% 範圍"},{"string":"你的冰緩塔減少 #% 範圍","negate":true}],"trade":{"ids":{"enchant":["enchant.stat_27499777"]}}}
-{"ref":"Your Cold Damage can Ignite","better":1,"matchers":[{"string":"你的冰冷傷害可以造成點燃"}],"trade":{"ids":{"explicit":["explicit.stat_3573591118"]}}}
+{"ref":"Your Cold Damage can Ignite","better":1,"matchers":[{"string":"你的冰冷傷害可以造成點燃"}],"trade":{"ids":{"explicit":["explicit.stat_3573591118"],"fractured":["fractured.stat_1888494262"]}}}
 {"ref":"Your Cold Damage can Ignite but not Freeze or Chill","better":1,"matchers":[{"string":"你的冰冷傷害可以點燃但不能冰凍或冰緩"}],"trade":{"ids":{"explicit":["explicit.stat_1261612903"],"implicit":["implicit.stat_1261612903"]}}}
 {"ref":"Your Cold Damage can Poison","better":1,"matchers":[{"string":"你的冰冷傷害可以造成中毒"}],"trade":{"ids":{"explicit":["explicit.stat_1917124426"],"implicit":["implicit.stat_1917124426"]}}}
 {"ref":"Your Cold Damage cannot Freeze","better":1,"matchers":[{"string":"你的冰冷傷害不能冰凍"}],"trade":{"ids":{"explicit":["explicit.stat_220932154"]}}}

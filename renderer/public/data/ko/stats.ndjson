@@ -17,11 +17,11 @@
 {"ref":"# Life Regenerated per Second","better":1,"matchers":[{"string":"초당 생명력 재생 #% "}],"trade":{"ids":{"pseudo":["pseudo.pseudo_total_life_regen"]}}}
 {"ref":"# Lightning Damage taken per second per Power Charge if\nyour Skills have dealt a Critical Strike Recently","better":1,"matchers":[{"string":"최근 4초 이내 플레이어의 스킬로 치명타 명중 시 \n권능 충전 하나당 1초마다 #의 번개 피해를 받음"}],"trade":{"ids":{"explicit":["explicit.stat_1964333391"]}}}
 {"ref":"# Mana gained when you Block","better":1,"matchers":[{"string":"막아낼 시 마나 # 획득"},{"string":"막아낼 시 마나 # 상실","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_2122183138"],"implicit":["implicit.stat_2122183138"],"fractured":["fractured.stat_2122183138"]}}}
-{"ref":"# Maximum Void Charges","better":1,"matchers":[{"string":"공허 충전 최대치 #"}],"trade":{"ids":{"explicit":["explicit.stat_1209237645"]}}}
+{"ref":"# Maximum Void Charges","better":1,"matchers":[{"string":"공허 충전 최대치 #"}],"trade":{"ids":{"explicit":["explicit.stat_1209237645"],"implicit":["implicit.stat_1209237645"]}}}
 {"ref":"# Modifiers","better":1,"matchers":[{"string":"# 속성 부여 "}],"trade":{"ids":{"pseudo":["pseudo.pseudo_number_of_affix_mods"]}}}
 {"ref":"# Notable Passive Skills","better":1,"matchers":[{"string":"# 주요 패시브 스킬 "}],"trade":{"ids":{"pseudo":["pseudo.pseudo_number_of_notable_passive_skills"]}}}
 {"ref":"# Physical Damage taken on Minion Death","better":1,"matchers":[{"string":"소환수 사망 시 받는 물리 피해 #"}],"trade":{"ids":{"explicit":["explicit.stat_4176970656"]}}}
-{"ref":"# Prefix Modifier cannot be changed","better":1,"matchers":[{"string":"접두어 속성 #개 변경 불가"}],"trade":{"ids":{"explicit":["explicit.stat_181387736"],"crafted":["crafted.stat_181387736"]}}}
+{"ref":"# Prefix Modifier cannot be changed","better":1,"matchers":[{"string":"접두어 속성 #개 변경 불가"}],"trade":{"ids":{"explicit":["explicit.stat_181387736"],"crafted":["crafted.stat_181387736"],"fractured":["fractured.stat_181387736"]}}}
 {"ref":"# Prefix Modifiers","better":1,"matchers":[{"string":"# 접두어 속성 부여 "}],"trade":{"ids":{"pseudo":["pseudo.pseudo_number_of_prefix_mods"]}}}
 {"ref":"# Strength per 1 Strength on Allocated Passives in Radius","better":1,"matchers":[{"string":"반경 내 할당된 패시브 스킬의 힘 1당 힘 #"}],"trade":{"ids":{"explicit":["explicit.stat_552705983"]}}}
 {"ref":"# Suffix Modifier cannot be changed","better":1,"matchers":[{"string":"접미어 속성 #개 변경 불가"}],"trade":{"ids":{"explicit":["explicit.stat_2390914662"],"fractured":["fractured.stat_2390914662"],"crafted":["crafted.stat_2390914662"]}}}
@@ -816,7 +816,7 @@
 {"ref":"#% increased Damage with Bow Skills","better":1,"matchers":[{"string":"활 스킬로 주는 피해 #% 증가"},{"string":"활 스킬로 주는 피해 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1241625305"],"fractured":["fractured.stat_1241625305"]}}}
 {"ref":"#% increased Damage with Bows","better":1,"matchers":[{"string":"활 사용 시 피해 #% 증가"},{"string":"활 사용 시 피해 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_4188894176"],"fractured":["fractured.stat_4188894176"]}}}
 {"ref":"#% increased Damage with Claws","better":1,"matchers":[{"string":"클로 사용 시 피해 #% 증가"},{"string":"클로 사용 시 피해 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1069260037"],"fractured":["fractured.stat_1069260037"]}}}
-{"ref":"#% increased Damage with Claws against Enemies that are on Low Life","better":1,"matchers":[{"string":"낮은 생명력 상태의 적에 대한 클로 피해 #% 증가"}],"trade":{"ids":{"explicit":["explicit.stat_2529155377"]}}}
+{"ref":"#% increased Damage with Claws against Enemies that are on Low Life","better":1,"matchers":[{"string":"낮은 생명력 상태의 적에 대한 클로 피해 #% 증가"}],"trade":{"ids":{"explicit":["explicit.stat_2529155377"],"fractured":["fractured.stat_2529155377"]}}}
 {"ref":"#% increased Damage with Claws while on Low Life","better":1,"matchers":[{"string":"낮은 생명력 상태일 때 클로 사용 시 피해 #% 증가"},{"string":"낮은 생명력 상태일 때 클로 사용 시 피해 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1629782265"]}}}
 {"ref":"#% increased Damage with Daggers","better":1,"matchers":[{"string":"단검 사용 시 피해 #% 증가"},{"string":"단검 사용 시 피해 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_3586984690"],"fractured":["fractured.stat_3586984690"]}}}
 {"ref":"#% increased Damage with Hits against Chilled Enemies","better":1,"matchers":[{"string":"냉각된 적 명중 시 피해 #% 증가"},{"string":"냉각된 적 명중 시 피해 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_2805714016"],"implicit":["implicit.stat_2805714016"],"fractured":["fractured.stat_2805714016"]}}}
@@ -1389,7 +1389,7 @@
 {"ref":"#% increased Trap Throwing Speed","better":1,"matchers":[{"string":"덫 투척 속도 #% 증가"},{"string":"덫 투척 속도 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_118398748"],"implicit":["implicit.stat_118398748"],"fractured":["fractured.stat_118398748"],"crafted":["crafted.stat_118398748"]}}}
 {"ref":"#% increased Trap Trigger Area of Effect","better":1,"matchers":[{"string":"덫 발동 효과 범위 #% 증가"},{"string":"덫 발동 효과 범위 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_497716276"],"fractured":["fractured.stat_497716276"]}}}
 {"ref":"#% increased Travel Fee","better":-1,"matchers":[{"string":"이동 비용 #% 증가"},{"string":"이동 비용 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_2904116257"],"fractured":["fractured.stat_2904116257"]}}}
-{"ref":"#% increased Unarmed Attack Speed with Melee Skills","better":1,"matchers":[{"string":"근접 스킬의 비무장 공격 속도 #% 증가"},{"string":"근접 스킬의 비무장 공격 속도 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1584440377"]}}}
+{"ref":"#% increased Unarmed Attack Speed with Melee Skills","better":1,"matchers":[{"string":"근접 스킬의 비무장 공격 속도 #% 증가"},{"string":"근접 스킬의 비무장 공격 속도 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1584440377"],"fractured":["fractured.stat_1584440377"]}}}
 {"ref":"#% increased Unveiled Modifier magnitudes","better":1,"matchers":[{"string":"장막 속성 부여 규모 #% 증가"}],"trade":{"ids":{"explicit":["explicit.stat_586037801"]}}}
 {"ref":"#% increased Vaal Skill Critical Strike Chance","better":1,"matchers":[{"string":"바알 스킬 치명타 확률 #% 증가"},{"string":"바알 스킬 치명타 확률 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_3165492062"],"implicit":["implicit.stat_3165492062"],"fractured":["fractured.stat_3165492062"]}}}
 {"ref":"#% increased Valour gained","better":1,"matchers":[{"string":"기백 획득량 #% 증가"},{"string":"기백 획득량 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_1050359418"],"implicit":["implicit.stat_1050359418"]}}}
@@ -2094,7 +2094,7 @@
 {"ref":"+# to maximum Energy Shield per 100 Reserved Life","better":1,"matchers":[{"string":"생명력 점유 100당 에너지 보호막 최대치 #"}],"trade":{"ids":{"explicit":["explicit.stat_4270089231"]}}}
 {"ref":"+# to Maximum Energy Shield per 5 Armour on Equipped Shield","better":1,"matchers":[{"string":"장착한 방패의 방어도 5당 에너지 보호막 최대치 #"}],"trade":{"ids":{"explicit":["explicit.stat_3636098185"]}}}
 {"ref":"+# to Maximum Energy Shield per Blue Socket","better":1,"matchers":[{"string":"파란 홈 하나당 에너지 보호막 최대치 #"}],"trade":{"ids":{"explicit":["explicit.stat_2906522048"]}}}
-{"ref":"+# to maximum Fortification","better":1,"matchers":[{"string":"방어 상승 최대치 #"}],"trade":{"ids":{"explicit":["explicit.stat_2094299742"],"implicit":["implicit.stat_2094299742"]}}}
+{"ref":"+# to maximum Fortification","better":1,"matchers":[{"string":"방어 상승 최대치 #"}],"trade":{"ids":{"explicit":["explicit.stat_2094299742"],"implicit":["implicit.stat_2094299742"],"fractured":["fractured.stat_335507772"]}}}
 {"ref":"+# to maximum Fortification per Endurance Charge","better":1,"matchers":[{"string":"인내 충전 하나당 방어 상승 최대치 #"}],"trade":{"ids":{"explicit":["explicit.stat_2032578228"]}}}
 {"ref":"+# to maximum Fortification while affected by Glorious Madness","better":1,"matchers":[{"string":"찬란한 광기의 영향을 받는 동안 방어 상승 최대치 #"}],"trade":{"ids":{"explicit":["explicit.stat_2611224062"],"implicit":["implicit.stat_2611224062"]}}}
 {"ref":"+# to maximum Fortification while Focused","better":1,"matchers":[{"string":"집중하는 동안 방어 상승 최대치 #"}],"trade":{"ids":{"explicit":["explicit.stat_922014346"],"fractured":["fractured.stat_922014346"],"crafted":["crafted.stat_922014346"]}}}
@@ -4335,8 +4335,8 @@
 {"ref":"Area contains a buried Apex Sentinel","better":1,"fromAreaMods":"yes","matchers":[{"string":"지역에 묻힌 거물 파수꾼 등장"}],"trade":{"ids":{"explicit":["explicit.stat_2788592463"]}}}
 {"ref":"Area contains a buried Pandemonium Sentinel","better":1,"fromAreaMods":"yes","matchers":[{"string":"지역에 묻힌 대혼란 파수꾼 등장"}],"trade":{"ids":{"explicit":["explicit.stat_70969043"]}}}
 {"ref":"Area contains a buried Stalker Sentinel","better":1,"fromAreaMods":"yes","matchers":[{"string":"지역에 묻힌 추적자 파수꾼 등장"}],"trade":{"ids":{"explicit":["explicit.stat_2712450522"]}}}
-{"ref":"Area contains a Mirage","better":1,"fromAreaMods":"yes","matchers":[{"string":"지역에 허상 등장"}],"trade":{"ids":{"explicit":["explicit.stat_2436559047"],"enchant":["enchant.stat_2436559047"]}}}
-{"ref":"Area contains a Mirror of Delirium","better":1,"fromAreaMods":"yes","matchers":[{"string":"지역에 환영의 거울 1개 등장"}],"trade":{"ids":{"explicit":["explicit.stat_2398157267"],"enchant":["enchant.stat_2398157267"]}}}
+{"ref":"Area contains a Mirage","better":1,"fromAreaMods":"yes","matchers":[{"string":"지역에 허상 등장"}],"trade":{"ids":{"explicit":["explicit.stat_2436559047"],"enchant":["enchant.stat_2436559047"],"fractured":["fractured.stat_2436559047"]}}}
+{"ref":"Area contains a Mirror of Delirium","better":1,"fromAreaMods":"yes","matchers":[{"string":"지역에 환영의 거울 1개 등장"}],"trade":{"ids":{"explicit":["explicit.stat_2398157267"],"enchant":["enchant.stat_2398157267"],"fractured":["fractured.stat_2398157267"]}}}
 {"ref":"Area contains a Smuggler's Cache","better":1,"fromAreaMods":"yes","matchers":[{"string":"지역에 밀수범의 은닉함 등장"}],"trade":{"ids":{"explicit":["explicit.stat_3960907415"],"enchant":["enchant.stat_3960907415"]}}}
 {"ref":"Area contains additional waves of Bone Rhoas","better":1,"matchers":[{"string":"지역에 뼈 로아 웨이브 추가 등장"}],"trade":{"ids":{"explicit":["explicit.stat_2210267337"]}}}
 {"ref":"Area contains additional waves of Ghosts","better":1,"matchers":[{"string":"지역에 유령 웨이브 추가 등장"}],"trade":{"ids":{"explicit":["explicit.stat_3397728378"]}}}
@@ -4468,7 +4468,7 @@
 {"ref":"Attacks have 25% chance to inflict Bleeding when Hitting Cursed Enemies","better":1,"matchers":[{"string":"공격이 저주받은 적 명중 시 25%의 확률로 출혈 유발"}],"trade":{"ids":{"explicit":["explicit.stat_2591028853"]}}}
 {"ref":"Attacks inflict Unnerve on Critical Strike for 4 seconds","better":1,"matchers":[{"string":"공격으로 치명타 명중 시 4초 동안 낙담 유발"}],"trade":{"ids":{"explicit":["explicit.stat_3362271649"]}}}
 {"ref":"Attacks that Fire Projectiles Consume up to # additional Steel Shard","better":1,"matchers":[{"string":"투사체 발사 공격이 강철 조각 최대 #개 추가 소모"}],"trade":{"ids":{"explicit":["explicit.stat_591162856"]}}}
-{"ref":"Attacks with Axes or Swords grant # Rage on Hit","better":1,"matchers":[{"string":"도끼나 검 공격 명중 시 격노 # 획득"}],"trade":{"ids":{"explicit":["explicit.stat_326480871"]}}}
+{"ref":"Attacks with Axes or Swords grant # Rage on Hit","better":1,"matchers":[{"string":"도끼나 검 공격 명중 시 격노 # 획득"}],"trade":{"ids":{"explicit":["explicit.stat_326480871"],"fractured":["fractured.stat_326480871"]}}}
 {"ref":"Attacks with this Weapon deal # to # added Chaos Damage against\nEnemies affected by at least 5 Poisons","better":1,"matchers":[{"string":"중독 5중첩 이상인 적을\n이 무기로 공격 시 카오스 피해 #~# 추가"}],"trade":{"ids":{"explicit":["explicit.stat_3829706447"]}}}
 {"ref":"Attacks with this Weapon deal # to # added Fire Damage to Bleeding Enemies","better":1,"matchers":[{"string":"이 무기로 출혈 중인 적 공격 시 화염 피해 #~# 추가"}],"trade":{"ids":{"explicit":["explicit.stat_2453554491"]}}}
 {"ref":"Attacks with this Weapon deal # to # added Physical Damage to Ignited Enemies","better":1,"matchers":[{"string":"이 무기로 공격 시 점화된 적에게 주는 물리 피해 #~# 추가"}],"trade":{"ids":{"explicit":["explicit.stat_2202639361"]}}}
@@ -4781,7 +4781,7 @@
 {"ref":"Consecrated Ground you create while affected by Zealotry causes enemies to take #% increased Damage","better":1,"matchers":[{"string":"열광의 영향을 받는 동안 플레이어가 생성한 신성화 지대에 있는 적이 받는 피해 #% 증가"},{"string":"열광의 영향을 받는 동안 플레이어가 생성한 신성화 지대에 있는 적이 받는 피해 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_2434030180"]}}}
 {"ref":"Consecrated Path","better":0,"mercenary":{"icon":"https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvSG9seVBhdGgifV0/d161d61f4f/HolyPath.png"},"matchers":[{"string":"축성의 진격"}],"trade":{"ids":{"pseudo":["mercenary.skill_3093"]}}}
 {"ref":"Consumes 1 Frenzy Charge on use","better":1,"matchers":[{"string":"사용 시 격분 충전 #개 소모"},{"string":"사용 시 격분 충전 1개 소모","value":1},{"string":"사용 시 격분 충전 소모","value":100}],"trade":{"ids":{"explicit":["explicit.stat_570159344"]}}}
-{"ref":"Consumes a Void Charge to Trigger Level # Void Shot when you fire Arrows with a Non-Triggered Skill","better":1,"matchers":[{"string":"비-발동형 스킬로 화살 발사 시 공허 충전을 소모하여 #레벨 공허 사격 발동"}],"trade":{"ids":{"explicit":["explicit.stat_3262369040"]}}}
+{"ref":"Consumes a Void Charge to Trigger Level # Void Shot when you fire Arrows with a Non-Triggered Skill","better":1,"matchers":[{"string":"비-발동형 스킬로 화살 발사 시 공허 충전을 소모하여 #레벨 공허 사격 발동"}],"trade":{"ids":{"explicit":["explicit.stat_3262369040"],"implicit":["implicit.stat_3262369040"]}}}
 {"ref":"Consumes Maximum Charges to use","better":1,"matchers":[{"string":"사용을 위해 최대 충전 소모"}],"trade":{"ids":{"explicit":["explicit.stat_3426614534"]}}}
 {"ref":"Contains additional waves of Undead Monsters","better":1,"matchers":[{"string":"언데드 몬스터 웨이브 추가 등장"}],"trade":{"ids":{"explicit":["explicit.stat_1968038301"]}}}
 {"ref":"Contains an Expedition Encounter","better":1,"fromAreaMods":"yes","matchers":[{"string":"탐험 인카운터 등장 확률 #%"},{"string":"탐험 인카운터 등장","value":100}],"trade":{"ids":{"explicit":["explicit.stat_4154778375"],"implicit":["implicit.stat_4154778375"]}}}
@@ -4821,7 +4821,7 @@
 {"ref":"Critical Strikes have #% chance to inflict Malignant Madness if The Eater of Worlds is dominant","better":1,"matchers":[{"string":"세계 포식자가 지배적인 경우 치명타 시 #%의 확률로 불길한 광기 유발"},{"string":"세계 포식자가 지배적인 경우 치명타 시 불길한 광기 유발","value":100}],"trade":{"ids":{"explicit":["explicit.stat_1109900829"]}}}
 {"ref":"Critical Strikes have Culling Strike","better":1,"matchers":[{"string":"치명타 시 마무리 타격 가능"}],"trade":{"ids":{"explicit":["explicit.stat_2996445420"]}}}
 {"ref":"Critical Strikes Penetrate #% of Enemy Elemental Resistances while affected by Zealotry","better":1,"matchers":[{"string":"열광의 영향을 받는 동안 치명타가 적 원소 저항의 #% 관통"}],"trade":{"ids":{"explicit":["explicit.stat_2091518682"]}}}
-{"ref":"Critical Strikes with Bows have a #% chance to Poison the Enemy","better":1,"matchers":[{"string":"활로 치명타 시 #%의 확률로 적 중독 유발"},{"string":"활로 치명타 시 적 중독 유발","value":100}],"trade":{"ids":{"explicit":["explicit.stat_1928468569"]}}}
+{"ref":"Critical Strikes with Bows have a #% chance to Poison the Enemy","better":1,"matchers":[{"string":"활로 치명타 시 #%의 확률로 적 중독 유발"},{"string":"활로 치명타 시 적 중독 유발","value":100}],"trade":{"ids":{"explicit":["explicit.stat_1928468569"],"fractured":["fractured.stat_1928468569"]}}}
 {"ref":"Critical Strikes with Spells have #% chance to inflict Impale","better":1,"matchers":[{"string":"주문으로 치명타 명중 시 #%의 확률로 꿰뚫기 유발"},{"string":"주문으로 치명타 명중 시 꿰뚫기 유발","value":99}],"trade":{"ids":{"explicit":["explicit.stat_4084476257"],"implicit":["implicit.stat_4084476257"]}}}
 {"ref":"Critical Strikes with this Weapon do not deal extra Damage","better":1,"matchers":[{"string":"이 무기의 치명타가 추가 피해를 주지 않음"}],"trade":{"ids":{"explicit":["explicit.stat_1508661598"]}}}
 {"ref":"Culling Strike","better":1,"matchers":[{"string":"마무리 타격"}],"trade":{"ids":{"explicit":["explicit.stat_2524254339"],"implicit":["implicit.stat_2524254339"],"fractured":["fractured.stat_2524254339"],"enchant":["enchant.stat_2524254339"]}}}
@@ -5350,7 +5350,7 @@
 {"ref":"Gain a random Shrine Buff for # seconds when you Blind a\nnon-Blinded Rare or Unique Enemy","dp":true,"better":1,"matchers":[{"string":"실명 상태가 아닌 희귀 또는 고유 적 실명 시\n#초 동안 무작위 성소 버프 획득"}],"trade":{"ids":{"explicit":["explicit.stat_3653779134"]}}}
 {"ref":"Gain a random Shrine Buff for # seconds when you Kill a Rare or Unique Enemy","dp":true,"better":1,"matchers":[{"string":"희귀 또는 고유 적 처치 시 #초 동안 무작위 성소 버프 획득"}],"trade":{"ids":{"explicit":["explicit.stat_3493440964"],"implicit":["implicit.stat_3493440964"]}}}
 {"ref":"Gain a Spirit Charge every second","better":1,"matchers":[{"string":"#초마다 혼백 충전 획득"},{"string":"1초마다 혼백 충전 획득","value":1}],"trade":{"ids":{"explicit":["explicit.stat_328131617"]}}}
-{"ref":"Gain a Void Charge every # seconds","better":1,"matchers":[{"string":"#초마다 공허 충전 획득"},{"string":"1초마다 공허 충전 획득","value":1}],"trade":{"ids":{"explicit":["explicit.stat_34273389"]}}}
+{"ref":"Gain a Void Charge every # seconds","better":1,"matchers":[{"string":"#초마다 공허 충전 획득"},{"string":"1초마다 공허 충전 획득","value":1}],"trade":{"ids":{"explicit":["explicit.stat_34273389"],"implicit":["implicit.stat_34273389"]}}}
 {"ref":"Gain Absorption Charges instead of Power Charges","better":1,"matchers":[{"string":"권능 충전 대신 흡수 충전 획득"}],"trade":{"ids":{"explicit":["explicit.stat_1379726309"]}}}
 {"ref":"Gain Accuracy Rating equal to your Strength","better":1,"matchers":[{"string":"힘과 동일한 정확도 획득"}],"trade":{"ids":{"explicit":["explicit.stat_1575519214"],"fractured":["fractured.stat_1575519214"]}}}
 {"ref":"Gain Added Chaos Damage equal to #% of Ward","better":1,"matchers":[{"string":"수호의 #%와 동일한 카오스 피해 추가"}],"trade":{"ids":{"explicit":["explicit.stat_3535421504"],"implicit":["implicit.stat_3535421504"]}}}
@@ -5552,7 +5552,7 @@
 {"ref":"Grants Level # Aspect of Solaris","better":1,"matchers":[{"string":"#레벨 ​솔라리스의 위상 부여"},{"string":"​솔라리스의 위상 부여","value":1}],"trade":{"ids":{"explicit":["explicit.effect_3654111757"]}}}
 {"ref":"Grants Level # Aspect of the Avian","better":1,"matchers":[{"string":"#레벨 ​새의 위상 부여"},{"string":"​새의 위상 부여","value":1}],"trade":{"ids":{"explicit":["explicit.effect_3115071909"],"implicit":["implicit.effect_3115071909"]}}}
 {"ref":"Grants Level # Aspect of the Brine King","better":1,"matchers":[{"string":"#레벨 ​염수왕의 위상 부여"},{"string":"​염수왕의 위상 부여","value":1}],"trade":{"ids":{"explicit":["explicit.effect_3963374775"]}}}
-{"ref":"Grants Level # Aspect of the Cat","better":1,"matchers":[{"string":"#레벨 ​고양이의 위상 부여"},{"string":"​고양이의 위상 부여","value":1}],"trade":{"ids":{"explicit":["explicit.effect_771254875"]}}}
+{"ref":"Grants Level # Aspect of the Cat","better":1,"matchers":[{"string":"#레벨 ​고양이의 위상 부여"},{"string":"​고양이의 위상 부여","value":1}],"trade":{"ids":{"explicit":["explicit.effect_771254875"],"implicit":["implicit.effect_771254875"]}}}
 {"ref":"Grants Level # Aspect of the Crab","better":1,"matchers":[{"string":"#레벨 ​게의 위상 부여"},{"string":"​게의 위상 부여","value":1}],"trade":{"ids":{"explicit":["explicit.effect_3385179923"]}}}
 {"ref":"Grants Level # Aspect of the Spider","better":1,"matchers":[{"string":"#레벨 ​거미의 위상 부여"},{"string":"​거미의 위상 부여","value":1}],"trade":{"ids":{"explicit":["explicit.effect_149184016"],"implicit":["implicit.effect_149184016"]}}}
 {"ref":"Grants Level # Assassin's Mark","better":1,"matchers":[{"string":"#레벨 ​암살자의 징표 부여"},{"string":"​암살자의 징표 부여","value":1}],"trade":{"ids":{"implicit":["implicit.effect_1576376285"]}}}
@@ -5938,7 +5938,7 @@
 {"ref":"Hits have #% chance to treat Enemy Monster Elemental Resistance values as inverted","better":1,"matchers":[{"string":"명중 시 #%의 확률로 적 몬스터 원소 저항을 반대로 간주"},{"string":"명중 시 적 몬스터 원소 저항을 반대로 간주","value":100}],"trade":{"ids":{"explicit":["explicit.stat_3593401321"]}}}
 {"ref":"Hits have #% chance to treat Enemy Monster Fire Resistance values as inverted","better":1,"matchers":[{"string":"명중 시 #% 확률로 적 몬스터 화염 저항을 반대로 간주"},{"string":"명중 시 적 몬스터 화염 저항을 반대로 간주","value":100}],"trade":{"ids":{"implicit":["implicit.stat_560643297"]}}}
 {"ref":"Hits have #% chance to treat Enemy Monster Lightning Resistance values as inverted","better":1,"matchers":[{"string":"명중 시 #% 확률로 적 몬스터 번개 저항을 반대로 간주"},{"string":"명중 시 적 몬스터 번개 저항을 반대로 간주","value":100}],"trade":{"ids":{"implicit":["implicit.stat_2705969278"]}}}
-{"ref":"Hits have #% increased Critical Strike Chance against you","better":1,"matchers":[{"string":"플레이어가 치명타로 피격될 확률 #% 증가"},{"string":"플레이어가 치명타로 피격될 확률 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_4270096386"]}}}
+{"ref":"Hits have #% increased Critical Strike Chance against you","better":1,"matchers":[{"string":"플레이어가 치명타로 피격될 확률 #% 증가"},{"string":"플레이어가 치명타로 피격될 확률 #% 감소","negate":true}],"trade":{"ids":{"explicit":["explicit.stat_4270096386"],"implicit":["implicit.stat_165218607"]}}}
 {"ref":"Hits ignore Enemy Monster Chaos Resistance if all Equipped Items are Elder Items","better":1,"matchers":[{"string":"장착한 아이템이 모두 엘더 아이템일 경우, 적중 시 적 몬스터의 카오스 저항을 무시함"}],"trade":{"ids":{"explicit":["explicit.stat_89314980"]}}}
 {"ref":"Hits ignore Enemy Monster Chaos Resistance if all Equipped Items are Shaper Items","better":1,"matchers":[{"string":"장착한 아이템이 모두 쉐이퍼 아이템일 경우, 명중 시 적 몬스터의 카오스 저항을 무시함"}],"trade":{"ids":{"explicit":["explicit.stat_4234677275"]}}}
 {"ref":"Hits ignore Enemy Monster Fire Resistance while you are Ignited","better":1,"matchers":[{"string":"플레이어가 점화 효과에 걸린 동안 적 화염 저항 무시"}],"trade":{"ids":{"explicit":["explicit.stat_4040152475"]}}}
@@ -6404,10 +6404,10 @@
 {"ref":"Minions convert #% of Fire Damage to Chaos Damage","better":1,"matchers":[{"string":"소환수가 화염 피해의 #%를 카오스 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_2727256287"],"fractured":["fractured.stat_2727256287"]}}}
 {"ref":"Minions convert #% of Physical Damage to Chaos Damage per Empty Socket","better":1,"matchers":[{"string":"빈 홈 하나당 소환수가 물리 피해의 #%를 카오스 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_3913835403"]}}}
 {"ref":"Minions convert #% of Physical Damage to Chaos Damage per White Socket","better":1,"matchers":[{"string":"하얀 홈 하나당 소환수가 물리 피해의 #%를 카오스 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_199362230"]}}}
-{"ref":"Minions convert #% of Physical Damage to Cold Damage","better":1,"matchers":[{"string":"소환수가 물리 피해의 #%를 냉기 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_264042266"]}}}
+{"ref":"Minions convert #% of Physical Damage to Cold Damage","better":1,"matchers":[{"string":"소환수가 물리 피해의 #%를 냉기 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_264042266"],"fractured":["fractured.stat_264042266"]}}}
 {"ref":"Minions convert #% of Physical Damage to Cold Damage per Green Socket","better":1,"matchers":[{"string":"초록 홈 하나당 소환수가 물리 피해의 #%를 냉기 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_306443498"]}}}
 {"ref":"Minions convert #% of Physical Damage to Cold Damage per Socketed Green Gem","better":1,"matchers":[{"string":"장착된 초록색 젬 하나당 소환수가 물리 피해의 #%를 냉기 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_421707701"]}}}
-{"ref":"Minions convert #% of Physical Damage to Fire Damage","better":1,"matchers":[{"string":"소환수가 물리 피해의 #%를 화염 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_1045292082"]}}}
+{"ref":"Minions convert #% of Physical Damage to Fire Damage","better":1,"matchers":[{"string":"소환수가 물리 피해의 #%를 화염 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_1045292082"],"fractured":["fractured.stat_1045292082"]}}}
 {"ref":"Minions convert #% of Physical Damage to Fire Damage per Red Socket","better":1,"matchers":[{"string":"빨간 홈 하나당 소환수가 물리 피해의 #%를 화염 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_2139569643"]}}}
 {"ref":"Minions convert #% of Physical Damage to Fire Damage per Socketed Red Gem","better":1,"matchers":[{"string":"장착된 빨간색 젬 하나당 소환수가 물리 피해의 #%를 화염 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_3011514440"]}}}
 {"ref":"Minions convert #% of Physical Damage to Lightning Damage","better":1,"matchers":[{"string":"소환수가 물리 피해의 #%를 번개 피해로 전환"}],"trade":{"ids":{"explicit":["explicit.stat_2105061711"],"fractured":["fractured.stat_2105061711"]}}}
@@ -9717,7 +9717,7 @@
 {"ref":"Your Chilling Towers have #% increased Duration","better":1,"anointments":[{"roll":25,"oils":"8,10"}],"matchers":[{"string":"냉각의 탑 지속시간 #% 증가"},{"string":"냉각의 탑 지속시간 #% 감소","negate":true}],"trade":{"ids":{"enchant":["enchant.stat_889454763"]}}}
 {"ref":"Your Chilling Towers have #% increased effect of Chill","better":1,"anointments":[{"roll":25,"oils":"8,8"}],"matchers":[{"string":"냉각의 탑의 냉각 효과 #% 증가"},{"string":"냉각의 탑의 냉각 효과 #% 감소","negate":true}],"trade":{"ids":{"enchant":["enchant.stat_1139911029"]}}}
 {"ref":"Your Chilling Towers have #% increased Range","better":1,"anointments":[{"roll":25,"oils":"4,6"}],"matchers":[{"string":"냉각의 탑 사거리 #% 증가"},{"string":"냉각의 탑 사거리 #% 감소","negate":true}],"trade":{"ids":{"enchant":["enchant.stat_27499777"]}}}
-{"ref":"Your Cold Damage can Ignite","better":1,"matchers":[{"string":"플레이어의 냉기 피해가 점화 유발 가능"}],"trade":{"ids":{"explicit":["explicit.stat_3573591118"]}}}
+{"ref":"Your Cold Damage can Ignite","better":1,"matchers":[{"string":"플레이어의 냉기 피해가 점화 유발 가능"}],"trade":{"ids":{"explicit":["explicit.stat_3573591118"],"fractured":["fractured.stat_1888494262"]}}}
 {"ref":"Your Cold Damage can Ignite but not Freeze or Chill","better":1,"matchers":[{"string":"냉기 피해가 동결 및 냉각 대신 점화 유발"}],"trade":{"ids":{"explicit":["explicit.stat_1261612903"],"implicit":["implicit.stat_1261612903"]}}}
 {"ref":"Your Cold Damage can Poison","better":1,"matchers":[{"string":"플레이어의 냉기 피해가 중독 유발 가능"}],"trade":{"ids":{"explicit":["explicit.stat_1917124426"],"implicit":["implicit.stat_1917124426"]}}}
 {"ref":"Your Cold Damage cannot Freeze","better":1,"matchers":[{"string":"냉기 피해로 동결 불가"}],"trade":{"ids":{"explicit":["explicit.stat_220932154"]}}}
