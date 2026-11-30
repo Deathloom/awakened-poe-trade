@@ -8,7 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
-- **Loot split** (Profit → Loot split, overlay and Orbhoarder window): type a drop's value (div, chaos or in PoE2 exalted) and who was in the party, with a bigger share for whoever did more; each person's share in whole chaos/exalted plus divines, adding up to the drop exactly. **Copy split** puts one line on the clipboard to paste in party chat; nothing is typed into the game. The party list stays on this PC.
+- **Loot split** (Profit → Loot split, overlay and Orbhoarder window): type a drop's value (div, chaos or in PoE2 exalted) and who was in the party, with a bigger share for whoever did more; each person's share in whole chaos/exalted plus divines, adding up to the drop exactly. **Copy split** puts one line on the clipboard to paste in party chat; nothing is typed into the game. The party list stays on this PC (#379)
+- **Save diagnostics** (Settings → Tools): one .zip with the app log, system info, health check and settings to attach to a bug report. Windows user name, account / player / character names, sign-in tokens, the phone key, LAN and e-mail addresses are taken out first; nothing is sent, you pick where it's saved
 - Path of Building (PoE1) moves to the PoB fork release c5ffa6f (PoB 2.69.0 + the headless servers report their capabilities on start; PoE2 build tools unchanged) (#377)
 
 ## [1.0.101] - 2026-11-29
