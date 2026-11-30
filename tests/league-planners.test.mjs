@@ -121,3 +121,41 @@ test('wombgift: log keeps the last openings, undo, junk ignored', () => {
   localStorage.setItem(womb.LOG_KEY, JSON.stringify({ A: [1, 'x', -2, 3], B: 'no', C: [] }))
   assert.deepEqual(womb.loadLog(), { A: [1, 3] })
 })
+
+// Deathloom fork (N3): party loot split
+const split = await import('./.build/loot-split.mjs')
+
+test('loot split: shares add up to the total, by weight, leftovers to the biggest fractions', () => {
+  const m = (name, weight = 1) => ({ name, weight })
+  let s = split.splitLoot(100, [m('A'), m('B'), m('C')])
+  assert.deepEqual(s.map(x => x.core), [34, 33, 33])
+  s = split.splitLoot(1000, [m('A', 2), m('B'), m('C', 0)])
+  assert.deepEqual(s.map(x => x.core), [667, 333, 0])
+  assert.deepEqual(split.splitLoot(0, [m('A')]).map(x => x.core), [0])
+  assert.deepEqual(split.splitLoot(10, [m('A', 0)]).map(x => x.core), [0])
+  for (const total of [1, 7, 999, 12345]) {
+    const r = split.splitLoot(total, [m('A', 1.5), m('B', 1), m('C', 0.5), m('D', 3)])
+    assert.equal(r.reduce((a, x) => a + x.core, 0), total)
+  }
+})
+
+test('loot split: units, formatting and the copied line', () => {
+  assert.equal(split.toCore(2.5, 'div', 200), 500)
+  assert.equal(split.toCore(2.5, 'div', null), null)
+  assert.equal(split.toCore(80, 'core', null), 80)
+  assert.equal(split.toCore(-1, 'core', null), 0)
+  assert.equal(split.fmtShare(435, 200, 'c'), '2 div 35 c')
+  assert.equal(split.fmtShare(400, 200, 'c'), '2 div')
+  assert.equal(split.fmtShare(80, 200, 'ex'), '80 ex')
+  assert.equal(split.fmtShare(80, null, 'ex'), '80 ex')
+  const shares = split.splitLoot(1000, [{ name: 'Me', weight: 2 }, { name: 'Bob', weight: 1 }, { name: 'Gone', weight: 0 }])
+  assert.equal(split.splitLine({ drop: 'Mageblood\n', total: 1000, shares, divRate: 200, short: 'c' }),
+    'Mageblood split 5 div (1000 c, 1 div = 200 c): Me x2 3 div 67 c, Bob 1 div 133 c')
+})
+
+test('loot split: saved party is cleaned on load', () => {
+  globalThis.localStorage = { s: {}, getItem (k) { return this.s[k] ?? null }, setItem (k, v) { this.s[k] = v } }
+  assert.deepEqual(split.loadSplit(), split.defaultState())
+  localStorage.setItem(split.SPLIT_KEY, JSON.stringify({ members: [{ name: ' Al\nice ', weight: 99 }, null, { name: 5, weight: -1 }], drop: 7 }))
+  assert.deepEqual(split.loadSplit(), { members: [{ name: 'Al ice', weight: 10 }, { name: '', weight: 1 }], drop: '' })
+})
