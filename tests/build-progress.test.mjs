@@ -90,18 +90,34 @@ test('upgrades (Q18): ranked by gain per chaos, losers and unpriced left out, to
   assert.equal(bp.perHundredChaos(u('a', 0.5, 1)), 100, 'under 1c counts as 1c')
 })
 
-test('upgrades (Q18): cheapest unique price, candidates are unticked uniques', () => {
+test('upgrades (Q18): cheapest unique price', () => {
   const l = [{ ns: 'UNIQUE', name: 'Tabula Rasa', chaos: 40 }, { ns: 'UNIQUE', name: 'Tabula Rasa', chaos: 12 }, { ns: 'ITEM', name: 'Tabula Rasa', chaos: 1 }, { ns: 'UNIQUE', name: 'X', chaos: 0 }]
   assert.equal(bp.cheapestUnique(l, 'Tabula Rasa'), 12)
   assert.equal(bp.cheapestUnique(l, 'X'), null)
+})
+
+test('upgrade finder (N1): every unticked slot, gear before jewels and flasks, capped', () => {
   const rows = [
+    { item: item('Flask 1', 'Flask', { group: 'flask' }), owned: false },
     { item: item('Body Armour', 'Tabula', { rarity: 'Unique' }), owned: false },
     { item: item('Helmet', 'Crown', { rarity: 'Unique' }), owned: true },
-    { item: item('Gloves', 'Grip'), owned: false }
+    { item: item('Jewel 1', 'J', { group: 'jewel' }), owned: false },
+    { item: item('Gloves', 'Grip'), owned: false },
+    { item: item('Weapon 1 Swap', 'S', { group: 'swap' }), owned: false }
   ]
-  const c = bp.upgradeCandidates(rows)
-  assert.deepEqual(c.uniques.map(i => i.slot), ['Body Armour'])
-  assert.deepEqual(c.rares.map(i => i.slot), ['Gloves'])
-  const many = Array.from({ length: 12 }, (_, i) => ({ item: item('J' + i, 'J', { rarity: 'Unique' }), owned: false }))
-  assert.equal(bp.upgradeCandidates(many).uniques.length, bp.MAX_UPGRADE_CHECKS)
+  assert.deepEqual(bp.finderCandidates(rows).map(i => i.slot), ['Body Armour', 'Gloves', 'Jewel 1', 'Flask 1'])
+  const many = Array.from({ length: 20 }, (_, i) => ({ item: item('J' + i, 'J'), owned: false }))
+  assert.equal(bp.finderCandidates(many).length, bp.MAX_SLOT_CHECKS)
+})
+
+test('upgrade finder (N1): priced gains by gain per chaos, unpriced by gain, rest no gain', () => {
+  const imp = (score) => ({ dpsPct: score, ehpPct: 0, score, slot: '' })
+  const u = (name, chaos, score) => ({ item: name, chaos, impact: score == null ? null : imp(score) })
+  const r = bp.sortSlotUpgrades([
+    u('ring', 100, 10), u('boots', 5, 2), u('rare gloves', null, 8), u('rare helm', null, 20),
+    u('belt', 50, -1), u('amulet', 20, 0.01), u('jewel', 10, null), u('body', 0, 30)
+  ])
+  assert.deepEqual(r.priced.map(x => x.item), ['boots', 'ring'], 'boots 40 per 100c beats ring 10')
+  assert.deepEqual(r.unpriced.map(x => x.item), ['body', 'rare helm', 'rare gloves'], 'a 0 price counts as no price')
+  assert.deepEqual(r.noGain.map(x => x.item).sort(), ['amulet', 'belt', 'jewel'])
 })

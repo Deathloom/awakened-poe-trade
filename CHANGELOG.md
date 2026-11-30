@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- **Upgrade finder** (Build progress, replaces Next upgrades): every gear slot you haven't ticked, the build's item vs your character in Path of Building (DPS / eHP), ranked by gain per chaos (PoE2: exalted). Uniques priced from poe.ninja; rares and magic get **Price** on click (median of the 10 cheapest similar trade listings, normal rate limit, nothing in the background). Works in PoE1 and PoE2; rare **Price** in Market → Shopping now works in PoE2 too.
 - Path of Building (PoE1) moves to the PoB fork release c5ffa6f (PoB 2.69.0 + the headless servers report their capabilities on start; PoE2 build tools unchanged) (#377)
 
 ## [1.0.101] - 2026-11-29
