@@ -548,6 +548,10 @@ export interface PricingResult {
   level?: string;
   gemSockets?: number;
   relativeDate: string;
+  /** Deathloom fork (W2): ISO time the listing was indexed (age colour). */
+  indexedAt?: string;
+  /** Deathloom fork (W2): price in the core currency at poe.ninja's rate. */
+  coreValue?: number;
   priceAmount: number;
   priceCurrency: string;
   priceCurrencyRank?: number;
@@ -1303,7 +1307,8 @@ export async function requestResults(
   resultIds: string[],
   opts: { accountName: string },
 ): Promise<PricingResult[]> {
-  const { cachedCurrencyByQuery, xchgRateCurrency } = usePoeninja();
+  const { cachedCurrencyByQuery, xchgRateCurrency, xchgRate, findPriceByQuery } =
+    usePoeninja();
   // Solves cached results showing random incorrect values
   cache.purgeIfDifferentCurrency(xchgRateCurrency.value?.id);
 
@@ -1393,6 +1398,12 @@ export async function requestResults(
         DateTime.fromISO(result.listing.indexed).toRelative({
           style: "short",
         }) ?? "",
+      indexedAt: result.listing.indexed,
+      coreValue: coreValueOf(
+        findPriceByQuery(query),
+        result.listing.price?.amount ?? 0,
+        xchgRate.value,
+      ),
       priceAmount: result.listing.price?.amount ?? 0,
       priceCurrency: result.listing.price?.currency ?? "no price",
       priceCurrencyRank,
@@ -1413,6 +1424,17 @@ export async function requestResults(
       gone: result.gone,
     };
   });
+}
+
+// Deathloom fork (W2): exact core-currency value for sorting (normalizedPrice
+// rounds anything near a divine to 1 div).
+function coreValueOf(
+  price: { primaryValue: number } | null,
+  amount: number,
+  rate: number | undefined,
+): number | undefined {
+  if (!price || !rate || !amount) return undefined;
+  return price.primaryValue * amount * rate;
 }
 
 function getMinMax(roll: StatFilter["roll"]) {
