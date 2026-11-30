@@ -19,7 +19,7 @@
     <build-impact v-if="impactItem" :item="impactItem" class="mx-4 mt-4 -mb-2" />
     <!-- PoE2 wave 5: waystone mods bad for your build -->
     <poe2-waystone-warnings v-if="isWaystone" :raw-text="item.value.rawText || clipboard" class="mx-4 mt-4 -mb-2" />
-    <checked-item v-if="isLeagueSelected" :item="item.value" :advanced-check="advancedCheck" />
+    <checked-item v-if="isLeagueSelected" :item="item.value" :advanced-check="advancedCheck" :initial-search="initialSearch ?? null" />
   </template>
 </template>
 
@@ -52,6 +52,8 @@ const props = defineProps<{
   advancedCheck: boolean
   // changes on every check, so the same text checked twice is parsed again
   checkId: number
+  // Deathloom fork (W1): set by the instant card
+  initialSearch?: boolean | null
 }>()
 
 const { t } = useI18n()
