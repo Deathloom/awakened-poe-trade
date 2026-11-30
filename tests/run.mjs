@@ -84,6 +84,7 @@ const MODULES = {
   'pob-announce': 'main/src/pob/announce.ts',
   'watchlist-store': 'renderer/src/web/market-history/watchlist-store.ts',
   'build-progress': 'renderer/src/web/pob/build-progress.ts',
+  'jewel-finders': 'renderer/src/web/pob/jewel-finders.ts',
   'boss-readiness': 'renderer/src/web/pob/boss-readiness.ts',
   'league-recap': 'renderer/src/web/cheats/league-recap.ts',
   'game-log': 'renderer/src/web/companion/game-log.ts',
