@@ -31,11 +31,24 @@
             <button class="px-2 rounded bg-red-700 hover:bg-red-600" @click="apply(b.path)">Delete</button>
             <button class="ui-btn ui-btn-quiet" @click="editing = null">Cancel</button>
           </template>
+          <div v-else-if="editing === b.path && mode === 'versions'" class="flex-1 flex flex-col">
+            <div class="flex items-center gap-x-2">
+              <span class="flex-1 truncate">{{ b.label }}: earlier versions</span>
+              <button class="ui-btn ui-btn-quiet" @click="editing = null">Close</button>
+            </div>
+            <div v-if="!versions.length" class="text-gray-500 text-xs">None yet. A version is kept each time Orbhoarder loads a newly saved copy of this build.</div>
+            <div v-for="(v, i) of versions" :key="v.at" class="flex items-center gap-x-2 pl-2 text-xs">
+              <span class="flex-1">{{ versionText(v.at) }} <span class="text-gray-500">· {{ Math.max(1, Math.round(v.size / 1024)) }} kB{{ i === 0 ? ' · newest' : '' }}</span></span>
+              <button v-if="i > 0" class="px-2 rounded bg-gray-600 hover:bg-gray-500" :disabled="busy" @click="restoreVersion(b.path, v.at)">Restore</button>
+            </div>
+            <div class="text-xs text-gray-500">Restore keeps the current version first, so you can go back. Last 20 kept, on this PC only.</div>
+          </div>
           <template v-else>
             <span class="flex-1 truncate" :class="b.path === list?.active ? 'text-yellow-300' : 'text-gray-200'"
               :title="b.path === list?.active ? 'Active build' : b.path">{{ b.label }}</span>
             <button class="ui-btn ui-btn-quiet" title="Rename" :disabled="busy" @click="start(b, 'rename')"><i class="fas fa-i-cursor" /></button>
             <button class="ui-btn ui-btn-quiet" title="Move to a folder" :disabled="busy" @click="start(b, 'move')"><i class="fas fa-folder-open" /></button>
+            <button class="ui-btn ui-btn-quiet" title="Earlier versions" :disabled="busy" @click="openVersions(b.path)"><i class="fas fa-history" /></button>
             <button class="ui-btn ui-btn-quiet" title="Duplicate" :disabled="busy" @click="run('duplicate', b.path)"><i class="fas fa-clone" /></button>
             <button class="text-gray-500 hover:text-red-400" title="Delete" :disabled="busy" @click="start(b, 'delete')"><i class="fas fa-trash" /></button>
           </template>
@@ -65,7 +78,8 @@ const busy = ref(false)
 const error = ref('')
 const filter = ref('')
 const editing = ref<string | null>(null)
-const mode = ref<'rename' | 'move' | 'delete'>('rename')
+const mode = ref<'rename' | 'move' | 'delete' | 'versions'>('rename')
+const versions = shallowRef<Array<{ at: number, size: number }>>([])
 const editText = ref('')
 const editEl = ref<HTMLInputElement[]>()
 
@@ -88,7 +102,33 @@ const lsManage = Host.onEvent('MAIN->CLIENT::pob-manage-build', (e) => {
   editing.value = null
   emit('changed')
 })
-onUnmounted(() => { lsBuilds.abort(); lsManage.abort() })
+// Deathloom fork (B2): earlier versions of a build
+const lsVersions = Host.onEvent('MAIN->CLIENT::pob-build-versions', (e) => {
+  if (e.requestId !== lastId) return
+  busy.value = false
+  if (!e.ok) { error.value = e.error ?? 'Unknown error'; return }
+  error.value = ''
+  versions.value = e.versions ?? []
+  if (e.list) { list.value = e.list; emit('changed') }
+})
+onUnmounted(() => { lsBuilds.abort(); lsManage.abort(); lsVersions.abort() })
+
+function askVersions (path: string, restore?: number) {
+  busy.value = true
+  error.value = ''
+  lastId = (lastId + 1000) | 0
+  Host.sendEvent({ name: 'CLIENT->MAIN::pob-build-versions', payload: { requestId: lastId, path, restore } })
+}
+function openVersions (path: string) {
+  versions.value = []
+  mode.value = 'versions'
+  editing.value = path
+  askVersions(path)
+}
+function restoreVersion (path: string, at: number) { askVersions(path, at) }
+function versionText (at: number) {
+  return new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
 
 function load () {
   busy.value = true

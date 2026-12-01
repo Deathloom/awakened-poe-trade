@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- **Earlier versions of your builds** (PoE1 and PoE2): Build → ⋯ → Manage builds → clock button. Orbhoarder keeps a copy each time it loads a newly saved version of one of your builds (last 20, on this PC) and can put an old one back; the current version is kept first, so a restore can be undone.
 - **Friends → Group** (PoE1 and PoE2): opt-in sharing with your build-sharing group. **League race card**: your character, level, campaign time and deaths (from the game's log) next to your friends', for the game and league you play. **Shopping lists**: what friends' builds still need, marked when it is on your Sell list. Travels with Push / Pull like atlas builds; off by default, and turning it off removes your file.
 - **Saved trade searches** (Trade → Trade site, PoE1 and PoE2): the ★ button saves the search or bulk exchange you are on under a name and lists your saved ones to open again in one click (per game, kept on this PC).
 - **Budget plan** (Market → Shopping, PoE1 and PoE2): what to buy first when money is short. The build's still-needed uniques and gems (PoE2: your buy list), cheapest first, grouped by what you have spent in total at each step (league-start gear plan).

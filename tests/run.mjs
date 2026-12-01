@@ -102,6 +102,7 @@ const MODULES = {
   'trade-links': 'renderer/src/web/desktop/trade-links.ts',
   'trade-saved': 'renderer/src/web/desktop/trade-saved.ts',
   'group-files': 'main/src/pob/GroupFiles.ts',
+  'build-history': 'main/src/pob/build-history.ts',
   'ninja-links': 'renderer/src/web/desktop/ninja-links.ts',
   'gem-profit': 'renderer/src/web/market-history/gem-profit.ts',
   'bulk-sell': 'renderer/src/web/market-history/bulk-sell.ts',

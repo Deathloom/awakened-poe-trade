@@ -10,6 +10,7 @@ import * as fs from 'fs/promises'
 import { readFileSync, readdirSync } from 'fs'
 import * as path from 'path'
 import { applyBuildOp, realFileInside, type BuildFileOp } from './BuildFiles'
+import { BuildHistory } from './build-history'
 import { parseBuildXml, treeJewels } from './build-xml'
 import { parseTreeSprites } from './tree-art'
 import { lootGoblinUserAgent } from '../proxy'
@@ -102,6 +103,12 @@ export class PobImpact {
   // Deathloom fork (PoE2 wave 5): PoE2 characters remember PoE2 builds (own file)
   private characterBuilds2 = new CharacterBuilds(path.join(app.getPath('userData'), 'apt-data', 'pob-characters.poe2.json'))
   private get characterBuilds () { return this.game === 'poe2' ? this.characterBuilds2 : this.characterBuilds1 }
+  // Deathloom fork (B2): earlier versions of your own builds, per game
+  private histories = {
+    poe1: new BuildHistory(path.join(app.getPath('userData'), 'build-history', 'poe1')),
+    poe2: new BuildHistory(path.join(app.getPath('userData'), 'build-history', 'poe2'))
+  }
+  private get history () { return this.histories[this.game === 'poe2' ? 'poe2' : 'poe1'] }
 
   constructor (
     private server: ServerEvents,
@@ -171,6 +178,11 @@ export class PobImpact {
       // tree, gems and build list stale
       if (shouldAnnounce('CLIENT->MAIN::pob-manage-build', req)) this.announceAfterQueue()
     })
+    this.server.onEventAnyClient('CLIENT->MAIN::pob-build-versions', ({ requestId, path: rel, restore }) => {
+      this.reply('MAIN->CLIENT::pob-build-versions', requestId, async () => await this.buildVersions(rel, restore))
+      // a restored build changes what every window shows
+      if (restore != null) this.announceAfterQueue()
+    })
     this.server.onEventAnyClient('CLIENT->MAIN::pob-tree', ({ requestId, refreshGear }) => {
       this.reply('MAIN->CLIENT::pob-tree', requestId, async () => await this.tree(refreshGear === true))
     })
@@ -216,7 +228,7 @@ export class PobImpact {
     })
   }
 
-  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-craft'> (
+  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-craft'> (
     name: N, requestId: number, work: () => Promise<Record<string, unknown>>
   ) {
     const send = this.server.replyTo()
@@ -819,6 +831,12 @@ export class PobImpact {
       this.appliedLoadout = ''
       this.loadedRel = rel
       this.logger.write(`info [PoB] loaded build "${this.loadedBuild.name}"`)
+      // B2: keep this saved version (own builds only)
+      if (this.viewingOwn()) {
+        await this.history.snapshot(rel, buildPath, stat.mtimeMs).catch((err: Error) => {
+          this.logger.write(`warn [PoB] build history: ${err.message}`)
+        })
+      }
     }
     if (choice && choice !== this.appliedLoadout) {
       try {
@@ -1086,10 +1104,31 @@ export class PobImpact {
     if (wasActive && result && req.op !== 'duplicate') {
       await this.writeActive(root, result)
     }
+    if (result && (req.op === 'rename' || req.op === 'move')) await this.history.move(req.path, result)
     // auto sync pushes the change (a delete is deleted on GitHub too)
     if (this.game !== 'poe2' || this.cfg?.player) this.onPlayerFilesChanged()
     const list = await this.listBuilds()
     return { path: result, list }
+  }
+
+  // Deathloom fork (B2): a build's earlier versions; restore = put one back
+  async buildVersions (rel: unknown, restore?: unknown): Promise<{ versions: Array<{ at: number, size: number }>, list?: PobBuildList }> {
+    if (typeof rel !== 'string' || !rel.toLowerCase().endsWith('.xml')) throw new Error('Not a build file')
+    if (!this.viewingOwn()) throw new Error('You can only restore your own builds (switch Player back to yourself)')
+    const root = this.ownDir()
+    const file = await realFileInside(root, rel).catch(() => null)
+    if (!file) throw new Error('Build not found in your folder')
+    if (restore != null) {
+      await this.history.restore(rel, file, Number(restore))
+      this.logger.write(`info [PoB] build restored: ${rel} (version ${String(restore)})`)
+      this.loadedKey = null
+      if (this.game !== 'poe2' || this.cfg?.player) this.onPlayerFilesChanged()
+      return { versions: await this.history.versions(rel), list: await this.listBuilds() }
+    }
+    // the file as it is now counts as a version too
+    const st = await fs.stat(file)
+    await this.history.snapshot(rel, file, st.mtimeMs).catch(() => false)
+    return { versions: await this.history.versions(rel) }
   }
 
   // Write active.txt: keeps comment lines, replaces the build line
