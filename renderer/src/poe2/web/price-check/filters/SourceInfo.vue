@@ -14,11 +14,7 @@
         {{ stat.contribution }}
       </div>
     </div>
-    <mod-tier-ladder v-if="item && filter.sources.length <= 2"
-      game="poe2"
-      :info="source.modifier.info"
-      :base-name="item.info.refName"
-      :item-level="item.itemLevel" />
+    <mod-tier-ladder :rows="tiers" />
   </div>
 </template>
 
@@ -32,12 +28,13 @@ import type { StatFilter } from "./interfaces";
 
 import ItemModifierText from "@/web/ui/ItemModifierText.vue";
 import ModTierLadder from "@/web/price-check/filters/ModTierLadder.vue";
+import type { TierRow } from "@/web/price-check/filters/mod-tiers";
 
 const props = defineProps<{
   source: StatCalculated["sources"][number];
   filter: StatFilter;
-  // Deathloom fork (W3): base + item level for the tier list.
-  item?: { info: { refName: string }, itemLevel?: number };
+  // Deathloom fork (W3): this mod's tier list (useTierLadders in FilterModifier).
+  tiers?: TierRow[] | null;
 }>();
 
 const { t } = useI18n();

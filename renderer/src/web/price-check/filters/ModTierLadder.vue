@@ -11,32 +11,17 @@
 
 <script setup lang="ts">
 // Deathloom fork (W3): all tiers of the hovered mod for this base, the item's own
-// tier marked, tiers its item level can't roll greyed.
-import { ref, watchEffect } from 'vue'
-import { loadModTiers, tierLadder, type TierModInfo, type TierRow } from './mod-tiers'
+// tier marked, tiers its item level can't roll greyed. Rows come from
+// useTierLadders (use-tier-ladders.ts).
+import type { TierRow } from './mod-tiers'
 
-const props = defineProps<{
-  game: 'poe1' | 'poe2'
-  info: TierModInfo
-  baseName?: string
-  itemLevel?: number
+defineProps<{
+  rows?: TierRow[] | null
 }>()
-
-const rows = ref<TierRow[] | null>(null)
-
-watchEffect(async () => {
-  const { game, info, baseName, itemLevel } = props
-  rows.value = null
-  if (!baseName || !info.name) return
-  const data = await loadModTiers(game)
-  if (!data || props.baseName !== baseName || props.info !== info) return
-  rows.value = tierLadder(data, baseName, info, itemLevel)
-})
 </script>
-
 <style lang="postcss" module>
 .ladder {
-  @apply text-xs leading-tight text-gray-500 mt-1 mb-0.5;
+  @apply text-xs leading-tight text-gray-400 mt-1 mb-0.5;
   border-collapse: collapse;
 }
 .ladder td {
@@ -55,6 +40,6 @@ watchEffect(async () => {
   @apply text-yellow-400;
 }
 .tooHigh {
-  @apply text-gray-700;
+  @apply text-gray-600;
 }
 </style>
