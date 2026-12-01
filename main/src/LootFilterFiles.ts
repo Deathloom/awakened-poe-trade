@@ -14,7 +14,7 @@ import {
   wantsCount, MAX_FILTER_BYTES, type LootFilterWants
 } from '../../ipc/loot-filter'
 import type { Game } from '../../ipc/game'
-import { cleanEdits, editBlocks } from '../../ipc/loot-filter-edit'
+import { applyRuleEdits, cleanEdits, editBlocks } from '../../ipc/loot-filter-edit'
 
 function sameDir (a: string, b: string): boolean {
   return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b
@@ -42,7 +42,7 @@ async function fileInside (realDir: string, name: string): Promise<string | null
   return full
 }
 
-export interface MakeResult { ok: boolean, error?: string, written?: string, count?: number, refused?: string[], unchanged?: boolean, edits?: number }
+export interface MakeResult { ok: boolean, error?: string, written?: string, count?: number, refused?: string[], unchanged?: boolean, edits?: number, missing?: number }
 
 // His filter (one of his .filter files in the folder, a real file, not too big), BOM dropped.
 async function readSource (realDir: string, source: unknown): Promise<{ ok: true, body: Buffer, mtimeMs: number } | { ok: false, error: string }> {
@@ -93,7 +93,10 @@ export async function makeAddon (dir: string, source: unknown, wantsIn: unknown,
   if (!out) return { ok: false, error: 'That file is not in the filter folder.' }
   const src = await readSource(realDir, source)
   if (!src.ok) return src
-  const body = src.body
+  // part 2: rule edits change rules in the add-on's copy of his filter (his file stays as it is)
+  let body = src.body
+  const rules = applyRuleEdits(body.toString('utf8'), edits)
+  if (rules.applied) body = Buffer.from(rules.text, 'utf8')
 
   const head = addonBlocks(wants as LootFilterWants, { source, game, when, edits: editBlocks(edits) })
   const text = Buffer.concat([Buffer.from(head, 'utf8'), body])
@@ -112,7 +115,7 @@ export async function makeAddon (dir: string, source: unknown, wantsIn: unknown,
       }
       // Q11: same content already there: leave the file (and its date) alone
       if (ost.size === text.length && text.equals(await fh.readFile())) {
-        return { ok: true, written: outName, count, refused, unchanged: true, edits: edits.length }
+        return { ok: true, written: outName, count, refused, unchanged: true, edits: edits.length, missing: rules.missing }
       }
     } finally { await fh.close() }
   } catch (err) {
@@ -123,5 +126,5 @@ export async function makeAddon (dir: string, source: unknown, wantsIn: unknown,
   const flags = fsc.O_WRONLY | fsc.O_CREAT | fsc.O_TRUNC | (fsc.O_NOFOLLOW ?? 0)
   const fh = await fs.open(out, flags, 0o644)
   try { await fh.writeFile(text) } finally { await fh.close() }
-  return { ok: true, written: outName, count, refused, edits: edits.length }
+  return { ok: true, written: outName, count, refused, edits: edits.length, missing: rules.missing }
 }

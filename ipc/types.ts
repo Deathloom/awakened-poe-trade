@@ -761,6 +761,8 @@ type IpcLootFilterResult =
     unchanged?: boolean
     // W8: edits written; read: his filter's text and its file time (same: unchanged, no text)
     edits?: number
+    // rule edits whose rule is no longer in his filter (skipped)
+    missing?: number
     text?: string
     mtimeMs?: number
     same?: boolean

@@ -73,9 +73,32 @@
           </div>
         </template>
 
+        <!-- part 2: edit the rule itself -->
+        <details v-if="hit && hit.origin === 'filter'" class="px-2 py-1 border-t border-gray-700" @toggle="startRuleEdit">
+          <summary class="cursor-pointer text-gray-400">Edit this rule (everything it catches)</summary>
+          <div class="flex items-center gap-3 mt-1">
+            <label class="flex items-center gap-1"><input v-model="ruleShow" type="radio" :value="true">Show</label>
+            <label class="flex items-center gap-1"><input v-model="ruleShow" type="radio" :value="false">Hide</label>
+            <span class="ml-auto truncate" :style="previewStyle(lookOf(ruleLines.good), true)">{{ item.info.name }}</span>
+          </div>
+          <div v-if="tiers.length" class="flex flex-wrap gap-1 mt-1">
+            <span class="text-gray-500">Look of</span>
+            <button v-for="t of tiers" :key="t.index" class="btn text-xs" :style="previewStyle(lookOf(blocks[t.index].actions), true)"
+              @click="ruleText = blocks[t.index].actions.join('\n')">{{ t.tier }}</button>
+          </div>
+          <textarea v-model="ruleText" rows="6" spellcheck="false" class="w-full mt-1 bg-gray-800 rounded px-1 font-mono text-xs"
+            placeholder="SetFontSize 40&#10;SetTextColor 255 255 255 255&#10;MinimapIcon 1 Yellow Circle" />
+          <div v-if="ruleLines.bad.length" class="text-red-400 text-xs">Not a style line (left out): {{ ruleLines.bad.slice(0, 3).join(' · ') }}</div>
+          <div class="text-gray-500 text-xs">One style line each: SetFontSize, SetTextColor / SetBorderColor / SetBackgroundColor (r g b a), PlayEffect, MinimapIcon, PlayAlertSound, CustomAlertSound, drop sound on/off. Conditions stay as they are.</div>
+          <button class="btn mt-1" :disabled="ruleLines.good.length > 14" @click="saveRule"><i class="fas fa-check mr-1" />Save rule</button>
+        </details>
+        <div v-if="missing.length" class="px-2 py-1 text-yellow-300 text-xs">
+          {{ missing.length }} rule edit{{ missing.length === 1 ? '' : 's' }} no longer match a rule in your filter (it was updated); they are skipped. Remove them in Settings → Loot filter.
+        </div>
+
         <!-- edits for it, undo -->
         <div v-if="mine.length" class="px-2 py-1 border-t border-gray-700">
-          <div class="text-gray-400">Your edits for {{ base }}</div>
+          <div class="text-gray-400">Your edits for {{ base }}<template v-if="hit?.origin === 'filter'"> and this rule</template></div>
           <div v-for="e of mine" :key="e.id" class="flex items-center gap-2">
             <span class="flex-1 truncate">{{ e.label }} <span class="text-gray-500">· {{ editTarget(e) }}</span></span>
             <button class="text-gray-500 hover:text-red-400" title="Remove this edit" @click="removeLfEdit(e.id)"><i class="fas fa-times" /></button>
@@ -100,7 +123,7 @@ import type { ParsedItem } from '@/parser'
 import { AppConfig } from '@/web/Config'
 import { addonBlocks } from '@ipc/loot-filter'
 import {
-  editBlocks, editTarget, isSafeActionLine, lookOf, matchItem, parseFilter, sameTypeTiers, PRESET_LOOKS,
+  applyRuleEditsToBlocks, editBlocks, editTarget, isSafeActionLine, lookOf, matchItem, missingRuleEdits, parseFilter, sameTypeTiers, PRESET_LOOKS,
   type FilterBlock, type FilterCond, type FilterLook
 } from '@ipc/loot-filter-edit'
 import { lfEdits, lfLastWants, lfSettings, lfStatus, addLfEdit, removeLfEdit, undoLfEdit } from '../market-history/loot-filter-store'
@@ -122,12 +145,15 @@ watch(() => props.item, () => {
 }, { immediate: true })
 watch(source, (s) => { if (s && !otherDevice) loadFilter(s) })
 
+// his filter as the add-on has it (rule edits applied)
+const fileBlocks = computed(() => applyRuleEditsToBlocks(state.value.blocks, edits.value))
+const missing = computed(() => state.value.blocks.length ? missingRuleEdits(state.value.blocks, edits.value) : [])
 // Orbhoarder's blocks at the top of the add-on (edits, Shopping list), then his filter
 const blocks = computed<FilterBlock[]>(() => {
   const game = AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
   const head = addonBlocks(lfLastWants.value?.wants ?? { bases: [], uniqueBases: [], gems: [] },
     { source: source.value, game, edits: editBlocks(edits.value) })
-  return [...parseFilter(head, 'orbhoarder'), ...state.value.blocks]
+  return [...parseFilter(head, 'orbhoarder'), ...fileBlocks.value]
 })
 const facts = computed(() => itemFacts(props.item, typeof areaLevel.value === 'number' ? areaLevel.value : null))
 const match = computed(() => matchItem(blocks.value, facts.value))
@@ -145,8 +171,29 @@ const notEditable = computed(() => props.item.info.gem?.transfigured
   ? 'Transfigured gems can\'t be edited yet (filters name them by the gem they come from).'
   : 'This item\'s name can\'t go in a filter.')
 
-const tiers = computed(() => hit.value && hit.value.origin === 'filter' ? sameTypeTiers(state.value.blocks, hit.value).map(t => ({ ...t, index: t.index + blocks.value.length - state.value.blocks.length })) : [])
-const mine = computed(() => edits.value.filter(e => e.base.toLowerCase() === base.value.toLowerCase()).reverse())
+const tiers = computed(() => hit.value && hit.value.origin === 'filter' ? sameTypeTiers(fileBlocks.value, hit.value).map(t => ({ ...t, index: t.index + blocks.value.length - fileBlocks.value.length })) : [])
+const mine = computed(() => edits.value.filter(e => e.rule
+  ? (hit.value?.origin === 'filter' && e.rule.hash === hit.value.hash)
+  : e.base.toLowerCase() === base.value.toLowerCase()).reverse())
+
+// rule editor
+const ruleShow = ref(true)
+const ruleText = ref('')
+const ruleLines = computed(() => {
+  const lines = ruleText.value.split(/\r?\n/).map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean)
+  return { good: lines.filter(isSafeActionLine), bad: lines.filter(l => !isSafeActionLine(l)) }
+})
+function startRuleEdit (e: Event) {
+  if (!(e.target as HTMLDetailsElement).open || !hit.value) return
+  ruleShow.value = hit.value.vis !== 'Hide'
+  ruleText.value = hit.value.actions.join('\n')
+}
+watch(hit, (h) => { if (h) { ruleShow.value = h.vis !== 'Hide'; ruleText.value = h.actions.join('\n') } })
+function saveRule () {
+  const h = hit.value
+  if (!h || h.origin !== 'filter') return
+  addLfEdit({ base: '', rule: { line: h.line, hash: h.hash }, show: ruleShow.value, style: ruleLines.value.good.slice(0, 14), label: `Rule line ${h.line}${h.tier ? ` (${h.tier})` : ''}`.replace(/[^\p{L}\p{N} .,:'()+\->_/]/gu, '').slice(0, 60) })
+}
 
 // a status written in the last minute (this edit's answer)
 const recent = computed(() => status.value && Date.now() - Date.parse(status.value.at) < 60_000)
@@ -170,7 +217,7 @@ function where (b: FilterBlock): string {
     const e = b.editId ? edits.value.find(x => x.id === b.editId) : undefined
     return e ? `your edit (${e.label}, ${editTarget(e)})` : 'Orbhoarder (Shopping list)'
   }
-  return `your filter, line ${b.line}`
+  return `your filter, line ${b.line}${b.ruleEditId ? ' (edited)' : ''}`
 }
 function condText (c: FilterCond, max: number): string {
   const vals = c.values.length > max ? [...c.values.slice(0, max), `+${c.values.length - max} more`] : c.values

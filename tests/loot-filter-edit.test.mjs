@@ -79,6 +79,11 @@ test('loot filter editor: first sure match, maybes before it, Continue styles', 
   assert.equal(ed.evalCond({ key: 'HasInfluence', op: '', values: ['None'] }, { base: 'x', influences: [] }), 'yes')
   assert.equal(ed.evalCond({ key: 'Corrupted', op: '', values: ['False'] }, { base: 'x', corrupted: true }), 'no')
   assert.equal(ed.evalCond({ key: 'DropLevel', op: '>=', values: ['60'] }, { base: 'x' }), 'maybe')
+  assert.equal(ed.evalCond({ key: 'HasExplicitMod', op: '', values: ['of Haast'] }, { base: 'x' }), 'maybe')
+  assert.equal(ed.evalCond({ key: 'HasExplicitMod', op: '>=', values: ['2', 'of Haast'] }, { base: 'x', noMods: true }), 'no')
+  assert.equal(ed.evalCond({ key: 'HasExplicitMod', op: '', values: ['0', 'of Haast'] }, { base: 'x', noMods: true }), 'maybe')
+  assert.equal(ed.evalCond({ key: 'AnyEnchantment', op: '', values: ['True'] }, { base: 'x', noMods: true }), 'no')
+  assert.equal(ed.evalCond({ key: 'MemoryStrands', op: '>=', values: ['1'] }, { base: 'x' }), 'no')
 })
 
 test('loot filter editor: other tiers of the same type', () => {
@@ -146,4 +151,53 @@ test('loot filter editor: main reads his filter and writes edits first in the ad
   assert.equal(readFileSync(join(dir, 'Mine.filter'), 'utf8'), FILTER)
   // no edits, nothing to buy, not automatic: refused as before
   assert.equal((await lootFiles.makeAddon(dir, 'Mine.filter', empty, 'poe1')).ok, false)
+})
+
+test('loot filter editor part 2: rule edits change the rule in the add-on copy only', async () => {
+  const b = ed.parseFilter(FILTER)
+  assert.match(b[1].hash, /^[0-9a-f]{8}$/)
+  // comments don't change a rule's hash; text does
+  assert.equal(ed.parseFilter(FILTER.replace('$tier->t3', '$tier->t3x'))[1].hash, b[1].hash)
+  assert.notEqual(ed.parseFilter(FILTER.replace('SetFontSize 40', 'SetFontSize 41'))[1].hash, b[1].hash)
+
+  const rule = { id: 'r1', at: '2026-12-01T10:00:00.000Z', show: false, base: '', rule: { line: 8, hash: b[1].hash }, style: ['SetFontSize 20', 'SetTextColor 1 2 3'], label: 'Rule line 8' }
+  assert.deepEqual(ed.cleanEdit(rule), rule)
+  assert.equal(ed.cleanEdit({ ...rule, base: 'Chaos Orb' }), null)
+  assert.equal(ed.cleanEdit({ ...rule, rule: { line: 8, hash: 'zz' } }), null)
+  assert.equal(ed.editBlocks([rule]).length, 0)
+  assert.equal(ed.editTarget(rule), 'rule at line 8')
+
+  const { text, applied, missing } = ed.applyRuleEdits(FILTER, [rule])
+  assert.equal(applied, 1)
+  assert.equal(missing, 0)
+  assert.match(text, /\r\nHide # \$type->currency \$tier->t3\r\n {2}BaseType == "Chaos Orb" "Orb of Fusing"\r\n {2}SetFontSize 20\r\n {2}SetTextColor 1 2 3\r\n\r\nHide # \$type->currency \$tier->t6/)
+  assert.equal(text.split('\r\n').length, FILTER.split('\r\n').length + 1)
+  assert.equal(ed.matchItem(ed.parseFilter(text), { base: 'Chaos Orb' }).hit, 1)
+  assert.equal(ed.parseFilter(text)[1].vis, 'Hide')
+  // the renderer's view says the same
+  const view = ed.applyRuleEditsToBlocks(b, [rule])
+  assert.deepEqual([view[1].vis, view[1].actions, view[1].ruleEditId], ['Hide', ['SetFontSize 20', 'SetTextColor 1 2 3'], 'r1'])
+  // style goes before Continue
+  const b3 = { ...rule, id: 'r2', show: true, rule: { line: 16, hash: b[3].hash }, style: ['SetFontSize 33'] }
+  const t3 = ed.applyRuleEdits(FILTER, [b3]).text
+  assert.match(t3, /Class "Body Armours"\r\n {2}SetFontSize 33\r\nContinue/)
+  // the rule moved (filter updated): found by its text; gone: skipped
+  const moved = ed.applyRuleEdits('# new line\r\n' + FILTER, [rule])
+  assert.equal(moved.applied, 1)
+  assert.equal(ed.applyRuleEdits(FILTER.replace('Orb of Fusing', 'Jeweller'), [rule]).missing, 1)
+  assert.equal(ed.missingRuleEdits(ed.parseFilter(FILTER.replace('Orb of Fusing', 'Jeweller')), [rule]).length, 1)
+  // nothing to do: same text back
+  assert.equal(ed.applyRuleEdits(FILTER, []).text, FILTER)
+
+  // main: his file unchanged, add-on copy edited
+  const { mkdtempSync, writeFileSync, readFileSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const dir = mkdtempSync(join(tmpdir(), 'lfr-'))
+  writeFileSync(join(dir, 'Mine.filter'), FILTER)
+  const res = await lootFiles.makeAddon(dir, 'Mine.filter', { bases: [], uniqueBases: [], gems: [] }, 'poe1', undefined, { edits: [rule] })
+  assert.equal(res.ok, true)
+  assert.equal(res.missing, 0)
+  assert.ok(readFileSync(join(dir, 'Mine + Orbhoarder.filter'), 'utf8').endsWith(text))
+  assert.equal(readFileSync(join(dir, 'Mine.filter'), 'utf8'), FILTER)
 })
