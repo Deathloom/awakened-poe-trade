@@ -2596,3 +2596,16 @@ test('farming: strategy setup cost replaces Cost/map, return rate', async () => 
   assert.equal(breach.returnRate, 4)
   assert.equal(mt.readSetups('[]') && Object.keys(mt.readSetups('[]')).length, 0)
 })
+
+// Deathloom fork (N5): craft worth it / stop point
+test('craft: worth it and stop point', async () => {
+  const cs = await import('./.build/craft-sim.mjs')
+  // 1% per try, 100 c per hit (1 c a try), item sells 150, base 10
+  const w = cs.craftWorth(100, 0.01, 150, 10)
+  assert.equal(w.profit, 40)
+  assert.equal(w.stopAfter, 140)
+  assert.ok(Math.abs(w.hitByStop - (1 - Math.pow(0.99, 140))) < 1e-9)
+  assert.equal(cs.craftWorth(100, 0.01, 50).profit, -50)
+  assert.equal(cs.craftWorth(0, 0.01, 50), null)
+  assert.equal(cs.craftWorth(10, 0, 50), null)
+})
