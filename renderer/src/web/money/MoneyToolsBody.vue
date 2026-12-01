@@ -27,6 +27,8 @@
     <LootSplit v-else-if="tab === 'split'" :divine="divine" />
     <!-- Deathloom fork (Codex tools 2/3): divination card sets vs reward -->
     <DivCards v-else-if="tab === 'cards'" :items="all" :money="money" />
+    <!-- Deathloom fork (Codex tools 3/3): dust per chaos (Kingsmarch disenchanting) -->
+    <DustTable v-else-if="tab === 'dust'" :items="all" :money="money" />
 
     <!-- Currency counter -->
     <div v-else class="flex-1 min-h-0 flex flex-col">
@@ -80,6 +82,7 @@ const TemplePlanner = defineAsyncComponent(async () => await import('./TemplePla
 const WombgiftValue = defineAsyncComponent(async () => await import('./WombgiftValue.vue'))
 const LootSplit = defineAsyncComponent(async () => await import('./LootSplit.vue'))
 const DivCards = defineAsyncComponent(async () => await import('./DivCards.vue'))
+const DustTable = defineAsyncComponent(async () => await import('./DustTable.vue'))
 
 const TABS = [
   { id: 'gems', label: 'Gems' },
@@ -90,7 +93,8 @@ const TABS = [
   { id: 'temple', label: 'Temple' },
   { id: 'wombgifts', label: 'Wombgifts' },
   { id: 'split', label: 'Loot split' },
-  { id: 'cards', label: 'Div cards' }
+  { id: 'cards', label: 'Div cards' },
+  { id: 'dust', label: 'Disenchant' }
 ] as const
 type Tab = typeof TABS[number]['id']
 const TAB_KEY = 'deathloom.money-tab.v1'
