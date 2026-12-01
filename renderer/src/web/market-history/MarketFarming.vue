@@ -18,6 +18,22 @@
         <option value="all">Everything</option>
       </select>
     </div>
+    <!-- Deathloom fork (N9): what the current strategy costs per map -->
+    <div v-if="strategy.trim()" class="px-2 pb-1 shrink-0">
+      <div class="flex flex-wrap items-center gap-1">
+        <span class="text-gray-400" title="What you put in each map of this strategy (scarabs, fragments, the map…). Priced with poe.ninja; maps of this strategy count this cost instead of This session's Cost/map.">Cost per map:</span>
+        <span v-for="(it, i) of setup.items" :key="it.name" class="flex items-center gap-0.5 rounded bg-gray-900 px-1">
+          <input :value="it.qty" type="number" min="1" class="w-8 bg-transparent text-right" title="How many per map" @change="setQty(i, ($event.target as HTMLInputElement).valueAsNumber)">
+          <span :class="itemPrice(it.name) == null ? 'text-gray-500' : ''" :title="itemPrice(it.name) == null ? 'No poe.ninja price: not counted' : money(itemPrice(it.name)! * it.qty)">{{ it.name }}</span>
+          <button class="ui-btn ui-btn-quiet px-0.5" title="Remove" @click="removeItem(i)"><i class="fas fa-times" /></button>
+        </span>
+        <input v-model="newItem" list="farm-setup-items" class="w-40 bg-gray-900 rounded px-1 py-0.5" placeholder="+ scarab, fragment…" spellcheck="false" @change="addItem">
+        <datalist id="farm-setup-items"><option v-for="n of itemNames" :key="n" :value="n" /></datalist>
+        <label class="flex items-center gap-0.5 text-gray-400" title="Anything else per map, typed (e.g. the map itself)">+
+          <input :value="setup.extra || ''" type="number" min="0" step="any" class="w-12 bg-gray-900 rounded px-1 text-right" placeholder="0" @change="setExtra(($event.target as HTMLInputElement).valueAsNumber)">{{ unit.short }}</label>
+        <span class="ml-auto font-mono text-yellow-300" :title="setupNow.missing.length ? `Not priced: ${setupNow.missing.join(', ')}` : 'Cost per map at today\'s poe.ninja prices'">= {{ money(setupNow.chaos) }}</span>
+      </div>
+    </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-2">
       <!-- Deathloom fork (Q19): weekly report card + profit-drop nudge -->
       <farm-nudge class="py-1" :runs="allRuns" :strategy="strategy" />
@@ -45,6 +61,8 @@
           <th class="text-left font-normal">{{ by === 'strategy' ? 'Strategy' : 'Mechanic' }}</th>
           <th class="text-right font-normal pr-2">Maps</th>
           <th class="text-right font-normal pr-2" title="Average minutes per map">Min/map</th>
+          <th class="text-right font-normal pr-2" title="What one map cost you (setup or Cost/map)">Cost/map</th>
+          <th class="text-right font-normal pr-2" title="Loot for every 1 spent on the map (×1 = break even)">Return</th>
           <th class="text-right font-normal pr-2" title="Loot minus map cost, per map">Per map</th>
           <th class="text-right font-normal">Per hour</th>
         </tr>
@@ -52,6 +70,8 @@
           <td class="truncate max-w-0 w-full" :title="s.name">{{ s.name }}</td>
           <td class="text-right pr-2">{{ s.maps }}</td>
           <td class="text-right pr-2">{{ s.minutesPerMap.toFixed(1) }}</td>
+          <td class="text-right pr-2 font-mono text-gray-400">{{ s.costPerMap ? money(s.costPerMap) : '–' }}</td>
+          <td class="text-right pr-2 font-mono" :class="s.returnRate != null && s.returnRate < 1 ? 'text-red-400' : 'text-gray-300'">{{ s.returnRate != null ? `×${s.returnRate.toFixed(1)}` : '–' }}</td>
           <td class="text-right pr-2 font-mono" :class="s.perMap < 0 ? 'text-red-400' : ''">{{ money(s.perMap) }}</td>
           <td class="text-right font-mono" :class="s.perHour < 0 ? 'text-red-400' : 'text-yellow-300'">{{ money(s.perHour) }}</td>
         </tr>
@@ -59,20 +79,24 @@
       <div v-if="stats.length && few" class="text-gray-500 py-1">Fewer than 10 maps per row: one lucky drop moves the numbers a lot.</div>
     </div>
     <div class="px-2 py-1 text-gray-500 shrink-0">
-      <i class="fas fa-info-circle mr-1" />Profit = the loot you add in This session minus Cost/map. Mechanics come from the NPCs you hear in the map. Kept on this PC.
+      <i class="fas fa-info-circle mr-1" />Profit = the loot you add in This session minus the strategy's cost per map (or This session's Cost/map). Mechanics come from the NPCs you hear in the map. Kept on this PC.
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { gameKey } from '../game-storage'
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useMarket } from './use-market'
 import FarmNudge from './FarmNudge.vue'
-import { weeklyReport, FARM_RUNS_KEY, FARM_STRATEGY_KEY, farmingStats, loadFarmRuns, loadStrategy, mergeRuns, runsFromSession, saveStrategy } from './market-tools'
+import {
+  weeklyReport, FARM_RUNS_KEY, FARM_STRATEGY_KEY, FARM_SETUPS_KEY, farmingStats, loadFarmRuns, loadStrategy, mergeRuns, runsFromSession, saveStrategy,
+  loadSetups, saveSetups, setupCost, MAX_SETUP_ITEMS, type StrategySetup
+} from './market-tools'
 import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '../companion/play-session'
 
-const { money, league, unit } = useMarket()
+const { money, league, unit, all, itemPrice, ninja } = useMarket()
+ninja.queuePricesFetch()
 const strategy = ref(loadStrategy())
 function setStrategy () { saveStrategy(strategy.value) }
 const by = ref<'strategy' | 'mechanic'>('strategy')
@@ -84,7 +108,55 @@ function onStorage (e: StorageEvent) {
   if (e.key === gameKey(FARM_RUNS_KEY)) archived.value = loadFarmRuns()
   if (e.key === gameKey(PLAY_SESSION_KEY)) session.value = loadPlaySession()
   if (e.key === FARM_STRATEGY_KEY) strategy.value = loadStrategy()
+  if (e.key === gameKey(FARM_SETUPS_KEY)) setups.value = loadSetups()
 }
+
+// ---- N9: cost per map of the current strategy ----
+const setups = shallowRef<Record<string, StrategySetup>>(loadSetups())
+const EMPTY: StrategySetup = { items: [], extra: 0, chaos: 0, at: 0 }
+const setup = computed(() => setups.value[strategy.value.trim()] ?? EMPTY)
+const setupNow = computed(() => setupCost(setup.value, itemPrice))
+// exchange items poe.ninja prices (currency, scarabs, fragments…), for the picker
+const itemNames = computed(() => [...new Set(all.value.filter(i => i.ns === 'ITEM' && !i.variant).map(i => i.name))].sort())
+function putSetup (next: Omit<StrategySetup, 'chaos' | 'at'>) {
+  const name = strategy.value.trim()
+  if (!name) return
+  saveStrategy(name)
+  const all = Object.fromEntries(Object.entries(loadSetups()).filter(([k]) => k !== name))
+  if (next.items.length || next.extra) all[name] = { ...next, chaos: setupCost(next, itemPrice).chaos, at: Date.now() }
+  setups.value = all
+  saveSetups(all)
+}
+const newItem = ref('')
+function addItem () {
+  const name = newItem.value.trim()
+  newItem.value = ''
+  if (!name || setup.value.items.length >= MAX_SETUP_ITEMS) return
+  const items = setup.value.items.some(i => i.name === name)
+    ? setup.value.items.map(i => i.name === name ? { ...i, qty: i.qty + 1 } : i)
+    : [...setup.value.items, { name, qty: 1 }]
+  putSetup({ items, extra: setup.value.extra })
+}
+function setQty (i: number, qty: number) {
+  if (!Number.isFinite(qty) || qty < 1) return
+  putSetup({ items: setup.value.items.map((it, j) => j === i ? { ...it, qty: Math.min(1000, Math.round(qty)) } : it), extra: setup.value.extra })
+}
+function removeItem (i: number) {
+  putSetup({ items: setup.value.items.filter((_, j) => j !== i), extra: setup.value.extra })
+}
+function setExtra (v: number) {
+  putSetup({ items: setup.value.items, extra: Number.isFinite(v) && v > 0 ? v : 0 })
+}
+// prices arrived or changed: maps from now on count today's cost
+watch(all, () => {
+  const cur = loadSetups()
+  let changed = false
+  for (const [k, v] of Object.entries(cur)) {
+    const c = setupCost(v, itemPrice)
+    if (!c.missing.length && Math.abs(c.chaos - v.chaos) > 0.01) { cur[k] = { ...v, chaos: c.chaos, at: Date.now() }; changed = true }
+  }
+  if (changed) { setups.value = cur; saveSetups(cur) }
+})
 // the session panel saves often; re-read now and then too (same window doesn't get storage events).
 // Only while the window is shown; catch up as soon as it is shown again.
 function reload () { session.value = loadPlaySession(); archived.value = loadFarmRuns() }
@@ -101,7 +173,7 @@ onUnmounted(() => {
 })
 
 // runs archived before this feature have no league: count them under "this league" only by date
-const allRuns = computed(() => mergeRuns(archived.value, runsFromSession(session.value.maps, loadMapCost(), league.value ?? undefined)))
+const allRuns = computed(() => mergeRuns(archived.value, runsFromSession(session.value.maps, loadMapCost(), league.value ?? undefined, setups.value)))
 const runs = computed(() => {
   let list = allRuns.value
   if (range.value === '7d') list = list.filter(r => r.at >= Date.now() - 7 * 86_400_000)

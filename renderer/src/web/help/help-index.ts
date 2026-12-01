@@ -33,7 +33,7 @@ export const TAB_HELP: Record<string, HelpText> = {
   },
   'mapping/session': { text: 'This session: map timer, maps run, and the loot you add per map. Death recap is switched on or off here.', poe2: 'This session: waystone timer, maps run, and the loot you add per map (exalted prices). Death recap is switched on or off here.' },
   'mapping/mods': { text: 'Map mods to colour in the map check: the same list as Settings → Maps, with its own Save.' },
-  'mapping/farm': { text: 'Name what you\'re farming at the top; maps with loot added in This session then show profit per map and per hour, by strategy or league mechanic, with a weekly card and a nudge when a strategy drops off.' },
+  'mapping/farm': { text: 'Name what you\'re farming at the top; maps with loot added in This session then show profit per map and per hour, by strategy or league mechanic, with a weekly card and a nudge when a strategy drops off. <b>Cost per map</b>: add the scarabs, fragments or map you put in each map of a strategy (poe.ninja priced, plus a typed extra); the table then shows cost per map and the return (loot per 1 spent), so you see which setups really pay.' },
   'mapping/split': { text: 'Party loot split: type the drop value (div or chaos; ex in PoE2), add players and shares, and copy one line for party chat. The party list is kept.' },
 
   'build': { text: 'Your Path of Building build. <b>Build</b> (top right) picks the build and loadout; <b>⋯</b> has Import, Build sharing, What changes between stages, Compare, Edit loadouts and Manage builds.' },

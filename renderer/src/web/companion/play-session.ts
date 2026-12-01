@@ -6,7 +6,7 @@
 
 import { parseLogLine } from './game-log'
 import { AppConfig } from '@/web/Config'
-import { archiveRuns, loadStrategy, runsFromSession } from '../market-history/market-tools'
+import { archiveRuns, loadSetups, loadStrategy, runsFromSession } from '../market-history/market-tools'
 import { gameKey } from '../game-storage'
 
 export interface MapRun {
@@ -159,7 +159,7 @@ export function loadLastSession (): SessionSummary | null {
 // keep a summary of a finished session (skipped when nothing happened in it)
 export function keepLastSession (s: PlaySession) {
   // Deathloom fork (20 Nov): finished maps with loot go to the farming history (Market → Farming)
-  archiveRuns(runsFromSession(s.maps, loadMapCost()))
+  archiveRuns(runsFromSession(s.maps, loadMapCost(), undefined, loadSetups()))
   if (!s.maps.length && !s.deaths && !Object.keys(s.levels).length && s.lastAt - s.start < 10 * 60_000) return
   try { localStorage.setItem(gameKey(LAST_SESSION_KEY), JSON.stringify(summarize(s))) } catch {}
 }

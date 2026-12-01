@@ -2568,3 +2568,31 @@ test('price staleness: header, oldest list, sooner retry', async () => {
   assert.equal(st.nextUpdateBase(100_000, null, 31, 4), 100_000)
   assert.equal(st.nextUpdateBase(100_000, 50, 31, 4), 100_000 - 27)
 })
+
+// Deathloom fork (N9): strategy cost per map
+test('farming: strategy setup cost replaces Cost/map, return rate', async () => {
+  const mt = await import('./.build/market-tools.mjs')
+  const setups = mt.readSetups(JSON.stringify({
+    Breach: { items: [{ name: 'Breach Scarab', qty: 2 }, { name: 'bad', qty: -1 }], extra: 5, chaos: 25, at: 1 },
+    Empty: { items: [], extra: 0, chaos: 0, at: 1 },
+    '': { items: [] }
+  }))
+  assert.deepEqual(Object.keys(setups), ['Breach', 'Empty'])
+  assert.equal(setups.Breach.items.length, 1)
+  assert.deepEqual(mt.setupCost(setups.Breach, (n) => n === 'Breach Scarab' ? 10 : null), { chaos: 25, missing: [] })
+  assert.deepEqual(mt.setupCost({ items: [{ name: 'X', qty: 1 }], extra: 1 }, () => null), { chaos: 1, missing: ['X'] })
+  assert.equal(mt.costOf('Breach', 3, setups), 25)
+  assert.equal(mt.costOf('Empty', 3, setups), 3)
+  assert.equal(mt.costOf(undefined, 3, setups), 3)
+  const maps = [
+    { seed: '1', code: 'A', start: 1, ms: 60_000, mechanics: [], loot: 100, strategy: 'Breach' },
+    { seed: '2', code: 'B', start: 2, ms: 60_000, mechanics: [], loot: 10, strategy: 'Other' }
+  ]
+  const runs = mt.runsFromSession(maps, 3, 'L', setups)
+  assert.deepEqual(runs.map(r => r.cost), [25, 3])
+  const st = mt.farmingStats(runs, 'strategy')
+  const breach = st.find(x => x.name === 'Breach')
+  assert.equal(breach.costPerMap, 25)
+  assert.equal(breach.returnRate, 4)
+  assert.equal(mt.readSetups('[]') && Object.keys(mt.readSetups('[]')).length, 0)
+})

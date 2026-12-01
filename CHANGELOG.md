@@ -9,6 +9,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- **Farming: cost per map per strategy** (Mapping → Farming, PoE1 and PoE2): list the scarabs, fragments or map you put in each map of the strategy you farm (priced with poe.ninja, plus a typed extra). Maps of that strategy count this cost, and the table shows Cost/map and Return (loot per 1 spent) next to profit, so you see which setups really pay.
+- **Sell advice from your ledger** (PoE1 and PoE2): the price check and Market → Sell list show what you sold that item for before in your own trades (middle price, range, how many), from Trade → Whispers and ledger.
+- **Friends → Activity** (PoE1 and PoE2): one line per thing your group did, newest first: friends' board posts and replies, and builds a Pull brought in new or changed.
+- **Layout presets** (Settings → Panels, PoE1 and PoE2): save where the panels over the game and the overlay widgets are, with their sizes, per monitor or resolution, and put a layout back in one click.
 - **Recent alerts** (Reference → Recent alerts, PoE1 and PoE2): every alert of the last 7 days in one list, newest first: trade whispers, price alerts and watched-item moves, map and waystone warnings for your build, Path of Building problems, friends' board matches and new patch notes. Filter by kind; Clear empties it. Kept on this PC, per game.
 - **"You need this" in price check** (PoE1 and PoE2): an item on your Shopping list (uniques and gems your build still needs, as the Shopping tab last saw it) or on your own buy list gets a yellow line at the top of the price check.
 - **Prices when poe.ninja is down** (PoE1 and PoE2): Orbhoarder keeps the last good poe.ninja price lists (also on disk, up to 3 days) and uses them when poe.ninja can't be reached; the price check says *poe.ninja is unreachable: prices as of …* and tries again every few minutes.
