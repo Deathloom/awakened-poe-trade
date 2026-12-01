@@ -126,15 +126,21 @@ export function inCurrencyView (listing: QualityListing, view: CurrencyView, bas
   return listing.priceCurrency === baseCurrency
 }
 
-/** Sellers with more than one row in the list, for the same-seller highlight. */
-export function repeatSellers (items: ReadonlyArray<{ accountName: string }>): Set<string> {
-  const seen = new Set<string>()
-  const twice = new Set<string>()
+/**
+ * Sellers with more than one row in the list and how many rows they have, for
+ * the same-seller badge and highlight. The trade list already folds a seller's
+ * listings at the same price into one row (×N), so this is about the same
+ * seller at different prices.
+ */
+export function repeatSellers (items: ReadonlyArray<{ accountName: string } | undefined>): Map<string, number> {
+  const rows = new Map<string, number>()
   for (const it of items) {
-    if (seen.has(it.accountName)) twice.add(it.accountName)
-    else seen.add(it.accountName)
+    if (it) rows.set(it.accountName, (rows.get(it.accountName) ?? 0) + 1)
   }
-  return twice
+  for (const [name, n] of rows) {
+    if (n < 2) rows.delete(name)
+  }
+  return rows
 }
 
 /** "12c", "1.4 div": base value shown in divines once it reaches one divine. */

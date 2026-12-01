@@ -2,8 +2,14 @@
   <div :class="$style['filter']">
     <div v-if="showSourceInfo" :class="$style['mods']">
       <div class="pl-5 py-1" v-for="(source, idx) of filter.sources" :key="idx">
-        <source-info :source="source" :filter="filter" :item="item" />
+        <source-info :source="source" :filter="filter" :tiers="tierLadders[idx]" />
       </div>
+    </div>
+    <!-- Deathloom fork (W3): every tier of the mod on hover, also with the "Mods" toggle off -->
+    <div v-else-if="tierLadders.some(Boolean)" :class="$style['mods']">
+      <template v-for="(rows, idx) of tierLadders" :key="idx">
+        <div v-if="rows" class="pl-5 py-1"><mod-tier-ladder :rows="rows" /></div>
+      </template>
     </div>
     <div class="flex flex-col min-w-0 flex-1">
       <div class="pb-px flex items-baseline justify-between">
@@ -162,6 +168,8 @@ import {
 } from "@/poe2/parser";
 import { FilterTag, StatFilter, INTERNAL_TRADE_IDS } from "./interfaces";
 import SourceInfo from "./SourceInfo.vue";
+import ModTierLadder from "@/web/price-check/filters/ModTierLadder.vue";
+import { useTierLadders } from "@/web/price-check/filters/use-tier-ladders";
 import FilterModifierItemIsElemental from "./FilterModifierItemIsElemental.vue";
 import { CLIENT_STRINGS as _$ } from "@/poe2/assets/data";
 
@@ -172,6 +180,7 @@ export default defineComponent({
     FilterModifierItemHasEmpty,
     FilterModifierTiers,
     SourceInfo,
+    ModTierLadder,
     StatRollSlider,
     UiPopover,
     FilterModifierItemIsElemental,
@@ -192,6 +201,8 @@ export default defineComponent({
     },
   },
   setup(props, ctx) {
+    // Deathloom fork (W3): tier list per source, shown on hover
+    const tierLadders = useTierLadders("poe2", () => props.item, () => props.filter.sources);
     const showTag = computed(
       () =>
         props.filter.tag !== FilterTag.Property &&
@@ -365,6 +376,7 @@ export default defineComponent({
       roll: computed(() => props.filter.roll),
       isHidden: computed(() => props.filter.hidden != null),
       hiddenReason: computed(() => t(props.filter.hidden!)),
+      tierLadders,
       showSourceInfo: computed(
         () =>
           props.showSources &&

@@ -76,6 +76,8 @@
                 <div class="inline-flex items-center">
                   <div :class="[$style.accountStatus, $style[result.accountStatus]]"></div>
                   <div class="ml-1 font-sans text-xs" :class="$style['age-' + (ageTone(result.indexedAt, now) ?? 'none')]">{{ result.relativeDate }}</div>
+                  <span v-if="repeatSellers.has(result.accountName)" :class="$style.sellerRows"
+                    :title="`This seller has ${repeatSellers.get(result.accountName)} rows here. Hover a row to light up the others.`"><i class="fas fa-user" /> {{ repeatSellers.get(result.accountName) }}</span>
                 </div>
                 <span v-if="!showSeller && result.isMine" class="rounded px-1 text-gray-800 bg-gray-400 ml-1">{{ t('You') }}</span>
               </td>
@@ -411,7 +413,9 @@ export default defineComponent({
   @apply border border-red-700 text-red-400;
 }
 
-.sameSeller > td { @apply bg-gray-700; }
+.sameSeller > td { background: rgb(var(--accent) / 0.22); }
+
+.sellerRows { @apply ml-1.5 font-sans text-xs text-gray-400 whitespace-nowrap; }
 
 .repeatSeller { @apply underline decoration-dotted; }
 

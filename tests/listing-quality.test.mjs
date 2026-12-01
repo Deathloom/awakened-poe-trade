@@ -53,7 +53,7 @@ test('listing quality: age tone, repeat sellers, value format', () => {
   assert.equal(lq.ageTone('2026-11-26T12:00:00Z', now), 'week')
   assert.equal(lq.ageTone('2026-10-01T12:00:00Z', now), 'old')
   assert.equal(lq.ageTone(undefined, now), null)
-  assert.deepEqual([...lq.repeatSellers([{ accountName: 'a' }, { accountName: 'b' }, { accountName: 'a' }])], ['a'])
+  assert.deepEqual([...lq.repeatSellers([{ accountName: 'a' }, { accountName: 'b' }, { accountName: 'a' }, undefined, { accountName: 'a' }])], [['a', 3]])
   assert.equal(lq.formatValue(12.34, RATE, 'c'), '12c')
   assert.equal(lq.formatValue(4.56, RATE, 'c'), '4.6c')
   assert.equal(lq.formatValue(290, RATE, 'c'), '1.5 div')

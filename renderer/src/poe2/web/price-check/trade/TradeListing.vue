@@ -113,6 +113,7 @@
                 repeatSellers.has(result.accountName)
               "
               :repeat-seller="repeatSellers.has(result.accountName)"
+              :seller-rows="repeatSellers.get(result.accountName) ?? 0"
               @seller="hoverSeller = $event"
             />
           </template>

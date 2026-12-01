@@ -71,6 +71,12 @@
         <div class="ml-1 font-sans text-xs" :class="ageTone && `w2-age-${ageTone}`">
           {{ result.relativeDate }}
         </div>
+        <span
+          v-if="sellerRows > 1"
+          class="w2-seller-rows"
+          :title="`This seller has ${sellerRows} rows here. Hover a row to light up the others.`"
+          ><i class="fas fa-user" /> {{ sellerRows }}</span
+        >
       </div>
       <span
         v-if="!showSeller && result.isMine"
@@ -175,6 +181,8 @@ export default defineComponent({
     ageTone: { type: String as PropType<string | null>, default: null },
     sameSeller: { type: Boolean, default: false },
     repeatSeller: { type: Boolean, default: false },
+    // Deathloom fork (W2): rows this seller has in the list (badge when 2+)
+    sellerRows: { type: Number, default: 0 },
   },
   emits: ["seller"],
 
@@ -263,7 +271,10 @@ tr.w2-bait > td {
   opacity: 0.55;
 }
 tr.w2-same-seller > td {
-  @apply bg-gray-700;
+  background: rgb(var(--accent) / 0.22);
+}
+.w2-seller-rows {
+  @apply ml-1.5 font-sans text-xs text-gray-400 whitespace-nowrap;
 }
 .w2-bait-tag {
   @apply rounded px-1 ml-1 font-sans text-xs border border-red-700 text-red-400;
