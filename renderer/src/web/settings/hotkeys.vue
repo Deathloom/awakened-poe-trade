@@ -33,6 +33,10 @@
         <span class="flex-1">Post hovered item to the friends' trade board <span class="text-gray-500 text-sm">(optional)</span></span>
         <hotkey-input :modelValue="pob.boardPostKey ?? null" class="w-48" @update:modelValue="v => { pob.boardPostKey = v }" />
       </div>
+      <div class="flex items-center gap-x-2 mb-1">
+        <span class="flex-1">Loot filter: which rule catches the hovered item (hide / re-tier it)</span>
+        <hotkey-input :modelValue="pob.lootFilterKey ?? null" class="w-48" @update:modelValue="v => { pob.lootFilterKey = v }" />
+      </div>
       <div v-for="p of HOTKEY_EXTRA_PANELS" :key="p.panel" class="flex items-center gap-x-2 mb-1">
         <span class="flex-1">{{ p.label }} <span class="text-gray-500 text-sm">(optional)</span></span>
         <hotkey-input :modelValue="pob.panelKeys?.[p.panel] ?? null" class="w-48" @update:modelValue="v => setPanelKey(p.panel, v)" />

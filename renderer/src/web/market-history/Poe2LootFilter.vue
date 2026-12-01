@@ -34,7 +34,7 @@
 <script setup lang="ts">
 import { onUnmounted, ref } from 'vue'
 import { Host } from '@/web/background/IPC'
-import { lfSettings, setLfSettings } from './loot-filter-store'
+import { lfSettings, setLfSettings, lfEdits } from './loot-filter-store'
 import { usePoe2LootWants } from './poe2-loot-wants'
 import type { SellEntry } from './market-tools'
 
@@ -74,6 +74,6 @@ function make (f: string) {
   refused.value = []
   source.value = f
   reqId += 1
-  Host.sendEvent({ name: 'CLIENT->MAIN::loot-filter', payload: { requestId: reqId, op: 'make', source: f, wants: checked.value.wants } })
+  Host.sendEvent({ name: 'CLIENT->MAIN::loot-filter', payload: { requestId: reqId, op: 'make', source: f, wants: checked.value.wants, edits: lfEdits.value } })
 }
 </script>
