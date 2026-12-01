@@ -111,7 +111,7 @@ PoE2 price check data and code come from [Exiled Exchange 2](https://github.com/
 
 Some features are ideas from [woke-poe-trade](https://github.com/guybnd/woke-poe-trade) (MIT, © Alexander Drozdov and contributors), rewritten for Orbhoarder without copying its code: the instant poe.ninja price card, the mod tier list and the listing sort/bait marks/Low ≈ High in the price check (its tier data is built from the [RePoE fork](https://github.com/repoe-fork) export of the game files, `tools/gen-mod-tiers.mjs`), and the Build progress jewel finders (Megalomaniac, Watcher's Eye, Forbidden Flame/Flesh).
 
-The Divine re-roll odds in Craft are an idea from the Codex of [Vlad-Linnik/awakened-poe-trade-loot-filter](https://github.com/Vlad-Linnik/awakened-poe-trade-loot-filter) (MIT, © Alexander Drozdov and contributors), rewritten for Orbhoarder without copying its code.
+The Divine re-roll odds in Craft and Profit → Div cards are ideas from the Codex of [Vlad-Linnik/awakened-poe-trade-loot-filter](https://github.com/Vlad-Linnik/awakened-poe-trade-loot-filter) (MIT, © Alexander Drozdov and contributors), rewritten for Orbhoarder without copying its code. The card list (set sizes and rewards, game data © Grinding Gear Games) was first taken from that fork's card snapshot.
 
 Also relies on [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [libuiohook](https://github.com/kwhat/libuiohook), [RePoE](https://github.com/brather1ng/RePoE), [poeprices.info](https://www.poeprices.info/) and [poe.ninja](https://poe.ninja/).
 
