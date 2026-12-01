@@ -74,6 +74,27 @@ const ON_KEY = 'deathloom.cheats.zoneCard.v1'
 export function zoneCardOn (): boolean {
   try { return localStorage.getItem(ON_KEY) !== '0' } catch { return true }
 }
+export const ZONE_CARD_ON_KEY = ON_KEY
 export function setZoneCardOn (on: boolean) {
   try { localStorage.setItem(ON_KEY, on ? '1' : '0') } catch {}
+}
+
+// Preview (Cheat sheets, beside the switch): shows a sheet's card over the game now,
+// so you can see it works without going to Delve. Any window can ask; the overlay
+// hears it through localStorage ('storage' event) or, in its own window, an event.
+export const PREVIEW_KEY = 'deathloom.cheats.zoneCard.preview.v1'
+export const PREVIEW_EVENT = 'deathloom-zone-card-preview'
+export function requestZoneCardPreview (sheet: string) {
+  const value = JSON.stringify({ sheet, at: Date.now() })
+  try { localStorage.setItem(PREVIEW_KEY, value) } catch {}
+  try { window.dispatchEvent(new CustomEvent(PREVIEW_EVENT, { detail: value })) } catch {}
+}
+// the sheet a preview request asks for; null for junk or one older than a minute
+export function previewSheet (raw: string | null | undefined, now = Date.now()): string | null {
+  if (!raw) return null
+  try {
+    const v = JSON.parse(raw) as { sheet?: unknown, at?: unknown }
+    if (typeof v.sheet !== 'string' || typeof v.at !== 'number' || Math.abs(now - v.at) > 60_000) return null
+    return v.sheet
+  } catch { return null }
 }

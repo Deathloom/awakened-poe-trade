@@ -44,6 +44,10 @@
           <input type="checkbox" :checked="zoneCard" @change="toggleZoneCard">
           <span>Show the matching sheet over the game when I enter {{ poe2 ? 'an ascendancy trial' : 'Delve, Heist, the Temple, the Lab or the Sanctum' }}</span>
         </label>
+        <div class="flex items-baseline gap-x-2 text-gray-500">
+          <button class="ui-btn ui-btn-quiet" @click="previewZoneCard" title="Shows this sheet as the card over the game until your next zone change">Preview card</button>
+          <span v-if="previewAsked">Sent: look over the game (top right). It goes at your next zone change, or Shift+Space, then Hide.</span>
+        </div>
       </template>
       <template v-else>
         <div class="text-gray-300">Sell these together to any vendor. <span class="text-yellow-300"><i class="fas fa-trophy" /></span> = counts for a challenge this league.</div>
@@ -73,7 +77,7 @@ import { gameKey } from '../game-storage'
 import ChallengeTracker from './ChallengeTracker.vue'
 import { setSub } from '../desktop/view-route'
 import { VENDOR_RECIPES } from '../companion/vendor-recipes'
-import { zoneCardOn, setZoneCardOn } from './zone-sheet'
+import { zoneCardOn, setZoneCardOn, requestZoneCardPreview } from './zone-sheet'
 
 // Thread planner brings the atlas tree data (~170 kB): loaded when its tab opens
 const ThreadPlanner = defineAsyncComponent(() => import('./ThreadPlanner.vue'))
@@ -141,6 +145,12 @@ function setFocus (id: string) {
 }
 
 const zoneCard = ref(zoneCardOn())
+const previewAsked = ref(false)
+function previewZoneCard () {
+  if (!sheet.value) return
+  requestZoneCardPreview(sheet.value.id)
+  previewAsked.value = true
+}
 function toggleZoneCard () {
   zoneCard.value = !zoneCard.value
   setZoneCardOn(zoneCard.value)
