@@ -68,6 +68,7 @@ export const TAB_HELP: Record<string, HelpText> = {
 
   'friends': { text: 'Your group (POE-Builds members).' },
   'friends/board': { text: "Friends' trade board: <b>Give</b> (Claim), <b>Sell</b> (Whisper), <b>Wanted</b> (I have one). Post with the item text (Ctrl+C in game) or a name; matches with your Shopping list show in yellow." },
+  'friends/activity': { text: "One line per thing your group did, newest first: posts and replies on the friends' trade board, and builds a Pull brought in new or changed (with when). Uses what Orbhoarder already has; sign in under Build sharing to see your group." },
   'friends/sharing': { text: 'Build sharing: sign in with GitHub and builds sync by themselves. Nobody sees your builds until you let them. Pull shows what changed in a friend\'s build since your copy.' },
 
   'web': { text: 'poe.ninja in the window: Stash tracker (PoE1), Builds, Economy and Account. Signed in separately from your browser; Orbhoarder never reads the page.', poe2: 'poe.ninja (PoE2) in the window: Builds, Economy and Account. Signed in separately from your browser; Orbhoarder never reads the page.' },
@@ -156,7 +157,7 @@ export const TOUR_TEXT: Record<string, HelpText> = {
   market: { text: 'Prices of items you watch next to all poe.ninja prices, your Shopping and Sell lists, Bulk sell and price lines.' },
   profit: { text: 'Currency tools: a currency counter for your stash, gem levelling, divination card flips and disenchanting.', poe2: 'A currency counter for your stash at poe.ninja prices.' },
   trade: { text: "Trading right now: whispers and a ledger, <b>Search</b> (who sells an item, cheapest first) and GGG's own <b>Trade site</b>. You sign in on GGG's page; Orbhoarder never sees your login." },
-  friends: { text: "The friends' trade board and <b>Build sharing</b>: your group's builds through GitHub." },
+  friends: { text: "The friends' trade board <b>Build sharing</b> (your group's builds through GitHub) and <b>Activity</b> (what your group did lately)." },
   web: { text: 'poe.ninja in the window: Stash tracker (PoE1), builds and economy. Orbhoarder never sees the page or your stash.', poe2: 'poe.ninja (PoE2) in the window: builds and economy. Orbhoarder never sees the page.' },
   reference: { text: 'Cheat sheets, vendor and bench recipes, <b>League</b> (planners, Challenges, recap), <b>Recent alerts</b> and <b>Help</b>. Every tab has a <b>?</b> at the top right that opens its Help.', poe2: 'Cheat sheets, <b>League</b> (recap), <b>Recent alerts</b> and <b>Help</b>. Every tab has a <b>?</b> at the top right that opens its Help.' },
   settings: { text: "Everything you can change, in five groups with a search box. <b>About</b> has Help, What's new and <b>Take the tour</b>." }

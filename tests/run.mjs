@@ -35,6 +35,7 @@ const MODULES = {
   'profit-tabs': 'renderer/src/web/money/profit-tabs.ts',
   'settings-search': 'renderer/src/web/settings/settings-search.ts',
   'layout-presets': 'renderer/src/web/settings/layout-presets.ts',
+  'friends-feed': 'renderer/src/web/trade-board/friends-feed.ts',
   'build-sites': 'renderer/src/web/help/build-sites.ts',
   'play-session': 'renderer/src/web/companion/play-session.ts',
   money: 'renderer/src/web/money/money.ts',

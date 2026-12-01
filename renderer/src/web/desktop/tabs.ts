@@ -21,7 +21,7 @@ export const VIEWS = [
   { key: 'market', label: 'Market', icon: 'fa-chart-line', title: 'Prices: watched items, all poe.ninja prices, shopping and sell lists, bulk sell' },
   { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Currency tools: currency counter, gem levelling, divination card flips, disenchanting' },
   { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: whispers and ledger, Market search, GGG's trade site" },
-  { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: "Friends' trade board and build sharing" },
+  { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: "Friends' trade board, build sharing and your group's activity" },
   { key: 'web', label: 'Web', icon: 'fa-window-maximize', title: 'poe.ninja in the window: stash tracker (PoE1), builds, economy; sign in to poe.ninja there (Orbhoarder never sees the page)' },
   { key: 'reference', label: 'Reference', icon: 'fa-book', title: 'Cheat sheets, vendor and bench recipes, League (Thread planner, Viscera, Temple, Wombgifts, Challenges, checklist, recap), Recent alerts and Help' },
   { key: 'settings', label: 'Settings', icon: 'fa-cog', title: 'All Orbhoarder settings (same as Shift+Space → Settings)' }
@@ -74,7 +74,9 @@ export const TRADE_TABS = [
 
 export const FRIENDS_TABS = [
   { id: 'board', label: 'Board', icon: 'fa-people-carry', title: "Friends' trade board: give away, sell to and ask your group" },
-  { id: 'sharing', label: 'Build sharing', icon: 'fa-cloud', title: 'Share builds with your group (GitHub sync)' }
+  { id: 'sharing', label: 'Build sharing', icon: 'fa-cloud', title: 'Share builds with your group (GitHub sync)' },
+  // N13: one line per thing your group did
+  { id: 'activity', label: 'Activity', icon: 'fa-stream', title: "Friends' activity: board posts and replies, builds your Pulls brought in" }
 ] as const satisfies readonly SubTabDef[]
 
 export const REFERENCE_TABS = [
