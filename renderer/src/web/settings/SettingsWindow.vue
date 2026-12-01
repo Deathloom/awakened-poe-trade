@@ -3,14 +3,16 @@
   <div :class="$style.window" class="grow layout-column">
     <AppTitleBar @close="cancel" :title="t('settings.title')" />
     <div class="flex grow min-h-0">
-      <div class="pl-2 pt-2 bg-gray-900 flex flex-col gap-1" style="min-width: 10rem;">
-        <template v-for="item of menuItems">
+      <div class="pl-2 pt-2 bg-gray-900 flex flex-col gap-1 min-h-0" style="min-width: 10rem;">
+        <!-- Deathloom fork (wave R3): grouped pages + search, as in the Orbhoarder window -->
+        <SettingsMenu v-if="!configWidget" class="flex-1" :selected="selectedComponent" @select="c => { selectedComponent = c }" />
+        <template v-else v-for="item of menuItems">
           <button v-if="item.type === 'menu-item'"
             @click="item.select" :class="[$style['menu-item'], { [$style['active']]: item.isSelected }]">{{ item.name }}</button>
           <div v-else
             class="border-b mx-2 border-gray-800" />
         </template>
-        <button v-if="menuItems.length >= 4"
+        <button v-if="!configWidget"
           :class="$style['quit-btn']" @click="quit">{{ t('app.quit') }}</button>
       </div>
       <div class="text-gray-100 grow layout-column bg-gray-900">
@@ -37,22 +39,14 @@ import { Host } from '@/web/background/IPC'
 import type { Widget, WidgetManager, WidgetSpec } from '@/web/overlay/interfaces'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import SettingsHotkeys from './hotkeys.vue'
-import SettingsChat from './chat.vue'
-import SettingsGeneral from './general.vue'
-import SettingsAbout from './about.vue'
 import SettingsPricecheck from '../price-check/settings-price-check.vue'
 import SettingsItemcheck from '../item-check/settings-item-check.vue'
-import SettingsDebug from './debug.vue'
 import SettingsMaps from '../map-check/settings-maps.vue'
 import SettingsStashSearch from '../stash-search/stash-search-editor.vue'
 import SettingsStopwatch from '../stopwatch/settings-stopwatch.vue'
 import SettingsItemSearch from '../item-search/settings-item-search.vue'
-import SettingsPob from './pob.vue'
-import SettingsAppearance from './appearance.vue'
-import SettingsPanels from './panels.vue'
-import SettingsTools from './tools.vue'
-import SettingsLootFilter from './loot-filter.vue'
-import SettingsCallouts from './callouts.vue'
+import SettingsMenu from './SettingsMenu.vue'
+import { SETTINGS_GROUPS } from './settings-groups'
 
 function quit () {
   Host.sendEvent({
@@ -76,7 +70,7 @@ export default defineComponent({
       }
     }
   } satisfies WidgetSpec,
-  components: { AppTitleBar },
+  components: { AppTitleBar, SettingsMenu },
   props: {
     config: {
       type: Object as PropType<Widget>,
@@ -168,12 +162,7 @@ function menuByType (type?: string) {
     case 'item-search':
       return [[SettingsItemSearch]]
     default:
-      return [
-        [SettingsHotkeys, SettingsChat],
-        [SettingsGeneral, SettingsAppearance, SettingsCallouts, SettingsPanels],
-        [SettingsPricecheck, SettingsPob, SettingsLootFilter, SettingsMaps, SettingsItemcheck],
-        [SettingsTools, SettingsDebug, SettingsAbout]
-      ]
+      return SETTINGS_GROUPS.map(g => g.pages.map(p => p.component))
   }
 }
 

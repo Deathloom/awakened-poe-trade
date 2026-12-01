@@ -198,7 +198,7 @@ export const SHEETS: Sheet[] = [
           'Open rooms on the way to the Apex (top); the Vaal Omnitect waits there.',
           'Locus of Corruption (tier 3 Corruption room) corrupts an item twice; Doryani\'s Institute (tier 3 Lapidary Lab) does the same for a gem. Both can brick it.',
           'Tier 3 rooms with currency, gems or a full set of chests are what make a temple worth running or selling.',
-          'Room tiers, upgrade order and what a temple is worth: Money tools → Temple.'
+          'Room tiers, upgrade order and what a temple is worth: Reference → League → Temple.'
         ]
       },
       {
@@ -326,6 +326,10 @@ export const SHEETS: Sheet[] = [
 // Cheat sheets tabs that aren't a SHEETS entry (own components), in tab order
 export const OWN_TABS = [
   { id: 'threads', label: 'Thread planner' },
+  // app review wave R (1 Dec 2026): the league planners moved here from Profit
+  { id: 'viscera', label: 'Viscera' },
+  { id: 'temple-plan', label: 'Temple planner' },
+  { id: 'wombgifts', label: 'Wombgifts' },
   { id: 'recipes', label: 'Vendor recipes' },
   { id: 'bench', label: 'Bench recipes' },
   { id: 'challenges', label: 'Challenges' },

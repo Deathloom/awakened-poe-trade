@@ -4,43 +4,37 @@
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800 text-xs">
     <div class="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-gray-700 shrink-0">
       <span class="lg-head mr-1"><i class="fas fa-piggy-bank mr-1 text-gray-500" />Profit</span>
-      <button v-for="t of TABS" :key="t.id" class="ui-tab"
-        :class="{ 'ui-tab-on': tab === t.id }" @click="setTab(t.id)">{{ t.label }}</button>
-      <span class="ml-auto text-gray-500">{{ league ?? 'no league' }}<span v-if="divine"> · 1 div = {{ Math.round(divine) }} c</span></span>
+      <button v-for="t of shownTabs" :key="t.id" class="ui-tab"
+        :class="{ 'ui-tab-on': cur === t.id }" :title="t.title" @click="setTab(t.id)">{{ t.label }}</button>
+      <span class="ml-auto text-gray-500">{{ league ?? 'no league' }}<span v-if="divine"> · 1 div = {{ Math.round(divine) }} {{ unit.short }}</span></span>
     </div>
 
     <div v-if="ninja.initialLoading()" class="p-2 text-gray-500">Loading prices from poe.ninja…</div>
 
-    <!-- Deathloom fork (layout review step 3): Profit. Gem levelling is Market → Gems'
-         tool now (it was here twice), and Crafting costs moved here from Market -->
-    <MarketGems v-else-if="tab === 'gems'" class="flex-1 min-h-0" />
-    <MarketCrafting v-else-if="tab === 'craft'" class="flex-1 min-h-0" />
-    <MarketFarming v-else-if="tab === 'farm'" class="flex-1 min-h-0" />
-
-    <!-- Deathloom fork (Q12): Viscera planner (own chunk: carries PoB's Viscera list) -->
-    <VisceraPlanner v-else-if="tab === 'viscera'" :items="all" :money="money" />
-    <!-- Deathloom fork (Q13): Temple of Atzoatl planner -->
-    <TemplePlanner v-else-if="tab === 'temple'" :items="all" :money="money" />
-    <!-- Deathloom fork (Q14): Wombgift value -->
-    <WombgiftValue v-else-if="tab === 'wombgifts'" :items="all" :money="money" />
+    <!-- App review wave R (1 Dec 2026): Profit = currency tools. Crafting costs moved
+         to Craft, Loot split and Farming to Mapping, the league planners (Viscera,
+         Temple, Wombgifts) to Reference → League. The panel (overlay, in game, All
+         tab) keeps Loot split and Farming so they're still a hotkey away in game. -->
+    <MarketGems v-else-if="cur === 'gems'" class="flex-1 min-h-0" />
+    <MarketFarming v-else-if="cur === 'farm'" class="flex-1 min-h-0" />
     <!-- Deathloom fork (N3): party loot split (copy a share line for party chat) -->
-    <LootSplit v-else-if="tab === 'split'" :divine="divine" />
+    <LootSplit v-else-if="cur === 'split'" :divine="divine" />
     <!-- Deathloom fork (Codex tools 2/3): divination card sets vs reward -->
-    <DivCards v-else-if="tab === 'cards'" :items="all" :money="money" />
+    <DivCards v-else-if="cur === 'cards'" :items="all" :money="money" />
     <!-- Deathloom fork (Codex tools 3/3): dust per chaos (Kingsmarch disenchanting) -->
-    <DustTable v-else-if="tab === 'dust'" :items="all" :money="money" />
+    <DustTable v-else-if="cur === 'dust'" :items="all" :money="money" />
 
     <!-- Currency counter -->
     <div v-else class="flex-1 min-h-0 flex flex-col">
       <div class="flex items-baseline gap-2 px-2 py-1 shrink-0">
         <span class="text-gray-300">Total:</span>
         <span class="text-yellow-300 text-sm">{{ money(total.chaos) }}</span>
-        <span v-if="divine && total.chaos >= divine" class="text-gray-500">({{ Math.round(total.chaos) }} c)</span>
+        <span v-if="divine && total.chaos >= divine" class="text-gray-500">({{ Math.round(total.chaos) }} {{ unit.short }})</span>
         <button class="ui-btn ui-btn-quiet ml-auto" title="Set all counts to 0" @click="clearAll"><i class="fas fa-undo mr-1" />Clear</button>
       </div>
       <div class="flex-1 min-h-0 overflow-y-auto px-2 space-y-0.5">
         <div class="flex items-center gap-2">
-          <span class="flex-1">Chaos Orb</span>
+          <span class="flex-1">{{ unit.item }}</span>
           <input :value="counter.chaos || ''" type="number" min="0" class="w-16 bg-gray-900 rounded px-1 text-right" placeholder="0"
             @input="setChaos(($event.target as HTMLInputElement).valueAsNumber)">
           <span class="w-16 text-right text-gray-500 font-mono">{{ counter.chaos ? money(counter.chaos) : '' }}</span>
@@ -55,14 +49,14 @@
           <span v-else class="w-4" />
         </div>
         <div class="flex items-center gap-2 pt-1">
-          <input v-model="addName" list="money-item-names" class="flex-1 min-w-0 bg-gray-900 rounded px-1" placeholder="Add another item (thread, fossil, essence…)" spellcheck="false"
+          <input v-model="addName" list="money-item-names" class="flex-1 min-w-0 bg-gray-900 rounded px-1" :placeholder="poe2 ? 'Add another item (omen, rune, essence…)' : 'Add another item (thread, fossil, essence…)'" spellcheck="false"
             @keydown.enter="addExtra">
           <datalist id="money-item-names"><option v-for="n of itemNames" :key="n" :value="n" /></datalist>
           <button class="ui-btn" :disabled="!addName.trim()" @click="addExtra">Add</button>
         </div>
       </div>
       <div class="px-2 py-1 text-gray-500 shrink-0">
-        <i class="fas fa-info-circle mr-1" />Type what's in your stash (counts stay on this PC). Values at today's poe.ninja prices.
+        <i class="fas fa-info-circle mr-1" />Type what's in your stash (counts stay on this PC, one list per game). Values at today's poe.ninja prices.
       </div>
     </div>
   </div>
@@ -72,40 +66,31 @@
 import { computed, defineAsyncComponent, onUnmounted, ref } from 'vue'
 import { usePoeninja } from '@/web/background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
+import { AppConfig } from '@/web/Config'
 import MarketGems from '../market-history/MarketGems.vue'
-import MarketCrafting from '../market-history/MarketCrafting.vue'
 import MarketFarming from '../market-history/MarketFarming.vue'
-import { DEFAULT_CURRENCIES, loadCounter, saveCounter, counterTotal, COUNTER_KEY, type CounterState } from './money'
+import { coreUnitFor } from '../market-history/core-unit'
+import { gameKey } from '../game-storage'
+import { defaultCurrencies, loadCounter, saveCounter, counterTotal, COUNTER_KEY, type CounterState } from './money'
+import { profitTabsFor, type ProfitTab } from './profit-tabs'
 
-const VisceraPlanner = defineAsyncComponent(async () => await import('./VisceraPlanner.vue'))
-const TemplePlanner = defineAsyncComponent(async () => await import('./TemplePlanner.vue'))
-const WombgiftValue = defineAsyncComponent(async () => await import('./WombgiftValue.vue'))
 const LootSplit = defineAsyncComponent(async () => await import('./LootSplit.vue'))
 const DivCards = defineAsyncComponent(async () => await import('./DivCards.vue'))
 const DustTable = defineAsyncComponent(async () => await import('./DustTable.vue'))
 
-const TABS = [
-  { id: 'gems', label: 'Gems' },
-  { id: 'craft', label: 'Crafting costs' },
-  { id: 'counter', label: 'Currency counter' },
-  { id: 'farm', label: 'Farming' },
-  { id: 'viscera', label: 'Viscera' },
-  { id: 'temple', label: 'Temple' },
-  { id: 'wombgifts', label: 'Wombgifts' },
-  { id: 'split', label: 'Loot split' },
-  { id: 'cards', label: 'Div cards' },
-  { id: 'dust', label: 'Disenchant' }
-] as const
-type Tab = typeof TABS[number]['id']
+// tab: the Orbhoarder window's Profit tab (Loot split and Farming live on Mapping there)
+const props = defineProps<{ tab?: boolean }>()
+const poe2 = computed(() => AppConfig().game === 'poe2')
+const unit = computed(() => coreUnitFor(AppConfig().game))
+const shownTabs = computed(() => profitTabsFor(poe2.value ? 'poe2' : 'poe1', props.tab ? 'tab' : 'panel'))
 const TAB_KEY = 'deathloom.money-tab.v1'
-const tab = ref<Tab>((() => {
-  try {
-    const t = localStorage.getItem(TAB_KEY)
-    return TABS.find(x => x.id === t)?.id ?? 'gems'
-  } catch { return 'gems' }
+const savedTab = ref<string>((() => {
+  try { return localStorage.getItem(TAB_KEY) ?? 'gems' } catch { return 'gems' }
 })())
-function setTab (t: Tab) {
-  tab.value = t
+// a saved sub-tab this game / place doesn't show (e.g. Gems in PoE2): the first one shown
+const cur = computed<ProfitTab>(() => shownTabs.value.find(t => t.id === savedTab.value)?.id ?? shownTabs.value[0].id)
+function setTab (t: ProfitTab) {
+  savedTab.value = t
   try { localStorage.setItem(TAB_KEY, t) } catch {}
 }
 
@@ -123,13 +108,14 @@ const all = computed(() => {
 
 // Currency counter
 const counter = ref<CounterState>(loadCounter())
-const onStorage = (e: StorageEvent) => { if (e.key === COUNTER_KEY) counter.value = loadCounter() }
+const onStorage = (e: StorageEvent) => { if (e.key === gameKey(COUNTER_KEY)) counter.value = loadCounter() }
 window.addEventListener('storage', onStorage)
 onUnmounted(() => {
   clearInterval(timer)
   window.removeEventListener('storage', onStorage)
 })
-const names = computed(() => [...DEFAULT_CURRENCIES, ...counter.value.extra.filter(n => !DEFAULT_CURRENCIES.includes(n))])
+const defaults = computed(() => defaultCurrencies(poe2.value ? 'poe2' : 'poe1'))
+const names = computed(() => [...defaults.value, ...counter.value.extra.filter(n => !defaults.value.includes(n))])
 const priceIndex = computed(() => {
   const m = new Map<string, number>()
   for (const it of all.value) {
@@ -159,7 +145,7 @@ function addExtra () {
   const n = addName.value.trim()
   if (!n) return
   const known = itemNames.value.find(x => x.toLowerCase() === n.toLowerCase()) ?? n
-  update(c => { if (!DEFAULT_CURRENCIES.includes(known) && !c.extra.includes(known)) c.extra.push(known) })
+  update(c => { if (!defaults.value.includes(known) && !c.extra.includes(known)) c.extra.push(known) })
   addName.value = ''
 }
 function removeExtra (name: string) {
@@ -172,7 +158,8 @@ function clearAll () { update(c => { c.chaos = 0; c.counts = {} }) }
 
 function money (chaos: number) {
   const d = divine.value
+  const u = unit.value.short
   if (d && Math.abs(chaos) >= d) return `${(chaos / d).toFixed(1)} div`
-  return chaos >= 10 || chaos <= -10 ? `${Math.round(chaos)} c` : `${Math.round(chaos * 10) / 10} c`
+  return chaos >= 10 || chaos <= -10 ? `${Math.round(chaos)} ${u}` : `${Math.round(chaos * 10) / 10} ${u}`
 }
 </script>
