@@ -250,6 +250,11 @@ export interface PobTreeSummary {
 // node = [id, x, y, kind, group, orbit, name, ascendancy | false, stats]
 // kind: 0 normal, 1 notable, 2 keystone, 3 mastery, 4 jewel socket, 5 class start, 6 ascendancy start
 export type PobTreeMapNode = [number, number, number, number, number, number, string, string | false, string[]]
+// Deathloom fork: tree art from the player's own PoB copy (data: URLs)
+export interface PobTreeArt {
+  background?: { url: string, coords: Record<string, [number, number, number, number]> }
+  group?: { url: string, coords: Record<string, [number, number, number, number]> }
+}
 export interface PobTreeMapLayout {
   nodes: PobTreeMapNode[]
   groups: Record<string, [number, number]>
@@ -314,12 +319,25 @@ export interface PobTreeAlloc {
   masteries: Record<string, string>
   // allocated nodes on cluster jewels (not on the map)
   clusterNodes: number
+  // Deathloom fork: jewels socketed in the tree (read from the build file by main)
+  jewels?: PobTreeJewel[]
   points: number
   ascendancyPoints: number
   className?: string
   ascendancy?: string
   treeVersion?: string
   level?: number
+}
+
+// Deathloom fork: a jewel in a passive tree socket. node >= 65536 = a socket on a
+// cluster jewel (not on the tree map)
+export interface PobTreeJewel {
+  node: number
+  name: string
+  base: string
+  rarity: string
+  mods: string[]
+  cluster: boolean
 }
 
 // Character of the account (build panel dropdown)
@@ -1691,6 +1709,7 @@ type IpcPobTreeMapResult =
     build?: PobBuildInfo
     version?: string
     layout?: PobTreeMapLayout
+    art?: PobTreeArt
     alloc?: PobTreeAlloc
     live?: PobTreeAlloc
     character?: string

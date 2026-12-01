@@ -35,6 +35,11 @@
         title="Edit: click a passive to take it (with the path to it) or refund it (with what hangs off it). Saved to the build file; masteries are picked in Path of Building."
         :disabled="editBusy" @click="editMode = !editMode"><i class="fas fa-pen mr-1" />{{ editMode ? 'Editing' : 'Edit' }}</button>
       <span v-if="editError" class="text-red-400">{{ editError }}</span>
+      <button v-if="hasArt" class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': artOn }"
+        title="Tree art from your Path of Building copy (off: plain background)" @click="artOn = !artOn"><i class="fas fa-image" /></button>
+      <button v-if="!compact && layout" class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': jewelPanel }"
+        title="Jewels: a small map of the whole tree with each jewel's socket numbered, and the list (click one to zoom to it)"
+        @click="jewelPanel = !jewelPanel"><i class="fas fa-gem" />{{ treeJewelList.length + clusterSubJewels.length || '' }}</button>
       <button class="ui-btn ui-btn-quiet" title="Fit the tree in the window" @click="fit"><i class="fas fa-expand" /></button>
       <button class="ui-btn ui-btn-quiet" title="Reload (and fetch the character again, rate-limited)"
         :disabled="loading" @click="request(true)"><i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
@@ -56,15 +61,41 @@
       <button v-for="(id, i) of refundIds" :key="id" class="mr-2 text-red-300 hover:text-red-100" @click="zoomTo([id])">{{ i + 1 }}. {{ byId.get(id)?.[6] || 'Passive' }}</button>
     </div>
     <div v-if="!compact && alloc && (alloc.clusterNodes || live?.clusterNodes)" class="px-2 pb-1 text-xs text-gray-600">
-      Cluster jewel nodes are not drawn ({{ alloc.clusterNodes }} in the build<template v-if="live">, {{ live.clusterNodes }} on the character</template>).
+      Cluster jewel passives are not drawn ({{ alloc.clusterNodes }} in the build<template v-if="live">, {{ live.clusterNodes }} on the character</template>); the six-sided sockets are the ones that take cluster jewels.
     </div>
     <div ref="boxRef" class="relative flex-1 min-h-0 rounded overflow-hidden" :style="{ background: '#1a2232', minHeight: compact ? '12rem' : '20rem' }"
       @wheel.prevent="onWheel" @mousedown="onDown" @mousemove="onMove" @mouseleave="hover = null" @dblclick="fit">
       <canvas ref="canvasRef" class="absolute inset-0" :style="{ cursor: dragging ? 'grabbing' : 'grab' }" />
       <div v-if="!layout && loading" class="absolute inset-0 flex items-center justify-center text-gray-500">Loading the tree from Path of Building…</div>
+      <!-- Deathloom fork (Gerhard 1 Dec): where the jewels sit, like PoB's jewel tooltip map -->
+      <div v-if="showJewels" class="absolute left-2 bottom-2 z-10 flex items-end gap-2" @mousedown.stop @wheel.stop @mousemove.stop @dblclick.stop @mouseenter="hover = null">
+        <canvas ref="miniRef" class="rounded border border-gray-700 cursor-pointer shrink-0" :style="{ width: `${MINI}px`, height: `${MINI}px` }"
+          title="The whole tree: the box is what you see, numbers are your jewels. Click to look there." @click="miniClick" />
+        <div v-if="treeJewelList.length || clusterSubJewels.length" class="max-h-40 overflow-y-auto rounded bg-gray-900/90 border border-gray-700 px-2 py-1 text-xs max-w-[16rem]">
+          <div class="text-gray-400 pb-px">Jewels in the build</div>
+          <button v-for="(j, i) of treeJewelList" :key="j.node" class="flex items-center gap-1 w-full text-left rounded hover:bg-gray-800"
+            :title="[j.base, ...j.mods].filter(Boolean).join('\n')" @click="zoomTo([j.node])"
+            @mouseenter="setHoverJewel(j.node)" @mouseleave="setHoverJewel(null)">
+            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-bold text-gray-900 shrink-0" :style="{ background: jewelColor(j) }">{{ i + 1 }}</span>
+            <span class="truncate" :style="{ color: jewelColor(j) }">{{ j.name }}</span>
+            <span v-if="j.cluster" class="text-gray-500 shrink-0">cluster</span>
+          </button>
+          <template v-if="clusterSubJewels.length">
+            <div class="text-gray-500 pt-px" title="Socketed in a cluster jewel: those passives aren't on this map">On cluster jewels</div>
+            <div v-for="j of clusterSubJewels" :key="j.node" class="truncate pl-5" :style="{ color: jewelColor(j) }"
+              :title="[j.base, ...j.mods].filter(Boolean).join('\n')">{{ j.name }}</div>
+          </template>
+        </div>
+      </div>
       <div v-if="hover" class="absolute pointer-events-none z-10 max-w-xs px-2 py-1 rounded bg-gray-800 border border-gray-600 text-xs shadow"
         :style="tipStyle">
         <div class="text-gray-100 font-bold">{{ hover.name || 'Passive' }}</div>
+        <template v-if="hover.jewel">
+          <div class="font-bold" :style="{ color: jewelColor(hover.jewel) }">{{ hover.jewel.name }}</div>
+          <div v-if="hover.jewel.base && hover.jewel.base !== hover.jewel.name" class="text-gray-400">{{ hover.jewel.base }}</div>
+          <div v-for="(line, i) of hover.jewel.mods" :key="`j${i}`" class="text-blue-300">{{ line }}</div>
+        </template>
+        <div v-else-if="hover.socket" class="text-gray-500">{{ hover.socket }}</div>
         <div v-for="(line, i) of hover.stats" :key="i" class="text-blue-300">{{ line }}</div>
         <div v-if="hover.buildEffect" class="text-purple-300">Build: {{ hover.buildEffect }}</div>
         <div v-if="hover.liveEffect" class="text-purple-300">Yours: {{ hover.liveEffect }}</div>
@@ -76,7 +107,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import type { PobTreeAlloc, PobTreeMapLayout, PobTreeMapNode } from '@ipc/types'
+import type { PobTreeAlloc, PobTreeArt, PobTreeJewel, PobTreeMapLayout, PobTreeMapNode } from '@ipc/types'
+import { groupDiscs, paintBackdrop, paintGroupDiscs } from '../ui/tree-paint'
 import { currentPlan as plan, planStep, stepPlan as stepPlanStore, jumpPlanToLevel, treeLayout } from './plan-store'
 import TreeStepper from '../ui/TreeStepper.vue'
 
@@ -111,6 +143,7 @@ const listener = Host.onEvent('MAIN->CLIENT::pob-tree-map', (e) => {
   error.value = null
   const newVersion = e.version !== version.value
   if (e.layout) {
+    loadArt(e.art)
     layout.value = e.layout
     treeLayout.value = e.layout
     version.value = e.version
@@ -126,6 +159,90 @@ const listener = Host.onEvent('MAIN->CLIENT::pob-tree-map', (e) => {
   } else draw()
 })
 const characterListener = Host.onEvent('MAIN->CLIENT::pob-character', () => { request() })
+
+// ---- Deathloom fork (Gerhard 1 Dec 2026, approved for the tree views only):
+// the tree's own background tile and group art, from the player's PoB copy ----
+const ART_KEY = 'deathloom.pob-tree-art.v1'
+const artOn = ref((() => { try { return localStorage.getItem(ART_KEY) !== '0' } catch { return true } })())
+watch(artOn, (v) => { try { localStorage.setItem(ART_KEY, v ? '1' : '0') } catch {}; draw() })
+const hasArt = ref(false)
+interface TreeArt { bg?: CanvasPattern, bgSize: number, tileW: number, sheet?: HTMLImageElement, coords: Record<string, [number, number, number, number]> }
+let art = null as TreeArt | null
+function currentArt (): TreeArt | null { return art }
+function loadArt (a?: PobTreeArt) {
+  art = null; hasArt.value = false
+  if (!a) return
+  const next: TreeArt = { bgSize: 0, tileW: 1, coords: a.group?.coords ?? {} }
+  const done = () => { art = next; hasArt.value = true; draw() }
+  if (a.background) {
+    const tile = a.background.coords.Background2 ?? a.background.coords.Background1
+    const img = new Image()
+    img.onload = () => {
+      const c = document.createElement('canvas')
+      c.width = tile[2]; c.height = tile[3]
+      c.getContext('2d')!.drawImage(img, tile[0], tile[1], tile[2], tile[3], 0, 0, tile[2], tile[3])
+      next.bg = c.getContext('2d')!.createPattern(c, 'repeat') ?? undefined
+      // PoB: tile = width * 1.33 * 2.5 tree units
+      next.bgSize = tile[2] * 1.33 * 2.5
+      next.tileW = tile[2]
+      done()
+    }
+    img.src = a.background.url
+  }
+  if (a.group) {
+    const img = new Image()
+    img.onload = () => { next.sheet = img; done() }
+    img.src = a.group.url
+  }
+}
+// PoB's group backgrounds: by the group's biggest orbit (1-3), 3 = half image mirrored
+const groupArt = computed(() => {
+  const lay = layout.value
+  const out: Array<[number, number, number]> = []
+  if (!lay) return out
+  const big = new Map<number, number>()
+  for (const n of lay.nodes) {
+    if (n[7] || n[3] === 5 || n[3] === 6) continue
+    if (n[5] >= 1 && n[5] <= 3 && n[5] > (big.get(n[4]) ?? 0)) big.set(n[4], n[5])
+  }
+  for (const [g, o] of big) {
+    const c = lay.groups[String(g)]
+    if (c) out.push([c[0], c[1], o])
+  }
+  return out
+})
+// world transform; x0..y1 = the part of the tree in view
+function paintArt (ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) {
+  const art = currentArt()
+  if (!art || !artOn.value) return false
+  if (art.bg && art.bgSize) {
+    art.bg.setTransform(new DOMMatrix().scale(art.bgSize / art.tileW))
+    ctx.fillStyle = art.bg
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
+  }
+  const sheet = art.sheet
+  if (sheet) {
+    for (const [x, y, o] of groupArt.value) {
+      const c = art.coords[`PSGroupBackground${o}`]
+      if (!c) continue
+      // PoB draws assets at 2.66 tree units per sprite pixel
+      const W = c[2] * 2.66; const H = c[3] * 2.66
+      if (x + W / 2 < x0 || x - W / 2 > x1 || y + H < y0 || y - H > y1) continue
+      if (o === 3) {
+        ctx.drawImage(sheet, c[0], c[1], c[2], c[3], x - W / 2, y - H, W, H)
+        ctx.save(); ctx.translate(x, y); ctx.scale(1, -1)
+        ctx.drawImage(sheet, c[0], c[1], c[2], c[3], -W / 2, -H, W, H)
+        ctx.restore()
+      } else {
+        ctx.drawImage(sheet, c[0], c[1], c[2], c[3], x - W / 2, y - H / 2, W, H)
+      }
+    }
+  }
+  // keep the state colours readable on top of the art
+  ctx.fillStyle = 'rgba(8, 11, 18, 0.3)'
+  ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
+  return true
+}
 
 function request (refreshGear = false) {
   loading.value = true
@@ -146,6 +263,36 @@ const byId = computed(() => {
   for (const n of layout.value?.nodes ?? []) m.set(n[0], n)
   return m
 })
+// ---- Deathloom fork (Gerhard 1 Dec 2026): jewels ----
+// Sockets are drawn bigger (and six-sided where a cluster jewel fits), filled in
+// the jewel's colour and numbered; the inset shows where each one is on the tree.
+const JEWEL_KEY = 'deathloom.pob-tree-jewels.v1'
+const jewelPanel = ref((() => { try { return localStorage.getItem(JEWEL_KEY) !== '0' } catch { return true } })())
+watch(jewelPanel, (v) => {
+  try { localStorage.setItem(JEWEL_KEY, v ? '1' : '0') } catch {}
+  nextTick(() => draw()).catch(() => {})
+})
+const showJewels = computed(() => !props.compact && jewelPanel.value && layout.value != null)
+const treeJewelList = computed(() => (alloc.value?.jewels ?? []).filter(j => j.node < 65536 && byId.value.has(j.node)))
+const clusterSubJewels = computed(() => (alloc.value?.jewels ?? []).filter(j => j.node >= 65536))
+const jewelAt = computed(() => new Map(treeJewelList.value.map((j, i) => [j.node, { j, no: i + 1 }])))
+const RARITY_COLOR: Record<string, string> = { Unique: '#e0893b', Rare: '#facc15', Magic: '#8b8bff', Normal: '#d1d5db' }
+function jewelColor (j: PobTreeJewel) {
+  return j.cluster ? '#c084fc' : RARITY_COLOR[j.rarity] ?? '#d1d5db'
+}
+function isClusterSocket (n: PobTreeMapNode) {
+  return n[3] === 4 && /^(large|medium|small) jewel socket/i.test(n[6])
+}
+const hoverJewel = ref<number | null>(null)
+function setHoverJewel (id: number | null) {
+  hoverJewel.value = id
+  draw()
+}
+// socket size on screen: never smaller than a few pixels, so they show zoomed out
+function socketRadius (n: PobTreeMapNode) {
+  return Math.max(34, 8 / scale) * (isClusterSocket(n) ? 1.3 : 1)
+}
+
 // ---- Deathloom fork (Gerhard, 16 Nov 2026): "Switching from" another PoB build ----
 // Its passives this build doesn't have are to refund (red), the ones in both are
 // kept (green), the rest of this build is to take (orange). Read-only: the other
@@ -451,7 +598,7 @@ function onUp (e: MouseEvent) {
 }
 
 // ---- hover ----
-const hover = shallowRef<null | { id?: number, name: string, stats: string[], status: string, statusClass: string, buildEffect?: string, liveEffect?: string, x: number, y: number }>(null)
+const hover = shallowRef<null | { id?: number, name: string, stats: string[], status: string, statusClass: string, buildEffect?: string, liveEffect?: string, jewel?: PobTreeJewel, socket?: string, x: number, y: number }>(null)
 const tipStyle = computed(() => {
   const h = hover.value; const box = boxRef.value
   if (!h || !box) return {}
@@ -474,7 +621,7 @@ function onMove (e: MouseEvent) {
   let bestD = Infinity
   for (const n of layout.value.nodes) {
     if (!visibleNode(n) || n[3] === 5) continue
-    const r = Math.max(KIND_RADIUS[n[3]] ?? 10, 6 / scale)
+    const r = n[3] === 4 ? socketRadius(n) : Math.max(KIND_RADIUS[n[3]] ?? 10, 6 / scale)
     const d = (n[1] - wx) ** 2 + (n[2] - wy) ** 2
     if (d < r * r && d < bestD) { best = n; bestD = d }
   }
@@ -498,6 +645,8 @@ function onMove (e: MouseEvent) {
     statusClass: status[1],
     buildEffect: masteryText.value.get(best[0]) ?? alloc.value?.masteries[key],
     liveEffect: live.value?.masteries[key],
+    jewel: jewelAt.value.get(best[0])?.j,
+    socket: best[3] === 4 ? (isClusterSocket(best) ? 'Empty: takes a cluster jewel or a normal jewel' : 'Empty jewel socket') : undefined,
     x: mx,
     y: my
   }
@@ -509,6 +658,96 @@ function draw () {
   if (raf) return
   raf = requestAnimationFrame(() => { raf = 0; paint() })
 }
+// jewel socket: hollow when empty, filled in the jewel's colour; rim = tree state
+function paintSocket (ctx: CanvasRenderingContext2D, n: PobTreeMapNode, st: State, isNext: boolean) {
+  const at = jewelAt.value.get(n[0])
+  const cl = isClusterSocket(n)
+  const R = socketRadius(n)
+  ctx.beginPath()
+  if (cl) {
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 6 + i * Math.PI / 3
+      const x = n[1] + R * Math.cos(a); const y = n[2] + R * Math.sin(a)
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y)
+    }
+    ctx.closePath()
+  } else {
+    ctx.arc(n[1], n[2], R, 0, Math.PI * 2)
+  }
+  ctx.fillStyle = at ? jewelColor(at.j) : 'rgba(10, 14, 22, 0.92)'
+  ctx.fill()
+  ctx.lineWidth = Math.max(5, 2 / scale)
+  ctx.strokeStyle = isNext ? '#67e8f9' : st === 'none' ? (cl ? '#a78bfa' : '#94a3b8') : color(st)
+  ctx.stroke()
+  if (!at) {
+    // inner ring: reads as a socket, not a passive
+    ctx.beginPath(); ctx.arc(n[1], n[2], R * 0.45, 0, Math.PI * 2)
+    ctx.lineWidth = Math.max(3, 1 / scale); ctx.strokeStyle = cl ? 'rgba(167, 139, 250, 0.6)' : 'rgba(148, 163, 184, 0.5)'
+    ctx.stroke()
+  }
+  if (hoverJewel.value === n[0]) {
+    ctx.beginPath(); ctx.arc(n[1], n[2], R + 10 / scale, 0, Math.PI * 2)
+    ctx.lineWidth = 3 / scale; ctx.strokeStyle = '#ffffff'; ctx.stroke()
+  }
+}
+
+// ---- jewel inset: the whole tree, the view box and numbered jewels ----
+const MINI = 150
+const miniRef = ref<HTMLCanvasElement | null>(null)
+let mini = { s: 1, ox: 0, oy: 0 }
+function paintMini () {
+  const c = miniRef.value; const lay = layout.value; const box = boxRef.value
+  if (!c || !lay || !box) return
+  const dpr = window.devicePixelRatio || 1
+  if (c.width !== Math.round(MINI * dpr)) { c.width = Math.round(MINI * dpr); c.height = Math.round(MINI * dpr) }
+  const ctx = c.getContext('2d')!
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.fillStyle = 'rgba(10, 14, 22, 0.92)'
+  ctx.fillRect(0, 0, MINI, MINI)
+  const b = bounds()
+  if (!isFinite(b.minX)) return
+  const s = (MINI - 16) / Math.max(b.maxX - b.minX, b.maxY - b.minY, 1)
+  mini = { s, ox: MINI / 2 - (b.minX + b.maxX) / 2 * s, oy: MINI / 2 - (b.minY + b.maxY) / 2 * s }
+  const px = (x: number) => x * s + mini.ox; const py = (y: number) => y * s + mini.oy
+  for (const n of lay.nodes) {
+    if (!visibleNode(n) || n[3] === 3 || n[3] === 5) continue
+    const st = stateOf(n[0])
+    if (st === 'none') { ctx.fillStyle = n[3] === 4 ? '#8b9bb4' : '#38445a'; ctx.fillRect(px(n[1]) - 0.5, py(n[2]) - 0.5, n[3] === 4 ? 2 : 1, n[3] === 4 ? 2 : 1) }
+  }
+  for (const n of lay.nodes) {
+    if (!visibleNode(n) || n[3] === 3 || n[3] === 5) continue
+    const st = stateOf(n[0])
+    if (st !== 'none') { ctx.fillStyle = color(st); ctx.fillRect(px(n[1]) - 1, py(n[2]) - 1, 2, 2) }
+  }
+  // what the big view shows
+  const w = box.clientWidth; const h = box.clientHeight
+  const vx = px(-offX / scale); const vy = py(-offY / scale)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)'; ctx.lineWidth = 1
+  ctx.strokeRect(vx, vy, Math.max(w / scale * s, 3), Math.max(h / scale * s, 3))
+  ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  for (const [id, { j, no }] of jewelAt.value) {
+    const n = byId.value.get(id)
+    if (!n) continue
+    const x = px(n[1]); const y = py(n[2])
+    ctx.beginPath(); ctx.arc(x, y, hoverJewel.value === id ? 7 : 5.5, 0, Math.PI * 2)
+    ctx.fillStyle = jewelColor(j); ctx.fill()
+    ctx.lineWidth = 1; ctx.strokeStyle = hoverJewel.value === id ? '#ffffff' : '#0b0f17'; ctx.stroke()
+    ctx.fillStyle = '#111827'; ctx.fillText(String(no), x, y + 0.5)
+  }
+  ctx.textBaseline = 'alphabetic'
+}
+function miniClick (e: MouseEvent) {
+  const box = boxRef.value
+  if (!box) return
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const wx = (e.clientX - rect.left - mini.ox) / mini.s
+  const wy = (e.clientY - rect.top - mini.oy) / mini.s
+  offX = box.clientWidth / 2 - wx * scale
+  offY = box.clientHeight / 2 - wy * scale
+  fitted = true
+  draw()
+}
+
 function linkState (a: number, b: number): State {
   const sa = stateOf(a); const sb = stateOf(b)
   if (sa === 'refund' || sb === 'refund') {
@@ -536,8 +775,12 @@ function paint () {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, w, h)
   if (!lay) return
+  paintBackdrop(ctx, w, h)
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY)
   const nodes = byId.value
+  if (!paintArt(ctx, -offX / scale, -offY / scale, (w - offX) / scale, (h - offY) / scale)) {
+    paintGroupDiscs(ctx, groupDiscs(lay.nodes, lay.groups, n => !!n[7]), scale)
+  }
 
   // links: inactive first, allocated on top
   const order: State[] = ['none', 'live', 'refund', 'build', 'both']
@@ -580,15 +823,16 @@ function paint () {
       continue
     }
     if (kind === 3 && st === 'none') continue // unallocated masteries are just art
-    ctx.beginPath()
-    if (kind === 4) {
-      ctx.rect(n[1] - r, n[2] - r, r * 2, r * 2)
-    } else {
-      ctx.arc(n[1], n[2], r, 0, Math.PI * 2)
-    }
     const isNext = nextIndex.value.has(n[0])
-    ctx.fillStyle = isNext ? '#67e8f9' : st === 'none' ? (kind === 0 ? '#46536a' : '#56647d') : color(st)
-    ctx.fill()
+    if (kind === 4) {
+      paintSocket(ctx, n, st, isNext)
+    } else {
+      ctx.beginPath()
+      ctx.arc(n[1], n[2], r, 0, Math.PI * 2)
+      ctx.fillStyle = isNext ? '#67e8f9' : st === 'none' ? (kind === 0 ? '#4b5a73' : '#5d6c87') : color(st)
+      ctx.fill()
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(6, 9, 15, 0.85)'; ctx.stroke()
+    }
     if (kind === 1 || kind === 2) {
       ctx.lineWidth = kind === 2 ? 5 : 3
       ctx.strokeStyle = st === 'none' ? '#a3b1c6' : '#f9fafb'
@@ -617,6 +861,34 @@ function paint () {
       ctx.fillText(n[6], x, y + (KIND_RADIUS[n[3]] ?? 10) * scale + 12)
     }
   }
+  // jewel numbers (and names when zoomed in), same numbers as the inset and list
+  if (jewelAt.value.size) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.font = 'bold 11px sans-serif'
+    ctx.textBaseline = 'middle'
+    for (const [id, { j, no }] of jewelAt.value) {
+      const n = nodes.get(id)
+      if (!n || !visibleNode(n)) continue
+      const rr = socketRadius(n) * scale
+      const x = n[1] * scale + offX + rr * 0.75 + 4; const y = n[2] * scale + offY - rr * 0.75 - 4
+      if (x < -200 || y < -20 || x > w + 20 || y > h + 20) continue
+      ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2)
+      ctx.fillStyle = jewelColor(j); ctx.fill()
+      ctx.lineWidth = 2; ctx.strokeStyle = '#0b0f17'; ctx.stroke()
+      ctx.fillStyle = '#111827'; ctx.textAlign = 'center'
+      ctx.fillText(String(no), x, y + 0.5)
+      if (scale > 0.07 || hoverJewel.value === id) {
+        ctx.textAlign = 'left'
+        const tw = ctx.measureText(j.name).width
+        ctx.fillStyle = 'rgba(11, 15, 23, 0.85)'
+        ctx.fillRect(x + 10, y - 8, tw + 8, 16)
+        ctx.fillStyle = jewelColor(j)
+        ctx.fillText(j.name, x + 14, y + 0.5)
+      }
+    }
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'alphabetic'
+  }
   // numbers on the next passives
   if (nextIndex.value.size) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -634,9 +906,11 @@ function paint () {
     }
     ctx.textBaseline = 'alphabetic'
   }
+  if (showJewels.value) paintMini()
 }
 
-watch([searchHits, buildSet, liveSet, nextIndex, refundSet], () => draw())
+watch([searchHits, buildSet, liveSet, nextIndex, refundSet, jewelAt], () => draw())
+watch(showJewels, (v) => { if (v) nextTick(() => draw()).catch(() => {}) })
 let ro: ResizeObserver | null = null
 onMounted(() => {
   ro = new ResizeObserver(() => { if (fitted) draw(); else fit() })
