@@ -152,6 +152,8 @@ export interface PobConfig {
   // "Show while playing" HUD: a small separate window that stays on top of the
   // game without taking focus (the full-screen overlay hides while you play)
   hud: PobHudConfig
+  // Deathloom fork (N19): saved panel/widget positions (settings/layout-presets.ts)
+  layoutPresets?: unknown[]
   // Stash tracker (personal, opt-in): reads stash tabs with your POESESSID
   stash: PobStashConfig
   // Open the desktop window (all panels, for a second screen) when the game starts

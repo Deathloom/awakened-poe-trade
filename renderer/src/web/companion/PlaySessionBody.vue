@@ -125,7 +125,7 @@ import UiMenu, { type UiMenuItem } from '@/web/ui/UiMenu.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from './char-level'
 import FarmNudge from '@/web/market-history/FarmNudge.vue'
 import { deathRecapOn, setDeathRecapOn } from './death-recap'
-import { FARM_RUNS_KEY, FARM_STRATEGY_KEY, loadFarmRuns, loadStrategy, mergeRuns, runsFromSession } from '@/web/market-history/market-tools'
+import { FARM_RUNS_KEY, FARM_STRATEGY_KEY, loadFarmRuns, loadSetups, loadStrategy, mergeRuns, runsFromSession } from '@/web/market-history/market-tools'
 
 const s = ref<PlaySession>(loadPlaySession())
 const me = ref(currentChar(loadCharLevels())?.name ?? '')
@@ -255,7 +255,7 @@ const profit = computed(() => mapProfit(s.value, cost.value, now.value))
 // Q19: maps from earlier sessions plus this one, for the profit-drop nudge
 const archived = ref(loadFarmRuns())
 const strategy = ref(loadStrategy())
-const farmRuns = computed(() => mergeRuns(archived.value, runsFromSession(s.value.maps, cost.value)))
+const farmRuns = computed(() => mergeRuns(archived.value, runsFromSession(s.value.maps, cost.value, undefined, loadSetups())))
 function money (chaos: number) {
   const d = divine.value
   if (d && Math.abs(chaos) >= d) return `${(chaos / d).toFixed(1)} div`

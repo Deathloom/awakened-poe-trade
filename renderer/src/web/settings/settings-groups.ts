@@ -42,7 +42,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Look and panels',
     pages: [
       { id: 'appearance', component: SettingsAppearance, src: './appearance.vue', keywords: 'theme colour color font text size background accessibility colour-blind contrast look' },
-      { id: 'panels', component: SettingsPanels, src: './panels.vue', keywords: 'where panels show overlay in game hud window all tab layout' }
+      { id: 'panels', component: SettingsPanels, src: './panels.vue', keywords: 'where panels show overlay in game hud window all tab layout presets positions monitor resolution reset' }
     ]
   },
   {

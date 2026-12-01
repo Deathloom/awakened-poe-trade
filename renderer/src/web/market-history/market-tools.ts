@@ -171,9 +171,70 @@ export function saveStrategy (s: string) {
   try { localStorage.setItem(FARM_STRATEGY_KEY, s.trim().slice(0, 60)) } catch {}
 }
 
+// ---- Deathloom fork (N9): what a strategy costs per map ------------------------
+// Per strategy: the scarabs, fragments, map etc. you put in each map (poe.ninja priced
+// when you set it up or open Farming) plus a typed extra. Runs of that strategy then
+// count this cost instead of This session's single Cost/map.
+export interface SetupItem { name: string, qty: number }
+export interface StrategySetup {
+  items: SetupItem[]
+  // typed extra per map (e.g. the map itself), in chaos (PoE2: exalted)
+  extra: number
+  // cost per map at the last pricing
+  chaos: number
+  at: number
+}
+export const FARM_SETUPS_KEY = 'deathloom.farming-setups.v1'
+export const MAX_SETUP_ITEMS = 12
+
+export function readSetups (raw: string | null): Record<string, StrategySetup> {
+  try {
+    const v = JSON.parse(raw ?? '{}')
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
+    const out: Record<string, StrategySetup> = {}
+    type Loose = Record<string, unknown>
+    for (const [k, x] of Object.entries(v as Record<string, Loose | null>).slice(0, 100)) {
+      if (!x || typeof x !== 'object' || !k) continue
+      const items = Array.isArray(x.items)
+        ? (x.items as Array<Loose | null>).flatMap((i): SetupItem[] =>
+            i && typeof i.name === 'string' && i.name.trim() && typeof i.qty === 'number' && Number.isFinite(i.qty) && i.qty > 0
+              ? [{ name: i.name.slice(0, 80), qty: Math.min(1000, i.qty) }]
+              : []).slice(0, MAX_SETUP_ITEMS)
+        : []
+      const num = (n: unknown) => Number.isFinite(n) && (n as number) >= 0 ? n as number : 0
+      out[k.slice(0, 60)] = { items, extra: num(x.extra), chaos: num(x.chaos), at: num(x.at) }
+    }
+    return out
+  } catch { return {} }
+}
+export function loadSetups (): Record<string, StrategySetup> {
+  try { return readSetups(localStorage.getItem(gameKey(FARM_SETUPS_KEY))) } catch { return {} }
+}
+export function saveSetups (v: Record<string, StrategySetup>) {
+  try { localStorage.setItem(gameKey(FARM_SETUPS_KEY), JSON.stringify(v)) } catch {}
+}
+
+// cost per map now; items without a price are listed in `missing` (not counted)
+export function setupCost (setup: Pick<StrategySetup, 'items' | 'extra'>, price: (name: string) => number | null): { chaos: number, missing: string[] } {
+  let chaos = setup.extra
+  const missing: string[] = []
+  for (const i of setup.items) {
+    const p = price(i.name)
+    if (p == null) missing.push(i.name)
+    else chaos += p * i.qty
+  }
+  return { chaos: Math.round(chaos * 100) / 100, missing }
+}
+
+// the cost a run of this strategy counts: its setup's, else This session's Cost/map
+export function costOf (strategy: string | undefined, fallback: number, setups: Record<string, StrategySetup>): number {
+  const s = strategy ? setups[strategy] : undefined
+  return s && (s.items.length || s.extra > 0) ? s.chaos : fallback
+}
+
 // Map runs from a play session that count: finished (time spent) and loot typed in
 export function runsFromSession (maps: Array<{ seed: string, code: string, start: number, ms: number, mechanics: string[], loot?: number, strategy?: string, league?: string }>,
-  cost: number, league?: string): FarmRun[] {
+  cost: number, league?: string, setups: Record<string, StrategySetup> = {}): FarmRun[] {
   return maps
     .filter(m => m.ms > 0 && m.loot != null)
     .map(m => ({
@@ -182,7 +243,7 @@ export function runsFromSession (maps: Array<{ seed: string, code: string, start
       strategy: m.strategy || 'No strategy set',
       mechanics: m.mechanics,
       loot: m.loot ?? 0,
-      cost,
+      cost: costOf(m.strategy, cost, setups),
       ms: m.ms,
       at: m.start
     }))
@@ -199,7 +260,18 @@ export function archiveRuns (add: FarmRun[]) {
   try { localStorage.setItem(gameKey(FARM_RUNS_KEY), JSON.stringify(mergeRuns(loadFarmRuns(), add))) } catch {}
 }
 
-export interface FarmStat { name: string, maps: number, profit: number, perMap: number, perHour: number, minutesPerMap: number }
+export interface FarmStat {
+  name: string
+  maps: number
+  profit: number
+  perMap: number
+  perHour: number
+  minutesPerMap: number
+  // N9: average loot and cost per map, and loot per 1 spent (null: nothing spent)
+  lootPerMap: number
+  costPerMap: number
+  returnRate: number | null
+}
 
 // Group by strategy (what the player typed) or by league mechanic seen in the map
 export function farmingStats (runs: FarmRun[], by: 'strategy' | 'mechanic'): FarmStat[] {
@@ -215,9 +287,14 @@ export function farmingStats (runs: FarmRun[], by: 'strategy' | 'mechanic'): Far
   return [...groups.entries()].map(([name, g]) => {
     const profit = g.reduce((a, r) => a + r.loot - r.cost, 0)
     const ms = g.reduce((a, r) => a + r.ms, 0)
+    const loot = g.reduce((a, r) => a + r.loot, 0)
+    const cost = g.reduce((a, r) => a + r.cost, 0)
     return {
       name,
       maps: g.length,
+      lootPerMap: loot / g.length,
+      costPerMap: cost / g.length,
+      returnRate: cost > 0 ? loot / cost : null,
       profit,
       perMap: profit / g.length,
       perHour: ms > 0 ? profit / (ms / 3_600_000) : 0,
