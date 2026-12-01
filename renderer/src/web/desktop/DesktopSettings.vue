@@ -3,13 +3,8 @@
        pages as Shift+Space → Settings; Save writes the same config file and
        every window (overlay, HUD panels) picks it up straight away. -->
   <div class="flex h-full min-h-0 rounded overflow-hidden border border-gray-700">
-    <div class="pl-2 pt-2 bg-gray-900 flex flex-col gap-1 shrink-0" style="min-width: 10rem;">
-      <template v-for="(item, i) of menuItems" :key="i">
-        <button v-if="item.type === 'menu-item'" class="text-left p-2 leading-none rounded-l"
-          :class="item.isSelected ? 'bg-gray-800 text-gray-100' : 'text-gray-500 hover:text-gray-100'"
-          @click="item.select">{{ item.name }}</button>
-        <div v-else class="border-b mx-2 border-gray-800" />
-      </template>
+    <div class="pl-2 pt-2 bg-gray-900 flex flex-col shrink-0 min-h-0">
+      <SettingsMenu :selected="selected" @select="c => { selected = c }" />
     </div>
     <div class="text-gray-100 grow flex flex-col min-w-0 bg-gray-900">
       <div class="grow overflow-y-auto bg-gray-800 rounded-tl">
@@ -33,31 +28,13 @@ import { computed, onUnmounted, reactive, ref, shallowRef, watch, type Component
 import { useI18n } from 'vue-i18n'
 import { AppConfig, updateConfig, saveConfig, pushHostConfig, type Config } from '@/web/Config'
 import SettingsHotkeys from '../settings/hotkeys.vue'
-import SettingsChat from '../settings/chat.vue'
-import SettingsGeneral from '../settings/general.vue'
 import SettingsAbout from '../settings/about.vue'
-import SettingsPricecheck from '../price-check/settings-price-check.vue'
-import SettingsItemcheck from '../item-check/settings-item-check.vue'
-import SettingsDebug from '../settings/debug.vue'
-import SettingsMaps from '../map-check/settings-maps.vue'
-import SettingsPob from '../settings/pob.vue'
-import SettingsAppearance from '../settings/appearance.vue'
-import SettingsTools from '../settings/tools.vue'
-import SettingsPanels from '../settings/panels.vue'
-import SettingsLootFilter from '../settings/loot-filter.vue'
-import SettingsCallouts from '../settings/callouts.vue'
+import SettingsMenu from '../settings/SettingsMenu.vue'
 import PatchNotesLink from '../patch-notes/PatchNotesLink.vue'
 
 const { t } = useI18n()
 
-// same pages and groups as the overlay's settings window (no Quit here: the tray has it)
-const GROUPS: Component[][] = [
-  [SettingsHotkeys, SettingsChat],
-  [SettingsGeneral, SettingsAppearance, SettingsCallouts, SettingsPanels],
-  [SettingsPricecheck, SettingsMaps, SettingsItemcheck, SettingsLootFilter, SettingsPob],
-  [SettingsTools, SettingsDebug, SettingsAbout]
-]
-
+// same pages and groups as the overlay's settings window (settings-groups.ts; no Quit here: the tray has it)
 const selected = shallowRef<Component>(SettingsHotkeys)
 const clone = () => reactive(JSON.parse(JSON.stringify(AppConfig()))) as Config
 const configClone = shallowRef<Config>(clone())
@@ -97,20 +74,4 @@ function reset () {
   baseline.value = JSON.stringify(AppConfig())
 }
 onUnmounted(() => clearTimeout(noteTimer))
-
-const menuItems = computed(() => {
-  const out: Array<{ type: 'menu-item', name: string, select: () => void, isSelected: boolean } | { type: 'separator' }> = []
-  GROUPS.forEach((group, i) => {
-    if (i) out.push({ type: 'separator' })
-    for (const component of group) {
-      out.push({
-        type: 'menu-item',
-        name: t((component as { name?: string }).name ?? ''),
-        select: () => { selected.value = component },
-        isSelected: selected.value === component
-      })
-    }
-  })
-  return out
-})
 </script>
