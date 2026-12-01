@@ -2596,3 +2596,32 @@ test('farming: strategy setup cost replaces Cost/map, return rate', async () => 
   assert.equal(breach.returnRate, 4)
   assert.equal(mt.readSetups('[]') && Object.keys(mt.readSetups('[]')).length, 0)
 })
+
+// Deathloom fork (N5): craft worth it / stop point
+test('craft: worth it and stop point', async () => {
+  const cs = await import('./.build/craft-sim.mjs')
+  // 1% per try, 100 c per hit (1 c a try), item sells 150, base 10
+  const w = cs.craftWorth(100, 0.01, 150, 10)
+  assert.equal(w.profit, 40)
+  assert.equal(w.stopAfter, 140)
+  assert.ok(Math.abs(w.hitByStop - (1 - Math.pow(0.99, 140))) < 1e-9)
+  assert.equal(cs.craftWorth(100, 0.01, 50).profit, -50)
+  assert.equal(cs.craftWorth(0, 0.01, 50), null)
+  assert.equal(cs.craftWorth(10, 0, 50), null)
+})
+
+// Deathloom fork (N6): budget checkpoints
+test('market: budget plan, cheapest first, cumulative checkpoints', async () => {
+  const mt = await import('./.build/market-tools.mjs')
+  const plan = mt.budgetPlan([
+    { label: 'Goldrim', chaos: 1 }, { label: 'Tabula', chaos: 10 }, { label: 'HH', chaos: 5000 },
+    { label: 'Gem', chaos: 3 }, { label: 'free', chaos: 0 }, { label: 'Mid', chaos: 150 }
+  ], 200)
+  assert.deepEqual(plan.map(s => [s.upTo, s.items.map(i => i.label), s.spent]), [
+    [4, ['Goldrim', 'Gem'], 4],
+    [20, ['Tabula'], 14],
+    [200, ['Mid'], 164],
+    [null, ['HH'], 5164]
+  ])
+  assert.equal(mt.budgetPlan([], 200).length, 0)
+})

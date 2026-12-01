@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- **Saved trade searches** (Trade → Trade site, PoE1 and PoE2): the ★ button saves the search or bulk exchange you are on under a name and lists your saved ones to open again in one click (per game, kept on this PC).
+- **Budget plan** (Market → Shopping, PoE1 and PoE2): what to buy first when money is short. The build's still-needed uniques and gems (PoE2: your buy list), cheapest first, grouped by what you have spent in total at each step (league-start gear plan).
+- **Craft: worth it?** (Craft → Crafting simulator, PoE1): type what the finished item sells for (and the base cost) to see the average profit of each method and a stop point: after that many tries you have spent what the item is worth, with the chance of having hit by then.
 - **Farming: cost per map per strategy** (Mapping → Farming, PoE1 and PoE2): list the scarabs, fragments or map you put in each map of the strategy you farm (priced with poe.ninja, plus a typed extra). Maps of that strategy count this cost, and the table shows Cost/map and Return (loot per 1 spent) next to profit, so you see which setups really pay.
 - **Sell advice from your ledger** (PoE1 and PoE2): the price check and Market → Sell list show what you sold that item for before in your own trades (middle price, range, how many), from Trade → Whispers and ledger.
 - **Friends → Activity** (PoE1 and PoE2): one line per thing your group did, newest first: friends' board posts and replies, and builds a Pull brought in new or changed.

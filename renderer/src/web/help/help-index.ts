@@ -51,7 +51,7 @@ export const TAB_HELP: Record<string, HelpText> = {
   'market': { text: 'Prices from poe.ninja. The <b>1 div = … c</b> button shows the divine trend, a converter and your wallet.', poe2: 'Prices from poe.ninja (PoE2). The divine chip shows the divine price in exalted, a converter and your wallet.' },
   'market/watched': { text: 'Items you watch (star them in the market list or a price check): a week of prices, a % move <b>Alert</b>, and <b>Price lines</b> (⋯ → Price line above / below…) that fire once when the price crosses your line, on your phone (Settings → Tools) or as a Windows notification.' },
   'market/all': { text: 'Every poe.ninja price: risers, fallers and outlook. In the window it sits to the right of Market.' },
-  'market/shop': { text: 'Shopping: what your build still needs (uniques and gems at the cheapest poe.ninja price, rares priced on click). Tick what you have. ⋯ → <b>Make loot filter add-on…</b> writes "your filter + Orbhoarder.filter" next to your filter with what\'s still to buy highlighted.', poe2: 'Shopping: a buy list you fill in (no PoB-PoE2 build to read yet), with poe.ninja prices and a PoE2 loot filter view of what you want.' },
+  'market/shop': { text: 'Shopping: what your build still needs (uniques and gems at the cheapest poe.ninja price, rares priced on click). Tick what you have. <b>Budget plan</b> lists what to buy first when money is short (cheapest first, by total spent: league-start gear plan). ⋯ → <b>Make loot filter add-on…</b> writes "your filter + Orbhoarder.filter" next to your filter with what\'s still to buy highlighted.', poe2: 'Shopping: a buy list you fill in (no PoB-PoE2 build to read yet), with poe.ninja prices and a PoE2 loot filter view of what you want.' },
   'market/sell': { text: 'Sell list: value now, a week of prices, "Falling: sell soon" or "Rising: can wait", and a copy button for a ~price note.' },
   'market/bulk': { text: 'Bulk sell: type the Currency Exchange ratio you see and compare it with poe.ninja; Copy makes a WTS line.' },
 
@@ -64,7 +64,7 @@ export const TAB_HELP: Record<string, HelpText> = {
   'trade': { text: 'Trading right now.' },
   'trade/whispers': { text: 'Incoming and outgoing trade whispers with buttons for the usual chat commands, and a ledger of what you bought and sold.' },
   'trade/search': { text: 'Market search: type an item, pick it, see who sells it cheapest first. <b>Whisper</b> uses GGG\'s own buy message; <b>Hideout</b> is /hideout name. Instant buyout listings open in Trade site.' },
-  'trade/site': { text: "GGG's official trade site inside the window. Sign in on GGG's own page; Orbhoarder never sees your login." },
+  'trade/site': { text: "GGG's official trade site inside the window. Sign in on GGG's own page; Orbhoarder never sees your login. The <b>★</b> button saves the search you are on under a name and lists your saved searches (per game, this PC)." },
 
   'friends': { text: 'Your group (POE-Builds members).' },
   'friends/board': { text: "Friends' trade board: <b>Give</b> (Claim), <b>Sell</b> (Whisper), <b>Wanted</b> (I have one). Post with the item text (Ctrl+C in game) or a name; matches with your Shopping list show in yellow." },

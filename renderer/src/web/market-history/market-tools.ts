@@ -487,3 +487,25 @@ export function convert (amount: number, from: 'chaos' | 'div', divine: number |
   if (!divine || !Number.isFinite(amount)) return null
   return from === 'chaos' ? amount / divine : amount * divine
 }
+
+// ---- Deathloom fork (N6): league-start gear plan ----------------------------
+// What to buy at each budget checkpoint: the build's still-needed priced items,
+// cheapest first, grouped by how much you have spent in total once you have them.
+// Checkpoints are parts of a divine (so they fit PoE1 chaos and PoE2 exalted).
+export const BUDGET_STEPS = [0.02, 0.1, 0.3, 1, 3, 10]
+export interface BudgetStep { upTo: number | null, items: Array<{ label: string, chaos: number }>, spent: number }
+
+export function budgetPlan (items: Array<{ label: string, chaos: number }>, divine: number | undefined): BudgetStep[] {
+  const div = divine && divine > 0 ? divine : 200
+  const limits = BUDGET_STEPS.map(f => Math.round(f * div))
+  const sorted = items.filter(i => i.chaos > 0).sort((a, b) => a.chaos - b.chaos)
+  const steps: BudgetStep[] = [...limits.map(l => ({ upTo: l as number | null, items: [] as BudgetStep['items'], spent: 0 })), { upTo: null, items: [], spent: 0 }]
+  let spent = 0
+  for (const it of sorted) {
+    spent += it.chaos
+    const step = steps.find(s => s.upTo == null || spent <= s.upTo)!
+    step.items.push(it)
+    step.spent = spent
+  }
+  return steps.filter(s => s.items.length)
+}
