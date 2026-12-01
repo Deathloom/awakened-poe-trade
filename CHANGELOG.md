@@ -30,15 +30,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Jewel finders in Craft** (PoE1): Craft → Jewel finders, next to Timeless jewels. Still in Build progress too (and there only in PoE2, where Craft is hidden).
 
 ### Changed
+- The Path of Building (PoE2) card says it's now Orbhoarder's own fork of PoB for PoE2 (its window looks like the official PoE2 one, not PoE1's).
 - **Path of Building for PoE2 now comes from our own fork** (Deathloom/PathOfBuilding-PoE2): same PoB-PoE2 0.23.1 (plus upstream's newer SimpleGraphic 2.5.6 files), with Orbhoarder's build tools files (build impact, build sharing, HeadlessWrapper.lua) shipped in its own file list instead of copied in from the PoE1 PoB fork. Existing PoE2 installs update once when PoB (PoE2) next opens.
 - Path of Building (PoE1) moves to the PoB fork release c5ffa6f (PoB 2.69.0 + the headless servers report their capabilities on start; PoE2 build tools unchanged) (#377)
 - **Price check data** refreshed from the trade site for PoE1 3.30.0e: legacy and league uniques, map and other stat lines and exchange tags that the last upstream data update dropped are back, so more items price check (#378).
 
 ### Fixed
 - **PoE2 mode reads PoE2's own game log**: following your character, zones, the death recap and session tracking now always read PoE2's Client.txt in PoE2 mode, never PoE1's. Settings → General has separate Client.txt and game config paths for PoE2 (shown while PoE2 is active; a PoE2 path in the old shared setting moves over once). PoE2's log is now also found when the game was already running before the switch, in Steam libraries on other drives, and in an install folder with another name (by its "Path of Exile 2" window). Each game keeps its own read position, so switching games doesn't skip lines.
-
-### Changed
-- The Path of Building (PoE2) card says it's now Orbhoarder's own fork of PoB for PoE2 (its window looks like the official PoE2 one, not PoE1's).
 ## [1.0.101] - 2026-11-29
 
 **In short:** a new **Web tab** puts poe.ninja (stash tracker, builds, economy) inside the Orbhoarder window, and the PoE2 Build tab and Levelling panel no longer fail with "cannot open HeadlessWrapper.lua"; existing installs fix themselves.
