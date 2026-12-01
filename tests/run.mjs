@@ -100,7 +100,8 @@ const MODULES = {
   'pull-diff': 'main/src/pob/pull-diff.ts',
   'board-matching': 'renderer/src/web/trade-board/matching.ts',
   'health-watch': 'ipc/health-watch.ts',
-  callouts: 'renderer/src/web/callouts/callouts.ts'
+  callouts: 'renderer/src/web/callouts/callouts.ts',
+  'divine-reroll': 'renderer/src/web/craft/divine-reroll.ts'
 }
 
 // renderer imports the tested code doesn't use at runtime
