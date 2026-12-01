@@ -2400,6 +2400,57 @@ test('zone cheat sheet card (N2): show, dismiss for the visit, hide on leaving',
   z.setZoneCardOn(true)
 })
 
+test('zone cheat sheet card (N2): real Client.txt lines, PoE1 and PoE2', async () => {
+  const z = await import('./.build/zone-sheet.mjs')
+  const { parseLogLine } = await import('./.build/game-log.mjs')
+  const at = (t, tag) => `2026/12/01 ${t} 18273645 cffb0734 [${tag} Client 21708] `
+  // what the overlay does with one batch of lines from main
+  const feed = (s, lines, game) => {
+    for (const line of lines) {
+      const ev = parseLogLine(line, 'en', game)
+      if (ev?.type === 'area') s = z.nextZoneSheet(s, { type: 'area', code: ev.code }, game)
+      else if (ev?.type === 'zone') s = z.nextZoneSheet(s, { type: 'zone', name: ev.name }, game)
+    }
+    return s
+  }
+  let s = { sheet: null, dismissed: false }
+  // hideout -> Azurite Mine -> a Delve node -> hideout
+  s = feed(s, [
+    at('14:01:58', 'DEBUG') + 'Generating level 68 area "HideoutFelled" with seed 1',
+    at('14:02:00', 'INFO') + ': You have entered Felled Hideout.'
+  ], 'poe1')
+  assert.equal(s.sheet, null)
+  s = feed(s, [
+    at('14:02:11', 'DEBUG') + 'Generating level 83 area "Delve_Main" with seed 1',
+    at('14:02:12', 'INFO') + '[LOADING SCREEN] (Azurite Mine) Duration = 2.4 seconds',
+    at('14:02:13', 'INFO') + ': You have entered Azurite Mine.'
+  ], 'poe1')
+  assert.deepEqual(s, { sheet: 'delve', dismissed: false })
+  s = feed(s, [at('14:05:40', 'DEBUG') + 'Generating level 84 area "Delve_Main" with seed 3301947'], 'poe1')
+  assert.equal(s.sheet, 'delve')
+  // newer clients log the area line as INFO; the Rogue Harbour by area code
+  s = feed(s, [at('14:09:02', 'INFO') + 'Generating level 68 area "HeistHub" with seed 1', at('14:09:04', 'INFO') + ': You have entered The Rogue Harbour.'], 'poe1')
+  assert.equal(s.sheet, 'heist')
+  s = feed(s, [at('14:12:30', 'DEBUG') + 'Generating level 75 area "Labyrinth_Airlock" with seed 1', at('14:12:31', 'INFO') + ": You have entered Aspirants' Plaza."], 'poe1')
+  assert.equal(s.sheet, 'lab')
+  s = feed(s, [at('14:20:00', 'DEBUG') + 'Generating level 83 area "MapWorldsStrand" with seed 99', at('14:20:01', 'INFO') + ': You have entered Strand.'], 'poe1')
+  assert.deepEqual(s, { sheet: null, dismissed: false })
+  // PoE2: the trial by its [SCENE] line even with an area code we don't know
+  s = feed({ sheet: null, dismissed: false }, [
+    at('20:00:00', 'DEBUG') + 'Generating level 60 area "TrialOfSekhemasNew" with seed 5',
+    at('20:00:01', 'INFO') + '[SCENE] Set Source [Trial of the Sekhemas]'
+  ], 'poe2')
+  assert.equal(s.sheet, 'p2-ascend')
+  // a preview request: fresh and well formed only
+  const now = 1_000_000
+  assert.equal(z.previewSheet(JSON.stringify({ sheet: 'delve', at: now - 500 }), now), 'delve')
+  assert.equal(z.previewSheet(JSON.stringify({ sheet: 'delve', at: now - 120_000 }), now), null)
+  assert.equal(z.previewSheet('{bad', now), null)
+  assert.equal(z.previewSheet(null, now), null)
+  z.requestZoneCardPreview('heist')
+  assert.equal(z.previewSheet(localStorage.getItem(z.PREVIEW_KEY)), 'heist')
+})
+
 test('diagnostics zip: names, user, keys and LAN addresses redacted; zip opens', async () => {
   const { redact, redactSettings, namesInSettings, makeZip, crc32 } = await import('./.build/diagnostics.mjs')
   const { inflateRawSync } = await import('node:zlib')
