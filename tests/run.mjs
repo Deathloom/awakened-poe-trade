@@ -36,6 +36,7 @@ const MODULES = {
   'settings-search': 'renderer/src/web/settings/settings-search.ts',
   'layout-presets': 'renderer/src/web/settings/layout-presets.ts',
   'friends-feed': 'renderer/src/web/trade-board/friends-feed.ts',
+  'sold-history': 'renderer/src/web/companion/sold-history.ts',
   'build-sites': 'renderer/src/web/help/build-sites.ts',
   'play-session': 'renderer/src/web/companion/play-session.ts',
   money: 'renderer/src/web/money/money.ts',

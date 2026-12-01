@@ -26,9 +26,11 @@ export interface LayoutConfig {
 }
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
-const isXY = (v: any): v is XY => !!v && num(v.x) && num(v.y)
-const isWH = (v: any): v is WH => !!v && num(v.w) && num(v.h) && v.w > 0 && v.h > 0
-const isAnchor = (v: any): v is WidgetPlace['anchor'] => !!v && typeof v.pos === 'string' && num(v.x) && num(v.y)
+type Loose = Record<string, unknown>
+const obj = (v: unknown): v is Loose => !!v && typeof v === 'object'
+const isXY = (v: unknown): v is XY => obj(v) && num(v.x) && num(v.y)
+const isWH = (v: unknown): v is WH => obj(v) && num(v.w) && num(v.h) && v.w > 0 && v.h > 0
+const isAnchor = (v: unknown): v is WidgetPlace['anchor'] => obj(v) && typeof v.pos === 'string' && num(v.x) && num(v.y)
 
 export function screenLabel (w: number, h: number): string {
   return `${Math.round(w)}×${Math.round(h)}`
@@ -70,16 +72,18 @@ export function applyPreset (config: LayoutConfig, p: LayoutPreset): number {
 
 export function readPresets (raw: unknown): LayoutPreset[] {
   if (!Array.isArray(raw)) return []
-  return raw.flatMap((p: any) => {
-    if (!p || typeof p.name !== 'string' || typeof p.screen !== 'string' || !Array.isArray(p.widgets)) return []
+  return raw.flatMap((p: unknown): LayoutPreset[] => {
+    if (!obj(p) || typeof p.name !== 'string' || typeof p.screen !== 'string' || !Array.isArray(p.widgets)) return []
     return [{
       name: p.name.slice(0, 40),
       screen: p.screen.slice(0, 20),
       at: num(p.at) ? p.at : 0,
       hudPos: pick(p.hudPos, isXY),
       hudDims: pick(p.hudDims, isWH),
-      widgets: p.widgets.filter((w: any) => w && num(w.wmId) && typeof w.wmType === 'string' && isAnchor(w.anchor))
-        .map((w: any) => ({ wmId: w.wmId, wmType: w.wmType, anchor: { pos: w.anchor.pos, x: w.anchor.x, y: w.anchor.y } }))
+      widgets: (p.widgets as unknown[]).flatMap((w): WidgetPlace[] =>
+        obj(w) && num(w.wmId) && typeof w.wmType === 'string' && isAnchor(w.anchor)
+          ? [{ wmId: w.wmId, wmType: w.wmType, anchor: { pos: w.anchor.pos, x: w.anchor.x, y: w.anchor.y } }]
+          : [])
     }]
   }).slice(0, MAX_PRESETS)
 }

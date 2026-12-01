@@ -37,7 +37,9 @@
         <template v-else>Nothing on your sell list. Add what you want to sell: it shows today's value, a week of prices, and whether the price is falling (sell soon) or climbing (you can wait).</template>
       </div>
       <div v-for="r of rows" :key="r.key" class="flex items-center gap-2 py-0.5 border-t border-gray-800">
-        <span class="flex-1 min-w-0 truncate" :title="r.label">{{ r.label }}</span>
+        <span class="flex-1 min-w-0 truncate" :title="r.label">{{ r.label }}
+          <!-- Deathloom fork (N15): what it sold for in your own trades -->
+          <span v-if="r.sold" class="text-gray-500 text-xs" :title="soldText(r.sold)">· sold {{ r.sold.median }} {{ r.sold.currency }}</span></span>
         <input :value="r.qty" type="number" min="1" class="w-12 bg-gray-900 rounded px-1 text-right" title="How many"
           @change="setQty(r.key, ($event.target as HTMLInputElement).valueAsNumber)">
         <price-spark :item="r.listing" />
@@ -58,12 +60,14 @@
 
 <script setup lang="ts">
 import { gameKey } from '../game-storage'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import type { NinjaListing } from '@/web/background/Prices'
 import PriceSpark from './PriceSpark.vue'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { useMarket } from './use-market'
 import { useCopyFeedback } from '../pob/market'
+import { loadLedger, onLedgerChange } from '../companion/ledger'
+import { soldStats, soldText } from '../companion/sold-history'
 import { loadSellList, saveSellList, sellHint, buyHint, sellTotal, priceNote, SELL_KEY, BUY_KEY, type SellEntry } from './market-tools'
 import Poe2LootFilter from './Poe2LootFilter.vue'
 import { useKeepPoe2AddonUpdated } from './poe2-loot-wants'
@@ -80,6 +84,10 @@ const { copiedKey, copy } = useCopyFeedback()
 ninja.queuePricesFetch()
 
 const list = ref<SellEntry[]>(loadSellList(LIST_KEY))
+// N15: your trade ledger, for "sold N c" on sell rows
+const ledger = shallowRef(loadLedger())
+const offLedger = onLedgerChange((l) => { ledger.value = l })
+onUnmounted(offLedger)
 function onStorage (e: StorageEvent) { if (e.key === gameKey(LIST_KEY)) list.value = loadSellList(LIST_KEY) }
 onMounted(() => window.addEventListener('storage', onStorage))
 onUnmounted(() => window.removeEventListener('storage', onStorage))
@@ -162,7 +170,7 @@ function listingOf (e: SellEntry): NinjaListing | null {
 }
 const rows = computed(() => list.value.map(e => {
   const listing = listingOf(e)
-  return { ...e, key: keyOf(e), listing, hint: buy ? buyHint(listing) : sellHint(listing) }
+  return { ...e, key: keyOf(e), listing, hint: buy ? buyHint(listing) : sellHint(listing), sold: buy ? null : soldStats(ledger.value, e.name) }
 }))
 const total = computed(() => sellTotal(list.value, e => listingOf(e)?.chaos ?? null))
 function note (chaos: number) { return priceNote(chaos, divine.value, '~price', unit.value.word) }
