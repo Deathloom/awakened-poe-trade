@@ -42,7 +42,7 @@ export class LootFilter {
   ) {
     this.server.onEventAnyClient('CLIENT->MAIN::loot-filter', (req) => {
       const send = this.server.replyTo()
-      const reply = (p: { ok: boolean, error?: string, folder?: string, filters?: string[], written?: string, count?: number, refused?: string[], unchanged?: boolean, edits?: number, text?: string, mtimeMs?: number, same?: boolean }) => {
+      const reply = (p: { ok: boolean, error?: string, folder?: string, filters?: string[], written?: string, count?: number, refused?: string[], unchanged?: boolean, edits?: number, missing?: number, text?: string, mtimeMs?: number, same?: boolean }) => {
         send({ name: 'MAIN->CLIENT::loot-filter', payload: { requestId: Number(req.requestId) || 0, ...p } })
       }
       if (this.fromOtherDevice()) { reply({ ok: false, error: 'Only on the PC.' }); return }

@@ -58,6 +58,8 @@ export function itemFacts (item: ParsedItem, areaLevel: number | null): ItemFact
     influences: [...item.influences],
     replica: item.rarity === ItemRarity.Unique ? item.info.refName.startsWith('Replica ') : false,
     transfigured: item.info.namespace === 'GEM' ? Boolean(item.info.gem?.transfigured) : undefined,
+    memoryStrands: item.memoryStrands ?? 0,
+    noMods: item.info.namespace !== 'ITEM' || item.stackSize !== undefined,
     areaLevel: areaLevel ?? undefined
   }
 }

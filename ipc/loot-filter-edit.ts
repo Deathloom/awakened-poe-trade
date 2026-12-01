@@ -38,6 +38,20 @@ export interface FilterBlock {
   origin: 'filter' | 'orbhoarder'
   // Orbhoarder's edit blocks: the edit's id (from the comment line above it)
   editId?: string
+  // the rule's text without comments (fnv-1a, 8 hex): a rule edit finds its rule by it
+  hash: string
+  // a rule edit changed it (its id)
+  ruleEditId?: string
+}
+
+// 32-bit FNV-1a, 8 hex digits
+export function fnv1a (s: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return h.toString(16).padStart(8, '0')
 }
 
 const OPS = new Set(['=', '==', '!', '!=', '<', '<=', '>', '>='])
@@ -69,10 +83,16 @@ export function parseFilter (text: string, origin: FilterBlock['origin'] = 'filt
   const out: FilterBlock[] = []
   let cur: FilterBlock | null = null
   let editId: string | undefined
+  let norm: string[] = []
+  const close = () => { if (cur) cur.hash = fnv1a(norm.join('\n')) }
   const lines = text.split(/\r?\n/)
   for (let i = 0; i < lines.length; i++) {
     const { body, comment } = stripComment(lines[i])
     const t = tokens(body.trim())
+    if (t.length && (cur || ['Show', 'Hide', 'Minimal'].includes(t[0]))) {
+      if (['Show', 'Hide', 'Minimal'].includes(t[0])) { close(); norm = [] }
+      norm.push(t.join(' '))
+    }
     if (!t.length) {
       const m = origin === 'orbhoarder' ? comment.match(/^ Orbhoarder edit: .*\[([a-z0-9-]{1,40})\]\s*$/) : null
       editId = m ? m[1] : (comment ? editId : undefined)
@@ -80,7 +100,7 @@ export function parseFilter (text: string, origin: FilterBlock['origin'] = 'filt
     }
     const head = t[0]
     if (head === 'Show' || head === 'Hide' || head === 'Minimal') {
-      cur = { line: i + 1, vis: head, conds: [], actions: [], cont: false, origin }
+      cur = { line: i + 1, vis: head, conds: [], actions: [], cont: false, origin, hash: '' }
       if (editId) { cur.editId = editId; editId = undefined }
       const type = comment.match(/\$type->(\S+)/)
       const tier = comment.match(/\$tier->(\S+)/)
@@ -102,6 +122,7 @@ export function parseFilter (text: string, origin: FilterBlock['origin'] = 'filt
     }
     cur.conds.push({ key: head, op, values: rest.map(unq) })
   }
+  close()
   return out
 }
 
@@ -130,6 +151,9 @@ export interface ItemFacts {
   influences?: string[]
   replica?: boolean
   transfigured?: boolean
+  memoryStrands?: number
+  // currency, cards, gems …: no mods at all (mod rules can't catch it)
+  noMods?: boolean
   // from Client.txt ("Generating level 83 area …") or typed by the player
   areaLevel?: number
 }
@@ -242,6 +266,11 @@ export function evalCond (c: FilterCond, f: ItemFacts): Verdict {
     case 'ShaperItem': return cmpBool(f.influences?.includes('Shaper'), values)
     case 'ElderItem': return cmpBool(f.influences?.includes('Elder'), values)
     case 'HasInfluence': return cmpInfluence(op, f.influences, values)
+    case 'MemoryStrands': return cmpNum(op, f.memoryStrands ?? 0, values)
+    case 'HasExplicitMod': case 'HasImplicitMod': case 'HasEnchantment': case 'AnyEnchantment':
+      // an item without mods: a rule that wants at least one can't catch it
+      if (f.noMods && (c.key === 'AnyEnchantment' ? cmpBool(false, values) === 'no' : !(/^(<|<=|!|!=)$/.test(op) || values[0] === '0'))) return 'no'
+      return 'maybe'
   }
   // mods, enchantments, drop level, … : the copied item text doesn't say
   return 'maybe'
@@ -364,9 +393,12 @@ export interface LfEdit {
   at: string
   // Show with `style`, or Hide (style kept too: what Alt shows)
   show: boolean
-  // which items: this base type, optionally only this rarity
+  // which items: this base type, optionally only this rarity ('' for a rule edit)
   base: string
   rarity?: FilterRarity
+  // part 2: a rule edit changes that rule of his filter (in the add-on's copy) instead:
+  // its Show/Hide and its style lines. Found by its text (hash); `line` is where it was.
+  rule?: { line: number, hash: string }
   style: string[]
   // shown in lists and written into a comment ("Hide", "Tier t2 (your filter)")
   label: string
@@ -390,13 +422,21 @@ export function cleanEdit (v: unknown): LfEdit | null {
   if (!v || typeof v !== 'object') return null
   const o = v as Record<string, unknown>
   if (typeof o.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(o.id)) return null
-  if (!isSafeItemName(o.base)) return null
+  let rule: LfEdit['rule']
+  if (o.rule !== undefined) {
+    const r = o.rule as Record<string, unknown> | null
+    if (!r || typeof r !== 'object' || !Number.isInteger(r.line) || (r.line as number) < 1 || (r.line as number) > 1e7 ||
+      typeof r.hash !== 'string' || !/^[0-9a-f]{8}$/.test(r.hash)) return null
+    rule = { line: r.line as number, hash: r.hash }
+    if (o.base !== '' && o.base !== undefined) return null
+  } else if (!isSafeItemName(o.base)) return null
   if (o.rarity !== undefined && !RARITIES.includes(o.rarity as FilterRarity)) return null
   if (!Array.isArray(o.style) || o.style.length > MAX_STYLE_LINES || !o.style.every(isSafeActionLine)) return null
   const label = typeof o.label === 'string' && LABEL_RE.test(o.label) ? o.label : 'Edit'
   const at = typeof o.at === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(o.at) ? o.at : new Date(0).toISOString()
-  const e: LfEdit = { id: o.id, at, show: o.show !== false, base: (o.base as string).trim(), style: (o.style as string[]).map(s => s.trim()), label }
-  if (o.rarity) e.rarity = o.rarity as FilterRarity
+  const e: LfEdit = { id: o.id, at, show: o.show !== false, base: rule ? '' : (o.base as string).trim(), style: (o.style as string[]).map(s => s.trim()), label }
+  if (rule) e.rule = rule
+  else if (o.rarity) e.rarity = o.rarity as FilterRarity
   return e
 }
 
@@ -416,14 +456,15 @@ export function parseLfEdits (raw: string | null): LfEdit[] {
 }
 
 // a newer edit for the same items replaces the older one (so "undo" brings back the one before)
-export function sameTarget (a: Pick<LfEdit, 'base' | 'rarity'>, b: Pick<LfEdit, 'base' | 'rarity'>): boolean {
+export function sameTarget (a: Pick<LfEdit, 'base' | 'rarity' | 'rule'>, b: Pick<LfEdit, 'base' | 'rarity' | 'rule'>): boolean {
+  if (a.rule || b.rule) return a.rule?.hash === b.rule?.hash
   return a.base.toLowerCase() === b.base.toLowerCase() && (a.rarity ?? '') === (b.rarity ?? '')
 }
 
 // The blocks for the top of the add-on. Newest edit first (the game takes the first match).
 export function editBlocks (edits: LfEdit[]): string[] {
   const lines: string[] = []
-  const list = cleanEdits(edits)
+  const list = cleanEdits(edits).filter(e => !e.rule)
   if (!list.length) return lines
   lines.push('# ---- Orbhoarder edits (loot filter hotkey on an item), newest first ----')
   for (const e of [...list].reverse()) {
@@ -435,8 +476,80 @@ export function editBlocks (edits: LfEdit[]): string[] {
 }
 
 // A short line that says what the edit catches
-export function editTarget (e: Pick<LfEdit, 'base' | 'rarity'>): string {
+export function editTarget (e: Pick<LfEdit, 'base' | 'rarity' | 'rule'>): string {
+  if (e.rule) return `rule at line ${e.rule.line}`
   return e.rarity ? `${e.rarity} ${e.base}` : e.base
+}
+
+// ---- part 2: rule edits ----
+
+// The rule a rule edit means: the one at its line if the text still matches, else the
+// first with that text (the filter was updated and lines moved), else none.
+function findRule (blocks: FilterBlock[], rule: { line: number, hash: string }): number {
+  const at = blocks.findIndex(b => b.line === rule.line && b.hash === rule.hash)
+  return at >= 0 ? at : blocks.findIndex(b => b.hash === rule.hash)
+}
+
+// His filter's blocks as the add-on has them (renderer, for the card). Newest edit wins.
+export function applyRuleEditsToBlocks (blocks: FilterBlock[], edits: LfEdit[]): FilterBlock[] {
+  const out = blocks.slice()
+  for (const e of edits) {
+    if (!e.rule) continue
+    const i = findRule(blocks, e.rule)
+    if (i < 0) continue
+    out[i] = { ...out[i], vis: e.show ? 'Show' : 'Hide', actions: [...e.style], ruleEditId: e.id }
+  }
+  return out
+}
+
+// rule edits whose rule is no longer in the filter
+export function missingRuleEdits (blocks: FilterBlock[], edits: LfEdit[]): LfEdit[] {
+  return edits.filter(e => e.rule && findRule(blocks, e.rule) < 0)
+}
+
+// His filter's text with the rule edits applied (main, for the add-on's copy): the
+// Show/Hide word swapped (its comment and tags kept), the style lines replaced, the
+// conditions and Continue left as they are. Text without rule edits comes back as is.
+export function applyRuleEdits (text: string, editsIn: LfEdit[]): { text: string, applied: number, missing: number } {
+  const edits = cleanEdits(editsIn).filter(e => e.rule)
+  if (!edits.length) return { text, applied: 0, missing: 0 }
+  const blocks = parseFilter(text)
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const lines = text.split(/\r?\n/)
+  // newest edit per rule
+  const byBlock = new Map<number, LfEdit>()
+  let missing = 0
+  for (const e of edits) {
+    const i = findRule(blocks, e.rule!)
+    if (i < 0) missing++
+    else byBlock.set(i, e)
+  }
+  // bottom up, so line numbers above stay right
+  for (const i of [...byBlock.keys()].sort((a, b) => b - a)) {
+    const e = byBlock.get(i)!
+    const start = blocks[i].line - 1
+    const end = i + 1 < blocks.length ? blocks[i + 1].line - 1 : lines.length
+    const body: string[] = []
+    let indent = '    '
+    let contAt = -1
+    for (let j = start + 1; j < end; j++) {
+      const raw = lines[j]
+      const t = tokens(stripComment(raw).body.trim())
+      if (t.length && ACTION_KEYS.has(t[0])) continue
+      if (t.length) indent = raw.match(/^\s*/)![0] || indent
+      if (t[0] === 'Continue' && contAt < 0) contAt = body.length
+      body.push(raw)
+    }
+    // style goes after the last condition (before Continue and trailing blank / comment lines)
+    let at = contAt >= 0 ? contAt : body.length
+    if (contAt < 0) {
+      while (at > 0 && !tokens(stripComment(body[at - 1]).body.trim()).length) at--
+    }
+    body.splice(at, 0, ...e.style.map(s => indent + s))
+    const header = lines[start].replace(/^(\s*)(Show|Hide|Minimal)\b/, `$1${e.show ? 'Show' : 'Hide'}`)
+    lines.splice(start, end - start, header, ...body)
+  }
+  return { text: lines.join(eol), applied: byBlock.size, missing }
 }
 
 // Item facts from the copied item text. `base` comes from the item data (English);
