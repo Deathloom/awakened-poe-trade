@@ -10,10 +10,11 @@ import * as fs from 'fs/promises'
 import { readFileSync, readdirSync } from 'fs'
 import * as path from 'path'
 import { applyBuildOp, realFileInside, type BuildFileOp } from './BuildFiles'
-import { parseBuildXml } from './build-xml'
+import { parseBuildXml, treeJewels } from './build-xml'
+import { parseTreeSprites } from './tree-art'
 import { lootGoblinUserAgent } from '../proxy'
 import { app, net, dialog, BrowserWindow } from 'electron'
-import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobPlan, PobBuildSummary, PobSetSelection } from '../../../ipc/types'
+import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobTreeArt, PobPlan, PobBuildSummary, PobSetSelection } from '../../../ipc/types'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { CharacterBuilds, scanLog, type LogScanState } from './ActiveCharacter'
@@ -1323,15 +1324,51 @@ export class PobImpact {
       links: list(reply.layout.links),
       orbitRadii: list(reply.layout.orbitRadii)
     } as PobTreeMapLayout : undefined
+    const alloc = fixAlloc(reply.alloc)
+    // Deathloom fork (Gerhard 1 Dec): jewels in the tree, from the build file
+    // (read-only; PoB's headless server doesn't report them)
+    if (alloc) {
+      try {
+        alloc.jewels = treeJewels(await fs.readFile(await this.resolveActiveBuild(), 'utf8'), alloc.ids)
+      } catch {}
+    }
     return {
       build: reply.build as PobBuildInfo,
       version: reply.version,
       layout,
-      alloc: fixAlloc(reply.alloc),
+      art: layout && typeof reply.version === 'string' ? await this.treeArt(reply.version) : undefined,
+      alloc,
       live: fixAlloc(reply.live),
       character: reply.character,
       liveError: reply.live ? undefined : (liveError ?? this.passivesError)
     }
+  }
+
+  // Deathloom fork (Gerhard 1 Dec 2026, approved for the tree views only): the
+  // tree's background and group art from PoB's own TreeData folder on this PC,
+  // as data: URLs. Never bundled. Missing / unknown formats (PoE2) = no art.
+  private treeArtCache = new Map<string, PobTreeArt | undefined>()
+  private async treeArt (version: string): Promise<PobTreeArt | undefined> {
+    if (!/^\d+_\d+(_\w+)?$/.test(version) || !this.cfg) return undefined
+    const key = `${this.cfg.pobDir}|${version}`
+    if (this.treeArtCache.has(key)) return this.treeArtCache.get(key)
+    let art: PobTreeArt | undefined
+    try {
+      const dir = path.join(this.cfg.pobDir, 'src', 'TreeData', version)
+      const sheets = parseTreeSprites(await fs.readFile(path.join(dir, 'sprites.lua'), 'utf8'))
+      const load = async (sheet?: { file: string, coords: Record<string, [number, number, number, number]> }) => {
+        if (!sheet) return undefined
+        const file = path.join(dir, sheet.file)
+        const st = await fs.stat(file)
+        if (!st.isFile() || st.size > 4_000_000) return undefined
+        const mime = /\.jpg$/i.test(sheet.file) ? 'image/jpeg' : 'image/png'
+        return { url: `data:${mime};base64,${(await fs.readFile(file)).toString('base64')}`, coords: sheet.coords }
+      }
+      const [background, group] = await Promise.all([load(sheets.background).catch(() => undefined), load(sheets.group).catch(() => undefined)])
+      if (background || group) art = { background, group }
+    } catch {}
+    this.treeArtCache.set(key, art)
+    return art
   }
 
   async gems (refreshGear: boolean): Promise<{ build: PobBuildInfo, groups: PobSocketGroup[], live?: PobSocketGroup[], items: PobSocketedItem[], liveItems?: PobSocketedItem[], character?: string, liveError?: string }> {
