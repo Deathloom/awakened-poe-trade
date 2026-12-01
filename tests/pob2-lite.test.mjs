@@ -28,9 +28,10 @@ test('pob2 lite: PoE1 links, odd links and injection attempts are refused', () =
   assert.equal(kind('hello'), 'bad')
 })
 
-test('pob2 lite: HeadlessWrapper.lua comes from PoB-PoE2 at the pin (its manifest leaves it out)', () => {
+test('pob2 lite: PoB-PoE2 comes from the Deathloom fork at a commit; HeadlessWrapper.lua with it', () => {
+  assert.equal(p.POB2_RAW_BASE, 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/')
+  assert.equal(p.POB2_HELPER_REF, p.POB2_PIN)
   const hw = p.POB2_HELPER_FILES.find(f => f.path === 'src/HeadlessWrapper.lua')
-  assert.ok(hw?.upstream)
   assert.equal(p.pob2HelperUrl(hw), `${p.POB2_RAW_BASE}${p.POB2_PIN}/src/HeadlessWrapper.lua`)
 })
 
@@ -42,10 +43,10 @@ test('pob2 lite: a PoB code is passed on for the clipboard, whitespace removed',
   assert.ok(p.POB2_RAW_BASE.endsWith('/PathOfBuilding-PoE2/'))
 })
 
-test('pob2 lite (P4): build tools server files pinned to a PoB fork commit, hash-checked', () => {
+test('pob2 lite (P4): build tools server files pinned to the PoB-PoE2 fork commit, hash-checked', () => {
   assert.match(p.POB2_HELPER_REF, /^[0-9a-f]{40}$/)
   assert.deepEqual(p.POB2_HELPER_FILES.map(f => f.path), [
-    // 1.0.100 hotfix: PoB-PoE2's own HeadlessWrapper.lua (not in its manifest)
+    // 1.0.100 hotfix: HeadlessWrapper.lua (now also in the fork's manifest)
     'src/HeadlessWrapper.lua',
     'src/ImpactServer.lua', 'runtime/PoBHeadless.exe',
     // wave 5: build sharing in PoE2
@@ -53,9 +54,7 @@ test('pob2 lite (P4): build tools server files pinned to a PoB fork commit, hash
   for (const f of p.POB2_HELPER_FILES) {
     assert.match(f.sha256, /^[0-9a-f]{64}$/)
     assert.ok(f.bytes > 1000)
-    assert.equal(p.pob2HelperUrl(f), f.upstream
-      ? `https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/${p.POB2_PIN}/${f.path}`
-      : `https://raw.githubusercontent.com/Deathloom/PathOfBuilding/${p.POB2_HELPER_REF}/${f.path}`)
+    assert.equal(p.pob2HelperUrl(f), `https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/${p.POB2_PIN}/${f.path}`)
   }
 })
 
