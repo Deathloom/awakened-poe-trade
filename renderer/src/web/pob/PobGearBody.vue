@@ -14,6 +14,9 @@
       <div class="ml-auto flex items-center gap-x-1 shrink-0">
         <button class="ui-btn" :class="{ 'ui-btn-on': showPicker }" title="Pick the build and loadout" @click="showPicker = !showPicker">
           <i class="fas fa-exchange-alt" />Build</button>
+        <!-- wave R4: import / get a build, always one click away -->
+        <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showImport }" title="Import a build or get one from a build site" @click="showImport = !showImport">
+          <i class="fas fa-file-import" /></button>
         <button v-if="tab === 'gear'" class="ui-btn ui-btn-quiet" :disabled="loading" title="Reload from Path of Building" @click="request">
           <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
         <ui-menu :items="headerMenu" align-right title="More: import, sync, compare, stages, edit, manage" />
@@ -26,11 +29,12 @@
       @imported="pickerRef?.request()" />
     <!-- Deathloom fork (PoE2 wave P4): PoE2 builds are made / imported in PoB-PoE2 -->
     <pob2-lite v-if="showImport && poe2" class="shrink-0 border-b border-gray-700" />
+    <get-a-build v-if="showImport" compact class="shrink-0 px-2 py-1 bg-gray-800 border-b border-gray-700" />
     <loadout-editor v-if="desktop && showEdit" class="shrink-0 border-b border-gray-700" @changed="pickerRef?.request()" />
     <build-manager v-if="desktop && showManage" class="shrink-0 border-b border-gray-700" @changed="pickerRef?.request()" />
     <build-compare v-if="desktop && showCompare" class="shrink-0 border-b border-gray-700" />
     <loadout-changes v-if="showSteps" ref="stepsRef" class="shrink-0 border-b border-gray-700 max-h-[50%] overflow-y-auto" @changed="pickerRef?.request()" />
-    <build-picker v-show="showPicker" ref="pickerRef" class="shrink-0" @changed="onBuildChanged" />
+    <build-picker v-show="showPicker" ref="pickerRef" class="shrink-0" @changed="onBuildChanged" @import="showImport = true" />
     <div v-if="filterReminder" class="shrink-0 px-2 py-1 text-xs text-gray-400 bg-gray-900 border-b border-gray-700">
       <i class="fas fa-filter mr-1" />Loot filter for {{ filterReminder.build }}: <span class="text-gray-200">{{ filterReminder.name }}</span>
       <button class="ml-1 text-blue-400 hover:underline" @click="setTab('notes')">Notes</button>
@@ -145,6 +149,7 @@ import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import BuildSync from './BuildSync.vue'
 import BuildImport from './BuildImport.vue'
 import Pob2Lite from './Pob2Lite.vue'
+import GetABuild from './GetABuild.vue'
 // Gems, Tree, Tree map and Compare load the first time they are shown (F4)
 import type PobGemsPanel from './PobGems.vue'
 import type PobTreePanel from './PobTree.vue'

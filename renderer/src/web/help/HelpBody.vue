@@ -120,16 +120,16 @@
       <template v-else-if="section === 'builds'">
         <section>
           <h2>No build yet? Get one</h2>
-          <p>Pick a build guide, copy its Path of Building code or pobb.in link, then in Orbhoarder open Build panel → ⋯ → Import a build and paste it.
-            It's saved in your builds folder and becomes your active build. Links open in your browser.</p>
+          <p>Pick a build guide, copy its Path of Building code or pobb.in link, then paste it in <b>Build → Get a build</b> (or the <i class="fas fa-file-import" /> button in the Build panel).
+            {{ poe2 ? 'In PoE2 it opens in Path of Building (PoE2); save it there.' : "It's saved in your builds folder and becomes your active build." }} Links open in your browser. These are the {{ poe2 ? 'PoE2' : 'PoE1' }} sites; switch game in Settings → General for the other list.</p>
           <div class="grid gap-2" style="grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));">
-            <button v-for="s of BUILD_SITES" :key="s.url" class="site" @click="open(s.url)">
+            <button v-for="s of buildSites" :key="s.url" class="site" @click="open(s.url)">
               <div class="text-gray-100"><i class="fas fa-external-link-alt mr-1 text-xs text-gray-500" />{{ s.name }}</div>
               <div class="text-xs text-gray-400">{{ s.what }}</div>
             </button>
           </div>
         </section>
-        <section>
+        <section v-if="!poe2">
           <h2>Atlas trees</h2>
           <p>Guides for your atlas passive tree (endgame maps). Paste a guide's pathofexile.com atlas link in the Atlas tab, or make a ready-made tree there.</p>
           <div class="grid gap-2" style="grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));">
@@ -162,7 +162,7 @@ import { EXTRA_PANELS } from '@/web/desktop/panel-defs'
 import { AppConfig } from '@/web/Config'
 import type { PriceCheckWidget } from '@/web/overlay/widgets'
 import { Host } from '@/web/background/IPC'
-import { BUILD_SITES, ATLAS_SITES } from './build-sites'
+import { buildSitesFor, ATLAS_SITES } from './build-sites'
 
 const props = defineProps<{ start?: 'use' | 'builds' | 'faq' }>()
 const SECTIONS = [
@@ -190,6 +190,9 @@ const keys = computed(() => {
   ]
 })
 
+// wave R4: the active game's build sites
+const poe2 = computed(() => AppConfig().game === 'poe2')
+const buildSites = computed(() => buildSitesFor(AppConfig().game))
 function open (url: string) {
   window.open(url)
 }
