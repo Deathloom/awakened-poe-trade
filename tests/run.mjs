@@ -114,6 +114,7 @@ const MODULES = {
   'death-recap': 'renderer/src/web/companion/death-recap.ts',
   'shopping-flag': 'renderer/src/web/price-check/shopping-flag/shopping-flag.ts',
   'price-staleness': 'renderer/src/web/background/price-staleness.ts',
+  'notice-log': 'renderer/src/web/notice-log/notice-log.ts',
   'desktop-tabs': 'renderer/src/web/desktop/tabs.ts',
   'all-panels': 'renderer/src/web/desktop/all-panels.ts',
   'panel-names': 'renderer/src/web/desktop/panel-names.ts',

@@ -23,7 +23,7 @@ export const VIEWS = [
   { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: whispers and ledger, Market search, GGG's trade site" },
   { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: "Friends' trade board and build sharing" },
   { key: 'web', label: 'Web', icon: 'fa-window-maximize', title: 'poe.ninja in the window: stash tracker (PoE1), builds, economy; sign in to poe.ninja there (Orbhoarder never sees the page)' },
-  { key: 'reference', label: 'Reference', icon: 'fa-book', title: 'Cheat sheets, vendor and bench recipes, League (Thread planner, Viscera, Temple, Wombgifts, Challenges, checklist, recap) and Help' },
+  { key: 'reference', label: 'Reference', icon: 'fa-book', title: 'Cheat sheets, vendor and bench recipes, League (Thread planner, Viscera, Temple, Wombgifts, Challenges, checklist, recap), Recent alerts and Help' },
   { key: 'settings', label: 'Settings', icon: 'fa-cog', title: 'All Orbhoarder settings (same as Shift+Space → Settings)' }
 ] as const satisfies readonly ViewDef[]
 export type ViewKey = typeof VIEWS[number]['key']
@@ -82,6 +82,8 @@ export const REFERENCE_TABS = [
   { id: 'recipes', label: 'Recipes', icon: 'fa-balance-scale', title: 'Vendor recipes and the campaign bench recipes', poe1Only: true },
   // wave R: "League" (id kept so saved places stay): every league planner in one place
   { id: 'tracking', label: 'League', icon: 'fa-flag', title: 'This league: Thread planner, Viscera, Temple, Wombgifts, Challenges, league checklist and league recap (PoE2: league recap)' },
+  // N18: every toast and callout of the last 7 days in one list
+  { id: 'alerts', label: 'Recent alerts', icon: 'fa-bell', title: 'Recent alerts: trade whispers, price alerts, map warnings, PoB problems, friends\' board matches, patch notes' },
   { id: 'help', label: 'Help', icon: 'fa-question-circle', title: 'How to use Orbhoarder, where to get a build, FAQ' }
 ] as const satisfies readonly SubTabDef[]
 

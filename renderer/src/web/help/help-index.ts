@@ -76,6 +76,7 @@ export const TAB_HELP: Record<string, HelpText> = {
   'reference/sheets': { text: 'Cheat sheets for league mechanics: Covens (with Fate reward values), Betrayal, Heist, Delve, Sanctum, Temple, Lab and map mechanics. The <b>zone card</b> pops the matching sheet over the game when you enter such a zone.', poe2: 'Cheat sheets for PoE2: ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss and the atlas. The <b>zone card</b> pops the trials sheet over the game when you enter a trial.' },
   'reference/recipes': { text: 'Vendor recipes and the campaign bench recipes (also Levelling → Bench recipes).' },
   'reference/tracking': { text: 'This league: <b>Thread planner</b>, <b>Viscera</b>, <b>Temple</b>, <b>Wombgifts</b>, <b>Challenges</b> (tick them yourself), a league checklist and the <b>league recap</b>.', poe2: 'This league: the league recap (the PoE1 planners have no PoE2 counterpart).' },
+  'reference/alerts': { text: 'Every alert of the last 7 days in one list, newest first, so a missed toast or callout is not lost: trade whispers, price alerts and watched-item moves, map warnings for your build, Path of Building problems, friends\' board matches and new patch notes. Filter by kind, Clear empties it. Kept on this PC only.' },
   'reference/help': { text: 'This page: where everything is, the tools, hotkeys, where to get a build and the FAQ. The <b>?</b> at the top right of every tab opens its part here.' },
 
   'settings': { text: 'Every setting, in five groups with a search box. <b>Appearance</b>: theme, text size, colour-blind-safe colours. <b>Panels</b>: where each panel shows. <b>Tools</b>: phone link, Save diagnostics. <b>About</b>: Help, What\'s new, the tour and the setup guide.' }
@@ -115,6 +116,7 @@ export const TOOL_HELP: ToolHelp[] = [
   { id: 'disenchant', name: 'Disenchant', where: 'profit/dust', poe1Only: true, text: 'Uniques by Thaumaturgic Dust per chaos.' },
   { id: 'price-lines', name: 'Price lines', where: 'market/watched', how: '⋯ → Price line above / below…', text: 'An alert when an item\'s price crosses your line, on your phone or as a Windows notification.' },
   { id: 'spoken-callouts', name: 'Spoken callouts', where: 'settings', how: 'Settings → Callouts', text: 'Your PC reads trade whispers and dangerous map mods out loud (off by default).' },
+  { id: 'recent-alerts', name: 'Recent alerts', where: 'reference/alerts', text: 'Missed a toast? The last 7 days of whispers, price alerts, map warnings and other alerts in one list.' },
   { id: 'diagnostics', name: 'Save diagnostics', where: 'settings', how: 'Settings → Tools → Save diagnostics…', text: 'One zip of logs and versions for a bug report, with your names and paths taken out.' }
 ]
 
@@ -156,7 +158,7 @@ export const TOUR_TEXT: Record<string, HelpText> = {
   trade: { text: "Trading right now: whispers and a ledger, <b>Search</b> (who sells an item, cheapest first) and GGG's own <b>Trade site</b>. You sign in on GGG's page; Orbhoarder never sees your login." },
   friends: { text: "The friends' trade board and <b>Build sharing</b>: your group's builds through GitHub." },
   web: { text: 'poe.ninja in the window: Stash tracker (PoE1), builds and economy. Orbhoarder never sees the page or your stash.', poe2: 'poe.ninja (PoE2) in the window: builds and economy. Orbhoarder never sees the page.' },
-  reference: { text: 'Cheat sheets, vendor and bench recipes, <b>League</b> (planners, Challenges, recap) and <b>Help</b>. Every tab has a <b>?</b> at the top right that opens its Help.', poe2: 'Cheat sheets, <b>League</b> (recap) and <b>Help</b>. Every tab has a <b>?</b> at the top right that opens its Help.' },
+  reference: { text: 'Cheat sheets, vendor and bench recipes, <b>League</b> (planners, Challenges, recap), <b>Recent alerts</b> and <b>Help</b>. Every tab has a <b>?</b> at the top right that opens its Help.', poe2: 'Cheat sheets, <b>League</b> (recap), <b>Recent alerts</b> and <b>Help</b>. Every tab has a <b>?</b> at the top right that opens its Help.' },
   settings: { text: "Everything you can change, in five groups with a search box. <b>About</b> has Help, What's new and <b>Take the tour</b>." }
 }
 

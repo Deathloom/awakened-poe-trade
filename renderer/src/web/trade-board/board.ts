@@ -12,6 +12,7 @@ import type { BoardState, BoardRawListing } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
 import { gameKey } from '@/web/game-storage'
+import { logNotice } from '../notice-log/notice-log'
 import { loadCharLevels, currentChar } from '../companion/char-level'
 import {
   boardMatches, unseen, parseWants, parseSeen, pingText, forGame, type BoardGame,
@@ -337,6 +338,8 @@ export function startBoardPing () {
     const byNumber = new Map(listings.value.map(l => [l.number, l]))
     const rows = fresh.map((m: BoardMatch) => ({ ...m, name: byNumber.get(m.number)?.name ?? '', kind: byNumber.get(m.number)?.kind ?? '', author: byNumber.get(m.number)?.author ?? '' }))
     const { title, body } = pingText(rows)
+    // Deathloom fork (N18): Recent alerts
+    logNotice('board', `${title}: ${body}`)
     try {
       const n = new Notification(title, { body, silent: false })
       n.onclick = () => { Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'board' } }) }

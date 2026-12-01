@@ -20,6 +20,7 @@ import { badMods } from '@/web/pob/map-mods'
 import { waystoneWarnings } from '@/web/map-check/poe2-waystone-rules'
 import { callout } from '@/web/callouts/callouts-store'
 import { mapCallout } from '@/web/callouts/callouts'
+import { logNotice } from '@/web/notice-log/notice-log'
 
 const props = defineProps<{ rawText: string }>()
 loadNotes()
@@ -33,5 +34,8 @@ const risky = computed(() => {
 // spoken callout like PoE1's map check (Settings → Spoken callouts)
 watch(() => [props.rawText, avoid.value.length, risky.value.length], () => {
   callout('map', mapCallout(avoid.value.length + risky.value.length))
+  // Deathloom fork (N18): Recent alerts
+  const bad = avoid.value.length + risky.value.length
+  if (bad > 0) logNotice('map', `${lines.value.find(l => /Waystone/.test(l)) ?? 'Waystone'}: ${mapCallout(bad)}`)
 }, { immediate: true })
 </script>
