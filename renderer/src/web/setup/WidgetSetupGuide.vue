@@ -117,9 +117,9 @@
               and save) and the panels follow it.</p>
             <div class="mt-3 mb-1"><i class="fas fa-hammer mr-1" />No build yet? Get one</div>
             <p class="mb-2 text-gray-400 text-sm">Pick a guide, copy its Path of Building code or pobb.in link, then use
-              Build panel → ⋯ → Import a build. Links open in your browser.</p>
+              Build → Get a build (or the import button in the Build panel). Links open in your browser.</p>
             <div class="flex flex-wrap gap-2">
-              <button v-for="site of BUILD_SITES" :key="site.url" class="btn" :title="site.what" @click="openLink(site.url)">
+              <button v-for="site of buildSitesFor(AppConfig().game)" :key="site.url" class="btn" :title="site.what" @click="openLink(site.url)">
                 <i class="fas fa-external-link-alt mr-1 text-xs" />{{ site.name }}</button>
             </div>
           </template>
@@ -279,7 +279,7 @@ import BuildSync from '@/web/pob/BuildSync.vue'
 import PobInstallStatus from '@/web/pob/PobInstallStatus.vue'
 import { IS_HUD } from '@/web/hud/is-hud'
 import { desktopSetupShown } from './setup-state'
-import { BUILD_SITES } from '@/web/help/build-sites'
+import { buildSitesFor } from '@/web/help/build-sites'
 
 // desktop: shown in the Orbhoarder window (no widget manager; saves itself)
 const props = defineProps<{ config?: WidgetT, desktop?: boolean }>()

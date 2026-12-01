@@ -21,3 +21,21 @@ test('Profit tab: currency tools only; panel keeps Loot split and Farming (R2)',
     assert.ok(!profit.PROFIT_TABS.some(t => t.id === gone), `${gone} moved out of Profit`)
   }
 })
+
+test('Get a build: one site list per game (R4)', async () => {
+  const sites = await import('./.build/build-sites.mjs')
+  const poe1 = sites.buildSitesFor('poe1')
+  const poe2 = sites.buildSitesFor('poe2')
+  assert.equal(sites.buildSitesFor(undefined), poe1)
+  for (const list of [poe1, poe2]) {
+    assert.ok(list.length >= 3)
+    for (const s of list) {
+      assert.match(s.url, /^https:\/\//)
+      assert.ok(s.name && s.what)
+    }
+    assert.equal(new Set(list.map(s => s.url)).size, list.length, 'no duplicate links')
+  }
+  // the PoE2 list points at PoE2 pages (pobb.in serves both games)
+  for (const s of poe2) assert.ok(/poe2|poe-2|pobb\.in/.test(s.url), s.url)
+  for (const s of poe1) assert.ok(!/poe2|poe-2/.test(s.url), s.url)
+})

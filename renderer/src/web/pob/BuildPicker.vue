@@ -52,9 +52,8 @@
       </select>
       <span v-else class="truncate text-gray-400">{{ character }}</span>
     </div>
-    <div v-if="list && !list.builds.length" class="text-gray-500">
-      No builds in your player folder yet. Save one in PoB (Push to share it).
-    </div>
+    <!-- wave R4: empty state = where to get a build (same lists as Build → Get a build) -->
+    <GetABuild v-if="list && !list.builds.length" compact empty @import="emit('import')" />
   </div>
 </template>
 
@@ -66,9 +65,11 @@ import { IS_HUD } from '@/web/hud/is-hud'
 import { AppConfig, saveConfig, pushHostConfig } from '@/web/Config'
 import { pobText, pobLoadoutName } from './labels'
 import { loadCharLevels } from '../companion/char-level'
+import GetABuild from './GetABuild.vue'
 
 const emit = defineEmits<{
   (e: 'changed', build: PobBuildInfo | null): void
+  (e: 'import'): void
 }>()
 
 const busy = ref(false)
