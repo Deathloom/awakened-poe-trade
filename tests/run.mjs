@@ -102,7 +102,8 @@ const MODULES = {
   'health-watch': 'ipc/health-watch.ts',
   callouts: 'renderer/src/web/callouts/callouts.ts',
   'divine-reroll': 'renderer/src/web/craft/divine-reroll.ts',
-  'div-cards': 'renderer/src/web/money/div-cards.ts'
+  'div-cards': 'renderer/src/web/money/div-cards.ts',
+  dust: 'renderer/src/web/money/dust.ts'
 }
 
 // renderer imports the tested code doesn't use at runtime
