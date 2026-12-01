@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import { logNotice } from '../notice-log/notice-log'
 import MarketOverview from './MarketOverview.vue'
 import MarketShopping from './MarketShopping.vue'
 import MarketSell from './MarketSell.vue'
@@ -134,6 +135,8 @@ function cycleAlert (w: WatchedItem & { now: { chaos: number } | null }) {
 }
 function notify (label: string, change: number, chaos: number) {
   const text = `${label}: ${change >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(change))}% to ${fmt(chaos)} ${unit.value.short}`
+  // Deathloom fork (N18): Recent alerts
+  logNotice('watch', text)
   try {
     // eslint-disable-next-line no-new
     new Notification('Orbhoarder price alert', { body: text, silent: false })

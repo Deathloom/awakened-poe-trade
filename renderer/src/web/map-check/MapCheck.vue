@@ -67,6 +67,7 @@ import { notesState, loadNotes, buildLabel } from '@/web/pob/build-notes'
 import { badMods } from '@/web/pob/map-mods'
 import { callout } from '@/web/callouts/callouts-store'
 import { mapCallout } from '@/web/callouts/callouts'
+import { logNotice } from '@/web/notice-log/notice-log'
 
 const props = defineProps<{
   item: ParsedItem,
@@ -144,6 +145,8 @@ const mapStats = computed(() => props.item.statsByType
 watch(() => props.item, () => {
   const flagged = mapStats.value.filter(st => buildFlagOf(st)?.danger === true).length
   callout('map', mapCallout(buildWarnings.value.length + flagged))
+  // Deathloom fork (N18): Recent alerts
+  if (buildWarnings.value.length + flagged > 0) logNotice('map', `${mapName.value}: ${mapCallout(buildWarnings.value.length + flagged)}`)
   // Deathloom fork (W11): kept for the death recap card if you die in this map
   saveMapCheckNote({
     at: Date.now(),
