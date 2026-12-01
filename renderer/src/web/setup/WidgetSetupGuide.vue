@@ -68,7 +68,7 @@
                 (start PoE, then press <b>Check again</b>), or type the path below.</div>
               <input v-model.trim="clientLog"
                 class="rounded bg-gray-900 px-1 block w-full font-sans placeholder:text-gray-600 placeholder:italic"
-                placeholder="Empty = find it by itself (e.g. C:\Games\Path of Exile\logs\Client.txt)">
+                :placeholder="`Empty = find it by itself (e.g. C:\\Games\\${AppConfig().game === 'poe2' ? 'Path of Exile 2' : 'Path of Exile'}\\logs\\Client.txt)`">
               <div class="text-gray-500 text-sm mt-1">Used by the campaign guide, trade companion and "follow my character".</div>
             </div>
             <div class="mb-3">
@@ -305,9 +305,13 @@ const pob = computed(() => {
   cfg.pob.hud.clickThroughPanels ??= defaultHudConfig().clickThroughPanels
   return cfg.pob
 })
+// Deathloom fork: the setting of the game being set up (PoE2 has its own)
 const clientLog = computed({
-  get: () => AppConfig().clientLog ?? '',
-  set: (v: string) => { AppConfig().clientLog = v || null }
+  get: () => (AppConfig().game === 'poe2' ? AppConfig().clientLogPoe2 : AppConfig().clientLog) ?? '',
+  set: (v: string) => {
+    if (AppConfig().game === 'poe2') AppConfig().clientLogPoe2 = v || null
+    else AppConfig().clientLog = v || null
+  }
 })
 const overlayKey = computed(() => AppConfig().overlayKey)
 const priceKey = computed(() => {
@@ -364,7 +368,7 @@ watch(visible, (shown) => {
 
 // Changes apply right away (main gets them; the overlay saves when this closes)
 let pushTimer: ReturnType<typeof setTimeout> | null = null
-watch(() => JSON.stringify([AppConfig().pob, AppConfig().clientLog]), () => {
+watch(() => JSON.stringify([AppConfig().pob, AppConfig().clientLog, AppConfig().clientLogPoe2]), () => {
   if (!visible.value) return
   if (pushTimer) clearTimeout(pushTimer)
   pushTimer = setTimeout(() => {

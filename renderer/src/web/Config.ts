@@ -2,7 +2,7 @@ import { reactive as deepReactive, shallowRef, toRaw } from 'vue'
 import isDeepEqual from 'fast-deep-equal'
 import { Host } from '@/web/background/IPC'
 import { HostConfig, ShortcutAction, PobConfig, PobHudConfig } from '@ipc/types'
-import { asGame, asGameMode, POE1_ONLY_PANELS, type Game, type GameMode } from '@ipc/game'
+import { asGame, asGameMode, isPoe2Path, pathForGame, POE1_ONLY_PANELS, type Game, type GameMode } from '@ipc/game'
 import { IS_HUD, IS_DESKTOP, IS_DESKTOP2 } from './hud/is-hud'
 import { applyAppearance, defaultAppearance, type AppearanceConfig } from './appearance'
 import type * as widget from './overlay/widgets'
@@ -134,6 +134,9 @@ export interface Config {
   }>
   clientLog: string | null
   gameConfig: string | null
+  // Deathloom fork: PoE2's own Client.txt / poe2_production_Config.ini (empty = find it)
+  clientLogPoe2: string | null
+  gameConfigPoe2: string | null
   windowTitle: string
   logKeys: boolean
   accountName: string
@@ -192,6 +195,8 @@ export const defaultConfig = (): Config => ({
   }],
   clientLog: null,
   gameConfig: null,
+  clientLogPoe2: null,
+  gameConfigPoe2: null,
   windowTitle: 'Path of Exile',
   logKeys: false,
   accountName: '',
@@ -479,6 +484,18 @@ function upgradeConfig (_config: Config): Config {
   // Deathloom fork: no configVersion bump, so upstream upgrades stay in sync
   config.game = asGame(config.game)
   config.gameMode = asGameMode(config.gameMode)
+  // Deathloom fork (Dec 2026): PoE2 got its own Client.txt / config settings. A
+  // PoE2 path typed into the old (shared) setting moves over once.
+  config.clientLogPoe2 ??= null
+  config.gameConfigPoe2 ??= null
+  if (config.clientLog && isPoe2Path(config.clientLog) && !config.clientLogPoe2) {
+    config.clientLogPoe2 = config.clientLog
+    config.clientLog = null
+  }
+  if (config.gameConfig && /poe2_production_Config\.ini$/i.test(config.gameConfig) && !config.gameConfigPoe2) {
+    config.gameConfigPoe2 = config.gameConfig
+    config.gameConfig = null
+  }
   config.pob ??= defaultPobConfig()
   config.appearance = { ...defaultAppearance(), ...config.appearance }
   if (config.window2Appearance) config.window2Appearance = { ...defaultAppearance(), ...config.window2Appearance }
@@ -805,8 +822,9 @@ function getConfigForHost (): HostConfig {
   return {
     shortcuts: actions,
     restoreClipboard: config.restoreClipboard,
-    clientLog: config.clientLog,
-    gameConfig: config.gameConfig,
+    // Deathloom fork: each game's own files; PoE2 never falls back to PoE1's
+    clientLog: pathForGame(config.game, config.clientLog, config.clientLogPoe2),
+    gameConfig: pathForGame(config.game, config.gameConfig, config.gameConfigPoe2),
     stashScroll: config.stashScroll,
     overlayKey: config.overlayKey,
     logKeys: config.logKeys,
