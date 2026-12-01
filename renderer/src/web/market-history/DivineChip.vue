@@ -5,7 +5,7 @@
       :title="divine ? `Divine price, your wallet and a ${unit.word} ↔ divine converter` : 'Waiting for poe.ninja prices'" @click="open = !open">
       <span class="text-yellow-300">1 div = {{ divine ? Math.round(divine) : '…' }} {{ unit.short }}</span>
       <price-spark v-if="series.length > 1" :series="series" :width="36" />
-      <span v-if="!poe2 && wallet.chaos > 0" class="text-gray-400">· {{ money(wallet.chaos) }}</span>
+      <span v-if="wallet.chaos > 0" class="text-gray-400">· {{ money(wallet.chaos) }}</span>
     </button>
     <div v-if="open && divine" class="absolute right-0 z-50 mt-1 w-64 rounded bg-gray-800 border border-gray-600 shadow-lg p-2 text-xs space-y-2">
       <div>
@@ -24,8 +24,8 @@
           <span class="text-yellow-300">{{ converted }}</span>
         </div>
       </div>
-      <!-- PoE2: no Currency counter (Profit is PoE1 only) -->
-      <div v-if="!poe2">
+      <!-- wave R: the Currency counter works in PoE2 too (own list per game) -->
+      <div>
         <div class="text-gray-400 mb-0.5">Wallet (Profit → Currency counter)</div>
         <div v-if="wallet.chaos > 0" class="text-gray-200">{{ money(wallet.chaos) }}<span class="text-gray-500"> ({{ Math.round(wallet.chaos) }} {{ unit.short }})</span></div>
         <div v-else class="text-gray-500">Type what's in your stash in Profit → Currency counter to see your total here.</div>
@@ -41,8 +41,9 @@ import PriceSpark from './PriceSpark.vue'
 import { useMarket } from './use-market'
 import { convert, divineSeries } from './market-tools'
 import { COUNTER_KEY, counterTotal, loadCounter } from '../money/money'
+import { gameKey } from '../game-storage'
 
-const { divine, itemIndex, itemPrice, money, unit, poe2 } = useMarket()
+const { divine, itemIndex, itemPrice, money, unit } = useMarket()
 const open = ref(false)
 const amount = ref(100)
 const from = ref<'chaos' | 'div'>('chaos')
@@ -58,7 +59,7 @@ const wallet = computed(() => counterTotal(counter.value, itemPrice))
 
 const root = ref<HTMLElement | null>(null)
 function onDoc (e: MouseEvent) { if (open.value && root.value && !root.value.contains(e.target as Node)) open.value = false }
-function onStorage (e: StorageEvent) { if (e.key === COUNTER_KEY) counter.value = loadCounter() }
+function onStorage (e: StorageEvent) { if (e.key === gameKey(COUNTER_KEY)) counter.value = loadCounter() }
 onMounted(() => { document.addEventListener('mousedown', onDoc); window.addEventListener('storage', onStorage) })
 onUnmounted(() => { document.removeEventListener('mousedown', onDoc); window.removeEventListener('storage', onStorage) })
 </script>

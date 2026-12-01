@@ -44,14 +44,21 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { AppConfig } from '@/web/Config'
+import { usePoeninja } from '@/web/background/Prices'
 import { coreUnitFor } from '../market-history/core-unit'
 import { useCopyFeedback } from '../pob/market'
 import { MAX_MEMBERS, MAX_NAME, MAX_WEIGHT, cleanName, cleanWeight, loadSplit, saveSplit, splitLoot, toCore, fmtShare, splitLine, type SplitState } from './loot-split'
 
-const props = defineProps<{ divine: number | null | undefined }>()
+// divine: from the Profit panel; Mapping → Loot split reads poe.ninja itself
+const props = defineProps<{ divine?: number | null }>()
+const ninja = usePoeninja()
+if (props.divine === undefined) ninja.queuePricesFetch()
 
 const unit = computed(() => coreUnitFor(AppConfig().game))
-const rate = computed(() => props.divine && props.divine > 0 ? props.divine : null)
+const rate = computed(() => {
+  const d = props.divine ?? ninja.xchgRate.value
+  return d && d > 0 ? d : null
+})
 const { copiedKey, copy } = useCopyFeedback()
 
 const state = ref<SplitState>(loadSplit())
