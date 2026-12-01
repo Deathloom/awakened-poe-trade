@@ -18,6 +18,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Loot split** (Profit → Loot split, overlay and Orbhoarder window): type a drop's value (div, chaos or in PoE2 exalted) and who was in the party, with a bigger share for whoever did more; each person's share in whole chaos/exalted plus divines, adding up to the drop exactly. **Copy split** puts one line on the clipboard to paste in party chat; nothing is typed into the game. The party list stays on this PC (#379)
 - **Save diagnostics** (Settings → Tools): one .zip with the app log, system info, health check and settings to attach to a bug report. Windows user name, account / player / character names, sign-in tokens, the phone key, LAN and e-mail addresses are taken out first; nothing is sent, you pick where it's saved
 
+- **Upgrade finder trade searches**: each slot now has two trade site buttons built from the build's item: the magnifier opens that base with at least the item's mods, the arrow any base of the same kind with at least those mods (uniques: any copy / at least the build's rolls). Same searches as Build → Gear → Trade / Upgrade; PoE2 opens trade2.
+- **Jewel finders in Craft** (PoE1): Craft → Jewel finders, next to Timeless jewels. Still in Build progress too (and there only in PoE2, where Craft is hidden).
+
 ### Changed
 - Path of Building (PoE1) moves to the PoB fork release c5ffa6f (PoB 2.69.0 + the headless servers report their capabilities on start; PoE2 build tools unchanged) (#377)
 - **Price check data** refreshed from the trade site for PoE1 3.30.0e: legacy and league uniques, map and other stat lines and exchange tags that the last upstream data update dropped are back, so more items price check (#378).

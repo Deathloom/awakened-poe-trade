@@ -100,6 +100,8 @@
             <span v-if="u.impact.ehpPct" class="text-xs shrink-0" :class="u.impact.ehpPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.ehpPct) }} eHP</span>
             <button v-if="u.source === 'trade'" class="ml-auto text-xs text-yellow-200 shrink-0 hover:underline" :title="tradeTitle(u.item)" @click="openRareListings(u.item)">~{{ money(u.chaos) }}</button>
             <span v-else class="ml-auto text-xs text-yellow-200 shrink-0" title="Cheapest listing on poe.ninja">{{ money(u.chaos) }}</span>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, false)" @click="tradeSearch(u.item, false)"><i class="fas fa-search" /></button>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, true)" @click="tradeSearch(u.item, true)"><i class="fas fa-level-up-alt" /></button>
             <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="`Copy '${u.item.searchText}': press / in game, then Ctrl+V`" @click="copy(u.item.searchText, u.item.slot)">
               <i class="far" :class="copiedKey === u.item.slot ? 'fa-check' : 'fa-copy'" /></button>
           </div>
@@ -113,7 +115,10 @@
               :title="priceErr[u.item.slot] || 'Rares: price depends on the rolls. Price looks up the 10 cheapest similar listings on the trade site (one search, normal rate limit).'"
               @click="priceSlot(u.item)"><i class="fas mr-1" :class="priceBusy.has(u.item.slot) ? 'fa-spinner fa-spin' : 'fa-tag'" />Price</button>
             <span v-else class="ml-auto text-xs text-gray-600 shrink-0" title="No poe.ninja price">–</span>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, false)" @click="tradeSearch(u.item, false)"><i class="fas fa-search" /></button>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, true)" @click="tradeSearch(u.item, true)"><i class="fas fa-level-up-alt" /></button>
           </div>
+          <div v-if="tradeErr" class="lg-sub">{{ tradeErr }}</div>
           <div v-for="u of found.unpriced.filter(x => priceErr[x.item.slot])" :key="'e' + u.item.slot" class="lg-sub">{{ u.item.label }}: {{ priceErr[u.item.slot] }}</div>
           <div v-if="found.noGain.length" class="lg-sub" :title="found.noGain.map(u => u.item.label).join(', ')">
             {{ found.noGain.length }} slot{{ found.noGain.length === 1 ? '' : 's' }} where the build's item is no better than yours.</div>
@@ -141,6 +146,7 @@ import type { PobBuildInfo, PobGearItem, PobImpactResult, PobPlanGem, PobPlanNod
 import { useMarket } from '../market-history/use-market'
 import { cachedRarePrice, priceRare } from '../market-history/rare-price'
 import { openTradeLink } from '@/web/desktop/trade-tab'
+import { openTradeSearch } from './gear-actions'
 import { myCharacterHint } from './use-my-character'
 import { useCopyFeedback } from './market'
 import { Host } from '@/web/background/IPC'
@@ -310,6 +316,21 @@ async function priceSlot (item: PobGearItem) {
     const s = new Set(priceBusy.value); s.delete(item.slot); priceBusy.value = s
   }
 }
+// Gerhard 1 Dec 2026: a trade search per slot built from the build's item (the same
+// searches as Build → Gear → Trade / Upgrade; PoE2 on trade2). A name search finds
+// nothing useful for rares, so the item's mods go in as minimums.
+const tradeErr = ref('')
+function searchTitle (item: PobGearItem, anyBase: boolean) {
+  if (item.rarity === 'Unique') {
+    return anyBase ? "Trade site: this unique with at least the build's rolls" : 'Trade site: this unique (any rolls)'
+  }
+  return anyBase
+    ? "Trade site: any base of this kind with at least the build item's mods"
+    : `Trade site: ${item.baseName || 'this base'} with at least the build item's mods`
+}
+function tradeSearch (item: PobGearItem, anyBase: boolean) {
+  tradeErr.value = openTradeSearch(item.text, anyBase) ?? ''
+}
 function tradeTitle (item: PobGearItem) {
   const p = cachedRarePrice(item.text)
   return p ? `Median of the ${p.used} cheapest similar listings (cheapest ${money(p.low)}; ${p.total} found). Click to open them on the trade site.` : 'Trade estimate'
@@ -319,7 +340,7 @@ function openRareListings (item: PobGearItem) {
   if (p) openTradeLink(p.url)
 }
 // a different build or item set: old results no longer fit
-watch(ownedKey, () => { checked.value = null; rankError.value = '' })
+watch(ownedKey, () => { checked.value = null; rankError.value = ''; tradeErr.value = '' })
 function pct (v: number) { return `${v > 0 ? '+' : ''}${Math.abs(v) >= 10 ? Math.round(v) : v.toFixed(1)}%` }
 
 const overall = computed(() => overallPercent([tree.value ? { have: tree.value.taken, total: tree.value.total } : null, gems.value, gear.value]))
