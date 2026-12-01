@@ -32,6 +32,7 @@ const MODULES = {
   'map-mods': 'renderer/src/web/pob/map-mods.ts',
   'pob-caps': 'ipc/pob-caps.ts',
   'game-storage': 'renderer/src/web/game-storage.ts',
+  'profit-tabs': 'renderer/src/web/money/profit-tabs.ts',
   'play-session': 'renderer/src/web/companion/play-session.ts',
   money: 'renderer/src/web/money/money.ts',
   'settings-tools': 'renderer/src/web/settings/tools.ts',

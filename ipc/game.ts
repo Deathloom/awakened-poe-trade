@@ -151,5 +151,7 @@ export function applyGameSwitch (cfg: GameSwitchable, to: Game): boolean {
 // ('cheats') have PoE2 versions now. P4: Build tab, gear/tree/progress panels run on
 // PoB-PoE2 (main/src/pob/Pob2Lite.ts). Codex tools: the Craft tab shows in PoE2 with
 // only its Divine re-roll part (CraftBody.vue hides the PoE1-only parts).
-export const POE1_ONLY_PANELS: ReadonlySet<string> = new Set(['atlas', 'money'])
-export const POE1_ONLY_VIEWS: ReadonlySet<string> = new Set(['profit'])
+// App review wave R (1 Dec 2026): Profit shows in PoE2 too (Currency counter, plus
+// Loot split and Farming in the panel); its PoE1-only sub-tabs hide themselves.
+export const POE1_ONLY_PANELS: ReadonlySet<string> = new Set(['atlas'])
+export const POE1_ONLY_VIEWS: ReadonlySet<string> = new Set<string>()

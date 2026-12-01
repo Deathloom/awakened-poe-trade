@@ -9,6 +9,7 @@
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-3">
       <ThreadPlanner v-if="curTab === 'threads'" />
+      <LeaguePlanner v-else-if="curTab === 'viscera' || curTab === 'temple-plan' || curTab === 'wombgifts'" :which="curTab === 'temple-plan' ? 'temple' : curTab" class="-mx-3 -my-2" />
       <ChallengeTracker v-else-if="curTab === 'challenges'" @open-tab="setTab" />
       <BenchRecipes v-else-if="curTab === 'bench'" />
       <LeagueRecap v-else-if="curTab === 'recap'" />
@@ -87,6 +88,8 @@ const FateValue = defineAsyncComponent(() => import('./FateValue.vue'))
 const BenchRecipes = defineAsyncComponent(() => import('./BenchRecipes.vue'))
 // Q29 league recap: reads the farming runs, ledger and pace log when its tab opens
 const LeagueRecap = defineAsyncComponent(() => import('./LeagueRecap.vue'))
+// wave R: Viscera, Temple and Wombgifts planners (were Profit sub-tabs)
+const LeaguePlanner = defineAsyncComponent(() => import('../money/LeaguePlanner.vue'))
 const FATE_KEY = 'deathloom.cheats.fateValue.v1'
 const fateOpen = ref((() => { try { return localStorage.getItem(FATE_KEY) === '1' } catch { return false } })())
 function toggleFate () {
@@ -95,9 +98,9 @@ function toggleFate () {
 }
 
 // Deathloom fork (layout review): the Orbhoarder window's Reference tab shows one
-// group at a time (sheets, recipes, tracking); the panel shows them all
+// group at a time (sheets, recipes, tracking = the League sub-tab); the panel shows them all
 const props = defineProps<{ only?: 'sheets' | 'recipes' | 'tracking' }>()
-const GROUP_TABS: Record<string, string[]> = { recipes: ['recipes', 'bench'], tracking: ['threads', 'challenges', 'progress', 'recap'] }
+const GROUP_TABS: Record<string, string[]> = { recipes: ['recipes', 'bench'], tracking: ['threads', 'viscera', 'temple-plan', 'wombgifts', 'challenges', 'progress', 'recap'] }
 // Deathloom fork (PoE2 parity P2/P3): PoE2 has its own sheets (sheets-poe2.ts) and,
 // of the own tabs, the league recap only (Thread planner, Challenges, the checklist
 // and the recipes are PoE1 content). Follows a game switch without a remount.

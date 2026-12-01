@@ -10,6 +10,8 @@
       <TimelessExplorer v-else-if="tab === 'timeless'" />
       <!-- Codex tools 1/3: Divine Orb re-roll odds (the only Craft part in PoE2) -->
       <DivineReroll v-else-if="tab === 'divine'" />
+      <!-- wave R (1 Dec 2026): Crafting costs moved here from Profit -->
+      <div v-else-if="tab === 'costs'" class="h-full min-h-0 overflow-hidden"><MarketCrafting /></div>
       <!-- Gerhard 1 Dec 2026: the W12 jewel finders next to the timeless jewels too
            (still under Build progress as well) -->
       <div v-else class="h-full overflow-y-auto"><JewelFinders /></div>
@@ -26,10 +28,12 @@ import TimelessExplorer from './TimelessExplorer.vue'
 import JewelFinders from '../pob/JewelFinders.vue'
 
 const DivineReroll = defineAsyncComponent(async () => await import('./DivineReroll.vue'))
+const MarketCrafting = defineAsyncComponent(async () => await import('../market-history/MarketCrafting.vue'))
 
 const TABS = [
   { key: 'craft', label: 'Crafting simulator', icon: 'fa-dice' },
   { key: 'divine', label: 'Divine re-roll', icon: 'fa-percentage' },
+  { key: 'costs', label: 'Crafting costs', icon: 'fa-coins' },
   { key: 'timeless', label: 'Timeless jewels', icon: 'fa-gem' },
   { key: 'jewels', label: 'Jewel finders', icon: 'fa-search' }
 ] as const
@@ -38,7 +42,8 @@ const KEY = 'deathloom.craft-tab.v1'
 const tab = ref<Tab>((() => {
   try { const v = localStorage.getItem(KEY); return TABS.some(t => t.key === v) ? v as Tab : 'craft' } catch { return 'craft' }
 })())
-// PoE2: the simulator, timeless jewels and finders use PoE1 data; Divine re-roll works in both
+// PoE2: the simulator, crafting costs (PoE1 crafting currency), timeless jewels and
+// finders use PoE1 data; Divine re-roll works in both
 const isPoe2 = computed(() => AppConfig().game === 'poe2')
 const shownTabs = computed(() => isPoe2.value ? TABS.filter(t => t.key === 'divine') : TABS)
 watch(isPoe2, (poe2) => { if (poe2) tab.value = 'divine' }, { immediate: true })

@@ -52,7 +52,7 @@
           <div class="min-w-0 min-h-0" :style="{ flex: `${market.sizes.value[1]} 1 0` }"><MarketOverview /></div>
         </div>
         <CraftBody v-else-if="view === 'craft'" />
-        <MoneyToolsBody v-else-if="view === 'profit'" />
+        <MoneyToolsBody v-else-if="view === 'profit'" tab />
         <DesktopSettings v-else-if="view === 'settings'" />
         <ReferenceBody v-else-if="view === 'reference'" />
       </div>
@@ -139,15 +139,15 @@ useLeagues().load()
 const VIEWS = [
   { key: 'overview', label: 'All', icon: 'fa-th-large', title: 'Everything at once' },
   { key: 'levelling', label: 'Levelling', icon: 'fa-route', title: "Campaign guide, quest gems, gem swaps, the next passives, and today's Lab" },
-  { key: 'mapping', label: 'Mapping', icon: 'fa-globe', title: 'Atlas tree, This session (map timer, loot), Map mods and Farming (profit per hour)' },
+  { key: 'mapping', label: 'Mapping', icon: 'fa-globe', title: 'Atlas tree, This session (map timer, loot), Map mods, Farming (profit per hour) and Loot split' },
   { key: 'build', label: 'Build', icon: 'fa-hammer', title: 'Gear, gems and tree of the active build, and Build progress' },
-  { key: 'craft', label: 'Craft', icon: 'fa-flask', title: 'Crafting simulator, Divine Orb re-roll odds, timeless jewel explorer and jewel finders (Megalomaniac, Watcher\'s Eye, Forbidden pair)' },
+  { key: 'craft', label: 'Craft', icon: 'fa-flask', title: 'Crafting simulator, Divine Orb re-roll odds, crafting costs, timeless jewel explorer and jewel finders (Megalomaniac, Watcher\'s Eye, Forbidden pair)' },
   { key: 'market', label: 'Market', icon: 'fa-chart-line', title: 'Prices: watched items, all poe.ninja prices, shopping and sell lists, bulk sell' },
-  { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Ways to make currency: gem levelling, crafting costs, currency counter, Farming, Viscera, Temple, Wombgifts' },
+  { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Currency tools: currency counter, gem levelling, divination card flips, disenchanting' },
   { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: whispers and ledger, Market search, GGG's trade site" },
   { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: "Friends' trade board and build sharing" },
   { key: 'web', label: 'Web', icon: 'fa-window-maximize', title: 'poe.ninja in the window: stash tracker (PoE1), builds, economy; sign in to poe.ninja there (Orbhoarder never sees the page)' },
-  { key: 'reference', label: 'Reference', icon: 'fa-book', title: 'Cheat sheets, vendor and bench recipes, your league tracking (Thread planner, Challenges, checklist) and Help' },
+  { key: 'reference', label: 'Reference', icon: 'fa-book', title: 'Cheat sheets, vendor and bench recipes, League (Thread planner, Viscera, Temple, Wombgifts, Challenges, checklist, recap) and Help' },
   { key: 'settings', label: 'Settings', icon: 'fa-cog', title: 'All Orbhoarder settings (same as Shift+Space → Settings)' }
 ] as const
 type View = typeof VIEWS[number]['key']
