@@ -403,8 +403,12 @@ export class PobImpact {
       const mine = levelUps.filter(name => !this.partyNames.has(name))
       const name = mine[mine.length - 1]
       if (!name || name === this.activeCharacter) return
-      if (isHistory) this.activeCharacter = name
-      else void this.setCharacter(name, true)
+      if (isHistory) {
+        // Deathloom fork: also after a game switch (the other game's log opened):
+        // the panels already asked, so tell them
+        this.activeCharacter = name
+        this.announceCharacter()
+      } else void this.setCharacter(name, true)
       return
     }
     if (isHistory || !this.autoCharacter()) return

@@ -351,6 +351,8 @@ app.on('ready', async () => {
       eventPipe.onEventAnyClient('CLIENT->MAIN::update-host-config', (cfg) => {
         overlay.updateOpts(cfg.overlayKey, gameSwitch.configure(cfg))
         shortcuts.updateActions(cfg.shortcuts, cfg.stashScroll, cfg.logKeys, cfg.restoreClipboard, cfg.language)
+        // PoB's game first: the new log's existing lines pick that game's character
+        pobImpact.setGame(asGame(cfg.game))
         gameLogWatcher.restart(cfg.clientLog ?? '', asGame(cfg.game))
         gameConfig.readConfig(cfg.gameConfig ?? '', asGame(cfg.game))
         lootFilter.game = asGame(cfg.game)

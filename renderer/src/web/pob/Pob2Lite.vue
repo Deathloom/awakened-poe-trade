@@ -1,6 +1,6 @@
 <template>
-  <!-- Deathloom fork (B3): PoB lite for PoE2: the official Path of Building (PoE2),
-       pinned and downloaded by Orbhoarder. Open it, or open a pasted build in it. -->
+  <!-- Deathloom fork (B3): PoB lite for PoE2: Orbhoarder's Path of Building (PoE2)
+       (fork of the official one), pinned and downloaded by Orbhoarder. Open it, or open a pasted build in it. -->
   <div class="p-2 rounded bg-gray-900">
     <div class="flex items-center gap-2 mb-1">
       <i class="fas fa-hammer" />
@@ -9,7 +9,7 @@
       <button class="btn ml-auto" :disabled="busy" @click="open()">{{ busy ? 'Downloading…' : 'Open' }}</button>
     </div>
     <div class="text-gray-500 text-sm mb-2">
-      The official Path of Building for PoE2, at a release Orbhoarder picked. Downloads once (about 420 MB), the first time you open it
+      Orbhoarder's own Path of Building for PoE2 (Deathloom/PathOfBuilding-PoE2, based on the official one and kept in step with it). Its window looks like the official PoB for PoE2, not like PoE1's. Downloads once (about 420 MB), the first time you open it
       (also from the tray menu, or the Open Path of Building hotkey while playing PoE2). Your PoE2 builds stay in Documents\Path of Building (PoE2), shared with any PoB for PoE2 you already have.
       Orbhoarder's Build tab, Boss readiness and the price check's build impact use your PoE2 builds from there (save the build in PoB first). Build sharing (Friends → Build sharing) shares them through the same GitHub repos as PoE1, in their own poe2 folder.
     </div>
