@@ -19,7 +19,7 @@
         <tr class="text-gray-500 sticky top-0 bg-gray-800">
           <th class="text-left font-normal">Card</th>
           <th class="text-right font-normal pr-2" title="Cards in a full set">Set</th>
-          <th class="text-right font-normal pr-2" title="poe.ninja price of one card">Card</th>
+          <th class="text-right font-normal pr-2" title="poe.ninja price of one card: what Currency Exchange trades went through at. The asking price in the in-game exchange can be higher, check it before buying a set.">Card</th>
           <th class="text-right font-normal pr-2" title="Card price × set size">Set cost</th>
           <th class="text-right font-normal pr-2" title="poe.ninja price of the reward (≈: the reward has conditions, e.g. corrupted or item level, that price doesn't know)">Reward</th>
           <th class="text-right font-normal" title="Reward − set cost">Flip</th>
@@ -45,7 +45,7 @@
       <div v-if="file && !shown.length" class="text-gray-500 py-1">No card matches.</div>
     </div>
     <div class="px-2 py-1 text-gray-500 shrink-0">
-      <i class="fas fa-info-circle mr-1" />{{ file?.cards.length ?? 0 }} cards (list from {{ file?.updated || '…' }}). Prices from poe.ninja; a flip with ≈ needs a check (corrupted, links, item level…), random rewards aren't priced.
+      <i class="fas fa-info-circle mr-1" />{{ file?.cards.length ?? 0 }} cards (list from {{ file?.updated || '…' }}). Prices from poe.ninja (what Currency Exchange trades went through at; the in-game asking price can be higher, so check it before buying a set). A flip with ≈ needs a check (corrupted, links, item level…), random rewards aren't priced.
       Turning in a set is done in game by you. Idea from Vlad-Linnik's loot filter fork (MIT).
     </div>
   </div>
