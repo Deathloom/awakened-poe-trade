@@ -16,7 +16,7 @@
           <td class="pr-4"></td><td class="pr-4">In game</td><td class="pr-4">Overlay</td><td class="pr-4">All tab</td><td>Window tab</td>
         </tr>
         <tr v-for="p of PANELS" :key="p.key">
-          <td class="pr-4 py-0.5">{{ p.label }}</td>
+          <td class="pr-4 py-0.5" :title="p.hint">{{ p.label }}</td>
           <td class="pr-4"><ui-toggle v-if="p.hud" :modelValue="Boolean(pob.hud[p.hud])" @update:modelValue="v => { if (p.hud) pob.hud[p.hud] = v }" /><span v-else class="text-gray-600 text-sm">—</span></td>
           <td class="pr-4">
             <ui-toggle v-if="p.overlay" :modelValue="placement(p.key).overlay !== false" @update:modelValue="v => setPlacement(p.key, 'overlay', v)" />

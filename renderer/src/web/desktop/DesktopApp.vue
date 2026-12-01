@@ -20,7 +20,10 @@
         title="Add, remove, move and resize the panels on the All tab" @click="editLayout = !editLayout">
         <i class="fas fa-th mr-1" />{{ editLayout ? 'Done' : 'Edit layout' }}</button>
       <span class="shrink-0 text-xs text-gray-500" :class="view === 'overview' ? 'ml-3' : 'ml-auto'" :title="playingHelp">{{ status }}</span>
-      <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
+      <!-- wave S1: this tab's part of Help -->
+      <button v-if="!(view === 'reference' && currentSub('reference') === 'help')" class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
+        :title="`Help for ${VIEWS.find(v => v.key === view)?.label}`" data-tour="help" @click="helpHere"><i class="fas fa-question-circle" /></button>
+      <button class="shrink-0 ml-1 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         title="Report a bug or suggest a feature" data-tour="feedback" @click="feedback = 'bug'">
         <i class="fas fa-bug mr-1" />Bug<span class="text-gray-600 mx-1">/</span><i class="fas fa-lightbulb mr-1" />Idea</button>
     </div>
@@ -106,7 +109,10 @@ import { IS_DESKTOP2, readWindowKey, windowKey } from '@/web/hud/is-hud'
 import AllLayout from './AllLayout.vue'
 import { isPoe2, POE1_ONLY_VIEWS } from './panels'
 import ReferenceBody from './ReferenceBody.vue'
-import { hasSavedSub, resolveView, setSub } from './view-route'
+import { VIEWS, type ViewKey } from './tabs'
+import { currentSub, hasSavedSub, resolveView, setSub } from './view-route'
+import { openHelpFor, viewRequest } from '../help/help-nav'
+import { allSubTabs } from './tabs'
 import { layoutPref, layoutMode, setLayoutPref, useLayoutPhase } from './all-layout'
 import type { LayoutPref } from './layout-phase'
 import PriceAlertBanner from '../market-history/PriceAlertBanner.vue'
@@ -133,24 +139,8 @@ document.documentElement.classList.add('desktop')
 usePoeninja()
 useLeagues().load()
 
-// Deathloom fork (layout review, 27 Nov 2026): tabs named after what you are doing.
-// Old tab names (Atlas, Lab, Trades, Board, Trade site, Help) still open their new
-// place: view-route.ts
-const VIEWS = [
-  { key: 'overview', label: 'All', icon: 'fa-th-large', title: 'Everything at once' },
-  { key: 'levelling', label: 'Levelling', icon: 'fa-route', title: "Campaign guide, quest gems, gem swaps, the next passives, and today's Lab" },
-  { key: 'mapping', label: 'Mapping', icon: 'fa-globe', title: 'Atlas tree, This session (map timer, loot), Map mods, Farming (profit per hour) and Loot split' },
-  { key: 'build', label: 'Build', icon: 'fa-hammer', title: 'Gear, gems and tree of the active build, and Build progress' },
-  { key: 'craft', label: 'Craft', icon: 'fa-flask', title: 'Crafting simulator, Divine Orb re-roll odds, crafting costs, timeless jewel explorer and jewel finders (Megalomaniac, Watcher\'s Eye, Forbidden pair)' },
-  { key: 'market', label: 'Market', icon: 'fa-chart-line', title: 'Prices: watched items, all poe.ninja prices, shopping and sell lists, bulk sell' },
-  { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Currency tools: currency counter, gem levelling, divination card flips, disenchanting' },
-  { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: whispers and ledger, Market search, GGG's trade site" },
-  { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: "Friends' trade board and build sharing" },
-  { key: 'web', label: 'Web', icon: 'fa-window-maximize', title: 'poe.ninja in the window: stash tracker (PoE1), builds, economy; sign in to poe.ninja there (Orbhoarder never sees the page)' },
-  { key: 'reference', label: 'Reference', icon: 'fa-book', title: 'Cheat sheets, vendor and bench recipes, League (Thread planner, Viscera, Temple, Wombgifts, Challenges, checklist, recap) and Help' },
-  { key: 'settings', label: 'Settings', icon: 'fa-cog', title: 'All Orbhoarder settings (same as Shift+Space → Settings)' }
-] as const
-type View = typeof VIEWS[number]['key']
+// the window's tabs (and their sub-tabs): tabs.ts
+type View = ViewKey
 
 const VIEW_KEY = 'deathloom.desktop-view.v1'
 function loadView (): View {
@@ -175,6 +165,18 @@ function viewFromHotkey (v: string) {
   if (r.sub) setSub(r.view, r.sub)
   setView(r.view as View)
 }
+// wave S1: "?" opens this tab's (and sub-tab's) part of Help; Help's links open a tab
+function helpHere () {
+  const sub = currentSub(view.value)
+  const known = sub && allSubTabs(view.value).some(t => t.id === sub)
+  openHelpFor(known ? `${view.value}/${sub}` : view.value)
+}
+watch(viewRequest, (v) => {
+  if (!v) return
+  viewRequest.value = null
+  const [top, sub] = v.split('/')
+  if (sub && isView(top)) { setSub(top, sub); setView(top as View) } else viewFromHotkey(top)
+})
 const askedView = new URLSearchParams(window.location.search).get('view')
 if (askedView) viewFromHotkey(askedView)
 // hotkeys, Help and Lab buttons go to window 1 (the main hub)

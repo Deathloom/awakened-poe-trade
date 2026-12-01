@@ -65,31 +65,30 @@ import Widget from './Widget.vue'
 import { useI18nNs } from '@/web/i18n'
 import { AppConfig } from '@/web/Config'
 import type { PriceCheckWidget } from './widgets'
+import { PANEL_HINTS, PANEL_NAMES, WIDGET_PANEL, widgetOrder, type NamedPanel } from '@/web/desktop/panel-names'
 
 // Deathloom fork: names for the icon-only buttons (shown on hover)
 function hintFor (type: string): string | undefined {
   const pob = AppConfig().pob
   const key = (k: string | null | undefined) => k ? ` (${k})` : ''
+  const named = (p: NamedPanel, k: string | null | undefined) => `${PANEL_NAMES[p]}: ${PANEL_HINTS[p]}${key(k)}`
   switch (type) {
     case 'settings': return 'Settings'
     case 'item-search': return 'Item search'
-    case 'pob-gear': return 'Build gear' + key(pob?.gearPanelKey)
-    case 'campaign-guide': return 'Campaign guide' + key(pob?.guideKey)
-    case 'trade-companion': return 'Trade companion' + key(pob?.tradesKey)
-    case 'market-history': return 'Market history (price trends of starred items)' + key(pob?.panelKeys?.market)
-    case 'market-search': return 'Market search (find an item and whisper the seller)' + key(pob?.marketSearchKey)
-    case 'trade-board': return "Friends' trade board (give, sell, wanted)" + key(pob?.boardKey)
-    case 'tree-map': return 'Tree map' + key(pob?.panelKeys?.tree)
-    case 'atlas-tree': return 'Atlas tree' + key(pob?.panelKeys?.atlas)
-    case 'play-session': return 'This session' + key(pob?.panelKeys?.session)
-    case 'cheat-sheets': return 'Cheat sheets (Covens, Betrayal, Heist, Delve, Sanctum, Thread planner, vendor recipes, challenges)' + key(pob?.panelKeys?.cheats)
-    case 'money-tools': return 'Profit (gems, crafting costs, currency counter, farming, league planners)' + key(pob?.panelKeys?.money)
-    case 'market-overview': return 'Market overview (poe.ninja)' + key(pob?.panelKeys?.overview)
+    case 'pob-gear': return named('gear', pob?.gearPanelKey)
+    case 'campaign-guide': return named('guide', pob?.guideKey)
+    case 'trade-companion': return named('trades', pob?.tradesKey)
+    case 'market-search': return named('search', pob?.marketSearchKey)
+    case 'trade-board': return named('board', pob?.boardKey)
     case 'stash-search': return 'Stash search'
     case 'image-strip': return 'Image strip'
     case 'delve-grid': return 'Delve grid'
     case 'timer': return 'Stopwatch'
-    default: return undefined
+    default: {
+      // app review S3: the other panels by their one name (panel-names.ts)
+      const p = WIDGET_PANEL[type]
+      return p ? named(p, (pob?.panelKeys as Record<string, string | null> | undefined)?.[p]) : undefined
+    }
   }
 }
 
@@ -125,10 +124,11 @@ export default defineComponent({
     const wm = inject<WidgetManager>('wm')!
 
     const widgets = computed(() => {
+      // app review S3: panels in the order of the window's tabs, then the rest
       return wm.widgets.value.filter(widget =>
         !widget.wmFlags.includes('menu::skip') &&
         (props.config.alwaysShow || (widget.wmWants === 'hide'))
-      ).map((widget) => {
+      ).map((widget, i) => ({ widget, i })).sort((a, b) => widgetOrder(a.widget.wmType) - widgetOrder(b.widget.wmType) || a.i - b.i).map(({ widget }) => {
         const regexMatch = widget.wmTitle
           .match(/^(?:\{icon=(?<icon>[^}]+)\}\s*)?(?<title>.*)$/)
         return {

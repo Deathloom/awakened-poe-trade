@@ -17,11 +17,9 @@
 
 <script setup lang="ts">
 import SubTabView from './SubTabView.vue'
+import { FRIENDS_TABS } from './tabs'
 import BuildSync from '../pob/BuildSync.vue'
 import { LazyTradeBoardBody as TradeBoardBody } from '../ui/LazyBodies'
 
-const TABS = [
-  { id: 'board', label: 'Board', icon: 'fa-people-carry', title: "Friends' trade board: give away, sell to and ask your group" },
-  { id: 'sharing', label: 'Build sharing', icon: 'fa-cloud', title: 'Share builds with your group (GitHub sync)' }
-] as const
+const TABS = FRIENDS_TABS
 </script>
