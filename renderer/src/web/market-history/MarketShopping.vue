@@ -45,6 +45,7 @@
       <label class="ml-auto flex items-center gap-1 text-gray-400" title="Show items you already have (ticked)">
         <input v-model="showOwned" type="checkbox">show ticked</label>
     </div>
+    <budget-plan :items="budgetItems" :divine="divine" :money="money" />
     <div class="flex-1 min-h-0 overflow-y-auto px-2">
       <div v-if="!loading && !shop.rows.length && !error" class="text-gray-500 py-1">No uniques or gems in this build's gear. Pick a build in the Build panel first.</div>
       <div v-for="r of visible" :key="r.key" class="border-t border-gray-800" :class="{ 'opacity-50': r.owned }">
@@ -96,6 +97,7 @@ import { openTradeSearch, openTradeByType } from '../pob/gear-actions'
 import { openTradeLink } from '@/web/desktop/trade-tab'
 import { priceRare, cachedRarePrice, type RarePrice } from './rare-price'
 import { shoppingList, type ShopRow } from './market-tools'
+import BudgetPlan from './BudgetPlan.vue'
 import { IS_OTHER_DEVICE } from './price-alerts-store'
 import { wantsFromShop, wantsCount, keepKnown, wantsSignature } from '@ipc/loot-filter'
 import { lfSettings, setLfSettings, setLfLastWants, updateAddon, lfEdits } from './loot-filter-store'
@@ -164,6 +166,8 @@ const shop = computed(() => shoppingList(
   new Set(gemTicks.value[buildName.value] ?? [])
 ))
 const showOwned = ref(false)
+// N6: still-needed priced rows for the budget plan
+const budgetItems = computed(() => shop.value.rows.filter(r => !r.owned && r.listing).map(r => ({ label: r.label, chaos: r.listing!.chaos })))
 const visible = computed(() => shop.value.rows.filter(r => showOwned.value || !r.owned))
 const toBuy = computed(() => shop.value.rows.filter(r => !r.owned).length)
 

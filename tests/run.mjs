@@ -99,6 +99,7 @@ const MODULES = {
   'league-recap': 'renderer/src/web/cheats/league-recap.ts',
   'game-log': 'renderer/src/web/companion/game-log.ts',
   'trade-links': 'renderer/src/web/desktop/trade-links.ts',
+  'trade-saved': 'renderer/src/web/desktop/trade-saved.ts',
   'ninja-links': 'renderer/src/web/desktop/ninja-links.ts',
   'gem-profit': 'renderer/src/web/market-history/gem-profit.ts',
   'bulk-sell': 'renderer/src/web/market-history/bulk-sell.ts',

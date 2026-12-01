@@ -36,6 +36,7 @@
         <template v-if="buy">Nothing on your shopping list. Add what you want to buy: it shows today's price, a week of prices, and whether the price is climbing (buy soon) or falling (you can wait).</template>
         <template v-else>Nothing on your sell list. Add what you want to sell: it shows today's value, a week of prices, and whether the price is falling (sell soon) or climbing (you can wait).</template>
       </div>
+      <budget-plan v-if="buy" class="-mx-2" :items="rows.filter(r => r.listing).map(r => ({ label: r.qty > 1 ? `${r.qty}× ${r.label}` : r.label, chaos: r.listing!.chaos * r.qty }))" :divine="divine" :money="money" />
       <div v-for="r of rows" :key="r.key" class="flex items-center gap-2 py-0.5 border-t border-gray-800">
         <span class="flex-1 min-w-0 truncate" :title="r.label">{{ r.label }}
           <!-- Deathloom fork (N15): what it sold for in your own trades -->
@@ -63,6 +64,7 @@ import { gameKey } from '../game-storage'
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import type { NinjaListing } from '@/web/background/Prices'
 import PriceSpark from './PriceSpark.vue'
+import BudgetPlan from './BudgetPlan.vue'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { useMarket } from './use-market'
 import { useCopyFeedback } from '../pob/market'

@@ -2609,3 +2609,19 @@ test('craft: worth it and stop point', async () => {
   assert.equal(cs.craftWorth(0, 0.01, 50), null)
   assert.equal(cs.craftWorth(10, 0, 50), null)
 })
+
+// Deathloom fork (N6): budget checkpoints
+test('market: budget plan, cheapest first, cumulative checkpoints', async () => {
+  const mt = await import('./.build/market-tools.mjs')
+  const plan = mt.budgetPlan([
+    { label: 'Goldrim', chaos: 1 }, { label: 'Tabula', chaos: 10 }, { label: 'HH', chaos: 5000 },
+    { label: 'Gem', chaos: 3 }, { label: 'free', chaos: 0 }, { label: 'Mid', chaos: 150 }
+  ], 200)
+  assert.deepEqual(plan.map(s => [s.upTo, s.items.map(i => i.label), s.spent]), [
+    [4, ['Goldrim', 'Gem'], 4],
+    [20, ['Tabula'], 14],
+    [200, ['Mid'], 164],
+    [null, ['HH'], 5164]
+  ])
+  assert.equal(mt.budgetPlan([], 200).length, 0)
+})
