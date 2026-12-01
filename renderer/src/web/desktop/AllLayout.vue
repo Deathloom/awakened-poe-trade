@@ -16,6 +16,11 @@
         <option v-for="p of addable" :key="p.id" :value="p.id">{{ p.label }}</option>
         <option v-if="!addable.length" value="none" disabled>All panels are on the All tab</option>
       </select>
+      <!-- wave S2: ready-made layouts (per game) -->
+      <select class="rounded bg-gray-800 px-1 py-0.5" :value="''" title="Put a ready-made layout in place of this one" @change="onPreset">
+        <option value="" disabled>Ready-made layout…</option>
+        <option v-for="p of PRESETS" :key="p.id" :value="p.id" :title="p.title">{{ p.label }}</option>
+      </select>
       <button class="px-2 rounded bg-gray-700 hover:bg-gray-600" title="Back to the default layout" @click="resetLayout">Reset layout</button>
       <button class="px-3 rounded bg-blue-600 hover:bg-blue-500 text-white" @click="emit('done')">Done</button>
     </div>
@@ -49,7 +54,7 @@
                 <div class="relative flex-1 min-h-0 rounded-b border border-dashed border-gray-600 overflow-hidden">
                   <div class="absolute inset-0 z-10 bg-gray-900/60" />
                   <div v-if="!shownBySettings(cols[c].items[r].id)" class="absolute inset-0 z-20 flex items-center justify-center p-2 text-center text-gray-400 text-sm">
-                    Switched off for the window in Settings → Panels → Where panels show
+                    {{ panelForGame(cols[c].items[r].id, AppConfig().game) ? 'Switched off for the window in Settings → Panels → Where panels show' : 'PoE1 only: hidden while you play PoE2' }}
                   </div>
                   <!-- drop: top half before, bottom half after -->
                   <div v-if="dragId && dragId !== cols[c].items[r].id" class="absolute inset-x-0 top-0 h-1/2 z-30"
@@ -75,7 +80,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, type Component } from 'vue'
+import { computed, defineAsyncComponent, ref, type Component } from 'vue'
 import SplitGutter from './SplitGutter.vue'
 import {
   LazyPobGearBody as PobGearBody,
@@ -90,20 +95,35 @@ import {
   LazyTradeBoardBody as TradeBoardBody,
   LazyBuildProgress as BuildProgress
 } from '../ui/LazyBodies'
+import { AppConfig } from '@/web/Config'
 import { LazyPobTreeMap as PobTreeMap } from '../pob/LazyPobPanels'
 import { LazyPobNext } from '../companion/LazyLevelling'
 import MappingLoadoutPrompt from './MappingLoadoutPrompt.vue'
 import AtlasTreeMap from '../atlas/LazyAtlasTreeMap'
 import {
-  ALL_PANELS, layout, saveLayout, resetLayout, panelDef, shownBySettings, inLayout,
-  removePanel, addPanel, movePanel, resize, useSettingsSync, type AllPanelId, type DropTarget
+  ALL_PANELS, PRESETS, layout, saveLayout, resetLayout, applyPreset, panelDef, shownBySettings, inLayout,
+  removePanel, addPanel, movePanel, resize, useSettingsSync, type AllPanelId, type DropTarget, type PresetId
 } from './all-layout'
+import { panelForGame } from './all-panels'
+
+// wave S2: tools that were only inside a tab, as their own panels (loaded when shown)
+const LevelsPanel = defineAsyncComponent(() => import('./LevelsPanel.vue'))
+const AlertsPanel = defineAsyncComponent(() => import('./AlertsPanel.vue'))
+const BenchRecipes = defineAsyncComponent(() => import('../cheats/BenchRecipes.vue'))
+const MapModsBody = defineAsyncComponent(() => import('./MapModsBody.vue'))
+const MarketFarming = defineAsyncComponent(() => import('../market-history/MarketFarming.vue'))
+const LootSplit = defineAsyncComponent(() => import('../money/LootSplit.vue'))
+const BossReadiness = defineAsyncComponent(() => import('../pob/BossReadiness.vue'))
+const DivineReroll = defineAsyncComponent(() => import('../craft/DivineReroll.vue'))
+const MarketBulk = defineAsyncComponent(() => import('../market-history/MarketBulk.vue'))
 
 const propsIn = defineProps<{ editing: boolean }>()
 const emit = defineEmits<{ (e: 'done'): void }>()
 useSettingsSync()
 // the tree map and Build progress (Q17) follow the levelling planner: keep one running when the guide isn't shown
-const needPlanner = computed(() => ((inLayout('tree') && shownBySettings('tree')) || inLayout('progress')) && !(inLayout('guide') && shownBySettings('guide')))
+// (wave S2: and the Lab trials panel, for this tree's ascendancy notables)
+const needPlanner = computed(() => ((inLayout('tree') && shownBySettings('tree')) || inLayout('progress') || (inLayout('lab') && shownBySettings('lab'))) &&
+  !(inLayout('guide') && shownBySettings('guide')))
 
 const BODIES: Record<AllPanelId, Component> = {
   gear: PobGearBody,
@@ -118,7 +138,17 @@ const BODIES: Record<AllPanelId, Component> = {
   board: TradeBoardBody,
   cheats: CheatSheetsBody,
   money: MoneyToolsBody,
-  progress: BuildProgress
+  progress: BuildProgress,
+  pace: LevelsPanel,
+  lab: LevelsPanel,
+  bench: BenchRecipes,
+  mods: MapModsBody,
+  farm: MarketFarming,
+  split: LootSplit,
+  boss: BossReadiness,
+  alerts: AlertsPanel,
+  divine: DivineReroll,
+  bulk: MarketBulk
 }
 function body (id: AllPanelId) { return BODIES[id] }
 function props (id: AllPanelId): Record<string, unknown> {
@@ -129,11 +159,20 @@ function props (id: AllPanelId): Record<string, unknown> {
     case 'trades': return { fill: true }
     case 'board': return { fill: true }
     case 'market': return { active: true, fill: true }
+    case 'pace': return { show: 'pace' }
+    case 'lab': return { show: 'lab' }
     default: return {}
   }
 }
 
-function wrap (id: AllPanelId) { return id === 'tree' || id === 'atlas' ? 'flex flex-col rounded bg-gray-800' : '' }
+// scrolling box for the tool panels that are normally a sub-tab's content
+const BOXED: ReadonlySet<AllPanelId> = new Set(['bench', 'split', 'boss', 'divine'])
+function wrap (id: AllPanelId) {
+  if (id === 'tree' || id === 'atlas') return 'flex flex-col rounded bg-gray-800'
+  if (BOXED.has(id)) return 'overflow-y-auto rounded bg-gray-800 px-2 py-1 text-sm leading-snug'
+  if (id === 'farm' || id === 'bulk' || id === 'mods') return 'overflow-hidden rounded bg-gray-800'
+  return ''
+}
 
 const cols = computed(() => layout.value.cols)
 // in normal mode panels switched off in Settings are left out (and columns
@@ -172,10 +211,16 @@ function evenRows (c: number) {
   saveLayout()
 }
 
-const addable = computed(() => ALL_PANELS.filter(p => !inLayout(p.id)))
+const addable = computed(() => ALL_PANELS.filter(p => !inLayout(p.id) && panelForGame(p.id, AppConfig().game)))
 function onAdd (e: Event) {
   const sel = e.target as HTMLSelectElement
   if (sel.value) addPanel(sel.value as AllPanelId)
+  sel.value = ''
+}
+
+function onPreset (e: Event) {
+  const sel = e.target as HTMLSelectElement
+  if (sel.value) applyPreset(sel.value as PresetId)
   sel.value = ''
 }
 

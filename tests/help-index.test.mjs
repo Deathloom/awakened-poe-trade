@@ -1,0 +1,108 @@
+// Deathloom fork (app review wave S, 1 Dec 2026): Help can't go stale. Every tab,
+// sub-tab and All tab panel has a Help entry; tools point at tabs that exist;
+// the ready-made All layouts are valid for each game; one name per panel.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+const tabs = await import('./.build/desktop-tabs.mjs')
+const help = await import('./.build/help-index.mjs')
+const panels = await import('./.build/all-panels.mjs')
+const names = await import('./.build/panel-names.mjs')
+
+const GAMES = ['poe1', 'poe2']
+const known = new Set()
+for (const v of tabs.VIEWS) {
+  known.add(v.key)
+  for (const t of tabs.allSubTabs(v.key)) known.add(`${v.key}/${t.id}`)
+}
+
+test('every tab and sub-tab has a Help entry and a tour line', () => {
+  for (const v of tabs.VIEWS) {
+    assert.ok(help.TAB_HELP[v.key]?.text, `Help for tab ${v.key}`)
+    assert.ok(help.TOUR_TEXT[v.key]?.text, `tour line for ${v.key}`)
+    for (const t of tabs.allSubTabs(v.key)) {
+      assert.ok(help.TAB_HELP[`${v.key}/${t.id}`]?.text, `Help for ${v.key} → ${t.id}`)
+    }
+  }
+})
+
+test('no Help entry for a tab that no longer exists', () => {
+  for (const k of Object.keys(help.TAB_HELP)) assert.ok(known.has(k), `stale Help entry ${k}`)
+  for (const k of Object.keys(help.TOUR_TEXT)) assert.ok(tabs.VIEWS.some(v => v.key === k), `stale tour line ${k}`)
+})
+
+test('PoE2 text never mentions a PoE1-only sub-tab as if it were there', () => {
+  for (const v of tabs.VIEWS) {
+    for (const t of tabs.allSubTabs(v.key)) {
+      if (!t.poe1Only) continue
+      assert.equal(tabs.subTabsFor(v.key, 'poe2').some(x => x.id === t.id), false, `${v.key}/${t.id} hidden in PoE2`)
+    }
+  }
+})
+
+test('tools: required ones listed, each points at a real place', () => {
+  const ids = new Set(help.TOOL_HELP.map(t => t.id))
+  assert.equal(ids.size, help.TOOL_HELP.length, 'no duplicate tools')
+  for (const id of ['loot-filter-editor', 'divine-reroll', 'loot-split', 'div-cards', 'disenchant', 'death-recap', 'upgrade-finder',
+    'jewel-finders', 'zone-card', 'get-a-build', 'jewel-sockets', 'instant-card', 'listing-quality', 'mod-tiers', 'unid-gamble',
+    'divine-font', 'diagnostics']) {
+    assert.ok(ids.has(id), `Help lists tool ${id}`)
+  }
+  for (const t of help.TOOL_HELP) {
+    assert.ok(t.where === 'game' || known.has(t.where), `${t.id}: where ${t.where}`)
+    assert.ok(t.name && t.text, t.id)
+    // a tool that works in PoE2 can't live on a PoE1-only sub-tab
+    const [view, sub] = t.where.split('/')
+    if (sub && !t.poe1Only) assert.ok(tabs.subTabsFor(view, 'poe2').some(x => x.id === sub), `${t.id} reachable in PoE2`)
+  }
+})
+
+test('every All tab panel has a Help line and a name', () => {
+  for (const p of panels.ALL_PANELS) {
+    assert.ok(help.PANEL_HELP[p.id]?.text, `Help for panel ${p.id}`)
+    assert.ok(p.label && p.icon, p.id)
+  }
+  for (const k of Object.keys(help.PANEL_HELP)) assert.ok(panels.ALL_PANEL_IDS.has(k), `stale panel Help ${k}`)
+  // shared panels use the one name from panel-names.ts
+  for (const p of panels.ALL_PANELS) {
+    if (p.id in names.PANEL_NAMES) assert.equal(p.label, names.PANEL_NAMES[p.id], p.id)
+  }
+  assert.equal(new Set(panels.ALL_PANELS.map(p => p.label)).size, panels.ALL_PANELS.length, 'panel names are unique')
+})
+
+test('ready-made layouts: valid, per game, no PoE1-only panels in PoE2', () => {
+  for (const game of GAMES) {
+    for (const preset of panels.PRESETS) {
+      const l = panels.presetLayout(preset.id, game)
+      assert.ok(l.cols.length >= 1 && l.cols.length <= 5, `${preset.id} ${game} columns`)
+      const seen = new Set()
+      for (const c of l.cols) {
+        assert.ok(c.w > 0 && c.items.length, `${preset.id} ${game} column`)
+        for (const it of c.items) {
+          assert.ok(panels.ALL_PANEL_IDS.has(it.id), it.id)
+          assert.ok(!seen.has(it.id), `${preset.id} ${game}: ${it.id} once`)
+          seen.add(it.id)
+          assert.ok(it.h > 0)
+          assert.ok(panels.panelForGame(it.id, game), `${preset.id} ${game}: ${it.id} works in this game`)
+        }
+      }
+      const tw = l.cols.reduce((a, c) => a + c.w, 0)
+      assert.ok(Math.abs(tw - 1) < 0.01, `${preset.id} ${game} widths add up`)
+    }
+  }
+  // the proposal: no Market or Atlas tree in Levelling; a Trader preset with trades, search, market, bulk
+  const lev = panels.presetLayout('levelling', 'poe1').cols.flatMap(c => c.items.map(i => i.id))
+  assert.ok(!lev.includes('market') && !lev.includes('atlas'))
+  assert.ok(lev[0] === 'guide')
+  const trader = panels.presetLayout('trader', 'poe2').cols.flatMap(c => c.items.map(i => i.id))
+  for (const id of ['trades', 'search', 'market', 'bulk']) assert.ok(trader.includes(id), id)
+})
+
+test('overlay menu follows the window tab order', () => {
+  assert.deepEqual([...names.PANEL_ORDER].sort(), Object.keys(names.PANEL_NAMES).sort())
+  assert.ok(names.widgetOrder('campaign-guide') < names.widgetOrder('pob-gear'))
+  assert.ok(names.widgetOrder('pob-gear') < names.widgetOrder('trade-companion'))
+  assert.ok(names.widgetOrder('trade-companion') < names.widgetOrder('cheat-sheets'))
+  assert.equal(names.widgetOrder('settings'), names.PANEL_ORDER.length)
+  for (const p of Object.values(names.WIDGET_PANEL)) assert.ok(p in names.PANEL_NAMES)
+})

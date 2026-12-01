@@ -2,46 +2,20 @@
 // Columns of stacked panels; widths and heights are fractions. Saved per
 // player in localStorage (each player has their own install).
 import { ref, watch } from 'vue'
-import type { PanelKey } from '@ipc/types'
 import { inWindow } from './panels'
+import { AppConfig, type Config } from '@/web/Config'
+import type { Game } from '@ipc/game'
+import {
+  ALL_PANELS, ALL_PANEL_IDS, PRESETS, allPanelDef, panelForGame, presetLayout,
+  type AllPanelId, type AllPanelDef, type AllLayout, type LayoutCol, type LayoutItem, type PresetId
+} from './all-panels'
 import { readWindowKey, windowKey } from '@/web/hud/is-hud'
 import { effectiveMode, phaseForArea, addTreeMapOnce, type LayoutMode, type LayoutPref } from './layout-phase'
 import { PLAY_SESSION_KEY, loadPlaySession } from '../companion/play-session'
 import { gameKey } from '../game-storage'
 
-export type AllPanelId = 'gear' | 'guide' | 'trades' | 'market' | 'overview' | 'search' | 'tree' | 'atlas' | 'session' | 'board' | 'cheats' | 'money' | 'progress'
-
-export interface AllPanelDef {
-  id: AllPanelId
-  label: string
-  icon: string
-  // panels with a "Orbhoarder window" toggle in Settings → Panels → Where panels show
-  settingsKey?: PanelKey
-}
-
-// Trade site is left out on purpose: it is one live page (stays signed in and
-// keeps its place), so it lives on its own tab. Default layout (Gerhard,
-// 14 Nov 2026): Build / Trades / Market history | Levelling | Tree map / Atlas tree.
-export const ALL_PANELS: AllPanelDef[] = [
-  { id: 'guide', label: 'Levelling guide', icon: 'fa-route', settingsKey: 'guide' },
-  { id: 'atlas', label: 'Atlas tree', icon: 'fa-globe', settingsKey: 'atlas' },
-  { id: 'session', label: 'This session', icon: 'fa-stopwatch', settingsKey: 'session' },
-  { id: 'gear', label: 'Build (gear, gems, tree)', icon: 'fa-hammer', settingsKey: 'gear' },
-  { id: 'tree', label: 'Tree map', icon: 'fa-project-diagram', settingsKey: 'tree' },
-  // Q17: tree step + gems + gear ticks in one view (added with Add panel)
-  { id: 'progress', label: 'Build progress', icon: 'fa-tasks', settingsKey: 'progress' },
-  { id: 'market', label: 'Market', icon: 'fa-chart-line', settingsKey: 'market' },
-  { id: 'money', label: 'Profit', icon: 'fa-piggy-bank', settingsKey: 'money' },
-  { id: 'trades', label: 'Trade companion', icon: 'fa-handshake', settingsKey: 'trades' },
-  { id: 'search', label: 'Market search', icon: 'fa-search', settingsKey: 'search' },
-  { id: 'board', label: "Friends' trade board", icon: 'fa-people-carry', settingsKey: 'board' },
-  { id: 'cheats', label: 'Cheat sheets', icon: 'fa-book', settingsKey: 'cheats' }
-]
-const IDS = new Set(ALL_PANELS.map(p => p.id))
-
-export interface LayoutItem { id: AllPanelId, h: number }
-export interface LayoutCol { w: number, items: LayoutItem[] }
-export interface AllLayout { v: 1, cols: LayoutCol[] }
+export { ALL_PANELS, PRESETS, type AllPanelId, type AllPanelDef, type AllLayout, type LayoutCol, type LayoutItem, type PresetId }
+const IDS = ALL_PANEL_IDS
 
 export const MAX_COLS = 5
 const MIN = 0.06
@@ -52,48 +26,10 @@ const PREF_KEY = 'deathloom.all-layout.pref.v1'
 const PHASE_KEY = 'deathloom.all-layout.phase.v1'
 const MAP_TREE_KEY = 'deathloom.all-layout.mapping.tree.v1'
 
-export function defaultLayout (): AllLayout {
-  return {
-    v: 1,
-    cols: [
-      { w: 0.33, items: [{ id: 'gear', h: 0.6 }, { id: 'trades', h: 0.2 }, { id: 'market', h: 0.2 }] },
-      { w: 0.33, items: [{ id: 'guide', h: 1 }] },
-      { w: 0.34, items: [{ id: 'tree', h: 0.5 }, { id: 'atlas', h: 0.5 }] }
-    ]
-  }
-}
-
-// Mapping (Gerhard 17 Nov 2026, his own arrangement): Build / Trades / Market |
-// Atlas tree / Cheat sheets | Tree map (you still level in maps) / This session /
-// Money tools
-export function defaultMappingLayout (): AllLayout {
-  return {
-    v: 1,
-    cols: [
-      { w: 0.33, items: [{ id: 'gear', h: 0.7 }, { id: 'trades', h: 0.15 }, { id: 'market', h: 0.15 }] },
-      { w: 0.33, items: [{ id: 'atlas', h: 0.5 }, { id: 'cheats', h: 0.5 }] },
-      { w: 0.34, items: [{ id: 'tree', h: 0.58 }, { id: 'session', h: 0.22 }, { id: 'money', h: 0.2 }] }
-    ]
-  }
-}
-
-// sizes from the fixed layout (1.0.42–1.0.59), so nobody loses their resizing
-function fromOldSplits (): AllLayout {
-  const l = defaultLayout()
-  const read = (k: string, n: number) => {
-    try {
-      const v = JSON.parse(localStorage.getItem(`deathloom.split.${k}.v1`) ?? 'null')
-      return Array.isArray(v) && v.length === n && v.every(x => typeof x === 'number' && x > 0) ? v as number[] : null
-    } catch { return null }
-  }
-  const cols = read('all-cols', 3)
-  const left = read('all-left', 3)
-  const right = read('all-right-v2', 2)
-  if (cols) l.cols.forEach((c, i) => { c.w = cols[i] })
-  if (left) l.cols[0].items.forEach((it, i) => { it.h = left[i] })
-  if (right) l.cols[2].items.forEach((it, i) => { it.h = right[i] })
-  return l
-}
+// app review wave S2: ready-made layouts per game (all-panels.ts)
+const game = (): Game => (AppConfig() as Config | null)?.game === 'poe2' ? 'poe2' : 'poe1'
+export function defaultLayout (): AllLayout { return presetLayout('levelling', game()) }
+export function defaultMappingLayout (): AllLayout { return presetLayout('mapping', game()) }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function valid (l: any): l is AllLayout {
@@ -143,7 +79,7 @@ function load (mode: LayoutMode): AllLayout {
       return saved
     }
   } catch {}
-  return mode === 'mapping' ? defaultMappingLayout() : fromOldSplits()
+  return mode === 'mapping' ? defaultMappingLayout() : defaultLayout()
 }
 
 let shownMode: LayoutMode = layoutMode()
@@ -151,6 +87,13 @@ export const layout = ref<AllLayout>(load(shownMode))
 
 export function saveLayout () {
   try { localStorage.setItem(windowKey(shownMode === 'mapping' ? MAP_KEY : KEY), JSON.stringify(layout.value)) } catch {}
+}
+
+// Edit layout → Layout: put a ready-made layout in place of the one shown (the
+// Levelling or Mapping slot, whichever is showing)
+export function applyPreset (preset: PresetId) {
+  layout.value = presetLayout(preset, game())
+  saveLayout()
 }
 
 export function resetLayout () {
@@ -190,12 +133,12 @@ export function useLayoutPhase () {
   return () => window.removeEventListener('storage', onStorage)
 }
 
-export function panelDef (id: AllPanelId) {
-  return ALL_PANELS.find(p => p.id === id)!
-}
+export const panelDef = allPanelDef
 
-// switched off for the window in Settings → Panels → Where panels show
+// switched off for the window in Settings → Panels → Where panels show, or a
+// PoE1-only panel while PoE2 is the active game
 export function shownBySettings (id: AllPanelId) {
+  if (!panelForGame(id, game())) return false
   const k = panelDef(id).settingsKey
   return k ? inWindow(k) : true
 }

@@ -13,6 +13,15 @@ export function setSub (view: string, sub: string) {
   try { localStorage.setItem(windowKey(subKey(view)), sub) } catch {}
 }
 
+// the sub-tab a top tab shows now (undefined: never opened, so its first one)
+export function currentSub (view: string): string | undefined {
+  if (!(view in subs)) {
+    try { const saved = readWindowKey(subKey(view)); if (saved != null) return saved } catch {}
+    return undefined
+  }
+  return subs[view]
+}
+
 export function hasSavedSub (view: string): boolean {
   try { return readWindowKey(subKey(view)) != null } catch { return false }
 }

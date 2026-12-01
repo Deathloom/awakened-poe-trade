@@ -1,7 +1,8 @@
 // Deathloom fork: panels added to the overlay and the in-game HUD in 1.0.63
-// (before, they were only in the Orbhoarder window). No imports: Config.ts,
-// main and the widgets all read this.
+// (before, they were only in the Orbhoarder window). Only imports panel-names.ts
+// (no imports itself): Config.ts, main and the widgets all read this.
 import type { HudPanel } from '@ipc/types'
+import { PANEL_NAMES } from './panel-names'
 
 export interface ExtraPanelDef {
   panel: HudPanel
@@ -16,18 +17,18 @@ export interface ExtraPanelDef {
 }
 
 export const EXTRA_PANELS: ExtraPanelDef[] = [
-  { panel: 'tree', label: 'Tree map', icon: 'fa-project-diagram', widget: 'tree-map', view: 'build' },
-  { panel: 'atlas', label: 'Atlas tree', icon: 'fa-globe', widget: 'atlas-tree', view: 'atlas' },
-  { panel: 'session', label: 'This session', icon: 'fa-stopwatch', widget: 'play-session', view: 'session' },
-  { panel: 'market', label: 'Market history', icon: 'fa-chart-line', widget: '', view: 'market' },
-  { panel: 'overview', label: 'Market overview (poe.ninja)', icon: 'fa-coins', widget: 'market-overview', view: 'market' },
-  { panel: 'cheats', label: 'Cheat sheets', icon: 'fa-book', widget: 'cheat-sheets', view: 'reference' },
-  { panel: 'money', label: 'Profit', icon: 'fa-piggy-bank', widget: 'money-tools', view: 'profit' },
+  { panel: 'tree', label: PANEL_NAMES.tree, icon: 'fa-project-diagram', widget: 'tree-map', view: 'build' },
+  { panel: 'atlas', label: PANEL_NAMES.atlas, icon: 'fa-globe', widget: 'atlas-tree', view: 'atlas' },
+  { panel: 'session', label: PANEL_NAMES.session, icon: 'fa-stopwatch', widget: 'play-session', view: 'session' },
+  { panel: 'market', label: PANEL_NAMES.market, icon: 'fa-chart-line', widget: '', view: 'market' },
+  { panel: 'overview', label: PANEL_NAMES.overview, icon: 'fa-coins', widget: 'market-overview', view: 'market' },
+  { panel: 'cheats', label: PANEL_NAMES.cheats, icon: 'fa-book', widget: 'cheat-sheets', view: 'reference' },
+  { panel: 'money', label: PANEL_NAMES.money, icon: 'fa-piggy-bank', widget: 'money-tools', view: 'profit' },
   // Deathloom fork (27 Nov 2026, layout follow-up): can be pinned in game too. Board and
   // Market search keep their own overlay widgets and hotkeys; Build progress is in game only
-  { panel: 'board', label: "Friends' trade board", icon: 'fa-people-carry', widget: '', view: 'board', ownHotkey: true },
-  { panel: 'search', label: 'Market search', icon: 'fa-search-dollar', widget: '', view: 'search', ownHotkey: true },
-  { panel: 'progress', label: 'Build progress', icon: 'fa-tasks', widget: '', view: 'progress' }
+  { panel: 'board', label: PANEL_NAMES.board, icon: 'fa-people-carry', widget: '', view: 'board', ownHotkey: true },
+  { panel: 'search', label: PANEL_NAMES.search, icon: 'fa-search-dollar', widget: '', view: 'search', ownHotkey: true },
+  { panel: 'progress', label: PANEL_NAMES.progress, icon: 'fa-tasks', widget: '', view: 'progress' }
 ]
 
 // Deathloom fork (16 Nov 2026): Market overview is a tab of Market history now.

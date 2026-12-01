@@ -14,15 +14,12 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import SubTabView from './SubTabView.vue'
+import { TRADE_TABS } from './tabs'
 import TradeSiteBody from './TradeSiteBody.vue'
 import { useSubTab } from './view-route'
 import { LazyTradeCompanionBody as TradeCompanionBody, LazyMarketSearchBody as MarketSearchBody } from '../ui/LazyBodies'
 
-const TABS = [
-  { id: 'whispers', label: 'Whispers and ledger', icon: 'fa-handshake', title: 'Trade whispers and a ledger of what you bought and sold' },
-  { id: 'search', label: 'Search', icon: 'fa-search-dollar', title: 'Market search: who sells an item, cheapest first' },
-  { id: 'site', label: 'Trade site', icon: 'fa-store', title: "GGG's official trade site (sign in on GGG's own page; Orbhoarder never sees your login)" }
-] as const
+const TABS = TRADE_TABS
 const sub = useSubTab('trade', TABS.map(t => t.id), 'whispers')
 // mounted the first time it's shown, then kept
 const siteOpened = ref(sub.value === 'site')

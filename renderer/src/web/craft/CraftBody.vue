@@ -2,7 +2,7 @@
   <!-- Deathloom fork (16 Nov 2026): Craft tab of the Orbhoarder window -->
   <div class="h-full min-h-0 flex flex-col rounded-lg bg-gray-800 p-3 craft-root">
     <div class="flex gap-1 mb-3 shrink-0">
-      <button v-for="t of shownTabs" :key="t.key" class="craft-subtab" :class="{ 'craft-subtab-on': tab === t.key }" @click="setTab(t.key)">
+      <button v-for="t of shownTabs" :key="t.id" class="craft-subtab" :class="{ 'craft-subtab-on': tab === t.id }" :title="t.title" @click="setTab(t.id)">
         <i class="fas mr-1.5" :class="t.icon" />{{ t.label }}</button>
     </div>
     <div class="flex-1 min-h-0">
@@ -26,26 +26,21 @@ import { CRAFT_REQUEST_EVENT, CRAFT_REQUEST_KEY } from './craft-request'
 import CraftSimulator from './CraftSimulator.vue'
 import TimelessExplorer from './TimelessExplorer.vue'
 import JewelFinders from '../pob/JewelFinders.vue'
+import { CRAFT_TABS } from '../desktop/tabs'
 
 const DivineReroll = defineAsyncComponent(async () => await import('./DivineReroll.vue'))
 const MarketCrafting = defineAsyncComponent(async () => await import('../market-history/MarketCrafting.vue'))
 
-const TABS = [
-  { key: 'craft', label: 'Crafting simulator', icon: 'fa-dice' },
-  { key: 'divine', label: 'Divine re-roll', icon: 'fa-percentage' },
-  { key: 'costs', label: 'Crafting costs', icon: 'fa-coins' },
-  { key: 'timeless', label: 'Timeless jewels', icon: 'fa-gem' },
-  { key: 'jewels', label: 'Jewel finders', icon: 'fa-search' }
-] as const
-type Tab = typeof TABS[number]['key']
+const TABS = CRAFT_TABS
+type Tab = typeof TABS[number]['id']
 const KEY = 'deathloom.craft-tab.v1'
 const tab = ref<Tab>((() => {
-  try { const v = localStorage.getItem(KEY); return TABS.some(t => t.key === v) ? v as Tab : 'craft' } catch { return 'craft' }
+  try { const v = localStorage.getItem(KEY); return TABS.some(t => t.id === v) ? v as Tab : 'craft' } catch { return 'craft' }
 })())
 // PoE2: the simulator, crafting costs (PoE1 crafting currency), timeless jewels and
 // finders use PoE1 data; Divine re-roll works in both
 const isPoe2 = computed(() => AppConfig().game === 'poe2')
-const shownTabs = computed(() => isPoe2.value ? TABS.filter(t => t.key === 'divine') : TABS)
+const shownTabs = computed(() => isPoe2.value ? TABS.filter(t => !('poe1Only' in t && t.poe1Only)) : TABS)
 watch(isPoe2, (poe2) => { if (poe2) tab.value = 'divine' }, { immediate: true })
 function setTab (t: Tab) {
   tab.value = t

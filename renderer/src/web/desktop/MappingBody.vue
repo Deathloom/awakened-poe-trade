@@ -16,6 +16,7 @@
 
 <script setup lang="ts">
 import SubTabView from './SubTabView.vue'
+import { MAPPING_TABS } from './tabs'
 import AtlasTreeMap from '../atlas/LazyAtlasTreeMap'
 import { LazyPlaySessionBody as PlaySessionBody } from '../ui/LazyBodies'
 import { defineAsyncComponent } from 'vue'
@@ -24,11 +25,5 @@ const MarketFarming = defineAsyncComponent(() => import('../market-history/Marke
 // Settings → Maps page (the mod list is big): loaded when the sub-tab opens
 const MapModsBody = defineAsyncComponent(() => import('./MapModsBody.vue'))
 const LootSplit = defineAsyncComponent(() => import('../money/LootSplit.vue'))
-const TABS = [
-  { id: 'atlas', label: 'Atlas tree', icon: 'fa-globe', title: 'Your atlas tree builds: step along one, edit and share', poe1Only: true },
-  { id: 'session', label: 'This session', icon: 'fa-stopwatch', title: 'Map timer, maps run and loot this session' },
-  { id: 'mods', label: 'Map mods', icon: 'fa-skull-crossbones', title: 'Map mods to colour in the map check (the same as Settings → Maps)', poe1Only: true },
-  { id: 'farm', label: 'Farming', icon: 'fa-seedling', title: 'Profit per map and per hour, by strategy or league mechanic' },
-  { id: 'split', label: 'Loot split', icon: 'fa-users', title: 'Party loot split: who gets what of a drop, as a line for party chat' }
-] as const
+const TABS = MAPPING_TABS
 </script>

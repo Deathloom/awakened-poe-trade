@@ -5,7 +5,7 @@
       <span class="text-gray-500"><i class="fas fa-chart-line mr-1" />Market</span>
       <!-- Deathloom fork: Market overview is a tab here (was its own panel); 20 Nov: market tools tabs -->
       <div class="flex flex-wrap gap-px">
-        <button v-for="t of shownTabs" :key="t.id" class="ui-tab" :class="{ 'ui-tab-on': curTab === t.id }" :title="poe2 && t.id === 'shop' ? SHOP_TIP_POE2 : t.tip" @click="setTab(t.id)">{{ t.label }}</button>
+        <button v-for="t of shownTabs" :key="t.id" class="ui-tab" :class="{ 'ui-tab-on': curTab === t.id }" :title="poe2 && t.id === 'shop' ? SHOP_TIP_POE2 : t.title" @click="setTab(t.id)">{{ t.label }}</button>
       </div>
       <div class="ml-auto flex items-center gap-x-2">
         <span class="text-xs text-gray-500">{{ league ?? 'no league' }}</span>
@@ -77,6 +77,7 @@ import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import VueApexcharts from '../ui/LazyChart'
 import { usePoeninja } from '@/web/background/Prices'
+import { MARKET_TABS } from '../desktop/tabs'
 import { AppConfig } from '@/web/Config'
 import { coreUnitFor } from './core-unit'
 import { useLeagues } from '@/web/background/Leagues'
@@ -85,13 +86,7 @@ import { watchlist, removeWatch, recordPrices, setAlert, watchNotice, ALERT_STEP
 // active: the panel is on screen; fill: take the whole space (desktop window)
 const props = defineProps<{ active?: boolean, fill?: boolean, tabs?: boolean }>()
 const TAB_KEY = 'deathloom.market.tab.v1'
-const TABS = [
-  { id: 'watched', label: 'Watched', tip: 'Items you watch: a week of prices and price alerts' },
-  { id: 'all', label: 'All prices', tip: 'Every poe.ninja price: risers, fallers, outlook' },
-  { id: 'shop', label: 'Shopping', tip: 'What your build still needs (uniques and gems) and what it costs' },
-  { id: 'sell', label: 'Sell list', tip: 'What you plan to sell: value now and whether to wait' },
-  { id: 'bulk', label: 'Bulk sell', tip: 'Bulk ratios: poe.ninja vs the Currency Exchange, copy a WTS line' }
-] as const
+const TABS = MARKET_TABS
 // Deathloom fork (layout review steps 3 and 5): Gems, Crafting and Farming moved to the
 // Profit panel (Farming is on the window's Mapping tab too)
 type Tab = typeof TABS[number]['id']

@@ -111,7 +111,11 @@ const MODULES = {
   dust: 'renderer/src/web/money/dust.ts',
   'unid-gamble': 'renderer/src/web/price-check/unidentified-resolver/unid-gamble.ts',
   'font-gems': 'renderer/src/web/price-check/related-items/font-gems.ts',
-  'death-recap': 'renderer/src/web/companion/death-recap.ts'
+  'death-recap': 'renderer/src/web/companion/death-recap.ts',
+  'desktop-tabs': 'renderer/src/web/desktop/tabs.ts',
+  'all-panels': 'renderer/src/web/desktop/all-panels.ts',
+  'panel-names': 'renderer/src/web/desktop/panel-names.ts',
+  'help-index': 'renderer/src/web/help/help-index.ts'
 }
 
 // renderer imports the tested code doesn't use at runtime

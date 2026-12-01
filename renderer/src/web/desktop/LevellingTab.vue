@@ -18,17 +18,14 @@ import { defineAsyncComponent, ref, watch } from 'vue'
 import SubTabView from './SubTabView.vue'
 import LabSiteBody from './LabSiteBody.vue'
 import { useSubTab } from './view-route'
+import { LEVELLING_TABS } from './tabs'
 import { LazyLevellingBody as LevellingBody } from '../ui/LazyBodies'
 
 // needs the campaign route (~57 kB): loaded when its sub-tab opens
 const BenchRecipes = defineAsyncComponent(() => import('../cheats/BenchRecipes.vue'))
 
 const props = defineProps<{ active: boolean }>()
-const TABS = [
-  { id: 'guide', label: 'Guide', icon: 'fa-route', title: 'Campaign guide, quest gems, gem swaps and the next passives' },
-  { id: 'lab', label: 'Lab', icon: 'fa-dungeon', title: "Today's labyrinth layouts on poelab.com (community site, shown as-is) and your run checklist", poe1Only: true },
-  { id: 'bench', label: 'Bench recipes', icon: 'fa-hammer', title: 'Crafting bench recipes to pick up on the campaign, by act (also Reference → Recipes)', poe1Only: true }
-] as const
+const TABS = LEVELLING_TABS
 const sub = useSubTab('levelling', TABS.map(t => t.id), 'guide')
 const labOpened = ref(props.active && sub.value === 'lab')
 watch(() => props.active && sub.value === 'lab', (on) => { if (on) labOpened.value = true })

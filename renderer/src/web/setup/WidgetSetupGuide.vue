@@ -27,10 +27,16 @@
               any time from this window's <b>Settings</b> tab, or in game: press <b>{{ overlayKey }}</b> and click <i class="fas fa-magic" />.</p>
             <p v-else class="mb-2">A few quick steps set up the overlay. Every step can be skipped and you can run this guide again
               any time: press <b>{{ overlayKey }}</b> and click <i class="fas fa-magic" /> on the top bar.</p>
-            <p class="mb-3 text-gray-400">Orbhoarder is price checking, your Path of Building build next to every item,
-              a campaign guide and levelling planner, market search, a trade companion and the official trade site, with
-              everything also in the Orbhoarder window for a second screen. It never types into the game unless you click a
-              button that says so.</p>
+            <!-- app review S4: first-run text per game -->
+            <p v-if="AppConfig().game === 'poe2'" class="mb-3 text-gray-400">Set up for <b>Path of Exile 2</b>. Orbhoarder is price checking
+              (exalted prices), your Path of Building (PoE2) build next to every item, the PoE2 campaign guide, waystone checks,
+              market search, a trade companion and the official trade site, with everything also in the Orbhoarder window for a
+              second screen. Playing PoE1 too? Switch game in Settings → General. It never types into the game unless you click
+              a button that says so.</p>
+            <p v-else class="mb-3 text-gray-400">Set up for <b>Path of Exile 1</b>. Orbhoarder is price checking, your Path of Building
+              build next to every item, a campaign guide and levelling planner, map checks, market search, a trade companion and the
+              official trade site, with everything also in the Orbhoarder window for a second screen. Playing PoE2 too? Switch game
+              in Settings → General. It never types into the game unless you click a button that says so.</p>
             <div class="mb-1">Share builds with your group (optional)</div>
             <div class="text-gray-400 text-sm mb-2">
               Needs a free GitHub account that was invited to <b>POE-Builds</b>. Without it everything else still works.
@@ -280,6 +286,7 @@ import PobInstallStatus from '@/web/pob/PobInstallStatus.vue'
 import { IS_HUD } from '@/web/hud/is-hud'
 import { desktopSetupShown } from './setup-state'
 import { buildSitesFor } from '@/web/help/build-sites'
+import { PANEL_NAMES } from '@/web/desktop/panel-names'
 
 // desktop: shown in the Orbhoarder window (no widget manager; saves itself)
 const props = defineProps<{ config?: WidgetT, desktop?: boolean }>()
@@ -291,9 +298,9 @@ function openLink (url: string) {
   window.open(url)
 }
 const PANELS = [
-  { key: 'guide', label: 'Campaign guide', hotkey: 'guideKey' },
-  { key: 'trades', label: 'Trade companion', hotkey: 'tradesKey' },
-  { key: 'gear', label: 'Build gear', hotkey: 'gearPanelKey' }
+  { key: 'guide', label: PANEL_NAMES.guide, hotkey: 'guideKey' },
+  { key: 'gear', label: PANEL_NAMES.gear, hotkey: 'gearPanelKey' },
+  { key: 'trades', label: PANEL_NAMES.trades, hotkey: 'tradesKey' }
 ] as const
 
 const step = ref(0)

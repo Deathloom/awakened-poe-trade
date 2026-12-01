@@ -12,8 +12,10 @@
         </div>
       </div>
 
-      <!-- ===== How to use it ===== -->
+      <!-- ===== How to use it (wave S1: generated from the window's tabs, tabs.ts + help-index.ts) ===== -->
       <template v-if="section === 'use'">
+        <p class="hint">{{ poe2 ? 'Showing Path of Exile 2.' : 'Showing Path of Exile 1.' }} Switch game in Settings → General and this page follows.
+          The <i class="fas fa-question-circle" /> at the top right of every tab opens its part here.</p>
         <section>
           <h2>Hotkeys</h2>
           <table class="text-gray-300">
@@ -23,70 +25,40 @@
         </section>
 
         <section>
-          <h2>The Orbhoarder window</h2>
-          <p>A normal window for your second screen with everything in one place. Open it from the tray (double-click), or let it open when the game starts (Settings → General).</p>
+          <h2>Where is what (the Orbhoarder window)</h2>
+          <p>A normal window for your second screen with everything in one place. Open it from the tray (double-click), or let it open when the game starts (Settings → General). Click a name to go there.</p>
+          <div v-for="v of index" :key="v.key" :id="`help-${v.key}`" class="mt-2 rounded px-2 py-1" :class="{ 'help-hit': hit === v.key }">
+            <h3><button class="hover:underline" @click="openView(v.key)"><i class="fas mr-1 text-gray-400" :class="v.icon" />{{ v.label }}</button></h3>
+            <p v-html="v.text" />
+            <ul v-if="v.subs.length">
+              <li v-for="t of v.subs" :key="t.id" :id="`help-${v.key}/${t.id}`" :class="{ 'help-hit': hit === `${v.key}/${t.id}` }">
+                <button class="text-gray-100 font-bold hover:underline" @click="openView(`${v.key}/${t.id}`)">{{ t.label }}</button>: <span v-html="t.text" /></li>
+            </ul>
+          </div>
+        </section>
+
+        <section id="help-panels">
+          <h2>All tab panels</h2>
+          <p>Edit layout → Add panel puts any of these on the All tab. The same names are used in the overlay menu and Settings → Panels.</p>
           <ul>
-            <li><b>All</b>: build, levelling, tree map, atlas tree, trades and market history at once. Drag the lines between panels to resize; double-click a line to even those panels out. <b>Edit layout</b> (top right) lets you move panels (drag them by their bar; drop on a column's edge for a new column), take them off with ×, add more (This session, market overview, market search, friends' board) and Reset layout.</li>
-            <li><b>Build</b>: gear, gems, tree and Tree map of the active build, and <b>Progress</b> (Build progress: tree step, gem and gear ticks, next upgrades).
-              <b>Build</b> (top right) picks the build and loadout; the <b>⋯</b> menu next to it has Import a build, Build sharing, What changes between stages,
-              Compare, Edit loadouts and Manage builds. In the overlay and in game, Compare / Edit / Manage open this window.</li>
-            <li><b>Levelling</b> (<b>Guide</b> and <b>Lab</b>: today's labyrinth layouts on poelab.com with your run checklist): campaign guide, quest gems to take or buy, gem swaps per level and the next passives to take. <b>Pace</b> (below the game log stats) shows when you reached each act, your level and deaths there, and levels per hour of campaign time next to an earlier fresh start on this PC (your best or last; ⋯ to pick another, or to forget a run). Client.txt has no experience numbers, so it's levels per hour, not XP/h.</li>
-            <li><b>Mapping</b>: <b>Atlas tree</b>, <b>This session</b> (map timer and loot), <b>Map mods</b> (the same list as Settings → Maps, with its own Save), <b>Farming</b> (name what you're farming at the top; maps with loot added in This session then show profit per map and per hour, by strategy or by league mechanic) and <b>Loot split</b> (who gets what of a party drop, as a line for party chat; PoE1 and PoE2). Atlas tree: the atlas passive tree. The drop-down picks an atlas build; the <b>⋯</b> menu adds one from a pathofexile.com atlas tree link or code
-              (poeplanner links use their own format) or makes a ready-made tree, and copies the link to share with friends, renames or deletes it.
-              Green = taken, orange = still to take. Step along the build with the arrows (1 or 5 passives) as you take passives in game;
-              ⋯ → "Taken: jump to all or nothing" sets "I have this whole build" (or "I have nothing" after a respec or in a new league).
-              <b>Edit</b>: click a passive to take it with the path to it, or refund it with what hangs off it; notables with a choice let you pick the effect.
-              <b>Stats</b> adds up everything the passives give. Ready-made tree: pick the content you farm (one or more), keep Map sustain on and set the points, then Generate: it shows on the atlas without saving, so Generate again until you like it, then Save (or Discard);
-              Orbhoarder takes that content's notables by the shortest path from the start, using only GGG's own atlas data.
-              Atlas builds are saved in your builds folder (Atlas) and sync with your builds, so friends who can see your builds see your atlas builds too
-              (listed under their name, read-only: ⋯ → Copy to my atlas builds). Also on the All tab (Edit layout → Add panel → Atlas tree).</li>
-            <li><b>Trade</b>: <b>Whispers and ledger</b> (incoming and outgoing trade whispers and your ledger), <b>Search</b> (Market search, below) and <b>Trade site</b> (below).</li>
-            <li><b>Web</b>: poe.ninja in the window, with buttons for its <b>Stash tracker</b> (PoE1 only), <b>Builds</b>, <b>Economy</b> and <b>Account</b> (sign in there; poe.ninja's "Log in" uses GGG's own sign-in page). Switches between PoE1 and PoE2 with the game. Signed in separately from your browser; Orbhoarder never reads the page or your stash. Links to other sites open in your browser.</li>
-            <li><b>Friends</b>: <b>Build sharing</b> (the same as Build ⋯ → Build sharing) and <b>Board</b>: the friends' trade board, only for your group (POE-Builds members, GitHub sign-in).
-              <b>Give</b>: free items, press <b>Claim</b> and the poster invites you. <b>Sell</b>: priced items for friends first, press <b>Whisper</b>.
-              <b>Wanted</b>: what someone needs, press <b>I have one</b> and whisper them. <b>Post</b> adds your own: paste the item text (Ctrl+C on the item in game)
-              or type a name. Mark yours <b>Sold</b> / <b>Given</b> / <b>Got it</b> when done. Also in the overlay menu (<i class="fas fa-people-carry" />)
-              and on the All tab (Edit layout → Add panel).</li>
-            <li><b>Market</b>: your watchlist and a poe.ninja market overview, plus tools (tabs on the left):
-              <b>Shopping</b> (what your build still needs: its uniques and gems at the cheapest poe.ninja price; tick what you have, every row has Trade and gear rows ↑ to open the trade site; click a gear row for its mods; rares are listed without a price;
-              ⋯ → <b>Make loot filter add-on…</b>: pick your loot filter and Orbhoarder writes a new file next to it, <i>"your filter + Orbhoarder.filter"</i>, with big, highlighted Show blocks for what's still to buy (uniques by base type, the rares' bases, gems in PoE1) first and then your filter unchanged (every drop of a listed rare base is highlighted, white, magic or rare; names the app doesn't know are left out, since the game refuses a filter with an unknown name); in game pick it in <b>Options → UI → Item filter</b>. Your own filter file is never changed; make it again when the list changes. Only on the PC, only in the game's Documents\My Games folder; website (online) filters can't be used, download the file first),
-              <b>Sell list</b> (what you plan to sell: value now, a week of prices, "Falling: sell soon" or "Rising: can wait", and a copy button for a <code>~price</code> note),
-              (Farming is on <b>Mapping</b>, Gems on <b>Profit</b>, Crafting costs on <b>Craft</b>.)
-              The <b>1 div = … c</b> button in the Market bar shows the divine price trend, a chaos ↔ divine converter and your wallet (from Profit → Currency counter; PoE2: ex instead of c).
-              <b>Price lines</b>: on a Watched or Shopping row, ⋯ → <b>Price line above / below…</b>, then a price in chaos or divine. Each time Orbhoarder refreshes poe.ninja prices (no extra downloads) it checks them; an alert fires once when the price crosses your line.
-              With the phone link on (Settings → Tools) a connected phone shows it at the top of the page (dismiss there only hides it on the phone); if no phone confirms it within a few seconds (none connected, or it's locked) you get a Windows notification. Prices are only checked while something that shows them (price check, Market, Profit) is in use. Add and remove price lines on the PC; <b>?</b> above the Watched list explains the rest. (Not the same as the Watched row's <b>Alert</b> button, which tells you when the price moves by a percentage.)</li>
-            <li><b>Profit</b> (tab, and the Profit panel in the overlay and in game): <b>Currency counter</b> (PoE1 and PoE2, one list per game), and in PoE1 <b>Gems</b> (gem levelling profit per slot-day, and the gems you are levelling now),
-              <b>Div cards</b> and <b>Disenchant</b>. The panel also has <b>Loot split</b> and <b>Farming</b> so they're a hotkey away in game.
-              <b>Craft → Crafting costs</b>: crafting currency prices with a week's trend, and a sum of what your craft costs (PoE1).
-              The league planners <b>Viscera</b>, <b>Temple</b> and <b>Wombgifts</b> are under <b>Reference → League</b>.</li>
-            <li><b>Trade → Trade site</b>: GGG's official trade site. Sign in on GGG's own page; Orbhoarder never sees your login.</li>
-            <li><b>Settings</b>: all settings (the same as Shift+Space → Settings); <b>About</b> has Help, What's new, the tour and the setup guide; at the bottom: <b>Patch notes</b> (GGG's PC patch notes; a yellow dot means new notes came out since you last opened them, with a Windows notification too: Settings → General to turn it off).</li>
+            <li v-for="p of panels" :key="p.id"><i class="fas mr-1 text-gray-400" :class="p.icon" /><b>{{ p.label }}</b>: {{ p.text }}</li>
           </ul>
         </section>
 
         <section>
           <h2>In game</h2>
           <ul>
-            <li><b>Price check</b>: hover an item and press the price check key. You see prices and what the item does to your PoB build.</li>
-            <li><b>Map check</b>: hover a map and press the item check key. Mods you coloured (Settings → Maps) and the ones in your build's Notes show as always.
-              With a PoB build active, mods dangerous for it get a red edge and <i class="fas fa-hammer" /> (hover for why: reflect for melee, no regen for regen builds, less max res when your over-cap is low, curses unless you're curse immune, …)
-              and mods that are fine for it (or have no build-specific rule) are greyed; mods dangerous for every build (more monster damage or crit, penetration, poison on hit, …) never are. It uses the stats PoB saved in the build file, so save the build in PoB after big changes. <b>?</b> on the map check shows the legend; Settings → Maps → Warn for my PoB build turns it off.</li>
-            <li><b>Market search</b> (overlay menu, <i class="fas fa-search-dollar" />, or its hotkey from Settings → Hotkeys): type an item name, pick it, and see who sells it, cheapest first.
-              <b>Whisper</b> uses GGG's own buy message, <b>Hideout</b> is <code>/hideout name</code> (works when the seller lets visitors in).
-              Instant buyout listings open in the Trade site tab, where you click GGG's "Travel to Hideout".</li>
-            <li><b>Panels over the game</b>: pin any panel (build, guide, trade companion, tree map, atlas, session, market, cheat sheets, profit, friends' board, market search, build progress) with Settings → Panels → Where panels show.
+            <li><b>Panels over the game</b>: pin any panel with Settings → Panels → Where panels show.
               Drag them by the top bar, resize from the bottom-right corner. A panel set to click-through can't be dragged while you play: press Shift+Space first.</li>
-            <li><b>Panels in the overlay</b>: hover a panel, click <b>Move</b> and drag one of the corner squares. A panel's hotkey pressed in game shows only that panel; Shift+Space shows the menu and every open panel.</li>
-            <li><b>Cheat sheets</b> (panel, or the window's <b>Reference</b> tab: Cheat sheets, Recipes, League): short sheets for league mechanics (Covens, Betrayal, Heist, Delve, Sanctum, map mechanics), vendor recipes, campaign bench recipes and a league checklist.
-              <b>Fate reward values</b> (button at the bottom of the Covens sheet): the Fate reward types with their poe.ninja price per item, dearest first, and how many copies of a Fate pay
-              (2 for the single Divine / Annulment outcomes, otherwise 1 or 3). GGG doesn't say how many items most rewards give, so the star only means "highest price per item"; random drops have no price.
-              <b>Thread planner</b>: pick a Thread and how many you put in the map device (1–8) to see the guaranteed Thread mods, which 3 / 6 / 8 bonus you get and the next one,
-              the area level the strongest effects need, the cost per map at poe.ninja prices (chaos and divine) and the atlas notables that help that Thread
-              (which option to choose on Dextral / Sinistral Threads, which type to rule out on Threadbare / Unthreaded). <b>?</b> says where the numbers come from.
-              <b>Challenges</b>: this league's 40 challenges with their steps, a tip and a link to the cheat sheet that helps. Tick them yourself (the app doesn't read your account):
-              saved on this PC for the league picked in Settings, so a new league starts empty; Hardcore and SSF share the list, Ruthless has its own. <b>⋯</b> unticks them all.</li>
+            <li><b>Panels in the overlay</b>: the overlay menu lists them in the same order as the window's tabs. Hover a panel, click <b>Move</b> and drag one of the corner squares. A panel's hotkey pressed in game shows only that panel; Shift+Space shows the menu and every open panel.</li>
             <li><b>Post to the friends' board</b>: set a hotkey in Settings → Hotkeys, hover an item and press it. The board opens in the overlay with the item filled in.</li>
             <li><b>Chat buttons</b> (trade companion, market search, friends' board) copy the command, or send one chat message per click (setting). Nothing is ever sent by itself.</li>
+            <template v-if="!poe2">
+              <li><b>Fate reward values</b> (button at the bottom of the Covens cheat sheet): Fate reward types with their poe.ninja price per item, dearest first, and how many copies of a Fate pay.
+                GGG doesn't say how many items most rewards give, so the star only means "highest price per item".</li>
+              <li><b>Thread planner</b> (Reference → League): pick a Thread and how many you put in the map device (1–8) for the guaranteed mods, the 3 / 6 / 8 bonus, the area level the strongest effects need, the cost per map and the atlas notables that help.</li>
+              <li><b>Challenges</b> (Reference → League): this league's challenges with steps and a tip. Tick them yourself (the app doesn't read your account); saved per league, Hardcore and SSF share the list, Ruthless has its own.</li>
+            </template>
           </ul>
         </section>
 
@@ -102,7 +74,7 @@
           </ul>
         </section>
 
-        <section>
+        <section v-if="!poe2">
           <h2>Campaign guide</h2>
           <ul>
             <li>Moves on by itself when you enter the next zone on the route (from the game's log file). The arrows fix it by hand.</li>
@@ -112,6 +84,21 @@
 
             <li>"crafting recipe: …" lines are crafting bench recipes to pick up in that zone. Click one when you have it: it's crossed out and ticked in Cheat sheets → Bench recipes, which lists them all by act with the next one on your route. Ticks are by hand (the game log doesn't say) and count for all your characters, like recipes in game.</li>
           </ul>
+        </section>
+      </template>
+
+      <!-- ===== Tools (wave S1: help-index.ts) ===== -->
+      <template v-else-if="section === 'tools'">
+        <section id="help-tools">
+          <h2>Tools</h2>
+          <p>Smaller tools inside the tabs or over the game. Click where it is to go there.</p>
+          <div v-for="t of tools" :key="t.id" :id="`help-tool:${t.id}`" class="py-0.5 px-2 rounded" :class="{ 'help-hit': hit === `tool:${t.id}` }">
+            <b class="text-gray-100">{{ t.name }}</b>
+            <span class="text-xs text-gray-400 ml-1">
+              <button v-if="t.where !== 'game'" class="hover:underline text-blue-300" @click="openView(t.where)">{{ t.whereLabel }}</button>
+              <template v-else>in game</template><template v-if="t.how">: {{ t.how }}</template></span>
+            <p class="pl-3" v-html="t.text" />
+          </div>
         </section>
       </template>
 
@@ -157,20 +144,25 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { EXTRA_PANELS } from '@/web/desktop/panel-defs'
 import { AppConfig } from '@/web/Config'
 import type { PriceCheckWidget } from '@/web/overlay/widgets'
 import { Host } from '@/web/background/IPC'
 import { buildSitesFor, ATLAS_SITES } from './build-sites'
+import { VIEWS, allSubTabs, subTabsFor } from '@/web/desktop/tabs'
+import { ALL_PANELS, panelForGame } from '@/web/desktop/all-panels'
+import { PANEL_HELP, TAB_HELP, TOOL_HELP, helpText } from './help-index'
+import { helpFocus, openView } from './help-nav'
 
 const props = defineProps<{ start?: 'use' | 'builds' | 'faq' }>()
 const SECTIONS = [
-  { id: 'use', label: 'How to use it' },
+  { id: 'use', label: 'Where is what' },
+  { id: 'tools', label: 'Tools' },
   { id: 'builds', label: 'Get a build' },
   { id: 'faq', label: 'FAQ' }
 ] as const
-const section = ref<'use' | 'builds' | 'faq'>(props.start ?? 'use')
+const section = ref<'use' | 'tools' | 'builds' | 'faq'>(props.start ?? 'use')
 
 const version = computed(() => Host.version.value && !Host.version.value.startsWith('0.0.0') ? `version ${Host.version.value}` : '')
 
@@ -192,6 +184,37 @@ const keys = computed(() => {
 
 // wave R4: the active game's build sites
 const poe2 = computed(() => AppConfig().game === 'poe2')
+const game = computed(() => AppConfig().game)
+
+// wave S1: Where is what, from the same tab lists the window uses
+const index = computed(() => VIEWS.map(v => ({
+  key: v.key,
+  label: v.label,
+  icon: v.icon,
+  text: helpText(TAB_HELP[v.key], game.value),
+  subs: subTabsFor(v.key, game.value).map(t => ({ id: t.id, label: t.label, text: helpText(TAB_HELP[`${v.key}/${t.id}`], game.value) }))
+})))
+const panels = computed(() => ALL_PANELS.filter(p => panelForGame(p.id, game.value)).map(p => ({ ...p, text: helpText(PANEL_HELP[p.id], game.value) })))
+function whereLabel (key: string): string {
+  if (key === 'settings') return 'Settings'
+  const [view, sub] = key.split('/')
+  const v = VIEWS.find(x => x.key === view)?.label ?? view
+  const t = sub ? allSubTabs(view).find(x => x.id === sub)?.label : undefined
+  return t ? `${v} → ${t}` : v
+}
+const tools = computed(() => TOOL_HELP.filter(t => !poe2.value || !t.poe1Only).map(t => ({ ...t, text: helpText(t, game.value), whereLabel: whereLabel(t.where) })))
+
+// "?" on a tab: open the right section and scroll to that tab's entry
+const hit = ref<string | null>(null)
+watch(helpFocus, async (key) => {
+  if (!key) return
+  section.value = key.startsWith('tool:') ? 'tools' : 'use'
+  hit.value = key
+  helpFocus.value = null
+  await nextTick()
+  document.getElementById(`help-${key}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  setTimeout(() => { if (hit.value === key) hit.value = null }, 2500)
+}, { immediate: true })
 const buildSites = computed(() => buildSitesFor(AppConfig().game))
 function open (url: string) {
   window.open(url)
@@ -226,4 +249,5 @@ ul { @apply list-disc pl-5 space-y-0.5 text-gray-300; }
 .hint { @apply text-xs text-gray-500; }
 .tag { @apply px-1 rounded bg-indigo-900 text-indigo-200 text-xs; }
 .site { @apply text-left p-2 rounded bg-gray-900 hover:bg-gray-700; }
+.help-hit { @apply bg-yellow-900/40; transition: background-color 0.6s; }
 </style>

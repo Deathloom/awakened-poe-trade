@@ -15,15 +15,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import SubTabView from './SubTabView.vue'
+import { REFERENCE_TABS } from './tabs'
 import { AppConfig } from '@/web/Config'
 import { LazyCheatSheetsBody as CheatSheetsBody, LazyHelpBody as HelpBody } from '../ui/LazyBodies'
 
-const TABS = [
-  { id: 'sheets', label: 'Cheat sheets', icon: 'fa-book', title: 'League mechanics: Covens, Betrayal, Heist, Delve, Sanctum, map mechanics (PoE2: ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss, atlas)' },
-  { id: 'recipes', label: 'Recipes', icon: 'fa-balance-scale', title: 'Vendor recipes and the campaign bench recipes', poe1Only: true },
-  // wave R: "League" (id kept so saved places stay): every league planner in one place
-  { id: 'tracking', label: 'League', icon: 'fa-flag', title: 'This league: Thread planner, Viscera, Temple, Wombgifts, Challenges, league checklist and league recap (PoE2: league recap)' },
-  { id: 'help', label: 'Help', icon: 'fa-question-circle', title: 'How to use Orbhoarder, where to get a build, FAQ' }
-] as const
+const TABS = REFERENCE_TABS
 const game = computed(() => AppConfig().game)
 </script>
