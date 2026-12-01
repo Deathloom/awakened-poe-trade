@@ -99,6 +99,12 @@
       <div v-if="!maps.length && !s.loadCount" class="text-gray-600">
         Nothing yet this session. Maps, league mechanics, deaths and loading times show up here as you play (read from the game's log).
       </div>
+
+      <!-- Deathloom fork (W11): death recap card switch -->
+      <label class="flex items-center gap-x-1 text-gray-500" title="When your character dies, a short card over the game says where, how many deaths this map and session, and which mods of the map you checked before it were marked dangerous for your build.">
+        <input type="checkbox" :checked="recapOn" @change="toggleRecap(($event.target as HTMLInputElement).checked)" />
+        Show a recap card over the game when I die
+      </label>
     </div>
   </div>
 </template>
@@ -115,10 +121,16 @@ import { AppConfig } from '@/web/Config'
 import UiMenu, { type UiMenuItem } from '@/web/ui/UiMenu.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from './char-level'
 import FarmNudge from '@/web/market-history/FarmNudge.vue'
+import { deathRecapOn, setDeathRecapOn } from './death-recap'
 import { FARM_RUNS_KEY, FARM_STRATEGY_KEY, loadFarmRuns, loadStrategy, mergeRuns, runsFromSession } from '@/web/market-history/market-tools'
 
 const s = ref<PlaySession>(loadPlaySession())
 const me = ref(currentChar(loadCharLevels())?.name ?? '')
+const recapOn = ref(deathRecapOn())
+function toggleRecap (on: boolean) {
+  recapOn.value = on
+  setDeathRecapOn(on)
+}
 const now = ref(Date.now())
 // live map timer: only while the window is shown and you're in a map (keeps
 // the Orbhoarder window idle while you play)

@@ -57,6 +57,7 @@ import { useI18n } from 'vue-i18n'
 import { ItemRarity, ParsedItem } from '@/parser'
 import { ModifierType } from '@/parser/modifiers'
 import { prepareMapStat, type PreparedStat } from './prepare-map-stats'
+import { saveMapCheckNote } from '../companion/death-recap'
 import { buildTraits as toTraits, checkMapMod, describeTraits, type BuildModFlag } from './build-map-rules'
 import { type MapCheckConfig, isOutdated } from './common.js'
 
@@ -143,6 +144,18 @@ const mapStats = computed(() => props.item.statsByType
 watch(() => props.item, () => {
   const flagged = mapStats.value.filter(st => buildFlagOf(st)?.danger === true).length
   callout('map', mapCallout(buildWarnings.value.length + flagged))
+  // Deathloom fork (W11): kept for the death recap card if you die in this map
+  saveMapCheckNote({
+    at: Date.now(),
+    name: mapName.value,
+    risky: [
+      ...buildWarnings.value.map(w => ({ text: w.mod, reason: 'On your build\'s "can\'t run" list' })),
+      ...mapStats.value.flatMap(st => {
+        const f = buildFlagOf(st)
+        return f?.danger === true ? [{ text: st.matcher.replace('#', String(st.roll ?? '#')), reason: f.reason }] : []
+      })
+    ]
+  })
 }, { immediate: true })
 
 const unknownModifiers = computed(() => props.item.unknownModifiers
