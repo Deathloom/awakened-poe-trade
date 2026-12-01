@@ -626,6 +626,8 @@ export type IpcEvent =
   IpcPobManageBuildResult |
   IpcPobBuildVersions |
   IpcPobBuildVersionsResult |
+  IpcPobFriendBuilds |
+  IpcPobFriendBuildsResult |
   IpcDesktopView |
   IpcHudPanel |
   IpcHudGearAction |
@@ -1706,12 +1708,27 @@ type IpcPobCraftResult =
 type IpcPobCompareRequest =
   Event<'CLIENT->MAIN::pob-compare', {
     requestId: number
-    // paths relative to the player folder (from pob-builds)
+    // paths relative to the player folder (from pob-builds), or "@Player|path" (B3)
     a: string
     b: string
     // Deathloom fork: compare loadouts (sets) instead of the active ones
     selA?: PobSetSelection
     selB?: PobSetSelection
+  }>
+
+// Deathloom fork (B3): other players' builds on this PC, for Compare; a compare
+// path "@Player|rel" points into that player's folder
+type IpcPobFriendBuilds =
+  Event<'CLIENT->MAIN::pob-friend-builds', {
+    requestId: number
+  }>
+
+type IpcPobFriendBuildsResult =
+  Event<'MAIN->CLIENT::pob-friend-builds', {
+    requestId: number
+    ok: boolean
+    error?: string
+    friends?: Array<{ player: string, builds: string[] }>
   }>
 
 // Deathloom fork (Q22): a friend's build before and after the Pull that changed it
