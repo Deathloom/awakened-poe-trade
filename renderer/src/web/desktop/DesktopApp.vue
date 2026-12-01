@@ -42,7 +42,7 @@
     <PriceAlertBanner />
 
     <!-- All: customisable (Edit layout in the top bar) -->
-    <AllLayout v-if="view === 'overview'" class="lg-view" :editing="editLayout" @done="editLayout = false" />
+    <AllLayout v-if="view === 'overview'" class="lg-view lg-all" :editing="editLayout" @done="editLayout = false" />
     <div v-else-if="view !== 'trade' && view !== 'levelling' && view !== 'web'" class="flex-1 min-h-0 p-2">
       <div :key="view" class="h-full min-h-0 lg-view">
         <BuildTab v-if="view === 'build'" />

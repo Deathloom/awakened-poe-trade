@@ -191,3 +191,120 @@ html.lg-readable .widget-default-style .text-xs { line-height: 1.3rem; }
 html.lg-readable .lg-head { font-size: 0.75rem; color: rgb(var(--g-300)); border-bottom-color: rgb(var(--g-700)); padding-bottom: 3px; margin-bottom: 5px; }
 html.lg-readable .lg-sub { font-size: 0.8125rem; color: rgb(var(--g-400)); margin-top: 4px; }
 html.lg-readable .guide-task::before { color: rgb(var(--g-400)); }
+
+/* ── Hoard (wave T2, 1 Dec 2026; the default) ─────────────────────────────
+   Builds on Clean (appearance.ts gives it both lg-style-clean and
+   lg-style-hoard) and reads only theme tokens (--t-line gold, --t-alt
+   verdigris, --t-glint, --t-heading). Same in PoE1 and PoE2. Own CSS only:
+   no pictures, no GGG art.
+   Frame = thin gold line, soft shadow, a gold hairline along the top that fades
+   at both ends, and four small coin studs in the corners. */
+html.lg-style-hoard { --field-bg: #0a0b09; }
+html.lg-style-hoard:not(.desktop) .widget-default-style,
+html.desktop.lg-style-hoard :is(.lg-panel, .lg-view:not(.lg-all) > *) {
+  position: relative;
+  border-radius: calc(.125rem * var(--round, 1));
+  box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .34), 0 2px 12px rgb(0 0 0 / .6);
+}
+/* studs and the top hairline sit on a layer above the panel's content, so the
+   content's own backgrounds can't hide them; clicks go through */
+html.lg-style-hoard:not(.desktop) .widget-default-style::after,
+html.desktop.lg-style-hoard :is(.lg-panel, .lg-view:not(.lg-all) > *)::after {
+  content: '';
+  position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  border-radius: inherit;
+  background-image:
+    radial-gradient(circle at 4px 4px, rgb(var(--t-glint)) 0 .9px, rgb(var(--t-line)) 1.4px 2.3px, rgb(0 0 0 / .6) 2.7px, transparent 3.3px),
+    radial-gradient(circle at calc(100% - 4px) 4px, rgb(var(--t-glint)) 0 .9px, rgb(var(--t-line)) 1.4px 2.3px, rgb(0 0 0 / .6) 2.7px, transparent 3.3px),
+    radial-gradient(circle at 4px calc(100% - 4px), rgb(var(--t-glint)) 0 .9px, rgb(var(--t-line)) 1.4px 2.3px, rgb(0 0 0 / .6) 2.7px, transparent 3.3px),
+    radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), rgb(var(--t-glint)) 0 .9px, rgb(var(--t-line)) 1.4px 2.3px, rgb(0 0 0 / .6) 2.7px, transparent 3.3px),
+    linear-gradient(90deg, transparent 8px, rgb(var(--t-line) / .75) 30%, rgb(var(--t-glint) / .6) 50%, rgb(var(--t-line) / .75) 70%, transparent calc(100% - 8px));
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 1px;
+  background-repeat: no-repeat;
+}
+/* desktop tab bodies: a solid panel ground, so the frame reads as a panel */
+html.desktop.lg-style-hoard .lg-view:not(.lg-all) > * { background-color: rgb(var(--g-900) / var(--panel-alpha, 1)); }
+html.desktop.lg-style-hoard .lg-panel { background-color: rgb(var(--g-900) / var(--panel-alpha, 1)); padding: 2px; }
+
+/* top bar: dark band, gold rule that fades at both ends, tabs in Fontin small caps */
+html.desktop.lg-style-hoard .desktop-root > div:first-child {
+  background-color: rgb(var(--g-900));
+  background-image: linear-gradient(180deg, rgb(var(--t-alt) / .07), transparent 70%);
+  box-shadow: 0 1px 0 rgb(var(--t-line) / .45), 0 2px 10px rgb(0 0 0 / .5);
+  border-bottom-color: transparent;
+}
+html.desktop.lg-style-hoard .desktop-topbar > button {
+  font-family: var(--t-heading);
+  letter-spacing: .02em;
+}
+html.desktop.lg-style-hoard .lg-tab-active {
+  background-color: rgb(var(--t-line) / .14);
+  color: rgb(var(--t-glint));
+  box-shadow: inset 0 -2px 0 rgb(var(--t-line)), inset 0 0 0 1px rgb(var(--t-line) / .25);
+}
+html.lg-style-hoard .lg-logo { filter: drop-shadow(0 0 3px rgb(var(--t-line) / .45)); }
+
+/* headings: small caps, gold, a hairline rule under them */
+html.lg-style-hoard .lg-head {
+  font-family: var(--t-heading);
+  color: rgb(var(--t-line));
+  letter-spacing: .03em;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, rgb(var(--t-line) / .6), rgb(var(--t-line) / .15) 70%, transparent) 1;
+}
+
+/* buttons: dark with a gold hairline; hover warms up. Main actions are gold */
+html.lg-style-hoard .btn {
+  background-color: rgb(var(--g-800));
+  box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .28);
+  color: rgb(var(--g-200));
+}
+html.lg-style-hoard .btn:hover {
+  background-color: rgb(var(--t-line) / .16);
+  box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .6);
+  color: rgb(var(--g-100));
+}
+html.lg-style-hoard .btn.pc-search {
+  background-image: linear-gradient(180deg, rgb(var(--t-glint) / .35), transparent 60%);
+  background-color: rgb(var(--accent));
+  color: #17140c;
+  box-shadow: inset 0 0 0 1px rgb(var(--t-glint) / .5), 0 1px 6px rgb(var(--t-line) / .3);
+}
+
+/* fields: gold focus ring */
+html.lg-style-hoard :is(input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="password"], input[type="url"], textarea, select)[class~="rounded"]:focus {
+  box-shadow: inset 0 0 0 1px rgb(var(--t-line)), 0 0 0 1px rgb(var(--t-line) / .5);
+}
+
+/* price check rows: a hairline that fades at both ends, verdigris hover */
+html.lg-style-hoard .pc-row {
+  border-bottom-color: transparent;
+  background-image: linear-gradient(90deg, transparent, rgb(var(--t-line) / .22) 20%, rgb(var(--t-line) / .22) 80%, transparent);
+  background-size: 100% 1px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+html.lg-style-hoard .pc-row:hover { background-color: rgb(var(--t-alt) / .08); }
+html.lg-style-hoard .pc-chip-on { border-color: rgb(var(--t-line) / .75); background-color: rgb(var(--t-line) / .14); }
+html.lg-style-hoard .pc-check-on { color: rgb(var(--t-line)); }
+
+/* overlay menu bar: open panels get a gold underline */
+html.lg-style-hoard .wm-btn { background-color: rgb(var(--g-800) / .8); }
+html.lg-style-hoard .wm-btn:hover { background-color: rgb(var(--t-line) / .16); }
+html.lg-style-hoard .wm-btn.wm-btn-on {
+  color: rgb(var(--t-glint));
+  background-color: rgb(var(--t-line) / .16);
+  box-shadow: inset 0 -2px 0 rgb(var(--t-line));
+}
+
+/* numbers line up in columns (prices, counts) */
+html.lg-style-hoard #app { font-variant-numeric: tabular-nums; }
+
+/* scrollbars: thin, olive, gold on hover */
+html.lg-style-hoard ::-webkit-scrollbar-thumb { background-color: rgb(var(--g-600) / .8); }
+html.lg-style-hoard ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--t-line) / .7); }
+
+/* motion Full: the active tab glows gold instead of the generic accent glow */
+html.lg-motion-full.lg-style-hoard .lg-tab-active {
+  box-shadow: inset 0 -2px 0 rgb(var(--t-line)), inset 0 0 0 1px rgb(var(--t-line) / .25), 0 0 10px rgb(var(--t-line) / .2);
+}

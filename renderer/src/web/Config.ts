@@ -506,6 +506,14 @@ function upgradeConfig (_config: Config): Config {
     if (look.theme === 'classic' && look.themeMode === 'fixed' && !look.accent) look.theme = 'clean'
     look.cleanV1 = true
   }
+  // Deathloom fork (wave T, 1 Dec 2026): Hoard is the new default. Configs still on
+  // the old default (Clean, picked, theme's own accent) move to it once; Clean
+  // stays in Settings → Appearance for anyone who wants it back.
+  for (const look of [config.appearance, config.window2Appearance]) {
+    if (!look || look.hoardV1) continue
+    if (look.theme === 'clean' && look.themeMode === 'fixed' && !look.accent) look.theme = 'hoard'
+    look.hoardV1 = true
+  }
   config.pob = { ...defaultPobConfig(), ...config.pob }
   config.pob.stash = { ...defaultPobConfig().stash, ...config.pob.stash }
   config.pob.hud = { ...defaultHudConfig(), ...config.pob.hud }
