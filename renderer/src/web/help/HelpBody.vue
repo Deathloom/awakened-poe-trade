@@ -69,7 +69,7 @@
             <li><b>Loadouts</b>: name PoB trees after a level ("Level 12", "Level 30") and the levelling planner uses them as steps (click a step in Levelling → Next steps to switch; it never switches by itself). ⋯ → Edit loadouts and gems → New loadout copies the picked one.</li>
             <li><b>Edit loadouts</b> (window, Build tab → ⋯ → Edit loadouts and gems): rename / copy / delete trees, item sets and skill sets; change gem level, quality and on/off.
               Tree map → <b>Edit</b>: click a passive to take or refund it. The old file is kept in <i>Build backups</i> next to your builds folder.</li>
-            <li><b>Manage builds</b> (window, Build tab → ⋯ → Manage builds): rename, move to a folder, duplicate, delete. Deleted builds go to <i>Deleted builds</i> next to your builds folder.</li>
+            <li><b>Manage builds</b> (window, Build tab → ⋯ → Manage builds): rename, move to a folder, duplicate, delete. Deleted builds go to <i>Deleted builds</i> next to your builds folder. The clock button lists <b>earlier versions</b> (kept each time Orbhoarder loads a newly saved copy, last 20, this PC only) and restores one; the current version is kept first, so a restore can be undone.</li>
             <li><b>Sharing</b> (Build panel → ⋯ → Build sharing): sign in with GitHub, then builds sync by themselves (deletions too). Nobody sees your builds until you let them.</li>
           </ul>
         </section>

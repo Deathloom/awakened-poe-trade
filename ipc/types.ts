@@ -624,6 +624,8 @@ export type IpcEvent =
   IpcPobEdit |
   IpcPobEditResult |
   IpcPobManageBuildResult |
+  IpcPobBuildVersions |
+  IpcPobBuildVersionsResult |
   IpcDesktopView |
   IpcHudPanel |
   IpcHudGearAction |
@@ -1448,6 +1450,24 @@ type IpcPobManageBuildResult =
     error?: string
     // the build's path after the change (null after delete)
     path?: string | null
+    list?: PobBuildList
+  }>
+
+// Deathloom fork (B2): earlier versions of one of your builds; restore puts one back
+type IpcPobBuildVersions =
+  Event<'CLIENT->MAIN::pob-build-versions', {
+    requestId: number
+    path: string
+    // a version's `at`
+    restore?: number
+  }>
+
+type IpcPobBuildVersionsResult =
+  Event<'MAIN->CLIENT::pob-build-versions', {
+    requestId: number
+    ok: boolean
+    error?: string
+    versions?: Array<{ at: number, size: number }>
     list?: PobBuildList
   }>
 
