@@ -76,6 +76,8 @@ export const FRIENDS_TABS = [
   { id: 'board', label: 'Board', icon: 'fa-people-carry', title: "Friends' trade board: give away, sell to and ask your group" },
   { id: 'sharing', label: 'Build sharing', icon: 'fa-cloud', title: 'Share builds with your group (GitHub sync)' },
   // N13: one line per thing your group did
+  // N12, N14: race card and friends' Shopping lists (opt-in, through build sharing)
+  { id: 'group', label: 'Group', icon: 'fa-flag-checkered', title: 'League race card and what friends still need (shared through build sharing, opt-in)' },
   { id: 'activity', label: 'Activity', icon: 'fa-stream', title: "Friends' activity: board posts and replies, builds your Pulls brought in" }
 ] as const satisfies readonly SubTabDef[]
 

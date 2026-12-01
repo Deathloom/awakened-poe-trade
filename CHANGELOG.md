@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- **Friends → Group** (PoE1 and PoE2): opt-in sharing with your build-sharing group. **League race card**: your character, level, campaign time and deaths (from the game's log) next to your friends', for the game and league you play. **Shopping lists**: what friends' builds still need, marked when it is on your Sell list. Travels with Push / Pull like atlas builds; off by default, and turning it off removes your file.
 - **Saved trade searches** (Trade → Trade site, PoE1 and PoE2): the ★ button saves the search or bulk exchange you are on under a name and lists your saved ones to open again in one click (per game, kept on this PC).
 - **Budget plan** (Market → Shopping, PoE1 and PoE2): what to buy first when money is short. The build's still-needed uniques and gems (PoE2: your buy list), cheapest first, grouped by what you have spent in total at each step (league-start gear plan).
 - **Craft: worth it?** (Craft → Crafting simulator, PoE1): type what the finished item sells for (and the base cost) to see the average profit of each method and a stop point: after that many tries you have spent what the item is worth, with the chance of having hit by then.

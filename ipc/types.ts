@@ -598,6 +598,8 @@ export type IpcEvent =
   IpcBoardState |
   IpcAtlasFilesRequest |
   IpcAtlasFilesState |
+  IpcGroupFilesRequest |
+  IpcGroupFilesState |
   IpcBuildNotesRequest |
   IpcBuildNotesResult |
   IpcPobImportRequest |
@@ -1235,6 +1237,30 @@ export interface AtlasFilesState {
   // name the save / rename ended up with
   saved?: string
 }
+// Deathloom fork (N12, N14): group files (league race card, shopping list) in the
+// player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
+export interface GroupFile {
+  player: string
+  kind: 'race' | 'shopping'
+  data: Record<string, unknown>
+  at: number
+  own: boolean
+}
+export interface GroupFilesState {
+  // builds folder and player folder set
+  available: boolean
+  own: string
+  files: GroupFile[]
+  error?: string
+}
+type IpcGroupFilesRequest =
+  Event<'CLIENT->MAIN::group-files', {
+    op: 'list' | 'write' | 'remove'
+    kind?: 'race' | 'shopping'
+    data?: Record<string, unknown>
+  }>
+type IpcGroupFilesState =
+  Event<'MAIN->CLIENT::group-files', GroupFilesState>
 type IpcAtlasFilesRequest =
   Event<'CLIENT->MAIN::atlas-files', {
     op: 'list' | 'save' | 'rename' | 'delete'

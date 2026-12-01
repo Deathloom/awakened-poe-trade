@@ -34,6 +34,7 @@ import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
 import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, saveDiagnostics } from './tools'
 import { AtlasFiles } from './pob/AtlasFiles'
+import { GroupFiles } from './pob/GroupFiles'
 import { BuildNotes } from './pob/BuildNotes'
 import { TradeBoard } from './pob/TradeBoard'
 import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
@@ -101,6 +102,12 @@ app.on('ready', async () => {
   // Deathloom fork: atlas builds as files in the player folder (synced like builds)
   // eslint-disable-next-line no-new
   new AtlasFiles(eventPipe, logger, () => {
+    const c = pobImpact.resolved()
+    return c?.buildsDir ? { buildsDir: c.buildsDir, player: c.player ?? '' } : null
+  }, () => { pobSync.schedulePush() })
+  // Deathloom fork (N12, N14): race card and shopping list shared with the group
+  // eslint-disable-next-line no-new
+  new GroupFiles(eventPipe, logger, () => {
     const c = pobImpact.resolved()
     return c?.buildsDir ? { buildsDir: c.buildsDir, player: c.player ?? '' } : null
   }, () => { pobSync.schedulePush() })
