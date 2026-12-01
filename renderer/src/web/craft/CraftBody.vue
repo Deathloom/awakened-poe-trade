@@ -7,7 +7,10 @@
     </div>
     <div class="flex-1 min-h-0">
       <CraftSimulator v-if="tab === 'craft'" />
-      <TimelessExplorer v-else />
+      <TimelessExplorer v-else-if="tab === 'timeless'" />
+      <!-- Gerhard 1 Dec 2026: the W12 jewel finders next to the timeless jewels too
+           (still under Build progress as well) -->
+      <div v-else class="h-full overflow-y-auto"><JewelFinders /></div>
     </div>
   </div>
 </template>
@@ -17,14 +20,18 @@ import { onUnmounted, ref } from 'vue'
 import { CRAFT_REQUEST_EVENT, CRAFT_REQUEST_KEY } from './craft-request'
 import CraftSimulator from './CraftSimulator.vue'
 import TimelessExplorer from './TimelessExplorer.vue'
+import JewelFinders from '../pob/JewelFinders.vue'
 
 const TABS = [
   { key: 'craft', label: 'Crafting simulator', icon: 'fa-dice' },
-  { key: 'timeless', label: 'Timeless jewels', icon: 'fa-gem' }
+  { key: 'timeless', label: 'Timeless jewels', icon: 'fa-gem' },
+  { key: 'jewels', label: 'Jewel finders', icon: 'fa-search' }
 ] as const
 type Tab = typeof TABS[number]['key']
 const KEY = 'deathloom.craft-tab.v1'
-const tab = ref<Tab>((() => { try { return localStorage.getItem(KEY) === 'timeless' ? 'timeless' : 'craft' } catch { return 'craft' } })())
+const tab = ref<Tab>((() => {
+  try { const v = localStorage.getItem(KEY); return TABS.some(t => t.key === v) ? v as Tab : 'craft' } catch { return 'craft' }
+})())
 function setTab (t: Tab) {
   tab.value = t
   try { localStorage.setItem(KEY, t) } catch {}
@@ -68,5 +75,12 @@ onUnmounted(() => { window.removeEventListener(CRAFT_REQUEST_EVENT, toCraft); wi
 .craft-mod-on { background: theme('colors.gray.800'); }
 .craft-stat { font-size: 1.15rem; font-weight: 600; color: theme('colors.gray.100'); }
 .craft-stat-label { font-size: 0.7rem; color: theme('colors.gray.500'); }
+/* section headers of the jewel finders (Build progress gets these from the levelling pane) */
+.craft-root .lg-head {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  color: #9ca3af; border-bottom: 1px solid #374151; padding-bottom: 2px; margin-bottom: 3px;
+}
+.craft-root .lg-head button, .craft-root .lg-head .normal-case { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.craft-root .lg-sub { font-size: 0.7rem; color: #6b7280; margin-top: 2px; }
 .craft-error { color: theme('colors.yellow.300'); font-size: 0.875rem; }
 </style>
