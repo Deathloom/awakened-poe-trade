@@ -2526,3 +2526,45 @@ test('play session: AFK time is left out of map and area times', () => {
   assert.equal(s.zones.MapWorldsStrand, 4 * 60_000)
   assert.equal(s.here.afkMs, undefined)
 })
+
+// Deathloom fork (N17): last good poe.ninja prices when it is down
+test('proxy cache: last good copy, at most 3 days old, survives via the backend', async () => {
+  const pc = await import('./.build/proxy-cache.mjs')
+  let t = 1_000_000
+  const disk = new Map()
+  const backend = { read: (n) => disk.get(n), write: (n, e) => disk.set(n, e) }
+  const ok = { statusCode: 200, statusMessage: 'OK', headers: { a: 'b' }, body: new Uint8Array([1, 2]) }
+  const key = 'poe.ninja/poe1/api/economy/current/dense/overviews?league=Keepers&language=en'
+  const store = new pc.LastGoodStore(backend, () => t)
+  assert.equal(store.stale(key), undefined)
+  store.remember(key, { ...ok, statusCode: 503 })
+  assert.equal(store.stale(key), undefined)
+  store.remember(key, ok)
+  assert.equal(disk.size, 1)
+  assert.match([...disk.keys()][0], /^[a-zA-Z0-9_]+$/)
+  // saved to disk at most every 30 min
+  t += 60_000
+  store.remember(key, ok)
+  assert.equal([...disk.values()][0].at, 1_000_000)
+  // a new start reads the disk copy
+  const fresh = new pc.LastGoodStore(backend, () => t)
+  const old = fresh.stale(key)
+  assert.equal(old.at, 1_000_000)
+  const res = pc.staleResponse(old)
+  assert.equal(res.headers[pc.STALE_HEADER], '1000000')
+  assert.equal(res.headers.a, 'b')
+  t = 1_000_000 + pc.NINJA_STALE_MAX_AGE_MS + 1
+  assert.equal(new pc.LastGoodStore(backend, () => t).stale(key), undefined)
+})
+
+test('price staleness: header, oldest list, sooner retry', async () => {
+  const st = await import('./.build/price-staleness.mjs')
+  const h = (v) => ({ headers: { get: (n) => (n === st.STALE_HEADER ? v : null) } })
+  assert.equal(st.staleAtOf(h(null)), null)
+  assert.equal(st.staleAtOf(h('abc')), null)
+  assert.equal(st.staleAtOf(h('123')), 123)
+  assert.equal(st.oldest(null, 5), 5)
+  assert.equal(st.oldest(7, 5), 5)
+  assert.equal(st.nextUpdateBase(100_000, null, 31, 4), 100_000)
+  assert.equal(st.nextUpdateBase(100_000, 50, 31, 4), 100_000 - 27)
+})

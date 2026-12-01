@@ -84,3 +84,68 @@ export class ResponseCache {
     return p
   }
 }
+
+// ---- Deathloom fork (N17): last good prices when poe.ninja is down ---------------
+// Every fresh price list is remembered (in memory, and on disk at most every 30
+// minutes so it survives a restart). When poe.ninja can't be reached or answers
+// with an error, the last good copy (at most 3 days old) is handed out instead,
+// marked with STALE_HEADER so the windows can say "prices as of …".
+
+export const STALE_HEADER = 'x-orbhoarder-stale-at'
+export const NINJA_STALE_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000
+export const NINJA_STALE_SAVE_EVERY_MS = 30 * 60 * 1000
+
+export interface LastGood { at: number, value: CachedResponse }
+export interface LastGoodBackend {
+  read (name: string): LastGood | undefined
+  write (name: string, entry: LastGood): void
+}
+
+// a file name for a request path (letters, digits and _ only)
+export function lastGoodName (key: string): string {
+  return key.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 180)
+}
+
+export class LastGoodStore {
+  private mem = new Map<string, LastGood>()
+  private savedAt = new Map<string, number>()
+
+  constructor (
+    private backend?: LastGoodBackend,
+    private now: () => number = Date.now,
+    private maxEntries = NINJA_CACHE_MAX_ENTRIES
+  ) {}
+
+  remember (key: string, value: CachedResponse) {
+    if (value.statusCode !== 200 || value.body.byteLength > NINJA_CACHE_MAX_BODY_BYTES) return
+    const at = this.now()
+    this.mem.delete(key)
+    this.mem.set(key, { at, value })
+    while (this.mem.size > this.maxEntries) this.mem.delete(this.mem.keys().next().value as string)
+    const saved = this.savedAt.get(key)
+    if (this.backend && (saved == null || at - saved >= NINJA_STALE_SAVE_EVERY_MS)) {
+      this.savedAt.set(key, at)
+      try { this.backend.write(lastGoodName(key), { at, value }) } catch {}
+    }
+  }
+
+  // the last good copy, if there is one young enough
+  stale (key: string): LastGood | undefined {
+    let entry = this.mem.get(key)
+    if (!entry && this.backend) {
+      try { entry = this.backend.read(lastGoodName(key)) } catch { entry = undefined }
+      if (entry) this.mem.set(key, entry)
+    }
+    if (!entry || entry.value.statusCode !== 200) return undefined
+    const age = this.now() - entry.at
+    return age >= 0 && age <= NINJA_STALE_MAX_AGE_MS ? entry : undefined
+  }
+}
+
+// the response handed out in place of a failed download
+export function staleResponse (entry: LastGood): CachedResponse {
+  return {
+    ...entry.value,
+    headers: { ...entry.value.headers, [STALE_HEADER]: String(entry.at), 'access-control-expose-headers': STALE_HEADER }
+  }
+}

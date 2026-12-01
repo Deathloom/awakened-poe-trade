@@ -6,6 +6,7 @@ import { PriceCheckWidget } from "@/web/overlay/widgets";
 import { DropEntry, ITEM_BY_REF, ITEM_DROP as DATA_ITEM_DROP } from "@/poe2/assets/data";
 import { Host } from "@/web/background/IPC";
 import { NINJA_CATEGORIES, ninjaListPath, toDbEntry, coreRate } from "./ninja-poe2";
+import { staleAtOf, oldest, setStaleAt, nextUpdateBase } from "@/web/background/price-staleness";
 
 export type NinjaSchema = NinjaSchemaV1;
 type NinjaSchemaV1 = {
@@ -193,12 +194,15 @@ export const usePoeninja = createGlobalState(() => {
       const signal = downloadController.signal;
       const db: PriceDatabase = [];
       let rate: number | undefined;
+      // Deathloom fork (N17): old copies (poe.ninja down) are used, and retried sooner
+      let staleAt: number | null = null;
       // one at a time: about 22 small lists, every ~30 min while price checking
       for (const category of NINJA_CATEGORIES) {
         let json: unknown;
         try {
           const response = await Host.proxy(ninjaListPath(category, league.id), { signal });
           if (!response.ok) throw new Error(`poe.ninja ${category.type}: ${response.status}`);
+          staleAt = oldest(staleAt, staleAtOf(response));
           json = await response.json();
         } catch (e) {
           if ((e as Error)?.name === "AbortError") throw e;
@@ -220,7 +224,8 @@ export const usePoeninja = createGlobalState(() => {
       // Clear cache
       priceCache = new Map<string, CurrencyValue>();
 
-      lastUpdateTime = Date.now();
+      setStaleAt(staleAt);
+      lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS);
     } catch (e) {
       if ((e as Error)?.name !== "AbortError") console.warn("[poe2 prices]", e);
     } finally {
