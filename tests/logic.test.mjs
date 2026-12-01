@@ -2500,3 +2500,29 @@ test('diagnostics zip: names, user, keys and LAN addresses redacted; zip opens',
   assert.deepEqual(got, { 'a.txt': 'hello hello hello', 'b.json': '{}' })
   assert.throws(() => makeZip([{ name: '../evil', data: '' }]))
 })
+
+// Deathloom fork (N20): AFK mode stops the map timer and area times
+test('play session: AFK time is left out of map and area times', () => {
+  const G = (t, code, seed) => `2026/12/01 10:${t} 1 a [DEBUG Client 1] Generating level 80 area "${code}" with seed ${seed}`
+  const I = (t, text) => `2026/12/01 10:${t} 1 a [INFO Client 1] ${text}`
+  const at = (t) => new Date(2026, 11, 1, 10, +t.slice(0, 2), +t.slice(3, 5)).getTime()
+  let s = session.emptySession(at('00:00'))
+  s = session.applySessionLines(s, [
+    G('00:00', 'MapWorldsStrand', 7),
+    I('02:00', ': AFK mode is now ON. Autoreply "This player is AFK."'),
+    I('07:00', ': AFK mode is now OFF.')
+  ], 'en', '', at('07:00'))
+  assert.equal(s.afkSince, undefined)
+  assert.equal(s.afkMs, 5 * 60_000)
+  // 2 min before AFK + 1 min after
+  assert.equal(session.currentMapMs(s, at('08:00')), 3 * 60_000)
+  // AFK still on: the live timer stands still
+  s = session.applySessionLines(s, [I('08:00', ': AFK mode is now ON. Autoreply "x"')], 'en', '', at('08:00'))
+  assert.equal(session.currentMapMs(s, at('09:30')), 3 * 60_000)
+  assert.equal(session.sessionAfkMs(s, at('09:30')), 6.5 * 60_000)
+  s = session.applySessionLines(s, [I('10:00', ': AFK mode is now OFF.'), G('11:00', 'HideoutA', 8)], 'en', '', at('11:00'))
+  const run = s.maps.find(m => m.code === 'MapWorldsStrand')
+  assert.equal(run.ms, 4 * 60_000)
+  assert.equal(s.zones.MapWorldsStrand, 4 * 60_000)
+  assert.equal(s.here.afkMs, undefined)
+})

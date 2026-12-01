@@ -31,7 +31,11 @@ export interface PlaySession {
   lastAt: number
   maps: MapRun[]
   // instance you're in now
-  here?: { seed: string, code: string, at: number, mechanics: string[], name?: string }
+  here?: { seed: string, code: string, at: number, mechanics: string[], name?: string, afkMs?: number }
+  // Deathloom fork (N20): AFK from Client.txt ("AFK mode is now ON/OFF"). While it is
+  // on, map and area time stand still; afkMs = AFK time this session (finished stretches)
+  afkSince?: number
+  afkMs?: number
   // time per area this session (ms, by area name), for "where the time went"
   zones?: Record<string, number>
   mechanics: Record<string, number>
@@ -199,6 +203,24 @@ export function mapProfit (s: PlaySession, cost: number, now = Date.now()): { lo
   }
 }
 
+// AFK time inside the current instance up to `now` (finished stretches + the open one)
+function hereAfk (s: PlaySession, now: number): number {
+  if (!s.here) return 0
+  const open = s.afkSince != null && now > s.afkSince ? now - Math.max(s.afkSince, s.here.at) : 0
+  return (s.here.afkMs ?? 0) + Math.max(0, open)
+}
+
+// time spent in the current instance up to `now`, AFK left out (0 after a long gap)
+function hereMs (s: PlaySession, now: number): number {
+  if (!s.here || now <= s.here.at || now - s.here.at >= GAP_MS) return 0
+  return Math.max(0, now - s.here.at - hereAfk(s, now))
+}
+
+// AFK time this session, the open stretch included
+export function sessionAfkMs (s: PlaySession, now = Date.now()): number {
+  return (s.afkMs ?? 0) + (s.afkSince != null && now > s.afkSince ? now - s.afkSince : 0)
+}
+
 function lineTime (line: string): number | null {
   const m = line.match(/^(\d{4})\/(\d\d)\/(\d\d) (\d\d):(\d\d):(\d\d)/)
   if (!m) return null
@@ -232,11 +254,12 @@ export function applySessionLines (start: PlaySession, lines: string[], lang: st
       const v = edit(ts)
       // time in the instance we're leaving
       const run = currentRun(v)
-      if (run && v.here && ts > v.here.at && ts - v.here.at < GAP_MS) run.ms += ts - v.here.at
+      const spent = hereMs(v, ts)
+      if (run && spent > 0) run.ms += spent
       // time per area (town and hideout too)
-      if (v.here && ts > v.here.at && ts - v.here.at < GAP_MS) {
+      if (v.here && spent > 0) {
         const key = v.here.name || v.here.code
-        const zones = Object.entries({ ...v.zones, [key]: (v.zones?.[key] ?? 0) + (ts - v.here.at) })
+        const zones = Object.entries({ ...v.zones, [key]: (v.zones?.[key] ?? 0) + spent })
         // keep the 60 biggest
         v.zones = Object.fromEntries(zones.length > 60 ? zones.sort((a, b) => b[1] - a[1]).slice(0, 60) : zones)
       }
@@ -252,6 +275,19 @@ export function applySessionLines (start: PlaySession, lines: string[], lang: st
         const i = v.maps.findIndex(m => m.seed === seed && m.code === ev.code)
         v.maps.push(...v.maps.splice(i, 1))
         v.here.mechanics = v.maps[v.maps.length - 1].mechanics.slice()
+      }
+    } else if (ev.type === 'afk') {
+      const v = edit(ts)
+      if (ev.on) {
+        v.afkSince ??= ts
+      } else if (v.afkSince != null) {
+        const ms = Math.max(0, ts - v.afkSince)
+        // an AFK stretch longer than the gap rule is already left out by it
+        if (ms < GAP_MS) {
+          v.afkMs = (v.afkMs ?? 0) + ms
+          if (v.here) v.here.afkMs = (v.here.afkMs ?? 0) + Math.max(0, ts - Math.max(v.afkSince, v.here.at))
+        }
+        v.afkSince = undefined
       }
     } else if (ev.type === 'zone') {
       const v = edit(ts)
@@ -302,9 +338,10 @@ export function applySessionLines (start: PlaySession, lines: string[], lang: st
 // Areas you spent the most time in this session (live time of the current one included)
 export function topZones (s: PlaySession, n = 8, now = Date.now()): Array<{ name: string, ms: number }> {
   const zones = { ...s.zones }
-  if (s.here && now > s.here.at && now - s.here.at < GAP_MS) {
+  const live = hereMs(s, now)
+  if (s.here && live > 0) {
     const key = s.here.name || s.here.code
-    zones[key] = (zones[key] ?? 0) + (now - s.here.at)
+    zones[key] = (zones[key] ?? 0) + live
   }
   return Object.entries(zones).map(([name, ms]) => ({ name, ms })).sort((a, b) => b.ms - a.ms).slice(0, n)
 }
@@ -313,8 +350,7 @@ export function topZones (s: PlaySession, n = 8, now = Date.now()): Array<{ name
 export function currentMapMs (s: PlaySession, now = Date.now()): number | null {
   const run = s.maps[s.maps.length - 1]
   if (!run || !s.here || run.seed !== s.here.seed || run.code !== s.here.code) return null
-  const live = now > s.here.at && now - s.here.at < GAP_MS ? now - s.here.at : 0
-  return run.ms + live
+  return run.ms + hereMs(s, now)
 }
 
 export interface SessionHint { text: string, warn?: boolean }

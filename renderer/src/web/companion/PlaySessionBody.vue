@@ -3,7 +3,10 @@
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800 text-xs">
     <div class="flex items-baseline px-2 py-1 border-b border-gray-700">
       <span class="lg-head"><i class="fas fa-stopwatch mr-1 text-gray-500" />This session</span>
-      <span class="ml-2 text-gray-500">since {{ clock(s.start) }} · {{ dur(Math.max(0, s.lastAt - s.start)) }}</span>
+      <span class="ml-2 text-gray-500">since {{ clock(s.start) }} · {{ dur(Math.max(0, s.lastAt - s.start)) }}<span v-if="afkMs >= 60_000" title="Time with AFK mode on (the game's /afk or idle in hideout): left out of map and area times"> · AFK {{ dur(afkMs) }}</span></span>
+      <!-- Deathloom fork (N20): AFK mode on (Client.txt): map timer, area times and the stopwatch stand still -->
+      <span v-if="s.afkSince != null" class="ml-2 text-yellow-300" title="The game says AFK mode is on. The map timer, area times and a running stopwatch wait until you are back.">
+        <i class="fas fa-pause-circle mr-0.5" />AFK</span>
       <!-- stopwatch you start yourself (replaces the old Stopwatch widget) -->
       <span class="ml-auto flex items-center gap-x-1 text-gray-300" title="Stopwatch: start and pause it yourself">
         <i class="fas fa-hourglass-half text-gray-500" />{{ dur(watchMs) }}
@@ -111,9 +114,9 @@
 
 <script setup lang="ts">
 import { gameKey } from '../game-storage'
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch as vueWatch } from 'vue'
 import {
-  currentMapMs, topZones, emptySession, loadPlaySession, PLAY_SESSION_KEY, savePlaySession, sessionHints, type PlaySession,
+  currentMapMs, topZones, sessionAfkMs, emptySession, loadPlaySession, PLAY_SESSION_KEY, savePlaySession, sessionHints, type PlaySession,
   addMapLoot, mapProfit, loadMapCost, saveMapCost, MAP_COST_KEY, loadLastSession, keepLastSession, LAST_SESSION_KEY
 } from './play-session'
 import { usePoeninja } from '@/web/background/Prices'
@@ -141,11 +144,12 @@ const timer = setInterval(() => {
 // Stopwatch (Deathloom fork: replaces the upstream Stopwatch widget). Kept per
 // window in local storage; runs while the app is closed too (start time based).
 const WATCH_KEY = 'orbhoarder.stopwatch'
-interface Watch { startedAt: number | null, ms: number }
+// afkPaused (N20): paused because AFK mode came on; starts again when it goes off
+interface Watch { startedAt: number | null, ms: number, afkPaused?: boolean }
 function loadWatch (): Watch {
   try {
     const w = JSON.parse(localStorage.getItem(WATCH_KEY) ?? 'null') as Watch | null
-    if (w && typeof w.ms === 'number') return { startedAt: typeof w.startedAt === 'number' ? w.startedAt : null, ms: w.ms }
+    if (w && typeof w.ms === 'number') return { startedAt: typeof w.startedAt === 'number' ? w.startedAt : null, ms: w.ms, afkPaused: w.afkPaused === true || undefined }
   } catch {}
   return { startedAt: null, ms: 0 }
 }
@@ -161,6 +165,18 @@ function toggleWatch () {
   const w = watch.value
   saveWatch(w.startedAt ? { startedAt: null, ms: w.ms + t - w.startedAt } : { startedAt: t, ms: w.ms })
 }
+// Deathloom fork (N20): a running stopwatch pauses at the moment AFK mode came on
+// and goes on when it goes off (only one you started; one you paused stays paused)
+vueWatch(() => s.value.afkSince, (since) => {
+  const w = watch.value
+  if (since != null && w.startedAt) {
+    saveWatch({ startedAt: null, ms: w.ms + Math.max(0, Math.max(since, w.startedAt) - w.startedAt), afkPaused: true })
+  } else if (since == null && w.afkPaused) {
+    now.value = Date.now()
+    saveWatch({ startedAt: Date.now(), ms: w.ms })
+  }
+}, { immediate: true })
+const afkMs = computed(() => sessionAfkMs(s.value, now.value))
 function resetWatch () {
   now.value = Date.now()
   saveWatch({ startedAt: watch.value.startedAt ? Date.now() : null, ms: 0 })
