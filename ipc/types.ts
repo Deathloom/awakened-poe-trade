@@ -1,6 +1,7 @@
 import type { Game, GameMode } from './game'
 import type { PriceAlertInput, PriceAlertState, PriceAlertFired } from './price-alerts'
 import type { LootFilterWants } from './loot-filter'
+import type { LfEdit } from './loot-filter-edit'
 import type { HealthKind, HealthKindSummary, HealthHint, HealthSample } from './health-watch'
 
 export interface HostConfig {
@@ -110,6 +111,8 @@ export interface PobConfig {
   openPobKey?: string | null
   // Hotkey that copies the hovered item and opens the friends' trade board post form (none by default)
   boardPostKey?: string | null
+  // W8: hotkey that copies the hovered item and shows which loot filter rule catches it
+  lootFilterKey?: string | null
   // Deathloom fork: your saved stash / vendor searches (Build panel → Notes →
   // Search strings), with an optional hotkey that types it into the game's search.
   // Took over the upstream Stash search widget's entries (16 Nov 2026).
@@ -125,6 +128,8 @@ export interface PobConfig {
   hotkeysV3?: boolean
   // the Ctrl+T move again: V3 never ran on saved configs (16 Nov 2026)
   hotkeysV4?: boolean
+  // W8: loot filter hotkey (Ctrl+Shift+F) set once when free
+  hotkeysV5?: boolean
   // set once the Ctrl+G / Ctrl+H / Ctrl+T defaults were applied to an older config
   hotkeysV1?: boolean
   // Loadout picked in the build panel, per build file (path relative to the player folder).
@@ -728,10 +733,14 @@ type IpcToolsResult =
 type IpcLootFilterRequest =
   Event<'CLIENT->MAIN::loot-filter', {
     requestId: number
-    op: 'list' | 'make'
-    // make: his filter's file name (no folder)
+    op: 'list' | 'make' | 'read'
+    // make / read: his filter's file name (no folder)
     source?: string
     wants?: LootFilterWants
+    // W8 loot filter editor: its edits (make writes them first); read: the version
+    // the window already has (text not sent again when unchanged)
+    edits?: LfEdit[]
+    knownMtime?: number
     // Q11: automatic update (also writes when nothing is left to buy)
     auto?: boolean
   }>
@@ -750,6 +759,11 @@ type IpcLootFilterResult =
     refused?: string[]
     // Q11: the file already had this content (not written again)
     unchanged?: boolean
+    // W8: edits written; read: his filter's text and its file time (same: unchanged, no text)
+    edits?: number
+    text?: string
+    mtimeMs?: number
+    same?: boolean
   }>
 
 type IpcHudDims =

@@ -533,6 +533,16 @@ function upgradeConfig (_config: Config): Config {
     if (config.pob.tradesKey === 'Ctrl + T' && !used.has('Ctrl + B')) config.pob.tradesKey = 'Ctrl + B'
     config.pob.hotkeysV4 = true
   }
+  if (!config.pob.hotkeysV5) {
+    // Deathloom fork (W8, 1 Dec 2026): loot filter editor on Ctrl+Shift+F, unless taken
+    const used = new Set<string>([config.overlayKey, config.pob.gearPanelKey, config.pob.guideKey, config.pob.openPobKey, config.pob.tradesKey,
+      config.pob.boardKey, config.pob.boardPostKey, config.pob.marketSearchKey, ...Object.values(config.pob.panelKeys ?? {}),
+      ...config.commands.map(c => c.hotkey), ...(config.pob.searchStrings ?? []).map(s => s.hotkey),
+      ...config.widgets.flatMap(w => Object.entries(w).filter(([k]) => /key$/i.test(k)).map(([, v]) => v))]
+      .filter((k): k is string => typeof k === 'string'))
+    if (config.pob.lootFilterKey === undefined) config.pob.lootFilterKey = used.has('Ctrl + Shift + F') ? null : 'Ctrl + Shift + F'
+    config.pob.hotkeysV5 = true
+  }
   // Deathloom fork (2026-11-14): stash tracker removed (GGG rules: no login cookie in shared apps)
   config.widgets = config.widgets.filter(w => w.wmType !== 'stash-tracker')
   // Deathloom fork (2026-11-16): Stopwatch widget removed (This session has a stopwatch)
@@ -698,6 +708,13 @@ function getConfigForHost (): HostConfig {
       shortcut: config.pob.boardKey,
       action: { type: 'trigger-event', target: 'trade-board' },
       keepModKeys: true
+    })
+  }
+  // Deathloom fork (W8): which loot filter rule catches the hovered item (hide / re-tier it)
+  if (config.pob?.lootFilterKey) {
+    actions.push({
+      shortcut: config.pob.lootFilterKey,
+      action: { type: 'copy-item', target: 'loot-filter', focusOverlay: true }
     })
   }
   // Deathloom fork: post the hovered item to the friends' trade board

@@ -98,7 +98,7 @@ import { priceRare, cachedRarePrice, type RarePrice } from './rare-price'
 import { shoppingList, type ShopRow } from './market-tools'
 import { IS_OTHER_DEVICE } from './price-alerts-store'
 import { wantsFromShop, wantsCount, keepKnown, wantsSignature } from '@ipc/loot-filter'
-import { lfSettings, setLfSettings, setLfLastWants, updateAddon } from './loot-filter-store'
+import { lfSettings, setLfSettings, setLfLastWants, updateAddon, lfEdits } from './loot-filter-store'
 import { setShoppingNames } from '../trade-board/board'
 import { ITEM_BY_REF } from '@/assets/data'
 
@@ -318,7 +318,7 @@ function openLootFilter () {
 function makeFilter (source: string) {
   Object.assign(lf, { busy: true, error: '', written: '', source, refused: [] })
   lfId += 1
-  Host.sendEvent({ name: 'CLIENT->MAIN::loot-filter', payload: { requestId: lfId, op: 'make', source, wants: lootWants.value } })
+  Host.sendEvent({ name: 'CLIENT->MAIN::loot-filter', payload: { requestId: lfId, op: 'make', source, wants: lootWants.value, edits: lfEdits.value } })
 }
 
 // Deathloom fork (Q11): loot filter add-on part 2. When the list changes (ticks, another

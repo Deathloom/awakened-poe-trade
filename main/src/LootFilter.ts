@@ -9,7 +9,7 @@ import { app } from 'electron'
 import type { ServerEvents } from './server'
 import type { Logger } from './RemoteLogger'
 import { GAME_FOLDER, type Game } from '../../ipc/game'
-import { listFilters, makeAddon } from './LootFilterFiles'
+import { listFilters, makeAddon, readFilter } from './LootFilterFiles'
 
 function candidates (game: Game): string[] {
   const dir = GAME_FOLDER[game]
@@ -42,7 +42,7 @@ export class LootFilter {
   ) {
     this.server.onEventAnyClient('CLIENT->MAIN::loot-filter', (req) => {
       const send = this.server.replyTo()
-      const reply = (p: { ok: boolean, error?: string, folder?: string, filters?: string[], written?: string, count?: number, refused?: string[], unchanged?: boolean }) => {
+      const reply = (p: { ok: boolean, error?: string, folder?: string, filters?: string[], written?: string, count?: number, refused?: string[], unchanged?: boolean, edits?: number, text?: string, mtimeMs?: number, same?: boolean }) => {
         send({ name: 'MAIN->CLIENT::loot-filter', payload: { requestId: Number(req.requestId) || 0, ...p } })
       }
       if (this.fromOtherDevice()) { reply({ ok: false, error: 'Only on the PC.' }); return }
@@ -55,9 +55,12 @@ export class LootFilter {
         }
         if (req.op === 'list') {
           reply({ ok: true, folder, filters: await listFilters(folder) })
+        } else if (req.op === 'read') {
+          // W8 loot filter editor: his filter's text (only read)
+          reply({ ...await readFilter(folder, req.source, req.knownMtime), folder })
         } else if (req.op === 'make') {
           const auto = req.auto === true
-          const job = this.queue.then(async () => await makeAddon(folder, req.source, req.wants, game, new Date().toISOString().slice(0, 10), { allowEmpty: auto }))
+          const job = this.queue.then(async () => await makeAddon(folder, req.source, req.wants, game, new Date().toISOString().slice(0, 10), { allowEmpty: auto, edits: req.edits }))
           this.queue = job.catch(() => {})
           const res = await job
           if (res.ok && !res.unchanged) this.logger.write(`info [loot-filter] wrote ${res.written ?? ''} (${res.count ?? 0} names${auto ? ', automatic' : ''})`)

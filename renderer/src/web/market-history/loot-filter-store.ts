@@ -8,6 +8,7 @@ import {
   LF_SETTINGS_KEY, LF_STATUS_KEY, LF_WANTS_KEY, parseLfSettings, parseLfStatus, parseLfWants,
   type LootFilterSettings, type LootFilterStatus, type LootFilterWants
 } from '@ipc/loot-filter'
+import { LF_EDITS_KEY, MAX_EDITS, parseLfEdits, sameTarget, type LfEdit } from '@ipc/loot-filter-edit'
 
 // Deathloom fork (PoE2 parity P3): per game (PoE2 has its own filter folder and
 // Shopping list): PoE1 keeps the old keys, PoE2 uses "<key>.poe2" (game-storage.ts)
@@ -17,12 +18,15 @@ function put (k: string, v: unknown) { try { localStorage.setItem(gameKey(k), JS
 export const lfSettings = shallowRef<LootFilterSettings>(parseLfSettings(get(LF_SETTINGS_KEY)))
 export const lfStatus = shallowRef<LootFilterStatus | null>(parseLfStatus(get(LF_STATUS_KEY)))
 export const lfLastWants = shallowRef(parseLfWants(get(LF_WANTS_KEY)))
+// W8 loot filter editor: hide / re-tier edits, oldest first (every add-on write includes them)
+export const lfEdits = shallowRef<LfEdit[]>(parseLfEdits(get(LF_EDITS_KEY)))
 
 // another window wrote it, or the game switched (game-storage pokes the new key)
 window.addEventListener('storage', (e) => {
   if (e.key === gameKey(LF_SETTINGS_KEY)) lfSettings.value = parseLfSettings(get(LF_SETTINGS_KEY))
   if (e.key === gameKey(LF_STATUS_KEY)) lfStatus.value = parseLfStatus(get(LF_STATUS_KEY))
   if (e.key === gameKey(LF_WANTS_KEY)) lfLastWants.value = parseLfWants(get(LF_WANTS_KEY))
+  if (e.key === gameKey(LF_EDITS_KEY)) lfEdits.value = parseLfEdits(get(LF_EDITS_KEY))
 })
 
 export function setLfSettings (s: Partial<LootFilterSettings>) {
@@ -56,5 +60,32 @@ Host.onEvent('MAIN->CLIENT::loot-filter', (e) => {
 export function updateAddon (source: string, wants: LootFilterWants, auto: boolean) {
   nextId += 1
   pending.set(nextId, auto)
-  Host.sendEvent({ name: 'CLIENT->MAIN::loot-filter', payload: { requestId: nextId, op: 'make', source, wants, auto: true } })
+  Host.sendEvent({ name: 'CLIENT->MAIN::loot-filter', payload: { requestId: nextId, op: 'make', source, wants, auto: true, edits: lfEdits.value } })
+}
+
+// ---- W8 loot filter editor ----
+function setEdits (list: LfEdit[]) {
+  lfEdits.value = list.slice(-MAX_EDITS)
+  put(LF_EDITS_KEY, lfEdits.value)
+  // write the add-on straight away (with the last Shopping list, if any)
+  const s = lfSettings.value
+  if (s.source) updateAddon(s.source, lfLastWants.value?.wants ?? { bases: [], uniqueBases: [], gems: [] }, false)
+}
+
+// add an edit (newest wins in the file; undo takes it off and the one before counts again)
+export function addLfEdit (e: Omit<LfEdit, 'id' | 'at'>) {
+  const edit: LfEdit = { ...e, id: `e${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`, at: new Date().toISOString() }
+  setEdits([...lfEdits.value, edit])
+}
+
+export function removeLfEdit (id: string) {
+  setEdits(lfEdits.value.filter(e => e.id !== id))
+}
+
+// undo the newest edit (of these items, when given)
+export function undoLfEdit (target?: Pick<LfEdit, 'base' | 'rarity'>) {
+  const list = lfEdits.value
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (!target || sameTarget(list[i], target)) { setEdits(list.filter((_, j) => j !== i)); return }
+  }
 }

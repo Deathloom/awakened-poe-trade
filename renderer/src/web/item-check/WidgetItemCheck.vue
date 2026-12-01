@@ -1,7 +1,8 @@
 <template>
   <Widget :config="{ ...config, anchor }" move-handles="none" :removable="false" :inline-edit="false">
     <template v-if="item">
-      <MapCheck v-if="isMapLike"
+      <LootFilterRule v-if="mode === 'loot-filter'" :item="item" />
+      <MapCheck v-else-if="isMapLike"
         :item="item" :config="config.maps" />
       <ItemInfo v-else
         :item="item" />
@@ -56,6 +57,7 @@ import type { WidgetManager } from '../overlay/interfaces'
 import Widget from '../overlay/Widget.vue'
 import MapCheck from '../map-check/MapCheck.vue'
 import ItemInfo from './ItemInfo.vue'
+import LootFilterRule from './LootFilterRule.vue'
 
 const props = defineProps<{
   config: ItemCheckWidget
@@ -65,12 +67,15 @@ const wm = inject<WidgetManager>('wm')!
 
 const checkPosition = ref({ x: 1, y: 1 })
 const item = ref<ParsedItem | null>(null)
+// Deathloom fork (W8): the loot filter hotkey shows the loot filter editor instead
+const mode = ref<'info' | 'loot-filter'>('info')
 
 registerActions()
 
 MainProcess.onEvent('MAIN->CLIENT::item-text', (e) => {
-  if (e.target !== 'item-check') return
+  if (e.target !== 'item-check' && e.target !== 'loot-filter') return
 
+  mode.value = e.target === 'loot-filter' ? 'loot-filter' : 'info'
   checkPosition.value = e.position
   item.value = parseClipboard(e.clipboard).unwrapOr(null)
   if (item.value) {

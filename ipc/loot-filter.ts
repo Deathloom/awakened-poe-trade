@@ -123,7 +123,8 @@ export function wantsCount (w: LootFilterWants): number {
 const quoted = (names: string[]) => names.map(n => `"${n}"`).join(' ')
 
 // The blocks that go before his filter. `when` is only written into a comment.
-export function addonBlocks (w: LootFilterWants, opts: { source: string, game: Game, when?: string }): string {
+// `edits`: the loot filter editor's blocks (ipc/loot-filter-edit.ts editBlocks), first.
+export function addonBlocks (w: LootFilterWants, opts: { source: string, game: Game, when?: string, edits?: string[] }): string {
   const lines: string[] = [
     ADDON_MARKER,
     `# Made by Orbhoarder from "${isFilterFileName(opts.source) ? opts.source : 'your filter'}"${opts.when ? ` on ${opts.when}` : ''}.`,
@@ -133,6 +134,7 @@ export function addonBlocks (w: LootFilterWants, opts: { source: string, game: G
       : '# Below: what your build still needs (Market > Shopping), then your filter unchanged.',
     ''
   ]
+  if (opts.edits?.length) lines.push(...opts.edits)
   const style = (border: string, icon: string, effect: string) => [
     '  SetFontSize 42',
     `  SetBorderColor ${border} 255`,

@@ -30,7 +30,7 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button class="ui-btn" :disabled="!settings.source || !last" :title="last ? `The list from ${last.build || 'your build'}` : 'Open Market → Shopping once first'" @click="updateNow">
+        <button class="ui-btn" :disabled="!settings.source || (!last && !edits.length)" :title="last ? `The list from ${last.build || 'your build'}` : 'Open Market → Shopping once first'" @click="updateNow">
           <i class="fas fa-filter mr-1" />Update now</button>
         <span v-if="last" class="text-gray-500">List: {{ count(last.wants) }} name{{ count(last.wants) === 1 ? '' : 's' }}<template v-if="last.build"> from {{ last.build }}</template>, {{ ago(last.at) }}.</span>
         <span v-else class="text-gray-500">Open Market → Shopping once so Orbhoarder knows the list.</span>
@@ -39,6 +39,19 @@
         <template v-if="status.ok">{{ status.unchanged ? 'Already up to date' : 'Wrote' }} <b>{{ status.written }}</b> ({{ status.count ?? 0 }} name{{ status.count === 1 ? '' : 's' }}), {{ ago(status.at) }}{{ status.auto ? ', automatically' : '' }}.</template>
         <template v-else>{{ ago(status.at) }}: {{ status.error }}</template>
       </div>
+
+      <!-- W8: loot filter editor edits -->
+      <div class="text-base mt-4 mb-1">Your edits</div>
+      <div class="text-gray-500 mb-1">
+        Press the loot filter hotkey (Settings → Hotkeys, Ctrl+Shift+F by default) on an item in game to see which rule of your filter catches it,
+        then hide it or move it to another tier. Edits go at the top of the add-on (newest first), so they win over your filter's rules.
+      </div>
+      <div v-if="!edits.length" class="text-gray-500">None yet.</div>
+      <div v-for="e of [...edits].reverse()" :key="e.id" class="flex items-center gap-2">
+        <span class="flex-1 truncate">{{ e.label }} <span class="text-gray-500">· {{ editTarget(e) }} · {{ ago(e.at) }}</span></span>
+        <button class="text-gray-500 hover:text-red-400" title="Remove this edit" @click="removeLfEdit(e.id)"><i class="fas fa-times" /></button>
+      </div>
+      <button v-if="edits.length" class="ui-btn mt-1" title="Take back the newest edit" @click="undoLfEdit()"><i class="fas fa-undo mr-1" />Undo</button>
     </template>
   </div>
 </template>
@@ -49,7 +62,8 @@ import { Host } from '@/web/background/IPC'
 import UiToggle from '@/web/ui/UiToggle.vue'
 import { configProp } from './utils'
 import { wantsCount, type LootFilterWants } from '@ipc/loot-filter'
-import { lfSettings, lfStatus, lfLastWants, setLfSettings, updateAddon } from '../market-history/loot-filter-store'
+import { lfSettings, lfStatus, lfLastWants, lfEdits, setLfSettings, updateAddon, removeLfEdit, undoLfEdit } from '../market-history/loot-filter-store'
+import { editTarget } from '@ipc/loot-filter-edit'
 import { IS_OTHER_DEVICE } from '../market-history/price-alerts-store'
 
 export default defineComponent({
@@ -82,7 +96,7 @@ export default defineComponent({
     function updateNow () {
       const s = lfSettings.value
       const last = lfLastWants.value
-      if (s.source && last) updateAddon(s.source, last.wants, false)
+      if (s.source && (last || lfEdits.value.length)) updateAddon(s.source, last?.wants ?? { bases: [], uniqueBases: [], gems: [] }, false)
     }
     function ago (iso: string): string {
       const min = Math.round((Date.now() - Date.parse(iso)) / 60000)
@@ -94,7 +108,7 @@ export default defineComponent({
     }
     const count = (w: LootFilterWants) => wantsCount(w)
 
-    return { otherDevice: IS_OTHER_DEVICE, busy, error, folder, filters, list, settings: lfSettings, status: lfStatus, last: lfLastWants, setLfSettings, updateNow, ago, count }
+    return { edits: lfEdits, editTarget, removeLfEdit, undoLfEdit, otherDevice: IS_OTHER_DEVICE, busy, error, folder, filters, list, settings: lfSettings, status: lfStatus, last: lfLastWants, setLfSettings, updateNow, ago, count }
   }
 })
 </script>
