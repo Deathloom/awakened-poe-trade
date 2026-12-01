@@ -6,7 +6,7 @@ import { decorAt, splitLayers } from './theme-decor'
 import './theme-decor.css'
 import './motion.css'
 
-export type ThemeId = 'clean' | 'classic' | 'midnight' | 'ember' | 'abyss' | 'contrast' |
+export type ThemeId = 'hoard' | 'clean' | 'classic' | 'midnight' | 'ember' | 'abyss' | 'contrast' |
   // seasons and holidays (also picked by date in Seasonal mode)
   'summer' | 'autumn' | 'winter' | 'spring' |
   'halloween' | 'festive' | 'newyear' | 'easter' | 'valentine' |
@@ -56,10 +56,12 @@ export interface AppearanceConfig {
   windowOpacity: number
   // Deathloom fork (16 Nov 2026): set once the Clean look became the default
   cleanV1?: boolean
+  // Deathloom fork (wave T, 1 Dec 2026): set once Hoard became the default
+  hoardV1?: boolean
 }
 
 export const defaultAppearance = (): AppearanceConfig => ({
-  theme: 'clean',
+  theme: 'hoard',
   themeMode: 'fixed',
   hemisphere: 'south',
   holidays: true,
@@ -88,8 +90,11 @@ interface Theme {
   // used instead of the default font (Fontin Small Caps) / Normal corners, if those weren't changed
   font?: UiFont
   rounding?: number
-  // extra CSS class on <html> for the theme's own small style touches (theme-decor.css)
+  // extra CSS class(es) on <html> for the theme's own style touches (theme-decor.css);
+  // space-separated, each becomes lg-style-<name> (Hoard builds on Clean: 'clean hoard')
   style?: string
+  // theme tokens (wave T1): extra colours as CSS variables, see applyTokens
+  tokens?: ThemeTokens
   // window background decoration: CSS gradients / inline SVG drawn by us (theme-decor.ts)
   decor?: string
   // gray 100..900
@@ -103,9 +108,39 @@ interface Theme {
   flat?: boolean
 }
 
+// Deathloom fork (wave T1): one set of CSS variables every theme fills, so a
+// theme's look (frames, rules, studs, headings) is CSS that reads tokens, not
+// hard-coded colours. Unset = derived from the theme's accent / window colour.
+//   --t-line    frame lines and title rules (rgb triplet)
+//   --t-alt     second accent, e.g. Hoard's verdigris (rgb triplet)
+//   --t-glint   highlight on studs and price chips (rgb triplet)
+//   --t-ground  window ground (colour)
+//   --t-heading heading font (font-family list)
+export interface ThemeTokens {
+  line?: string
+  alt?: string
+  glint?: string
+  heading?: UiFont
+}
+
 const CLASSIC_BLUE = ['#ebf8ff', '#bee3f8', '#90cdf4', '#63b3ed', '#4299e1', '#3182ce', '#2b6cb0', '#2c5282', '#2a4365']
 
 export const THEMES: Record<ThemeId, Theme> = {
+  // Deathloom fork (wave T2, 1 Dec 2026): Orbhoarder's own look and the default.
+  // Dark ground with an olive undertone, antique gold for money, verdigris for
+  // the goblin; thin gold frames with small coin studs in the corners and a gold
+  // hairline under titles (theme-decor.css, lg-style-hoard). Own CSS/SVG only.
+  hoard: {
+    name: 'Hoard (goblin green and antique gold)',
+    gray: ['#f4efdd', '#e2dbc0', '#c8c2a4', '#a19f84', '#7d7c66', '#565845', '#30342a', '#1b1f1a', '#111411'],
+    accent: '#c9a24c',
+    windowBg: '#0c0d0a',
+    font: 'system',
+    style: 'clean hoard',
+    decor: 'hoard',
+    flat: true,
+    tokens: { line: '#b8923f', alt: '#4fa08a', glint: '#f3d98a', heading: 'poe-sc' }
+  },
   // Deathloom fork (16 Nov 2026): the default look. Flat surfaces, neutral greys
   // with more contrast between text and background, system font, one accent.
   clean: {
@@ -358,7 +393,7 @@ export interface ActiveTheme {
 
 export function resolveTheme (cfg: Partial<AppearanceConfig> | undefined, leagueId?: string, now = new Date()): ActiveTheme {
   const a = { ...defaultAppearance(), ...cfg }
-  const picked: ThemeId = THEMES[a.theme] ? a.theme : 'clean'
+  const picked: ThemeId = THEMES[a.theme] ? a.theme : defaultAppearance().theme
   if (a.themeMode === 'seasonal') {
     const id = seasonalTheme(now, a.hemisphere, a.holidays)
     let next: ActiveTheme['next']
@@ -425,6 +460,24 @@ export function isValidColor (hex: string): boolean {
   return hexToRgb(hex) != null
 }
 
+// wave T1: fill the theme tokens (see ThemeTokens). Same for PoE1 and PoE2.
+export function themeTokens (theme: Pick<Theme, 'tokens' | 'windowBg'>, accent: string, font: UiFont): Record<string, string> {
+  const t = theme.tokens ?? {}
+  const tri = (hex: string | undefined, fallback: string) => triplet(hex && isValidColor(hex) ? hex : fallback)
+  return {
+    '--t-line': tri(t.line, accent),
+    '--t-alt': tri(t.alt, accent),
+    '--t-glint': tri(t.glint, '#ffffff'),
+    '--t-ground': theme.windowBg,
+    '--t-heading': (FONTS[t.heading ?? font] ?? FONTS['poe-sc']).css
+  }
+}
+
+function applyTokens (theme: Theme, accent: string, font: UiFont): void {
+  const root = document.documentElement.style
+  for (const [k, v] of Object.entries(themeTokens(theme, accent, font))) root.setProperty(k, v)
+}
+
 export type Surface = 'overlay' | 'hud' | 'desktop'
 
 let lastApplied: { cfg: Partial<AppearanceConfig> | undefined, surface: Surface, leagueId?: string, id: ThemeId } | null = null
@@ -433,7 +486,7 @@ let timer: ReturnType<typeof setInterval> | null = null
 export function applyAppearance (cfg: Partial<AppearanceConfig> | undefined, surface: Surface, leagueId?: string): void {
   const a = { ...defaultAppearance(), ...cfg }
   const active = resolveTheme(a, leagueId)
-  const theme = THEMES[active.id] ?? THEMES.clean
+  const theme = THEMES[active.id] ?? THEMES.hoard
   const root = document.documentElement.style
   lastApplied = { cfg, surface, leagueId, id: active.id }
   // Seasonal: switch at midnight while the app keeps running
@@ -462,10 +515,11 @@ export function applyAppearance (cfg: Partial<AppearanceConfig> | undefined, sur
   const font = (a.font === 'poe-sc' && theme.font) ? theme.font : a.font
   root.setProperty('--round', String(Math.max(0, Math.min(2, rounding))))
   root.setProperty('--ui-font', (FONTS[font] ?? FONTS['poe-sc']).css)
+  applyTokens(theme, accent, font)
 
   const cls = document.documentElement.classList
   Array.from(cls).filter(c => c.startsWith('lg-style-') || c.startsWith('lg-motion-')).forEach(c => { cls.remove(c) })
-  if (theme.style) cls.add(`lg-style-${theme.style}`)
+  for (const s of (theme.style ?? '').split(/\s+/).filter(Boolean)) cls.add(`lg-style-${s}`)
   const motion = a.motion === 'off' || a.motion === 'subtle' ? a.motion : 'full'
   cls.add(`lg-motion-${motion}`)
   cls.toggle('lg-readable', a.readableText !== false)
