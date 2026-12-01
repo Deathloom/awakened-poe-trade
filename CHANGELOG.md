@@ -31,6 +31,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Jewel finders in Craft** (PoE1): Craft → Jewel finders, next to Timeless jewels. Still in Build progress too (and there only in PoE2, where Craft is hidden).
 
 ### Changed
+- **Div cards** (Profit, PoE1): the tab now says its card prices are what Currency Exchange trades went through at (poe.ninja), and that the asking price in the in-game exchange can be higher, so check it before buying a set.
 - The Path of Building (PoE2) card says it's now Orbhoarder's own fork of PoB for PoE2 (its window looks like the official PoE2 one, not PoE1's).
 - **Path of Building for PoE2 now comes from our own fork** (Deathloom/PathOfBuilding-PoE2): same PoB-PoE2 0.23.1 (plus upstream's newer SimpleGraphic 2.5.6 files), with Orbhoarder's build tools files (build impact, build sharing, HeadlessWrapper.lua) shipped in its own file list instead of copied in from the PoE1 PoB fork. Existing PoE2 installs update once when PoB (PoE2) next opens.
 - Path of Building (PoE1) moves to the PoB fork release c5ffa6f (PoB 2.69.0 + the headless servers report their capabilities on start; PoE2 build tools unchanged) (#377)
