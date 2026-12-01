@@ -190,6 +190,10 @@ export class PobImpact {
       this.reply('MAIN->CLIENT::pob-tree-map', requestId, async () =>
         await this.treeMap(refreshGear === true, typeof haveVersion === 'string' ? haveVersion.slice(0, 32) : undefined))
     })
+    // Deathloom fork (B3): friends' builds for Compare (read only)
+    this.server.onEventAnyClient('CLIENT->MAIN::pob-friend-builds', ({ requestId }) => {
+      this.reply('MAIN->CLIENT::pob-friend-builds', requestId, async () => ({ friends: await this.friendBuilds() }))
+    })
     this.server.onEventAnyClient('CLIENT->MAIN::pob-compare', ({ requestId, a, b, selA, selB }) => {
       this.reply('MAIN->CLIENT::pob-compare', requestId, async () => ({
         a: await this.readBuildSummary(a, selA),
@@ -228,7 +232,7 @@ export class PobImpact {
     })
   }
 
-  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-craft'> (
+  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-friend-builds' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-craft'> (
     name: N, requestId: number, work: () => Promise<Record<string, unknown>>
   ) {
     const send = this.server.replyTo()
@@ -1033,9 +1037,30 @@ export class PobImpact {
 
   // Deathloom fork (idea 6): one build of the player folder, read from the file
   // (no PoB needed). Only .xml files inside the player folder, at most 8 MB.
-  private async readBuildSummary (rel: unknown, sel?: PobSetSelection): Promise<PobBuildSummary> {
-    if (typeof rel !== 'string' || !rel.toLowerCase().endsWith('.xml')) throw new Error('Pick two builds')
-    const root = path.resolve(this.playerDir())
+  // Deathloom fork (B3): every other player's builds (synced folders), for Compare
+  async friendBuilds (): Promise<Array<{ player: string, builds: string[] }>> {
+    const own = (this.cfg?.player ?? '').toLowerCase()
+    const out: Array<{ player: string, builds: string[] }> = []
+    for (const player of (await this.players()).slice(0, 40)) {
+      if (player.toLowerCase() === own) continue
+      const builds = await this.findBuilds(path.join(this.cfg!.buildsDir, player))
+      if (builds.length) out.push({ player, builds: builds.slice(0, 500) })
+    }
+    return out
+  }
+
+  // "@Player|3.30/Build.xml" = a build in another player's folder (B3), else the viewed folder
+  private async compareRoot (ref: string): Promise<{ root: string, rel: string }> {
+    const m = /^@([A-Za-z0-9_][A-Za-z0-9_.-]{0,60})\|(.+)$/.exec(ref)
+    if (!m) return { root: path.resolve(this.playerDir()), rel: ref }
+    const player = (await this.players()).find(p => p.toLowerCase() === m[1].toLowerCase())
+    if (!player || !this.cfg?.buildsDir) throw new Error(`No builds from ${m[1]} on this PC`)
+    return { root: path.resolve(this.cfg.buildsDir, player), rel: m[2] }
+  }
+
+  private async readBuildSummary (ref: unknown, sel?: PobSetSelection): Promise<PobBuildSummary> {
+    if (typeof ref !== 'string' || !ref.toLowerCase().endsWith('.xml')) throw new Error('Pick two builds')
+    const { root, rel } = await this.compareRoot(ref)
     if (!path.resolve(root, rel).startsWith(root + path.sep)) throw new Error('Not in your builds folder')
     // Deathloom fork (Q4 review): real paths, so a link inside the folder can't point outside it
     const full = await realFileInside(root, rel).catch(() => undefined)
