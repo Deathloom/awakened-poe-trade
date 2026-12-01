@@ -105,7 +105,8 @@ const MODULES = {
   'divine-reroll': 'renderer/src/web/craft/divine-reroll.ts',
   'div-cards': 'renderer/src/web/money/div-cards.ts',
   dust: 'renderer/src/web/money/dust.ts',
-  'unid-gamble': 'renderer/src/web/price-check/unidentified-resolver/unid-gamble.ts'
+  'unid-gamble': 'renderer/src/web/price-check/unidentified-resolver/unid-gamble.ts',
+  'font-gems': 'renderer/src/web/price-check/related-items/font-gems.ts'
 }
 
 // renderer imports the tested code doesn't use at runtime
