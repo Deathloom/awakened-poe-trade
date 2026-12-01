@@ -112,6 +112,7 @@ const MODULES = {
   'unid-gamble': 'renderer/src/web/price-check/unidentified-resolver/unid-gamble.ts',
   'font-gems': 'renderer/src/web/price-check/related-items/font-gems.ts',
   'death-recap': 'renderer/src/web/companion/death-recap.ts',
+  'shopping-flag': 'renderer/src/web/price-check/shopping-flag/shopping-flag.ts',
   'desktop-tabs': 'renderer/src/web/desktop/tabs.ts',
   'all-panels': 'renderer/src/web/desktop/all-panels.ts',
   'panel-names': 'renderer/src/web/desktop/panel-names.ts',

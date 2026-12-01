@@ -49,6 +49,7 @@
         </template>
         <template v-else-if="!isPoe2 && item?.isOk()">
           <unidentified-resolver :item="item.value" @identify="handleIdentification($event)" />
+          <shopping-flag :names="[item.value.info.refName]" />
           <checked-item v-if="isLeagueSelected"
             :item="item.value" :advanced-check="advancedCheck" :initial-search="initialSearch" />
         </template>
@@ -91,6 +92,7 @@ import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
 import { ItemCategory, ItemRarity, parseClipboard, ParsedItem } from '@/parser'
 import RelatedItems from './related-items/RelatedItems.vue'
+import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import RateLimiterState from './trade/RateLimiterState.vue'
 import UnidentifiedResolver from './unidentified-resolver/UnidentifiedResolver.vue'
 import CheckPositionCircle from './CheckPositionCircle.vue'
@@ -153,6 +155,7 @@ export default defineComponent({
     UnidentifiedResolver,
     BackgroundInfo,
     RelatedItems,
+    ShoppingFlag,
     RateLimiterState,
     CheckPositionCircle,
     ItemQuickPrice,
