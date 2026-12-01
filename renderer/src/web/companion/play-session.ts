@@ -36,6 +36,8 @@ export interface PlaySession {
   // on, map and area time stand still; afkMs = AFK time this session (finished stretches)
   afkSince?: number
   afkMs?: number
+  // Deathloom fork (W11): drops you counted this session (item name → count)
+  drops?: Record<string, number>
   // time per area this session (ms, by area name), for "where the time went"
   zones?: Record<string, number>
   mechanics: Record<string, number>
@@ -185,6 +187,23 @@ export function addMapLoot (seed: string, code: string, chaos: number, set = fal
     run.loot = Math.max(0, Math.round(((set ? 0 : (run.loot ?? 0)) + chaos) * 10) / 10)
     savePlaySession(s)
   }
+  return s
+}
+
+// Deathloom fork (W11): count a drop (qty < 0 takes some off); reads the newest copy
+export const MAX_DROP_KINDS = 40
+export function countDrop (s: PlaySession, name: string, qty = 1): PlaySession {
+  const n = name.trim().slice(0, 80)
+  if (!n || !Number.isFinite(qty) || qty === 0) return s
+  const drops = { ...(s.drops ?? {}) }
+  if (!(n in drops) && qty > 0 && Object.keys(drops).length >= MAX_DROP_KINDS) return s
+  const next = Math.max(0, Math.round((drops[n] ?? 0) + qty))
+  drops[n] = next
+  return { ...s, drops: Object.fromEntries(Object.entries(drops).filter(([, c]) => c > 0)) }
+}
+export function addDrop (name: string, qty = 1): PlaySession {
+  const s = countDrop(loadPlaySession(), name, qty)
+  savePlaySession(s)
   return s
 }
 

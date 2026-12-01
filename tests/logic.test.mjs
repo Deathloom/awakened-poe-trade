@@ -2625,3 +2625,17 @@ test('market: budget plan, cheapest first, cumulative checkpoints', async () => 
   ])
   assert.equal(mt.budgetPlan([], 200).length, 0)
 })
+
+test('play session: drop counter (W11)', async () => {
+  const ps = await import('./.build/play-session.mjs')
+  let s = ps.emptySession(1)
+  s = ps.countDrop(s, ' Divine Orb ', 1)
+  s = ps.countDrop(s, 'Divine Orb', 2)
+  assert.deepEqual(s.drops, { 'Divine Orb': 3 })
+  s = ps.countDrop(s, 'Divine Orb', -5)
+  assert.deepEqual(s.drops, {})
+  s = ps.countDrop(s, '', 1)
+  assert.deepEqual(s.drops, {})
+  for (let i = 0; i < ps.MAX_DROP_KINDS + 3; i++) s = ps.countDrop(s, `Item ${i}`, 1)
+  assert.equal(Object.keys(s.drops).length, ps.MAX_DROP_KINDS)
+})

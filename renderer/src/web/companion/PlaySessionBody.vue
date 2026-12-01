@@ -40,6 +40,18 @@
           Cost/map <input :value="cost || ''" type="number" min="0" class="w-12 bg-gray-900 rounded px-1" placeholder="0" @change="setCost(($event.target as HTMLInputElement).valueAsNumber)"> {{ unit }}</span>
       </div>
 
+      <!-- Deathloom fork (W11): drop counter; a counted drop adds its poe.ninja price to the map's loot -->
+      <div v-if="lootTarget || drops.length" class="flex flex-wrap items-center gap-1">
+        <span class="lg-sub mr-1" title="Count what dropped: pick an item (poe.ninja price is added to this map's loot). Click a chip for one more, right-click for one less.">Drops:</span>
+        <button v-for="[name, n] of drops" :key="name" class="px-1 rounded bg-gray-900 text-gray-300 hover:bg-gray-700"
+          :title="`${dropPrice(name) == null ? 'No poe.ninja price' : money(dropPrice(name)! * n)} · click +1, right-click −1`"
+          @click="countOne(name, 1)" @contextmenu.prevent="countOne(name, -1)">{{ name }} ×{{ n }}</button>
+        <input v-if="lootTarget" v-model="dropInput" list="session-drop-items" class="w-36 bg-gray-900 rounded px-1" placeholder="+ drop…" spellcheck="false"
+          @change="countOne(dropInput, 1); dropInput = ''">
+        <datalist id="session-drop-items"><option v-for="n of dropNames" :key="n" :value="n" /></datalist>
+        <span v-if="dropsWorth > 0" class="ml-auto text-gray-500" title="Counted drops at today's poe.ninja prices">≈ {{ money(dropsWorth) }}</span>
+      </div>
+
       <div v-if="current" class="text-gray-200">
         <span class="lg-sub">Now:</span> {{ current.name || current.code }}
         <span class="text-gray-500">(area level {{ current.level }})</span>
@@ -117,9 +129,10 @@ import { gameKey } from '../game-storage'
 import { computed, onUnmounted, ref, watch as vueWatch } from 'vue'
 import {
   currentMapMs, topZones, sessionAfkMs, emptySession, loadPlaySession, PLAY_SESSION_KEY, savePlaySession, sessionHints, type PlaySession,
-  addMapLoot, mapProfit, loadMapCost, saveMapCost, MAP_COST_KEY, loadLastSession, keepLastSession, LAST_SESSION_KEY
+  addMapLoot, addDrop, mapProfit, loadMapCost, saveMapCost, MAP_COST_KEY, loadLastSession, keepLastSession, LAST_SESSION_KEY
 } from './play-session'
 import { usePoeninja } from '@/web/background/Prices'
+import { useMarket } from '@/web/market-history/use-market'
 import { AppConfig } from '@/web/Config'
 import UiMenu, { type UiMenuItem } from '@/web/ui/UiMenu.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from './char-level'
@@ -247,6 +260,29 @@ function setLoot (chaos: number) {
   const t = lootTarget.value
   if (t) s.value = addMapLoot(t.seed, t.code, chaos, true)
 }
+// Deathloom fork (W11): drop counter
+const market = useMarket()
+const dropInput = ref('')
+const dropNames = computed(() => [...market.itemIndex.value.keys()].sort())
+const drops = computed(() => Object.entries(s.value.drops ?? {}).sort((a, b) => b[1] - a[1]))
+function dropPrice (name: string) { return market.itemPrice(name) }
+const dropsWorth = computed(() => drops.value.reduce((a, [name, n]) => a + (dropPrice(name) ?? 0) * n, 0))
+function countOne (name: string, qty: number) {
+  const n = name.trim()
+  if (!n) return
+  const before = s.value.drops?.[n] ?? 0
+  if (qty < 0 && !before) return
+  s.value = addDrop(n, qty)
+  const p = dropPrice(n)
+  if (!p || (s.value.drops?.[n] ?? 0) === before) return
+  if (qty > 0) addLoot(p)
+  else takeLoot(p)
+}
+function takeLoot (chaos: number) {
+  const t = lootTarget.value
+  if (t && chaos > 0) s.value = addMapLoot(t.seed, t.code, -chaos)
+}
+
 function setCost (v: number) {
   cost.value = Number.isFinite(v) && v > 0 ? v : 0
   saveMapCost(cost.value)
