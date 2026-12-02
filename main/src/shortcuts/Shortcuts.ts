@@ -5,6 +5,7 @@ import { typeInChat, stashSearch } from './text-box'
 import { WidgetAreaTracker } from '../windowing/WidgetAreaTracker'
 import { HostClipboard } from './HostClipboard'
 import { OcrWorker } from '../vision/link-main'
+import { looksLikeMapTooltip } from '../../../ipc/check-route'
 import type { ShortcutAction, HudPanel } from '../../../ipc/types'
 
 // Deathloom fork: Orbhoarder window tab for a panel that's in neither the overlay nor in game
@@ -256,29 +257,15 @@ export class Shortcuts {
         } else if (entry.action.type === 'ocr-text' && entry.action.target === 'essence-scan') {
           // Deathloom fork: essence scan. One screenshot of the game window, text read
           // around the mouse and in the top-centre monster bar; prices are added by the overlay.
-          const { action } = entry
-          const pressTime = Date.now()
-          const send = (regions: string[][], ocrTime: number, error?: 'platform' | 'ocr-files') => {
-            this.server.sendEventTo('last-active', {
-              name: 'MAIN->CLIENT::ocr-text',
-              payload: { target: action.target, pressTime, ocrTime, paragraphs: regions.flat(), regions, error }
-            })
-          }
-          if (process.platform !== 'win32') { send([], 0, 'platform'); return }
-          const bounds = this.poeWindow.bounds
-          const cursor = screen.dipToScreenPoint(screen.getCursorScreenPoint())
-          const imageData = this.poeWindow.screenshot()
-          this.ocrWorker.readTextLines({
-            width: bounds.width,
-            height: bounds.height,
-            data: imageData
-          }, essenceScanRegions((cursor.x - bounds.x) / bounds.width, (cursor.y - bounds.y) / bounds.height))
-            .then(result => { send(result.regions, result.elapsed) })
-            .catch(() => { send([], 0, 'ocr-files') })
+          this.scanEssence()
         } else if (entry.action.type === 'ocr-text' && entry.action.target === 'map-scan') {
           // Deathloom fork (map scan): read the hovered map / waystone tooltip's mod
           // lines from a screenshot (display only; no keys or clicks sent to the game)
           this.scanMapMods()
+        } else if (entry.action.type === 'ocr-text' && entry.action.target === 'scan') {
+          // Deathloom fork (hotkey consolidation): one Scan key. Map scan first; when the
+          // text read doesn't look like a map / waystone tooltip, the essence scan runs instead.
+          this.scanMapMods(true)
         }
       })
 
@@ -292,7 +279,29 @@ export class Shortcuts {
     }
   }
 
-  private scanMapMods () {
+  private scanEssence (shot?: { imageData: ReturnType<GameWindow['screenshot']>, bounds: GameWindow['bounds'], cursor: { x: number, y: number } }) {
+    const pressTime = Date.now()
+    const send = (regions: string[][], ocrTime: number, error?: 'platform' | 'ocr-files') => {
+      this.server.sendEventTo('last-active', {
+        name: 'MAIN->CLIENT::ocr-text',
+        payload: { target: 'essence-scan', pressTime, ocrTime, paragraphs: regions.flat(), regions, error }
+      })
+    }
+    if (process.platform !== 'win32') { send([], 0, 'platform'); return }
+    const bounds = shot?.bounds ?? this.poeWindow.bounds
+    const cursor = shot?.cursor ?? screen.dipToScreenPoint(screen.getCursorScreenPoint())
+    const imageData = shot?.imageData ?? this.poeWindow.screenshot()
+    this.ocrWorker.readTextLines({
+      width: bounds.width,
+      height: bounds.height,
+      data: imageData
+    }, essenceScanRegions((cursor.x - bounds.x) / bounds.width, (cursor.y - bounds.y) / bounds.height))
+      .then(result => { send(result.regions, result.elapsed) })
+      .catch(() => { send([], 0, 'ocr-files') })
+  }
+
+  // fallbackToEssence: the Scan key; nothing map-like read → essence scan on the same picture
+  private scanMapMods (fallbackToEssence = false) {
     const pressTime = Date.now()
     const position = screen.getCursorScreenPoint()
     const send = (paragraphs: string[], message?: string, ocrTime = 0) => {
@@ -302,7 +311,7 @@ export class Shortcuts {
       })
     }
     if (process.platform !== 'win32') {
-      send([], 'Map scan works on Windows only.')
+      send([], fallbackToEssence ? 'Scan works on Windows only.' : 'Map scan works on Windows only.')
       return
     }
     const bounds = this.poeWindow.bounds
@@ -321,9 +330,17 @@ export class Shortcuts {
         { width: bounds.width, height: bounds.height, data: imageData },
         { x: cursor.x - bounds.x, y: cursor.y - bounds.y }
       ).then(result => {
-        send(result.lines.map(l => l.text), undefined, result.elapsed)
+        const lines = result.lines.map(l => l.text)
+        if (fallbackToEssence && !looksLikeMapTooltip(lines)) {
+          this.scanEssence({ imageData, bounds, cursor })
+          return
+        }
+        send(lines, undefined, result.elapsed)
       })
-    }).catch(() => { send([], 'Reading the screen failed.') })
+    }).catch(() => {
+      if (fallbackToEssence) this.scanEssence({ imageData, bounds, cursor })
+      else send([], 'Reading the screen failed.')
+    })
   }
 
   private unregister () {

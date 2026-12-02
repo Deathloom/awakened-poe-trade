@@ -559,13 +559,9 @@ function upgradeConfig (_config: Config): Config {
     config.pob.hotkeysV4 = true
   }
   if (!config.pob.hotkeysV5) {
-    // Deathloom fork (W8, 1 Dec 2026): loot filter editor on Ctrl+Shift+F, unless taken
-    const used = new Set<string>([config.overlayKey, config.pob.gearPanelKey, config.pob.guideKey, config.pob.openPobKey, config.pob.tradesKey,
-      config.pob.boardKey, config.pob.boardPostKey, config.pob.marketSearchKey, ...Object.values(config.pob.panelKeys ?? {}),
-      ...config.commands.map(c => c.hotkey), ...(config.pob.searchStrings ?? []).map(s => s.hotkey),
-      ...config.widgets.flatMap(w => Object.entries(w).filter(([k]) => /key$/i.test(k)).map(([, v]) => v))]
-      .filter((k): k is string => typeof k === 'string'))
-    if (config.pob.lootFilterKey === undefined) config.pob.lootFilterKey = used.has('Ctrl + Shift + F') ? null : 'Ctrl + Shift + F'
+    // Deathloom fork (W8, 1 Dec 2026) set Ctrl+Shift+F for the loot filter here. Since the hotkey
+    // consolidation (2 Dec 2026) the Check card's "Open as…" switch has it, so no key is added;
+    // configs that already got Ctrl+Shift+F keep it (a Direct shortcut).
     config.pob.hotkeysV5 = true
   }
   // Deathloom fork (2026-11-14): stash tracker removed (GGG rules: no login cookie in shared apps)
@@ -758,6 +754,14 @@ function getConfigForHost (): HostConfig {
       action: { type: 'ocr-text', target: 'essence-scan' }
     })
   }
+  // Deathloom fork (hotkey consolidation): one Scan key, map scan first, else essence scan
+  if (config.pob?.scanKey) {
+    actions.push({
+      shortcut: config.pob.scanKey,
+      keepModKeys: true,
+      action: { type: 'ocr-text', target: 'scan' }
+    })
+  }
   // Deathloom fork (map scan): read the hovered map / waystone's mods from the screen
   if (config.pob?.mapScanKey) {
     actions.push({
@@ -928,6 +932,7 @@ export function defaultPobConfig (): PobConfig {
     openPobKey: 'Ctrl + P',
     panelKeys: {},
     hotkeysV2: true,
+    hotkeysV5: true,
     loadouts: {},
     chatButtons: 'copy',
     hud: defaultHudConfig(),

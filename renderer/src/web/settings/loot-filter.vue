@@ -43,7 +43,7 @@
       <!-- W8: loot filter editor edits -->
       <div class="text-base mt-4 mb-1">Your edits</div>
       <div class="text-gray-500 mb-1">
-        Press the loot filter hotkey (Settings → Hotkeys, Ctrl+Shift+F by default) on an item in game to see which rule of your filter catches it,
+        Check an item in game and pick Open as… → Loot filter rule (or set a Direct shortcut in Settings → Hotkeys) to see which rule of your filter catches it,
         then hide it or move it to another tier. Edits go at the top of the add-on (newest first), so they win over your filter's rules.
       </div>
       <div v-if="!edits.length" class="text-gray-500">None yet.</div>

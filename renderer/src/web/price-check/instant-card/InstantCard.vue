@@ -37,6 +37,8 @@
       <button class="btn flex-1" @click="$emit('live')">Live offers</button>
       <button class="btn" @click="$emit('details')">Details</button>
     </div>
+    <!-- Deathloom fork (hotkey consolidation): Open as… switch -->
+    <slot />
     <div class="text-xs text-gray-500 leading-snug">{{ hotkey }} again for live offers. Hold {{ hold }} to move onto the card.</div>
   </div>
 </template>
