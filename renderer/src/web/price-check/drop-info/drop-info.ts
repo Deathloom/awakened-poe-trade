@@ -1,0 +1,90 @@
+// Deathloom fork (W4): the drop line in the price check. Where a unique comes from (a
+// boss, a league mechanic, no longer drops) or the area level a base starts dropping at.
+// Data: public/data/wiki-drops.json and public/data/poe2/wiki-drops.json, built by
+// tools/gen-wiki-drops.mjs from the community wikis (CC BY-NC-SA 3.0, credited on the
+// line). Pure apart from the fetch in loadWikiDrops (tested in tests/drop-info.test.mjs).
+
+export type Game = 'poe1' | 'poe2'
+
+export interface WikiDrops {
+  v: number
+  source: string
+  licence: string
+  // l: area level it starts dropping at; r: drops only from a restricted source;
+  // d: no longer drops; t: the wiki's drop text (shortened)
+  uniques: Record<string, { l?: number, r?: 1, d?: 1, t?: string }>
+  bases: Record<string, { l: number, d?: 1 }>
+}
+
+export interface DropLine {
+  text: string
+  // full wiki text for the hover
+  detail?: string
+  tone: 'restricted' | 'gone' | 'plain'
+  // wiki page of the unique or base
+  wiki: string
+}
+
+const WIKI: Record<Game, string> = {
+  poe1: 'https://www.poewiki.net/wiki/',
+  poe2: 'https://www.poe2wiki.net/wiki/'
+}
+const SHORT = 90
+
+export function wikiUrl (game: Game, name: string): string {
+  return WIKI[game] + encodeURIComponent(name.replace(/ /g, '_')).replace(/%2F/g, '/')
+}
+
+// "Drops from Oshabi, Avatar of the Grove. Also ..." -> first sentence, at most SHORT chars.
+export function shortText (t: string): string {
+  const first = t.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? t
+  return first.length > SHORT ? first.slice(0, SHORT - 1).replace(/\s+\S*$/, '') + '…' : first
+}
+
+export function dropLine (
+  data: WikiDrops | null,
+  game: Game,
+  item: { unique: boolean, name?: string, base?: string }
+): DropLine | null {
+  if (!data) return null
+  if (item.unique) {
+    const e = item.name ? data.uniques[item.name] : undefined
+    if (!e) return null
+    const wiki = wikiUrl(game, item.name!)
+    if (e.d) {
+      return { text: e.t ? `No longer drops: ${shortText(e.t)}` : 'No longer drops', detail: e.t, tone: 'gone', wiki }
+    }
+    if (e.r) {
+      return {
+        text: e.t ? shortText(e.t) : 'Restricted drop (the wiki does not say where)',
+        detail: e.t,
+        tone: 'restricted',
+        wiki
+      }
+    }
+    return e.l ? { text: `World drop from area level ${e.l}`, tone: 'plain', wiki } : null
+  }
+  const b = item.base ? data.bases[item.base] : undefined
+  if (!b) return null
+  const wiki = wikiUrl(game, item.base!)
+  return b.d
+    ? { text: `Base no longer drops (legacy, was area level ${b.l})`, tone: 'gone', wiki }
+    : { text: `Base drops from area level ${b.l}`, tone: 'plain', wiki }
+}
+
+const loads = new Map<Game, Promise<WikiDrops | null>>()
+
+export function loadWikiDrops (game: Game): Promise<WikiDrops | null> {
+  let job = loads.get(game)
+  if (!job) {
+    const file = game === 'poe2' ? 'data/poe2/wiki-drops.json' : 'data/wiki-drops.json'
+    const mine: Promise<WikiDrops | null> = fetch(`${import.meta.env.BASE_URL}${file}`)
+      .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<WikiDrops> })
+      .then(d => (d && typeof d.uniques === 'object' && typeof d.bases === 'object') ? d : null)
+      // a failed read is tried again on the next price check
+      .catch(() => { if (loads.get(game) === mine) loads.delete(game); return null })
+    job = mine
+    loads.set(game, job)
+  }
+  return job
+}

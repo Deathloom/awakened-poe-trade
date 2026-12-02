@@ -51,6 +51,7 @@
           <unidentified-resolver :item="item.value" @identify="handleIdentification($event)" />
           <shopping-flag :names="[item.value.info.refName]" />
           <sold-before :name="item.value.info.refName" />
+          <drop-info game="poe1" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
           <checked-item v-if="isLeagueSelected"
             :item="item.value" :advanced-check="advancedCheck" :initial-search="initialSearch" />
         </template>
@@ -95,6 +96,7 @@ import { ItemCategory, ItemRarity, parseClipboard, ParsedItem } from '@/parser'
 import RelatedItems from './related-items/RelatedItems.vue'
 import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import SoldBefore from './shopping-flag/SoldBefore.vue'
+import DropInfo from './drop-info/DropInfo.vue'
 import RateLimiterState from './trade/RateLimiterState.vue'
 import UnidentifiedResolver from './unidentified-resolver/UnidentifiedResolver.vue'
 import CheckPositionCircle from './CheckPositionCircle.vue'
@@ -159,6 +161,7 @@ export default defineComponent({
     RelatedItems,
     ShoppingFlag,
     SoldBefore,
+    DropInfo,
     RateLimiterState,
     CheckPositionCircle,
     ItemQuickPrice,

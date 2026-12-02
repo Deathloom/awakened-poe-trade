@@ -17,6 +17,7 @@
     <unidentified-resolver :item="item.value" @identify="item = ok($event)" />
     <shopping-flag :names="[item.value.info.refName]" />
     <sold-before :name="item.value.info.refName" />
+    <drop-info game="poe2" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
     <!-- Deathloom fork (PoE2 wave P4): what the item does to your build (PoB-PoE2) -->
     <build-impact v-if="impactItem" :item="impactItem" class="mx-4 mt-4 -mb-2" />
     <!-- PoE2 wave 5: waystone mods bad for your build -->
@@ -40,6 +41,7 @@ import BuildImpact from './build-impact/BuildImpact.vue'
 import Poe2WaystoneWarnings from './Poe2WaystoneWarnings.vue'
 import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import SoldBefore from './shopping-flag/SoldBefore.vue'
+import DropInfo from './drop-info/DropInfo.vue'
 
 // not gear: PoB has nothing to compare
 const NOT_GEAR = new Set<ItemCategory>([

@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- **Drop info in the price check** (PoE1 and PoE2): a unique shows where it drops (a boss, a league mechanic, a vendor recipe) or that it no longer drops; a normal, magic or rare item shows the area level its base starts dropping at. Hover for the full text, "wiki" opens the page. From the PoE and PoE2 community wikis (CC BY-NC-SA 3.0); the weekly Data refresh keeps it current.
 - **Compare with a friend's build** (PoE1 and PoE2): Build → Gear → ⚖ Compare lists your friends' synced builds too, so you can see which passives, gear, gems and stats differ from theirs. Read only.
 - **Drop counter in This session** (PoE1 and PoE2): pick what dropped (any poe.ninja-priced currency, scarab, fragment…); it is counted for the session and its price goes on the current map's loot. Click a chip for one more, right-click for one less.
 - **Earlier versions of your builds** (PoE1 and PoE2): Build → ⋯ → Manage builds → clock button. Orbhoarder keeps a copy each time it loads a newly saved version of one of your builds (last 20, on this PC) and can put an old one back; the current version is kept first, so a restore can be undone.
