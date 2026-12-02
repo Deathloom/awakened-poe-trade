@@ -17,6 +17,7 @@ const data = {
     'Headhunter': { l: 40 },
     "Atziri's Promise": { l: 1, r: 1, t: 'Drops from Atziri, Queen of the Vaal. Also from the Uber version in the Alluring Abyss.' },
     'Odd Unique': { r: 1 },
+    'Balefire': {},
     'Old Unique': { d: 1, t: 'Legacy item.' }
   },
   bases: { 'Leather Belt': { l: 8 }, 'Old Base': { l: 30, d: 1 } }
@@ -33,6 +34,9 @@ test('drop info: uniques say where they drop', () => {
   assert.match(m.dropLine(data, 'poe1', { unique: true, name: 'Odd Unique' }).text, /does not say/)
   assert.equal(m.dropLine(data, 'poe2', { unique: true, name: 'Old Unique' }).tone, 'gone')
   assert.match(m.dropLine(data, 'poe2', { unique: true, name: 'Old Unique' }).wiki, /poe2wiki\.net\/wiki\/Old_Unique$/)
+  assert.equal(m.dropLine(data, 'poe1', { unique: true, name: 'Balefire', base: 'Leather Belt' }).text, 'World drop from area level 8')
+  assert.equal(m.dropLine(data, 'poe2', { unique: true, name: 'Balefire', base: 'Runemastered Leather Belt' }).text, 'World drop from area level 8')
+  assert.equal(m.dropLine(data, 'poe1', { unique: true, name: 'Balefire', base: 'Nope' }).text, 'World drop')
   assert.equal(m.dropLine(data, 'poe1', { unique: true, name: 'Unknown' }), null)
   assert.equal(m.dropLine(null, 'poe1', { unique: true, name: 'Headhunter' }), null)
 })
