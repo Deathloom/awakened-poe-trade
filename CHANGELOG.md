@@ -65,6 +65,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 - **Map scan and essence scan work out of the box** (PoE1 and PoE2): the screen-reading (OCR) files now come with Orbhoarder, so there's nothing to download or put in a folder. Only the Heist gem search still needs its own image file.
+- **Drop info** now shows for every unique the wiki lists (e.g. Balefire): uniques without their own drop level use their base's, PoE2 Runemastered/Runeforged bases included.
 - **PoE2 mode reads PoE2's own game log**: following your character, zones, the death recap and session tracking now always read PoE2's Client.txt in PoE2 mode, never PoE1's. Settings → General has separate Client.txt and game config paths for PoE2 (shown while PoE2 is active; a PoE2 path in the old shared setting moves over once). PoE2's log is now also found when the game was already running before the switch, in Steam libraries on other drives, and in an install folder with another name (by its "Path of Exile 2" window). Each game keeps its own read position, so switching games doesn't skip lines.
 ## [1.0.101] - 2026-11-29
 

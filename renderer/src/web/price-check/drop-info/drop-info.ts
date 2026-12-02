@@ -41,6 +41,12 @@ export function shortText (t: string): string {
   return first.length > SHORT ? first.slice(0, SHORT - 1).replace(/\s+\S*$/, '') + '…' : first
 }
 
+// PoE2 "Runemastered X" / "Runeforged X" bases drop as X.
+function baseEntry (data: WikiDrops, base?: string) {
+  if (!base) return undefined
+  return data.bases[base] ?? data.bases[base.replace(/^(?:Runemastered|Runeforged) /, '')]
+}
+
 export function dropLine (
   data: WikiDrops | null,
   game: Game,
@@ -62,9 +68,11 @@ export function dropLine (
         wiki
       }
     }
-    return e.l ? { text: `World drop from area level ${e.l}`, tone: 'plain', wiki } : null
+    // The wiki gives most uniques no level of their own: they drop where their base does.
+    const level = e.l ?? baseEntry(data, item.base)?.l
+    return { text: level ? `World drop from area level ${level}` : 'World drop', tone: 'plain', wiki }
   }
-  const b = item.base ? data.bases[item.base] : undefined
+  const b = baseEntry(data, item.base)
   if (!b) return null
   const wiki = wikiUrl(game, item.base!)
   return b.d
