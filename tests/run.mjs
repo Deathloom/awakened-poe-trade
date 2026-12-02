@@ -67,6 +67,7 @@ const MODULES = {
   'my-character': 'renderer/src/web/pob/my-character.ts',
   'gems-merged': 'renderer/src/web/pob/gems-merged.ts',
   'tree-step-logic': 'renderer/src/web/pob/tree-step-logic.ts',
+  'tree-overlay': 'renderer/src/web/pob/tree-overlay.ts',
   'item-defences': 'renderer/src/web/pob/item-defences.ts',
   'loadout-steps': 'renderer/src/web/pob/loadout-steps.ts',
   'market-tools': 'renderer/src/web/market-history/market-tools.ts',
