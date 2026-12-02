@@ -119,6 +119,8 @@ export interface PobConfig {
   essenceScanKey?: string | null
   // Map scan: hotkey that reads the hovered map / waystone tooltip's mods from the screen (OCR)
   mapScanKey?: string | null
+  // Hotkey consolidation (2 Dec 2026): one Scan key, map scan first then essence scan (none by default)
+  scanKey?: string | null
   // Deathloom fork: your saved stash / vendor searches (Build panel → Notes →
   // Search strings), with an optional hotkey that types it into the game's search.
   // Took over the upstream Stash search widget's entries (16 Nov 2026).
@@ -500,7 +502,8 @@ export interface ShortcutAction {
     type: 'ocr-text'
     // Deathloom fork: essence-scan (screen reading, prices added in the overlay),
     // map-scan = mod lines of the hovered map / waystone
-    target: 'heist-gems' | 'essence-scan' | 'map-scan'
+    // scan = one Scan key: map scan, else essence scan (hotkey consolidation)
+    target: 'heist-gems' | 'essence-scan' | 'map-scan' | 'scan'
   } | {
     type: 'trigger-event'
     target: string
@@ -916,6 +919,8 @@ type IpcItemText =
     item?: unknown
     position: { x: number, y: number }
     focusOverlay: boolean
+    // Deathloom fork: picked on a card's "Open as…" switch (the Check key's routing is skipped)
+    openAs?: boolean
   }>
 
 type IpcOcrText =

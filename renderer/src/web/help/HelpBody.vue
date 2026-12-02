@@ -21,7 +21,7 @@
           <table class="text-gray-300">
             <tr v-for="k of keys" :key="k.label"><td class="pr-4 py-0.5 text-yellow-200 whitespace-nowrap">{{ k.key || 'no hotkey' }}</td><td>{{ k.label }}</td></tr>
           </table>
-          <p class="hint">Change them in Settings → Hotkeys.</p>
+          <p class="hint">Change them in Settings → Hotkeys. Keys for one job each (wiki, loot filter, map scan only…) are under Direct shortcuts there; they're optional because the card's Open as… switch does the same.</p>
         </section>
 
         <section>
@@ -51,7 +51,7 @@
             <li><b>Panels over the game</b>: pin any panel with Settings → Panels → Where panels show.
               Drag them by the top bar, resize from the bottom-right corner. A panel set to click-through can't be dragged while you play: press Shift+Space first.</li>
             <li><b>Panels in the overlay</b>: the overlay menu lists them in the same order as the window's tabs. Hover a panel, click <b>Move</b> and drag one of the corner squares. A panel's hotkey pressed in game shows only that panel; Shift+Space shows the menu and every open panel.</li>
-            <li><b>Post to the friends' board</b>: set a hotkey in Settings → Hotkeys, hover an item and press it. The board opens in the overlay with the item filled in.</li>
+            <li><b>Post to the friends' board</b>: check an item, then Open as… → Post to friends' board (or set a Direct shortcut in Settings → Hotkeys). The board opens in the overlay with the item filled in.</li>
             <li><b>Chat buttons</b> (trade companion, market search, friends' board) copy the command, or send one chat message per click (setting). Nothing is ever sent by itself.</li>
             <template v-if="!poe2">
               <li><b>Fate reward values</b> (button at the bottom of the Covens cheat sheet): Fate reward types with their poe.ninja price per item, dearest first, and how many copies of a Fate pay.
@@ -146,6 +146,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { EXTRA_PANELS } from '@/web/desktop/panel-defs'
+import { POE1_ONLY_PANELS } from '@ipc/game'
 import { AppConfig } from '@/web/Config'
 import type { PriceCheckWidget } from '@/web/overlay/widgets'
 import { Host } from '@/web/background/IPC'
@@ -172,13 +173,20 @@ const keys = computed(() => {
   const pc = AppConfig<PriceCheckWidget>('price-check')
   return [
     { key: cfg.overlayKey, label: 'Open / close the overlay (Esc closes it too)' },
-    { key: pc?.hotkey ? `${pc.hotkeyHold} + ${pc.hotkey}` : '', label: 'Price check the item under the mouse' },
+    {
+      key: pc?.hotkey ? `${pc.hotkeyHold} + ${pc.hotkey}` : '',
+      label: poe2.value
+        ? 'Check the item under the mouse: price card; Open as… on the card for loot filter, board post, wiki, poedb, find similar'
+        : 'Check the item under the mouse: price card, or the map check for maps; Open as… on the card for the rest'
+    },
+    { key: pc?.hotkeyLocked ?? '', label: 'Check, focused (full window)' },
+    { key: pob?.scanKey ?? '', label: 'Scan (Windows): hovered map / waystone mods, else the essence monster' },
     { key: pob?.gearPanelKey, label: 'Build panel' },
     { key: pob?.guideKey, label: 'Campaign guide' },
     { key: pob?.tradesKey, label: 'Trade companion' },
     { key: pob?.openPobKey, label: 'Open Path of Building' },
     // panels added in 1.0.63: no hotkey until the player sets one
-    ...EXTRA_PANELS.filter(p => !p.ownHotkey).map(p => ({ key: pob?.panelKeys?.[p.panel] ?? '', label: p.label }))
+    ...EXTRA_PANELS.filter(p => !p.ownHotkey && !(poe2.value && POE1_ONLY_PANELS.has(p.panel))).map(p => ({ key: pob?.panelKeys?.[p.panel] ?? '', label: p.label }))
   ]
 })
 
