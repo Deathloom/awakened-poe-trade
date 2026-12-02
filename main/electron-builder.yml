@@ -31,6 +31,11 @@ files:
     filter: ["main.js", "vision.js"]
   - from: "../renderer/dist"
     to: "."
+# Deathloom fork: OCR files for map scan and essence scan (see build/script.mjs),
+# outside the asar so the OCR worker can load them
+extraResources:
+  - from: "dist/ocr"
+    to: "ocr"
 extraMetadata:
   main: "main.js"
   name: "loot-goblin"

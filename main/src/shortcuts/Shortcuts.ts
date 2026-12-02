@@ -314,7 +314,7 @@ export class Shortcuts {
     const imageData = this.poeWindow.screenshot()
     this.ocrWorker.isReady().then(ready => {
       if (!ready) {
-        send([], `OCR files missing: put them in ${this.ocrWorker.folder} (the same files the Heist gem OCR uses).`)
+        send([], 'Screen reading (OCR) could not start. Restart Orbhoarder; if it keeps happening, reinstall it.')
         return
       }
       return this.ocrWorker.readMapMods(
