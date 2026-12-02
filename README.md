@@ -113,6 +113,8 @@ Some features are ideas from [woke-poe-trade](https://github.com/guybnd/woke-poe
 
 The Divine re-roll odds in Craft and Profit → Div cards and Disenchant are ideas from the Codex of [Vlad-Linnik/awakened-poe-trade-loot-filter](https://github.com/Vlad-Linnik/awakened-poe-trade-loot-filter) (MIT, © Alexander Drozdov and contributors), rewritten for Orbhoarder without copying its code. The card list (set sizes and rewards, game data © Grinding Gear Games) was first taken from that fork's card snapshot.
 
+Drop levels and drop sources in the price check come from the item tables of the [PoE community wiki](https://www.poewiki.net/) and the [PoE2 community wiki](https://www.poe2wiki.net/), whose text is [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/): Orbhoarder is free and non-commercial, the text is shortened (markup removed), and `renderer/public/data/wiki-drops.json` and `renderer/public/data/poe2/wiki-drops.json` stay under that licence (`tools/gen-wiki-drops.mjs`, idea from woke-poe-trade's drop data, written fresh).
+
 Also relies on [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [libuiohook](https://github.com/kwhat/libuiohook), [RePoE](https://github.com/brather1ng/RePoE), [poeprices.info](https://www.poeprices.info/) and [poe.ninja](https://poe.ninja/).
 
 Game data and images © Grinding Gear Games.
