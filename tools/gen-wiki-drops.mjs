@@ -142,6 +142,8 @@ export function mergeUniqueRows (rows) {
   const out = {}
   const free = new Set()
   const monsters = {}
+  // lowest drop level per kind of row: 0 drops freely, 1 restricted, 2 no longer drops
+  const levels = {}
   for (const row of rows) {
     const name = plainText(row.name)
     if (!name) continue
@@ -149,7 +151,9 @@ export function mergeUniqueRows (rows) {
     const disabled = row['drop enabled'] === '0'
     const restricted = row['is drop restricted'] === '1'
     const prev = out[name] ?? {}
-    if (level && (!prev.l || level < prev.l)) prev.l = level
+    const kind = disabled ? 2 : restricted ? 1 : 0
+    const lv = levels[name] ??= [0, 0, 0]
+    if (level && (!lv[kind] || level < lv[kind])) lv[kind] = level
     if (!disabled && !restricted) free.add(name)
     else {
       const text = clip(plainText(row['drop text']))
@@ -164,6 +168,11 @@ export function mergeUniqueRows (rows) {
     delete out[name].d
     delete out[name].t
     delete monsters[name]
+  }
+  for (const [name, e] of Object.entries(out)) {
+    const lv = levels[name]
+    const l = free.has(name) ? lv[0] : e.r ? lv[1] : lv[2]
+    if (l) e.l = l
   }
   return { uniques: out, monsters }
 }
