@@ -1,6 +1,8 @@
 <template>
   <Widget :config="{ ...config, anchor }" move-handles="none" :removable="false" :inline-edit="false">
-    <template v-if="item">
+    <!-- Deathloom fork (map scan): mods read from the screen -->
+    <MapScan v-if="scan" :lines="scan.lines" :error="scan.error" :ocr-time="scan.ocrTime" :config="config.maps" />
+    <template v-else-if="item">
       <LootFilterRule v-if="mode === 'loot-filter'" :item="item" />
       <MapCheck v-else-if="isMapLike"
         :item="item" :config="config.maps" />
@@ -48,7 +50,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, shallowRef } from 'vue'
 import { MainProcess } from '@/web/background/IPC'
 import { ItemCategory, ItemRarity, parseClipboard, ParsedItem } from '@/parser'
 import { registerActions } from './hotkeyable-actions'
@@ -58,6 +60,7 @@ import Widget from '../overlay/Widget.vue'
 import MapCheck from '../map-check/MapCheck.vue'
 import ItemInfo from './ItemInfo.vue'
 import LootFilterRule from './LootFilterRule.vue'
+import MapScan from '../map-check/MapScan.vue'
 
 const props = defineProps<{
   config: ItemCheckWidget
@@ -75,12 +78,24 @@ registerActions()
 MainProcess.onEvent('MAIN->CLIENT::item-text', (e) => {
   if (e.target !== 'item-check' && e.target !== 'loot-filter') return
 
+  scan.value = null
   mode.value = e.target === 'loot-filter' ? 'loot-filter' : 'info'
   checkPosition.value = e.position
   item.value = parseClipboard(e.clipboard).unwrapOr(null)
   if (item.value) {
     wm.show(props.config.wmId)
   }
+})
+
+// Deathloom fork (map scan, 2 Dec 2026): the map scan key reads the hovered map's
+// mods from the screen; shown here like the map check
+const scan = shallowRef<{ lines: string[], error?: string, ocrTime: number } | null>(null)
+MainProcess.onEvent('MAIN->CLIENT::ocr-text', (e) => {
+  if (e.target !== 'map-scan') return
+  item.value = null
+  if (e.position) checkPosition.value = e.position
+  scan.value = { lines: e.paragraphs, error: e.message, ocrTime: e.ocrTime }
+  wm.show(props.config.wmId)
 })
 
 props.config.wmWants = 'hide'

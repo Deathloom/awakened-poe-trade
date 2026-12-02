@@ -35,6 +35,18 @@ export class OcrWorker {
     }
   }
 
+  // Deathloom fork (map scan)
+  get folder () { return this.binDir }
+
+  async isReady (): Promise<boolean> {
+    try { return await this.api.isReady() } catch { return false }
+  }
+
+  async readMapMods (image: ImageData, cursor: { x: number, y: number }) {
+    return await this.api.readMapMods(
+      Comlink.transfer(image, [image.data.buffer]), cursor)
+  }
+
   async findHeistGems (image: ImageData) {
     const result = await this.api.findHeistGems(
       Comlink.transfer(image, [image.data.buffer]))
