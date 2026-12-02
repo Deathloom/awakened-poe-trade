@@ -42,11 +42,11 @@
         <hotkey-input :modelValue="pob.treeOverlayKey ?? null" class="w-48" @update:modelValue="v => { pob.treeOverlayKey = v }" />
       </div>
       <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Essence scan: prices of the hovered essence monster's essences, read off the screen (Windows, needs the OCR files) <span class="text-gray-500 text-sm">(optional)</span></span>
+        <span class="flex-1">Essence scan: prices of the hovered essence monster's essences, read off the screen (Windows) <span class="text-gray-500 text-sm">(optional)</span></span>
         <hotkey-input :modelValue="pob.essenceScanKey ?? null" class="w-48" @update:modelValue="v => { pob.essenceScanKey = v }" />
       </div>
       <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Map scan: read the hovered map / waystone's mods from the screen and check them <span class="text-gray-500 text-sm">(optional, Windows, needs the OCR files)</span></span>
+        <span class="flex-1">Map scan: read the hovered map / waystone's mods from the screen and check them <span class="text-gray-500 text-sm">(optional, Windows)</span></span>
         <hotkey-input :modelValue="pob.mapScanKey ?? null" class="w-48" @update:modelValue="v => { pob.mapScanKey = v }" />
       </div>
       <div v-for="p of HOTKEY_EXTRA_PANELS" :key="p.panel" class="flex items-center gap-x-2 mb-1">

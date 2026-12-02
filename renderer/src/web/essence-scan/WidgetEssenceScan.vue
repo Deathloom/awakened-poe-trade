@@ -9,8 +9,7 @@
       </div>
       <div v-if="state.error === 'platform'" class="text-gray-400">Essence scan reads the screen and only works on Windows.</div>
       <div v-else-if="state.error === 'ocr-files'" class="text-gray-400">
-        The screen-reading (OCR) files aren't installed. They are the same files the Heist gem search uses:
-        put them in the <span class="font-mono">apt-data/cv-ocr</span> folder of Orbhoarder's settings folder, then restart Orbhoarder.
+        Screen reading (OCR) could not start. Restart Orbhoarder; if it keeps happening, reinstall it.
       </div>
       <template v-else-if="scan && scan.rows.length">
         <table class="w-full">

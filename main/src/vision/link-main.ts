@@ -8,7 +8,13 @@ import { app } from 'electron'
 import path from 'path'
 
 export class OcrWorker {
-  private binDir = path.join(app.getPath('userData'), 'apt-data/cv-ocr')
+  // Deathloom fork: the OCR files ship with the app (resources/ocr, from npm, see
+  // build/script.mjs). Only the Heist gem search's heist-lock.bmp (a crop of the
+  // game's UI, so not shipped) still goes in the user's apt-data/cv-ocr folder.
+  private binDir = app.isPackaged
+    ? path.join(process.resourcesPath, 'ocr')
+    : path.join(__dirname, 'ocr')
+  private userDir = path.join(app.getPath('userData'), 'apt-data/cv-ocr')
   private api: Comlink.Remote<WorkerAPI>
   private lang = ''
 
@@ -20,7 +26,7 @@ export class OcrWorker {
   static async create () {
     const worker = new OcrWorker()
     try {
-      await worker.api.init(worker.binDir)
+      await worker.api.init(worker.binDir, worker.userDir)
     } catch {}
     return worker
   }
@@ -34,9 +40,6 @@ export class OcrWorker {
       this.lang = lang
     }
   }
-
-  // Deathloom fork (map scan)
-  get folder () { return this.binDir }
 
   async isReady (): Promise<boolean> {
     try { return await this.api.isReady() } catch { return false }
