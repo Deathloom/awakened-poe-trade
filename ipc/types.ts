@@ -115,6 +115,8 @@ export interface PobConfig {
   lootFilterKey?: string | null
   // Deathloom fork (2 Dec 2026): shows / hides the passive tree over the game's tree (none by default)
   treeOverlayKey?: string | null
+  // Essence scan: read the essences of the hovered essence monster off the screen (none by default)
+  essenceScanKey?: string | null
   // Deathloom fork: your saved stash / vendor searches (Build panel → Notes →
   // Search strings), with an optional hotkey that types it into the game's search.
   // Took over the upstream Stash search widget's entries (16 Nov 2026).
@@ -494,7 +496,8 @@ export interface ShortcutAction {
     target: string
   } | {
     type: 'ocr-text'
-    target: 'heist-gems'
+    // Deathloom fork: essence-scan (screen reading, prices added in the overlay)
+    target: 'heist-gems' | 'essence-scan'
   } | {
     type: 'trigger-event'
     target: string
@@ -918,6 +921,10 @@ type IpcOcrText =
     pressTime: number
     ocrTime: number
     paragraphs: string[]
+    // Deathloom fork (essence scan): the lines of each screen part read
+    regions?: string[][]
+    // Deathloom fork (essence scan): 'platform' (Windows only) or 'ocr-files' (not installed)
+    error?: 'platform' | 'ocr-files'
   }>
 
 type IpcGameLog =

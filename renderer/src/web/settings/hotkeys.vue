@@ -41,6 +41,10 @@
         <span class="flex-1">Tree over the game: your build's passives over the game's passive tree <span class="text-gray-500 text-sm">(optional)</span></span>
         <hotkey-input :modelValue="pob.treeOverlayKey ?? null" class="w-48" @update:modelValue="v => { pob.treeOverlayKey = v }" />
       </div>
+      <div class="flex items-center gap-x-2 mb-1">
+        <span class="flex-1">Essence scan: prices of the hovered essence monster's essences, read off the screen (Windows, needs the OCR files) <span class="text-gray-500 text-sm">(optional)</span></span>
+        <hotkey-input :modelValue="pob.essenceScanKey ?? null" class="w-48" @update:modelValue="v => { pob.essenceScanKey = v }" />
+      </div>
       <div v-for="p of HOTKEY_EXTRA_PANELS" :key="p.panel" class="flex items-center gap-x-2 mb-1">
         <span class="flex-1">{{ p.label }} <span class="text-gray-500 text-sm">(optional)</span></span>
         <hotkey-input :modelValue="pob.panelKeys?.[p.panel] ?? null" class="w-48" @update:modelValue="v => setPanelKey(p.panel, v)" />

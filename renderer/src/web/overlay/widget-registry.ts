@@ -20,6 +20,7 @@ import WidgetPanel from './WidgetPanel.vue'
 import WidgetZoneSheet from '../cheats/WidgetZoneSheet.vue'
 import WidgetDeathRecap from '../companion/WidgetDeathRecap.vue'
 import WidgetTreeOverlay from '../pob/WidgetTreeOverlay.vue'
+import WidgetEssenceScan from '../essence-scan/WidgetEssenceScan.vue'
 import { panelWidgetSpecs } from './panel-widgets'
 
 // Deathloom fork: upstream widgets replaced by Orbhoarder panels. Still
@@ -63,6 +64,8 @@ registry.widgets.push(WidgetZoneSheet as unknown as WidgetComponent)
 registry.widgets.push(WidgetDeathRecap as unknown as WidgetComponent)
 // passive tree over the game's own tree (screen only)
 registry.widgets.push(WidgetTreeOverlay as unknown as WidgetComponent)
+// essence scan card (screen reading)
+registry.widgets.push(WidgetEssenceScan as unknown as WidgetComponent)
 // tree map, atlas tree, this session, market overview (one widget type each)
 for (const spec of panelWidgetSpecs()) {
   registry.widgets.push({ ...(WidgetPanel as object), widget: spec } as unknown as WidgetComponent)
