@@ -113,6 +113,8 @@ export interface PobConfig {
   boardPostKey?: string | null
   // W8: hotkey that copies the hovered item and shows which loot filter rule catches it
   lootFilterKey?: string | null
+  // Deathloom fork (2 Dec 2026): shows / hides the passive tree over the game's tree (none by default)
+  treeOverlayKey?: string | null
   // Essence scan: read the essences of the hovered essence monster off the screen (none by default)
   essenceScanKey?: string | null
   // Deathloom fork: your saved stash / vendor searches (Build panel → Notes →

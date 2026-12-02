@@ -83,6 +83,7 @@ function hintFor (type: string): string | undefined {
     case 'stash-search': return 'Stash search'
     case 'image-strip': return 'Image strip'
     case 'delve-grid': return 'Delve grid'
+    case 'tree-overlay': return `Tree over the game: your build's passives drawn over the game's passive tree${key(pob?.treeOverlayKey)}`
     case 'timer': return 'Stopwatch'
     default: {
       // app review S3: the other panels by their one name (panel-names.ts)
