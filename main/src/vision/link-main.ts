@@ -3,6 +3,7 @@ import * as Comlink from 'comlink'
 import nodeEndpoint from 'comlink/dist/umd/node-adapter'
 import type { WorkerAPI } from './link-worker'
 import type { ImageData } from './utils'
+import type { TextRegion } from './TextReader'
 import { app } from 'electron'
 import path from 'path'
 
@@ -38,5 +39,11 @@ export class OcrWorker {
     const result = await this.api.findHeistGems(
       Comlink.transfer(image, [image.data.buffer]))
     return result
+  }
+
+  // Deathloom fork: text lines in parts of the game window (essence scan)
+  async readTextLines (image: ImageData, regions: TextRegion[]) {
+    return await this.api.readTextLines(
+      Comlink.transfer(image, [image.data.buffer]), regions)
   }
 }

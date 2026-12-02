@@ -253,6 +253,28 @@ export class Shortcuts {
               }
             })
           }).catch(() => {})
+        } else if (entry.action.type === 'ocr-text' && entry.action.target === 'essence-scan') {
+          // Deathloom fork: essence scan. One screenshot of the game window, text read
+          // around the mouse and in the top-centre monster bar; prices are added by the overlay.
+          const { action } = entry
+          const pressTime = Date.now()
+          const send = (regions: string[][], ocrTime: number, error?: 'platform' | 'ocr-files') => {
+            this.server.sendEventTo('last-active', {
+              name: 'MAIN->CLIENT::ocr-text',
+              payload: { target: action.target, pressTime, ocrTime, paragraphs: regions.flat(), regions, error }
+            })
+          }
+          if (process.platform !== 'win32') { send([], 0, 'platform'); return }
+          const bounds = this.poeWindow.bounds
+          const cursor = screen.dipToScreenPoint(screen.getCursorScreenPoint())
+          const imageData = this.poeWindow.screenshot()
+          this.ocrWorker.readTextLines({
+            width: bounds.width,
+            height: bounds.height,
+            data: imageData
+          }, essenceScanRegions((cursor.x - bounds.x) / bounds.width, (cursor.y - bounds.y) / bounds.height))
+            .then(result => { send(result.regions, result.elapsed) })
+            .catch(() => { send([], 0, 'ocr-files') })
         }
       })
 
@@ -269,6 +291,16 @@ export class Shortcuts {
   private unregister () {
     globalShortcut.unregisterAll()
   }
+}
+
+// Deathloom fork (essence scan): where essence names show. Around the mouse (the label
+// of the hovered essence monster) and the top-centre bar (name + mods of the hovered monster).
+export function essenceScanRegions (cx: number, cy: number) {
+  const regions = [{ x: 0.3, y: 0, w: 0.4, h: 0.2 }]
+  if (cx >= 0 && cx <= 1 && cy >= 0 && cy <= 1) {
+    regions.push({ x: cx - 0.17, y: cy - 0.3, w: 0.34, h: 0.36 })
+  }
+  return regions
 }
 
 function pressKeysToCopyItemText (pressedModKeys: string[] = [], showModsKey: string) {
