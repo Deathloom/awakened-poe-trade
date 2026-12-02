@@ -29,6 +29,8 @@ const MODULES = {
   'poe2-sync': 'main/src/pob/poe2-sync.ts',
   'poe2-build-wants': 'renderer/src/web/market-history/poe2-build-wants.ts',
   'poe2-waystone-rules': 'renderer/src/web/map-check/poe2-waystone-rules.ts',
+  'map-scan': 'renderer/src/web/map-check/map-scan.ts',
+  'text-bands': 'main/src/vision/text-bands.ts',
   'map-mods': 'renderer/src/web/pob/map-mods.ts',
   'pob-caps': 'ipc/pob-caps.ts',
   'game-storage': 'renderer/src/web/game-storage.ts',

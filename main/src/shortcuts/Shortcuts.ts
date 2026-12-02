@@ -275,6 +275,10 @@ export class Shortcuts {
           }, essenceScanRegions((cursor.x - bounds.x) / bounds.width, (cursor.y - bounds.y) / bounds.height))
             .then(result => { send(result.regions, result.elapsed) })
             .catch(() => { send([], 0, 'ocr-files') })
+        } else if (entry.action.type === 'ocr-text' && entry.action.target === 'map-scan') {
+          // Deathloom fork (map scan): read the hovered map / waystone tooltip's mod
+          // lines from a screenshot (display only; no keys or clicks sent to the game)
+          this.scanMapMods()
         }
       })
 
@@ -286,6 +290,40 @@ export class Shortcuts {
         globalShortcut.unregister(shortcutToElectron(entry.shortcut))
       }
     }
+  }
+
+  private scanMapMods () {
+    const pressTime = Date.now()
+    const position = screen.getCursorScreenPoint()
+    const send = (paragraphs: string[], message?: string, ocrTime = 0) => {
+      this.server.sendEventTo('last-active', {
+        name: 'MAIN->CLIENT::ocr-text',
+        payload: { target: 'map-scan', pressTime, ocrTime, paragraphs, message, position }
+      })
+    }
+    if (process.platform !== 'win32') {
+      send([], 'Map scan works on Windows only.')
+      return
+    }
+    const bounds = this.poeWindow.bounds
+    if (!bounds) {
+      send([], 'The game window was not found.')
+      return
+    }
+    const cursor = screen.dipToScreenPoint(position)
+    const imageData = this.poeWindow.screenshot()
+    this.ocrWorker.isReady().then(ready => {
+      if (!ready) {
+        send([], `OCR files missing: put them in ${this.ocrWorker.folder} (the same files the Heist gem OCR uses).`)
+        return
+      }
+      return this.ocrWorker.readMapMods(
+        { width: bounds.width, height: bounds.height, data: imageData },
+        { x: cursor.x - bounds.x, y: cursor.y - bounds.y }
+      ).then(result => {
+        send(result.lines.map(l => l.text), undefined, result.elapsed)
+      })
+    }).catch(() => { send([], 'Reading the screen failed.') })
   }
 
   private unregister () {

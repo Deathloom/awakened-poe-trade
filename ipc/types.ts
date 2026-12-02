@@ -117,6 +117,8 @@ export interface PobConfig {
   treeOverlayKey?: string | null
   // Essence scan: read the essences of the hovered essence monster off the screen (none by default)
   essenceScanKey?: string | null
+  // Map scan: hotkey that reads the hovered map / waystone tooltip's mods from the screen (OCR)
+  mapScanKey?: string | null
   // Deathloom fork: your saved stash / vendor searches (Build panel → Notes →
   // Search strings), with an optional hotkey that types it into the game's search.
   // Took over the upstream Stash search widget's entries (16 Nov 2026).
@@ -496,8 +498,9 @@ export interface ShortcutAction {
     target: string
   } | {
     type: 'ocr-text'
-    // Deathloom fork: essence-scan (screen reading, prices added in the overlay)
-    target: 'heist-gems' | 'essence-scan'
+    // Deathloom fork: essence-scan (screen reading, prices added in the overlay),
+    // map-scan = mod lines of the hovered map / waystone
+    target: 'heist-gems' | 'essence-scan' | 'map-scan'
   } | {
     type: 'trigger-event'
     target: string
@@ -925,6 +928,9 @@ type IpcOcrText =
     regions?: string[][]
     // Deathloom fork (essence scan): 'platform' (Windows only) or 'ocr-files' (not installed)
     error?: 'platform' | 'ocr-files'
+    // Deathloom fork (map scan): why nothing was read (shown as is), and where the mouse was
+    message?: string
+    position?: { x: number, y: number }
   }>
 
 type IpcGameLog =

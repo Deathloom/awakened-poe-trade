@@ -758,6 +758,14 @@ function getConfigForHost (): HostConfig {
       action: { type: 'ocr-text', target: 'essence-scan' }
     })
   }
+  // Deathloom fork (map scan): read the hovered map / waystone's mods from the screen
+  if (config.pob?.mapScanKey) {
+    actions.push({
+      shortcut: config.pob.mapScanKey,
+      keepModKeys: true,
+      action: { type: 'ocr-text', target: 'map-scan' }
+    })
+  }
   // Deathloom fork: post the hovered item to the friends' trade board
   if (config.pob?.boardPostKey) {
     actions.push({
