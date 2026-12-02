@@ -119,6 +119,7 @@ const MODULES = {
   dust: 'renderer/src/web/money/dust.ts',
   'unid-gamble': 'renderer/src/web/price-check/unidentified-resolver/unid-gamble.ts',
   'font-gems': 'renderer/src/web/price-check/related-items/font-gems.ts',
+  'essence-scan': 'renderer/src/web/essence-scan/essence-scan.ts',
   'death-recap': 'renderer/src/web/companion/death-recap.ts',
   'shopping-flag': 'renderer/src/web/price-check/shopping-flag/shopping-flag.ts',
   'price-staleness': 'renderer/src/web/background/price-staleness.ts',
