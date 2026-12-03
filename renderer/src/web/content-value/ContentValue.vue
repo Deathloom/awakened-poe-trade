@@ -9,7 +9,7 @@
           <option v-for="d of defs" :key="d.id" :value="d.id">{{ d.name }}</option>
         </select>
         <span v-else class="text-gray-300">{{ def.name }}</span>
-        <input v-model="query" class="flex-1 min-w-0 bg-gray-900 rounded px-1" placeholder="Search a reward or tier (e.g. divine, 200%)" spellcheck="false" maxlength="80">
+        <input v-model="query" class="flex-1 min-w-0 bg-gray-900 rounded px-1" placeholder="Search a reward or tier (e.g. divine, 200%, Deafening)" spellcheck="false" maxlength="80">
         <select v-model="sort" class="bg-gray-900 rounded px-1" title="Sort">
           <option value="profit">Most profit</option>
           <option value="reward">Reward value</option>
@@ -30,7 +30,7 @@
             <th class="text-right font-normal pr-2" title="Tier shown on the item">Tier</th>
             <th class="text-right font-normal pr-2" title="poe.ninja value of what you get (cheapest listed version)">Value</th>
             <th class="text-right font-normal pr-2" title="poe.ninja value of what you put in">Cost</th>
-            <th class="text-right font-normal" title="Value − cost. ≤: part of the cost isn’t counted (e.g. an Ultimatum’s sacrifice), so the real gain is lower">Profit</th>
+            <th class="text-right font-normal" title="Value − cost. ≤: part of the cost isn’t counted (e.g. an Ultimatum’s sacrifice) or the result is random, so the real gain can be lower">Profit</th>
           </tr>
           <template v-for="r of shown" :key="r.id">
             <tr class="hover:bg-gray-700 align-top cursor-pointer" @click="open = open === r.id ? null : r.id">
@@ -50,7 +50,7 @@
             <tr v-if="open === r.id">
               <td colspan="5" class="pl-5 pb-1 text-gray-400">
                 <div>{{ r.howTo }}</div>
-                <div v-if="r.costNote" class="text-gray-500">Sacrifice: {{ r.costNote }}</div>
+                <div v-if="r.costNote" class="text-gray-500">Cost: {{ r.costNote }}</div>
                 <div v-else-if="r.cost.length" class="text-gray-500">Costs: {{ r.cost.map(c => `${c.name} x${c.qty}`).join(', ') }}</div>
                 <div v-if="r.rewardNote" class="text-gray-500">Reward: {{ r.rewardNote }}</div>
                 <div v-if="r.missing.length" class="text-gray-500">No poe.ninja price: {{ r.missing.join(', ') }}</div>

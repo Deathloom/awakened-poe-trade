@@ -8,6 +8,7 @@ import type { Game } from '@ipc/game'
 import { ULTIMATUM_CONTENT } from './ultimatum'
 import { BLIGHT_CONTENT } from './blight'
 import { BREACH_CONTENT, BREACH_CONTENT_POE2 } from './breach'
+import { ESSENCE_CONTENT_POE1, ESSENCE_CONTENT_POE2 } from './essence'
 
 export interface ContentItem {
   name: string
@@ -44,6 +45,8 @@ export interface ContentDef {
   // footer tip after "Priced live with poe.ninja." (default: click a row)
   hint?: string
   rows: ContentRow[]
+  // rows built from today's poe.ninja lists (e.g. every essence listed); used instead of rows
+  rowsFor?: (items: readonly PriceLookup[]) => ContentRow[]
   // rows made from a whole poe.ninja list (e.g. every Blighted map), top N by value:
   // for contents with too many items to list by hand (Blight, 3 Dec 2026)
   ninjaRows?: NinjaRowsSpec[]
@@ -58,10 +61,10 @@ export interface NinjaRowsSpec {
 }
 
 export const CONTENT_TABLES: Record<Game, ContentDef[]> = {
-  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT],
+  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT, ESSENCE_CONTENT_POE1],
   // PoE2's Trial of Chaos uses Inscribed Ultimatums as a key (no sacrifice / reward
   // trade), so Ultimatum has no PoE2 list.
-  poe2: [BREACH_CONTENT_POE2]
+  poe2: [BREACH_CONTENT_POE2, ESSENCE_CONTENT_POE2]
 }
 
 export const POE2_NOTE = "Inscribed Ultimatum rewards are PoE1 only: in PoE2 an Inscribed Ultimatum is the key to the Trial of Chaos, with no sacrifice or set reward to price. PoE2 content lists come here once they're added."
@@ -122,7 +125,7 @@ export function ninjaRowsOf (spec: NinjaRowsSpec, items: readonly PriceLookup[])
 }
 
 export function valueRows (def: ContentDef, items: readonly PriceLookup[]): ValuedRow[] {
-  const rows = [...def.rows, ...(def.ninjaRows ?? []).flatMap(spec => ninjaRowsOf(spec, items))]
+  const rows = [...(def.rowsFor ? def.rowsFor(items) : def.rows), ...(def.ninjaRows ?? []).flatMap(spec => ninjaRowsOf(spec, items))]
   return rows.map(row => {
     const missing: string[] = []
     const rewardValue = row.reward.length ? sum(row.reward, items, missing) : null
