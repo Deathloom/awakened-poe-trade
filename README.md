@@ -48,7 +48,7 @@ If you already use Awakened PoE Trade or PoE Overlay, close it first, because th
 | **Where panels show** | Per panel: in game, in the overlay and/or in the Orbhoarder window. |
 | **PoE2 mode** (beta) | Settings → General → Game: switch to Path of Exile 2. Finds the PoE2 window, log and config, lists PoE2 trade leagues and price checks PoE2 items on the PoE2 trade site (search, bulk exchange, filters; from Exiled Exchange 2). English game client only for now. Quick poe.ninja prices for currency, runes, soul cores, uniques and more. **Path of Building (PoE2)**: Settings → Path of Building, the tray menu or the Open Path of Building hotkey opens the official PoB for PoE2 (downloaded once at a pinned release); paste a build link or PoB code there to open it. |
 
-Shift+Space opens the full overlay. Hover the menu icons to see their names and hotkeys, or press **?** for a quick how-to. The Orbhoarder window's **Help** tab has the full help, an FAQ and links to build guides.
+Shift+Space opens the full overlay. If the overlay or a panel ever keeps your mouse, **Ctrl+Alt+Space** (or the tray menu's Give clicks back to the game) hands every click back to the game. Settings → **Switchboard** turns off tools you don't use (no hotkeys, no background checks), with Mapper, Levelling, Trader and Price check only presets. Hover the menu icons to see their names and hotkeys, or press **?** for a quick how-to. The Orbhoarder window's **Help** tab has the full help, an FAQ and links to build guides.
 
 ## Setting it up
 
