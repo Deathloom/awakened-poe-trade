@@ -190,6 +190,7 @@ export const ULTIMATUM_CONTENT: ContentDef = {
     { label: 'Inscribed Ultimatum tiers (poedb)', url: POEDB }
   ],
   updated: '2026-12-03',
+  hint: 'Price check an inscription (Ctrl+D) for its exact gain.',
   rows: [
     { id: 'mirror', label: 'Mirror a rare', tier: '200%', reward: [], cost: [], rewardNote: 'your rare + a mirrored copy', costNote: 'a mirrorable rare item', howTo: tierHow(200, 'Reward "Item and Mirrored Copy": sacrifice your best rare, get it back plus a copy. Worth as much as that rare sells for.') },
     { id: 'mageblood', label: 'Mageblood', tier: '200%', reward: [{ name: 'Mageblood', qty: 1 }], cost: [], costNote: SAC_UNIQUE, howTo: tierHow(200, 'Top tier unique reward; the sacrifice is named on the inscription.') },

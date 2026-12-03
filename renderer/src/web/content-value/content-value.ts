@@ -6,6 +6,7 @@
 // Pure logic, unit-tested in tests/content-value.test.mjs.
 import type { Game } from '@ipc/game'
 import { ULTIMATUM_CONTENT } from './ultimatum'
+import { DELIRIUM_POE1, DELIRIUM_POE2 } from './delirium'
 
 export interface ContentItem {
   name: string
@@ -40,13 +41,18 @@ export interface ContentDef {
   sources: Array<{ label: string, url: string }>
   updated: string
   rows: ContentRow[]
+  // rows built from today's poe.ninja list (e.g. one per Delirium Orb), so new or
+  // renamed items show up without a code change; appended after the fixed rows
+  dynamicRows?: (items: readonly PriceLookup[]) => ContentRow[]
+  // one line under the list (e.g. "price check an inscription for its exact gain")
+  hint?: string
 }
 
 export const CONTENT_TABLES: Record<Game, ContentDef[]> = {
-  poe1: [ULTIMATUM_CONTENT],
+  poe1: [ULTIMATUM_CONTENT, DELIRIUM_POE1],
   // PoE2's Trial of Chaos uses Inscribed Ultimatums as a key (no sacrifice / reward
-  // trade), so there is nothing to price yet; PoE2 contents get rows here later.
-  poe2: []
+  // trade), so there is no PoE2 Ultimatum list.
+  poe2: [DELIRIUM_POE2]
 }
 
 export const POE2_NOTE = "Inscribed Ultimatum rewards are PoE1 only: in PoE2 an Inscribed Ultimatum is the key to the Trial of Chaos, with no sacrifice or set reward to price. PoE2 content lists come here once they're added."
@@ -57,6 +63,8 @@ export interface PriceLookup {
   chaos: number
   variant?: string
   url?: string
+  // poe.ninja category slug (delirium-orbs, liquid-emotions…), for dynamicRows
+  category?: string
 }
 
 // cheapest poe.ninja line with this name (variants: 6-link, relic… cost more, so the
@@ -91,7 +99,8 @@ function sum (list: ContentItem[], items: readonly PriceLookup[], missing: strin
 }
 
 export function valueRows (def: ContentDef, items: readonly PriceLookup[]): ValuedRow[] {
-  return def.rows.map(row => {
+  const rows = def.dynamicRows ? [...def.rows, ...def.dynamicRows(items)] : def.rows
+  return rows.map(row => {
     const missing: string[] = []
     const rewardValue = row.reward.length ? sum(row.reward, items, missing) : null
     const costValue = row.cost.length ? sum(row.cost, items, missing) : 0

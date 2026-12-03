@@ -9,7 +9,7 @@
           <option v-for="d of defs" :key="d.id" :value="d.id">{{ d.name }}</option>
         </select>
         <span v-else class="text-gray-300">{{ def.name }}</span>
-        <input v-model="query" class="flex-1 min-w-0 bg-gray-900 rounded px-1" placeholder="Search a reward or tier (e.g. divine, 200%)" spellcheck="false" maxlength="80">
+        <input v-model="query" class="flex-1 min-w-0 bg-gray-900 rounded px-1" placeholder="Search a reward (e.g. divine, 200%, splinter)" spellcheck="false" maxlength="80">
         <select v-model="sort" class="bg-gray-900 rounded px-1" title="Sort">
           <option value="profit">Most profit</option>
           <option value="reward">Reward value</option>
@@ -30,7 +30,7 @@
             <th class="text-right font-normal pr-2" title="Tier shown on the item">Tier</th>
             <th class="text-right font-normal pr-2" title="poe.ninja value of what you get (cheapest listed version)">Value</th>
             <th class="text-right font-normal pr-2" title="poe.ninja value of what you put in">Cost</th>
-            <th class="text-right font-normal" title="Value − cost. ≤: the sacrifice is named on each inscription and not counted, so the real gain is lower">Profit</th>
+            <th class="text-right font-normal" title="Value − cost. ≤: part of the cost isn't priced (e.g. the sacrifice named on an inscription), so the real gain is lower">Profit</th>
           </tr>
           <template v-for="r of shown" :key="r.id">
             <tr class="hover:bg-gray-700 align-top cursor-pointer" @click="open = open === r.id ? null : r.id">
@@ -50,7 +50,7 @@
             <tr v-if="open === r.id">
               <td colspan="5" class="pl-5 pb-1 text-gray-400">
                 <div>{{ r.howTo }}</div>
-                <div v-if="r.costNote" class="text-gray-500">Sacrifice: {{ r.costNote }}</div>
+                <div v-if="r.costNote" class="text-gray-500">Cost: {{ r.costNote }}</div>
                 <div v-if="r.rewardNote" class="text-gray-500">Reward: {{ r.rewardNote }}</div>
                 <div v-if="r.missing.length" class="text-gray-500">No poe.ninja price: {{ r.missing.join(', ') }}</div>
               </td>
@@ -60,9 +60,9 @@
         <div v-if="!shown.length" class="text-gray-500 py-1">Nothing matches.</div>
       </div>
       <div class="px-2 py-1 text-gray-500 shrink-0">
-        <i class="fas fa-info-circle mr-1" />Rewards by tier from public guides ({{ def.updated }}; check each league):
+        <i class="fas fa-info-circle mr-1" />From public guides ({{ def.updated }}; check each league):
         <template v-for="(s, i) of def.sources" :key="s.url"><a href="#" class="hover:underline" @click.prevent="openUrl(s.url)">{{ s.label }}</a><template v-if="i < def.sources.length - 1">, </template></template>.
-        Priced live with poe.ninja. Click a row for how to get it; price check an inscription for its exact gain.
+        Priced live with poe.ninja. Click a row for how to get it.<template v-if="def.hint"> {{ def.hint }}</template>
       </div>
     </template>
   </div>
