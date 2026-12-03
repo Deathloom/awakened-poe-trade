@@ -647,6 +647,7 @@ export type IpcEvent =
   IpcHudDims |
   IpcHudTyping |
   IpcReportError |
+  IpcScanMisread |
   IpcUserReport |
   IpcUserReportResult |
   IpcToolsRequest |
@@ -721,6 +722,16 @@ type IpcReportError =
     where?: string
   }>
 
+// Deathloom fork (error log): scan lines that matched nothing, written to the log file
+type IpcScanMisread =
+  Event<'CLIENT->MAIN::scan-misread', {
+    target: 'map-scan' | 'essence-scan'
+    game: 'poe1' | 'poe2'
+    // every line read from the screen (OCR), and the ones not recognized
+    read: string[]
+    unrecognized: string[]
+  }>
+
 // Deathloom fork: Report a bug / Suggest a feature (desktop window)
 type IpcUserReport =
   Event<'CLIENT->MAIN::user-report', {
@@ -749,7 +760,7 @@ export interface RemoteInfo { enabled: boolean, listening: boolean, urls: string
 type IpcToolsRequest =
   Event<'CLIENT->MAIN::tools', {
     requestId: number
-    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save'
+    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open'
     enabled?: boolean
     // backup-save: the backup file's text
     text?: string
@@ -762,6 +773,8 @@ type IpcToolsResult =
     remote?: RemoteInfo
     // also diagnostics-save's result
     backup?: { ok: boolean, path?: string, text?: string, error?: string }
+    // log-info / log-open: the error log file
+    logPath?: string
   }>
 
 // Deathloom fork (Q10): loot filter add-on (Market → Shopping ⋯). Main lists the .filter

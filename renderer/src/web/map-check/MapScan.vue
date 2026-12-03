@@ -37,6 +37,7 @@ import { parseClipboard, type ParsedItem } from '@/parser'
 import { CLIENT_STRINGS as _$, ITEM_BY_REF, STATS_ITERATOR } from '@/assets/data'
 import { STATS_ITERATOR as POE2_STATS_ITERATOR } from '@/poe2/assets/data'
 import { loadPoe2Data } from '@/web/price-check/poe2-data'
+import { Host } from '@/web/background/IPC'
 import { buildModIndex, matchScannedLines, keepScannedLine, scanItemText, type ModIndex, type ScannedLine } from './map-scan'
 import type { MapCheckConfig } from './common'
 
@@ -54,10 +55,21 @@ const isPoe2 = computed(() => AppConfig().game === 'poe2')
 
 let poe1Index: ModIndex | null = null
 let poe2Index: ModIndex | null = null
-function areaModTexts (iter: Generator<{ fromAreaMods?: unknown, matchers: Array<{ string: string }> }>): string[] {
+type StatLike = { fromAreaMods?: unknown, matchers: Array<{ string: string }> }
+function areaModTexts (iter: Generator<StatLike>): string[] {
   const out: string[] = []
   for (const stat of iter) {
     if (!stat.fromAreaMods) continue
+    for (const m of stat.matchers) out.push(m.string)
+  }
+  return out
+}
+// Many map / waystone mods aren't marked as area mods in the data ("Monsters reflect
+// #% of Physical Damage", "Monsters are Unaffected by Shock", …): all explicit mods
+// come after the area mods, so an area mod still wins a tie.
+function explicitModTexts (iter: Generator<StatLike>): string[] {
+  const out: string[] = []
+  for (const stat of iter) {
     for (const m of stat.matchers) out.push(m.string)
   }
   return out
@@ -82,20 +94,40 @@ const item = computed<ParsedItem | null>(() => {
 
 const poe2Text = computed(() => matched.value.map(l => l.text ?? l.read).join('\n'))
 
+// Deathloom fork (error log): lines that matched no mod (or that the map check
+// couldn't read) go to the log file with everything read, for bug review
+function logMisreads (lines: string[], unrecognized: string[]) {
+  const uniq = [...new Set(unrecognized)]
+  if (!uniq.length) return
+  Host.sendEvent({ name: 'CLIENT->MAIN::scan-misread', payload: { target: 'map-scan', game: isPoe2.value ? 'poe2' : 'poe1', read: lines, unrecognized: uniq } })
+}
+
 watch(() => props.lines, async (lines) => {
   if (!lines.length) { matched.value = []; return }
   if (!isPoe2.value) {
     // map mods plus the ones you coloured (the default list has some that aren't marked as map mods)
-    poe1Index ??= buildModIndex([...areaModTexts(STATS_ITERATOR('fromAreaMods')), ...props.config.selectedStats.map(s => s.matcher)])
+    poe1Index ??= buildModIndex([
+      ...areaModTexts(STATS_ITERATOR('fromAreaMods')),
+      ...props.config.selectedStats.map(s => s.matcher),
+      ...explicitModTexts(STATS_ITERATOR('"explicit.'))
+    ])
     matched.value = matchScannedLines(lines, poe1Index).filter(keepScannedLine)
+    logMisreads(lines, [
+      ...matched.value.filter(l => !l.text).map(l => l.read),
+      ...(item.value?.unknownModifiers.map(m => m.text) ?? [])
+    ])
     return
   }
   poe2Ready.value = false
   try {
     await loadPoe2Data()
-    poe2Index ??= buildModIndex(areaModTexts(POE2_STATS_ITERATOR('fromAreaMods')))
+    poe2Index ??= buildModIndex([
+      ...areaModTexts(POE2_STATS_ITERATOR('fromAreaMods')),
+      ...explicitModTexts(POE2_STATS_ITERATOR('"explicit.'))
+    ])
     if (props.lines !== lines) return
     matched.value = matchScannedLines(lines, poe2Index).filter(keepScannedLine)
+    logMisreads(lines, matched.value.filter(l => !l.text).map(l => l.read))
   } catch {
     // no PoE2 data: show the lines as read
     matched.value = lines.map(read => ({ read, text: null, score: 0 }))
