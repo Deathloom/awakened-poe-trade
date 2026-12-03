@@ -9,7 +9,8 @@
       <PlaySessionBody v-else-if="sub === 'session'" class="h-full" />
       <MapModsBody v-else-if="sub === 'mods'" />
       <div v-else-if="sub === 'split'" class="h-full min-h-0 rounded bg-gray-800 overflow-y-auto text-xs"><LootSplit /></div>
-      <div v-else class="h-full min-h-0 rounded bg-gray-800 overflow-hidden"><MarketFarming /></div>
+      <!-- Strategy advisor (3 Dec 2026): Top 3 right now, above Farming -->
+      <div v-else class="h-full min-h-0 rounded bg-gray-800 overflow-hidden flex flex-col"><StrategyAdvisor compact class="shrink-0" /><MarketFarming class="flex-1 min-h-0" /></div>
     </template>
   </SubTabView>
 </template>
@@ -22,6 +23,7 @@ import { LazyPlaySessionBody as PlaySessionBody } from '../ui/LazyBodies'
 import { defineAsyncComponent } from 'vue'
 
 const MarketFarming = defineAsyncComponent(() => import('../market-history/MarketFarming.vue'))
+const StrategyAdvisor = defineAsyncComponent(() => import('../money/StrategyAdvisor.vue'))
 // Settings → Maps page (the mod list is big): loaded when the sub-tab opens
 const MapModsBody = defineAsyncComponent(() => import('./MapModsBody.vue'))
 const LootSplit = defineAsyncComponent(() => import('../money/LootSplit.vue'))

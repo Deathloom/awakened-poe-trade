@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- **Strategy advisor** (Profit → Advisor, plus Top 3 right now on Mapping → Farming; PoE1 and PoE2): which farming strategy makes the most currency now. A list of this league's popular strategies from public guides (setup Threads and orbs, loot, effort, atlas notes, sources), priced live with poe.ninja and labelled Highest profit, Easiest good option and Cheapest to start (uses your Currency counter total as budget); filter by what your build can run. Drop rates are community estimates; after 10 maps of a strategy in Farming your own numbers replace them. Start run sets Farming to that strategy and its cost per map. PoE2 shows your own strategies until its list is added after the 11 Dec league start.
+
 ## [1.0.102] - 2026-12-03
 
 **In short:** a big one for PoE1 and PoE2 alike. One **Check** key and one **Scan** key (map/waystone scan and essence scan read the screen, OCR files included), your build's passives drawn **over the game's tree**, drop info, mod tiers, "you need this" and ledger sell advice in the price check, an instant poe.ninja price card for currency and other exchange items, better sorted trade listings, a loot filter editor, Divine re-roll odds, Disenchant and Div cards, Friends → Group and Activity, saved trade searches, a budget plan, layout presets, Recent alerts, a death recap card, and the new **Hoard** look as default. Path of Building moves to the fork's newest version. Details below.

@@ -33,7 +33,7 @@ export const TAB_HELP: Record<string, HelpText> = {
   },
   'mapping/session': { text: 'This session: map timer, maps run, and the loot you add per map, and a <b>drop counter</b> (pick an item: count +1 and its poe.ninja price goes on the map\'s loot; right-click a chip for one less). Death recap is switched on or off here.', poe2: 'This session: waystone timer, maps run, and the loot you add per map (exalted prices), and a <b>drop counter</b> (pick an item: count +1 and its poe.ninja price goes on the map\'s loot; right-click a chip for one less). Death recap is switched on or off here.' },
   'mapping/mods': { text: 'Map mods to colour in the map check: the same list as Settings → Maps, with its own Save.' },
-  'mapping/farm': { text: 'Name what you\'re farming at the top; maps with loot added in This session then show profit per map and per hour, by strategy or league mechanic, with a weekly card and a nudge when a strategy drops off. <b>Cost per map</b>: add the scarabs, fragments or map you put in each map of a strategy (poe.ninja priced, plus a typed extra); the table then shows cost per map and the return (loot per 1 spent), so you see which setups really pay.' },
+  'mapping/farm': { text: 'Top 3 right now (from Profit → Advisor) at the top; ▶ starts farming one. Name what you\'re farming; maps with loot added in This session then show profit per map and per hour, by strategy or league mechanic, with a weekly card and a nudge when a strategy drops off. <b>Cost per map</b>: add the scarabs, fragments or map you put in each map of a strategy (poe.ninja priced, plus a typed extra); the table then shows cost per map and the return (loot per 1 spent), so you see which setups really pay.' },
   'mapping/split': { text: 'Party loot split: type the drop value (div or chaos; ex in PoE2), add players and shares, and copy one line for party chat. The party list is kept.' },
 
   'build': { text: 'Your Path of Building build. <b>Build</b> (top right) picks the build and loadout; <b>⋯</b> has Import, Build sharing, What changes between stages, Compare, Edit loadouts and Manage builds (with earlier versions to restore).' },
@@ -55,7 +55,8 @@ export const TAB_HELP: Record<string, HelpText> = {
   'market/sell': { text: 'Sell list: value now, a week of prices, "Falling: sell soon" or "Rising: can wait", and a copy button for a ~price note.' },
   'market/bulk': { text: 'Bulk sell: type the Currency Exchange ratio you see and compare it with poe.ninja; Copy makes a WTS line.' },
 
-  'profit': { text: 'Currency tools.', poe2: 'Currency counter (gems, div cards and disenchanting are PoE1 only).' },
+  'profit': { text: 'Currency tools.', poe2: 'Advisor and Currency counter (gems, div cards and disenchanting are PoE1 only).' },
+  'profit/advisor': { text: 'Advisor: which farming strategy makes the most currency now. A strategy list from public guides priced with poe.ninja, labelled Highest profit, Easiest good option and Cheapest to start; filter by what your build can run. After 10 maps of a strategy in Mapping → Farming your own numbers replace the estimate. <b>Start run</b> sets Farming to that strategy and its cost per map.', poe2: 'Advisor: your own Farming strategies ranked by profit per hour (after 10 maps each). The PoE2 strategy list comes after the 11 Dec league start.' },
   'profit/gems': { text: 'Gem levelling profit: buy level 1, sell levelled, per slot-day; + tracks the gems you are levelling now.' },
   'profit/counter': { text: "Currency counter: what your typed stash counts are worth at today's poe.ninja prices (one list per game)." },
   'profit/cards': { text: 'Div cards: divination card sets vs their reward at poe.ninja prices, best flips first.' },
@@ -118,6 +119,7 @@ export const TOOL_HELP: ToolHelp[] = [
   { id: 'boss-readiness', name: 'Boss readiness', where: 'build/progress', text: 'The build\'s saved PoB stats (max hit, resistances, DPS) against a rule of thumb per pinnacle boss.' },
   { id: 'divine-reroll', name: 'Divine re-roll', where: 'craft/divine', text: 'Odds of the rolls you want per Divine Orb.' },
   { id: 'loot-split', name: 'Loot split', where: 'mapping/split', text: 'Who gets what of a party drop, as one line for party chat.' },
+  { id: 'strategy-advisor', name: 'Strategy advisor', where: 'profit/advisor', text: 'Which farming strategy makes the most currency now: guide estimates priced with poe.ninja, replaced by your own runs after 10 maps. Top 3 also on Mapping → Farming.' },
   { id: 'div-cards', name: 'Div cards', where: 'profit/cards', poe1Only: true, text: 'Card sets vs their reward, best flips first.' },
   { id: 'disenchant', name: 'Disenchant', where: 'profit/dust', poe1Only: true, text: 'Uniques by Thaumaturgic Dust per chaos.' },
   { id: 'price-lines', name: 'Price lines', where: 'market/watched', how: '⋯ → Price line above / below…', text: 'An alert when an item\'s price crosses your line, on your phone or as a Windows notification.' },

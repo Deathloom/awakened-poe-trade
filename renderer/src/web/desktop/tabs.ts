@@ -19,7 +19,7 @@ export const VIEWS = [
   { key: 'build', label: 'Build', icon: 'fa-hammer', title: 'Gear, gems and tree of the active build, Build progress and Get a build' },
   { key: 'craft', label: 'Craft', icon: 'fa-flask', title: "Crafting simulator, Divine Orb re-roll odds, crafting costs, timeless jewel explorer and jewel finders (Megalomaniac, Watcher's Eye, Forbidden pair)" },
   { key: 'market', label: 'Market', icon: 'fa-chart-line', title: 'Prices: watched items, all poe.ninja prices, shopping and sell lists, bulk sell' },
-  { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Currency tools: currency counter, gem levelling, divination card flips, disenchanting' },
+  { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Currency tools: strategy advisor, currency counter, gem levelling, divination card flips, disenchanting' },
   { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: whispers and ledger, Market search, GGG's trade site" },
   { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: "Friends' trade board, build sharing and your group's activity" },
   { key: 'web', label: 'Web', icon: 'fa-window-maximize', title: 'poe.ninja in the window: stash tracker (PoE1), builds, economy; sign in to poe.ninja there (Orbhoarder never sees the page)' },
