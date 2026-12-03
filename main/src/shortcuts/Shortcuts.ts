@@ -260,14 +260,6 @@ export class Shortcuts {
               }
             })
           }).catch(() => {})
-        } else if (entry.action.type === 'ocr-text' && entry.action.target === 'essence-scan') {
-          // Deathloom fork: essence scan. One screenshot of the game window, text read
-          // around the mouse and in the top-centre monster bar; prices are added by the overlay.
-          this.scanEssence()
-        } else if (entry.action.type === 'ocr-text' && entry.action.target === 'map-scan') {
-          // Deathloom fork (map scan): read the hovered map / waystone tooltip's mod
-          // lines from a screenshot (display only; no keys or clicks sent to the game)
-          this.scanMapMods()
         } else if (entry.action.type === 'ocr-text' && entry.action.target === 'scan') {
           // Deathloom fork (hotkey consolidation): one Scan key. Map scan first; when the
           // text read doesn't look like a map / waystone tooltip, the essence scan runs instead.

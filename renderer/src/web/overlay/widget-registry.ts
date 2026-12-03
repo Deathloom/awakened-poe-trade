@@ -1,6 +1,5 @@
 import type { Component } from 'vue'
 import type { WidgetSpec } from './interfaces'
-import WidgetTimer from '../stopwatch/WidgetTimer.vue'
 import WidgetStashSearch from '../stash-search/WidgetStashSearch.vue'
 import WidgetMenu from './WidgetMenu.vue'
 import PriceCheckWindow from '@/web/price-check/PriceCheckWindow.vue'
@@ -26,7 +25,8 @@ import { panelWidgetSpecs } from './panel-widgets'
 // Deathloom fork: upstream widgets replaced by Orbhoarder panels. Still
 // registered (upstream merges stay simple) but can't be added any more, and
 // existing ones are removed from the settings (Config.ts).
-//   timer: This session has a stopwatch
+//   timer: This session has a stopwatch (audit 3 Dec: no longer registered;
+//     its saved widgets are still dropped in Config.ts)
 //   stash-search: saved search strings in Build panel → Notes
 export const REMOVED_WIDGETS: ReadonlySet<string> = new Set(['timer', 'stash-search'])
 
@@ -45,7 +45,6 @@ registry.widgets.push(WidgetMenu as unknown as WidgetComponent)
 registry.widgets.push(WidgetSettings as unknown as WidgetComponent)
 // Extra
 registry.widgets.push(WidgetItemSearch as unknown as WidgetComponent)
-registry.widgets.push(WidgetTimer as unknown as WidgetComponent)
 registry.widgets.push(WidgetStashSearch as unknown as WidgetComponent)
 registry.widgets.push(PriceCheckWindow as unknown as WidgetComponent)
 registry.widgets.push(WidgetItemCheck as unknown as WidgetComponent)

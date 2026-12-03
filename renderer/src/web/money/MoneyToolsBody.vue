@@ -107,8 +107,7 @@ const ninja = usePoeninja()
 const leagues = useLeagues()
 const league = computed(() => leagues.selectedId.value)
 const divine = computed(() => ninja.xchgRate.value)
-ninja.queuePricesFetch()
-const timer = setInterval(() => { ninja.queuePricesFetch() }, 10 * 60_000)
+onUnmounted(ninja.keepPricesFresh())
 
 const all = computed(() => {
   if (ninja.dbVersion.value < 0) return []
@@ -120,7 +119,6 @@ const counter = ref<CounterState>(loadCounter())
 const onStorage = (e: StorageEvent) => { if (e.key === gameKey(COUNTER_KEY)) counter.value = loadCounter() }
 window.addEventListener('storage', onStorage)
 onUnmounted(() => {
-  clearInterval(timer)
   window.removeEventListener('storage', onStorage)
 })
 const defaults = computed(() => defaultCurrencies(poe2.value ? 'poe2' : 'poe1'))

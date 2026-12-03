@@ -16,7 +16,6 @@ test('switchboard: hotkeys map to their module', () => {
   assert.equal(m.moduleOfAction({ type: 'stash-search', text: 'x' }), 'chat')
   assert.equal(m.moduleOfAction({ type: 'trigger-event', target: 'panel:atlas' }), 'mapping')
   assert.equal(m.moduleOfAction({ type: 'trigger-event', target: 'panel:money' }), 'trade')
-  assert.equal(m.moduleOfAction({ type: 'trigger-event', target: 'stopwatch-reset:4' }), 'mapping')
   assert.equal(m.moduleOfAction({ type: 'trigger-event', target: 'open-pob' }), 'build')
   assert.equal(m.moduleOfAction({ type: 'trigger-event', target: 'trade-board' }), 'friends')
   // always on

@@ -43,7 +43,6 @@ import SettingsPricecheck from '../price-check/settings-price-check.vue'
 import SettingsItemcheck from '../item-check/settings-item-check.vue'
 import SettingsMaps from '../map-check/settings-maps.vue'
 import SettingsStashSearch from '../stash-search/stash-search-editor.vue'
-import SettingsStopwatch from '../stopwatch/settings-stopwatch.vue'
 import SettingsItemSearch from '../item-search/settings-item-search.vue'
 import SettingsMenu from './SettingsMenu.vue'
 import { SETTINGS_GROUPS } from './settings-groups'
@@ -153,8 +152,6 @@ function menuByType (type?: string) {
   switch (type) {
     case 'stash-search':
       return [[SettingsStashSearch]]
-    case 'timer':
-      return [[SettingsStopwatch]]
     case 'item-check':
       return [[SettingsItemcheck, SettingsMaps]]
     case 'price-check':

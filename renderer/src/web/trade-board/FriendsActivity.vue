@@ -20,7 +20,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef } from 'vue'
+import { useNow } from '@/web/ui/use-now'
+import { computed, onUnmounted, shallowRef } from 'vue'
 import type { PullChange } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import { useBoard } from './board'
@@ -30,9 +31,8 @@ const { state, listings } = useBoard()
 const changes = shallowRef<PullChange[]>([])
 const listener = Host.onEvent('MAIN->CLIENT::pob-sync-state', (e) => { changes.value = e.changes ?? [] })
 Host.sendEvent({ name: 'CLIENT->MAIN::pob-sync', payload: { op: 'status' } })
-const now = ref(Date.now())
-const clock = setInterval(() => { if (document.visibilityState === 'visible') now.value = Date.now() }, 60_000)
-onUnmounted(() => { listener.abort(); clearInterval(clock) })
+const now = useNow(60_000)
+onUnmounted(() => { listener.abort() })
 
 const feed = computed(() => friendsFeed(listings.value, changes.value, state.value.login ?? ''))
 </script>

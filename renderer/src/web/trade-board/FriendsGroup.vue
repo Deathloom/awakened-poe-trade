@@ -47,7 +47,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { useNow } from '@/web/ui/use-now'
+import { computed } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { loadSellList } from '../market-history/market-tools'
 import { groupFiles, groupShare, listGroupFiles, setGroupShare } from './group-share-store'
@@ -57,9 +58,7 @@ import { agoText } from './friends-feed'
 listGroupFiles()
 const files = groupFiles
 const share = groupShare
-const now = ref(Date.now())
-const clock = setInterval(() => { if (document.visibilityState === 'visible') now.value = Date.now() }, 60_000)
-onUnmounted(() => clearInterval(clock))
+const now = useNow(60_000)
 
 const game = computed(() => AppConfig().game === 'poe2' ? 'poe2' : 'poe1')
 const league = computed(() => AppConfig().leagueId ?? '')
