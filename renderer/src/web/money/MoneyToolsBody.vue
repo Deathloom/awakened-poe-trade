@@ -17,6 +17,8 @@
          tab) keeps Loot split and Farming so they're still a hotkey away in game. -->
     <!-- Deathloom fork (Strategy advisor): which farming strategy pays most -->
     <StrategyAdvisor v-else-if="cur === 'advisor'" />
+    <!-- Deathloom fork (Content value): Inscribed Ultimatums first, by profit -->
+    <ContentValue v-else-if="cur === 'content'" :items="all" :money="money" />
     <MarketGems v-else-if="cur === 'gems'" class="flex-1 min-h-0" />
     <MarketFarming v-else-if="cur === 'farm'" class="flex-1 min-h-0" />
     <!-- Deathloom fork (N3): party loot split (copy a share line for party chat) -->
@@ -79,6 +81,7 @@ import { profitTabsFor, type ProfitTab } from './profit-tabs'
 const LootSplit = defineAsyncComponent(async () => await import('./LootSplit.vue'))
 const DivCards = defineAsyncComponent(async () => await import('./DivCards.vue'))
 const DustTable = defineAsyncComponent(async () => await import('./DustTable.vue'))
+const ContentValue = defineAsyncComponent(async () => await import('../content-value/ContentValue.vue'))
 const StrategyAdvisor = defineAsyncComponent(async () => await import('./StrategyAdvisor.vue'))
 
 // tab: the Orbhoarder window's Profit tab (Loot split and Farming live on Mapping there)

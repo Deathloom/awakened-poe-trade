@@ -10,13 +10,13 @@ const ids = (g, where) => profit.profitTabsFor(g, where).map(t => t.id)
 test('Profit shows in PoE2 (R1)', () => {
   assert.equal(game.POE1_ONLY_VIEWS.has('profit'), false)
   assert.equal(game.POE1_ONLY_PANELS.has('money'), false)
-  assert.deepEqual(ids('poe2', 'tab'), ['advisor', 'counter'])
-  assert.deepEqual(ids('poe2', 'panel'), ['advisor', 'counter', 'split', 'farm'])
+  assert.deepEqual(ids('poe2', 'tab'), ['advisor', 'content', 'counter'])
+  assert.deepEqual(ids('poe2', 'panel'), ['advisor', 'content', 'counter', 'split', 'farm'])
 })
 
 test('Profit tab: currency tools only; panel keeps Loot split and Farming (R2)', () => {
-  assert.deepEqual(ids('poe1', 'tab'), ['advisor', 'gems', 'counter', 'cards', 'dust'])
-  assert.deepEqual(ids('poe1', 'panel'), ['advisor', 'gems', 'counter', 'cards', 'dust', 'split', 'farm'])
+  assert.deepEqual(ids('poe1', 'tab'), ['advisor', 'content', 'gems', 'counter', 'cards', 'dust'])
+  assert.deepEqual(ids('poe1', 'panel'), ['advisor', 'content', 'gems', 'counter', 'cards', 'dust', 'split', 'farm'])
   for (const gone of ['craft', 'viscera', 'temple', 'wombgifts']) {
     assert.ok(!profit.PROFIT_TABS.some(t => t.id === gone), `${gone} moved out of Profit`)
   }

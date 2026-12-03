@@ -1,0 +1,92 @@
+// Deathloom fork (Content value, 3 Dec 2026): Inscribed Ultimatum check + Content value list.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+const cv = await import('./.build/content-value.mjs')
+const u = await import('./.build/ultimatum.mjs')
+
+const L = [
+  { ns: 'ITEM', name: 'Divine Orb', chaos: 200 },
+  { ns: 'ITEM', name: 'Chaos Orb', chaos: 1 },
+  { ns: 'DIVINATION_CARD', name: 'The Patient', chaos: 5 },
+  { ns: 'DIVINATION_CARD', name: 'Broken Truce', chaos: 2 },
+  { ns: 'UNIQUE', name: "Tukohama's Fortress", chaos: 30 },
+  { ns: 'UNIQUE', name: 'Mageblood', chaos: 40000 },
+  { ns: 'UNIQUE', name: 'Mageblood', chaos: 60000, variant: 'relic' },
+  { ns: 'UNIQUE', name: 'Stormshroud', chaos: 300 }
+]
+
+const text = (sac, reward, extra = []) => [
+  'Item Class: Inscribed Ultimatum',
+  'Rarity: Normal',
+  'Inscribed Ultimatum',
+  '--------',
+  'Challenge: Survive',
+  'Area Level: 83',
+  `Requires Sacrifice: ${sac}`,
+  `Reward: ${reward}`,
+  '--------',
+  ...extra,
+  '--------',
+  'Item Level: 83'
+].join('\n')
+
+test('ultimatum: reads sacrifice, reward, area level, tier and mods', () => {
+  const p = u.parseInscribedUltimatum(text('Chaos Orb x10', 'Doubles sacrificed Currency', ['200% more Monster Life', '50% increased Monster Damage', 'Choking Miasma III', 'Ruin II', 'Hindering Flasks']))
+  assert.equal(p.areaLevel, 83)
+  assert.deepEqual(p.sacrifice, { name: 'Chaos Orb', qty: 10 })
+  assert.deepEqual(p.reward, { kind: 'currency' })
+  assert.equal(p.monsterLife, 200)
+  assert.deepEqual(p.mods, ['Choking Miasma III', 'Ruin II', 'Hindering Flasks'])
+  assert.equal(u.parseInscribedUltimatum('Rarity: Normal\nDivine Orb'), null)
+})
+
+test('ultimatum: doubled stack counts in full, unique = reward − sacrifice', () => {
+  const cur = u.valueInscribedUltimatum(u.parseInscribedUltimatum(text('Divine Orb x4', 'Doubles sacrificed Currency')), L)
+  assert.equal(cur.sacrifice, 800)
+  assert.equal(cur.reward, 1600)
+  assert.equal(cur.profit, 800)
+  assert.equal(cur.verdict, 'worth')
+  const cards = u.valueInscribedUltimatum(u.parseInscribedUltimatum(text('The Patient x3', 'Doubles sacrificed Divination Cards')), L)
+  assert.equal(cards.profit, 15)
+  const uniq = u.valueInscribedUltimatum(u.parseInscribedUltimatum(text('Broken Truce x3', "Tukohama's Fortress")), L)
+  assert.equal(uniq.reward, 30)
+  assert.equal(uniq.sacrifice, 6)
+  assert.equal(uniq.profit, 24)
+  const bad = u.valueInscribedUltimatum(u.parseInscribedUltimatum(text('Stormshroud', "Tukohama's Fortress")), L)
+  assert.equal(bad.verdict, 'skip')
+})
+
+test('ultimatum: mirror and unpriced items say check', () => {
+  const m = u.parseInscribedUltimatum(text('Mirrorable, Rare Item', 'Item and Mirrored Copy'))
+  assert.equal(m.sacrifice.rare, true)
+  const v = u.valueInscribedUltimatum(m, L)
+  assert.equal(v.verdict, 'check')
+  assert.equal(v.profit, null)
+  const n = u.valueInscribedUltimatum(u.parseInscribedUltimatum(text('Unknown Thing x2', 'Doubles sacrificed Currency')), L)
+  assert.equal(n.verdict, 'check')
+  assert.match(n.note, /Unknown Thing/)
+})
+
+test('ultimatum: mod flags follow the build', () => {
+  assert.equal(u.ultimatumModFlag('Ruin III', null).danger, true)
+  assert.equal(u.ultimatumModFlag('Ruin III', null).general, true)
+  const t = { melee: true, spell: false, cooldown: false, charges: false, auras: 0, leech: false, regen: false, curseImmune: true, elemental: false, physical: true, res: {} }
+  assert.equal(u.ultimatumModFlag('Lessened Reach II', t).danger, true)
+  assert.equal(u.ultimatumModFlag('Lessened Reach II', { ...t, melee: false }).danger, false)
+  assert.equal(u.ultimatumModFlag('Some New Mod', t), null)
+})
+
+test('content value: rows priced, sorted by profit, unpriced last, PoE2 empty', () => {
+  const rows = cv.valueRows(u.ULTIMATUM_CONTENT, L)
+  const div8 = rows.find(r => r.id === 'div8')
+  assert.equal(div8.profit, 1600)
+  assert.equal(rows.find(r => r.id === 'mageblood').rewardValue, 40000)
+  const sorted = cv.sortContentRows(rows, 'profit')
+  assert.equal(sorted[0].id, 'mageblood')
+  assert.equal(sorted.at(-1).profit, null)
+  assert.ok(cv.filterContentRows(rows, 'divine').every(r => /divine/i.test(r.label + r.howTo)))
+  assert.deepEqual(cv.CONTENT_TABLES.poe2, [])
+  assert.equal(cv.CONTENT_TABLES.poe1[0].id, 'ultimatum')
+  for (const r of u.ULTIMATUM_CONTENT.rows) assert.ok(r.howTo.length > 20, r.id)
+})
