@@ -44,17 +44,19 @@
               <button v-for="r of strategiesOf(m.def)" :key="r.id" class="adv-btn" :title="`Strategy: ${r.name} (${money(r.perHour)}/h)`" @click="showStrategy(r.id)"><i class="fas fa-compass mr-1" />{{ r.name }}</button>
             </div>
             <table v-if="m.drops.length" class="w-full">
-              <tr class="text-gray-500"><th class="text-left font-normal">Key drops</th><th class="text-left font-normal pl-2">How to get it</th><th class="text-right font-normal">Value</th></tr>
+              <tr class="text-gray-500"><th class="text-left font-normal">Key drops</th><th class="text-left font-normal pl-2">Type</th><th class="text-left font-normal pl-2">How to get it</th><th class="text-right font-normal">Value</th></tr>
               <tr v-for="d of m.drops" :key="d.name" class="align-top">
                 <td class="whitespace-nowrap"><a v-if="d.url" href="#" class="hover:underline" :title="`${d.name} on poe.ninja`" @click.prevent="openUrl(d.url)">{{ d.name }}</a><span v-else>{{ d.name }}</span></td>
+                <td class="pl-2 whitespace-nowrap"><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[d.kind].rgb }">{{ ITEM_KINDS[d.kind].label }}</span></td>
                 <td class="pl-2 text-gray-400">{{ d.how }}</td>
                 <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : ''">{{ d.value == null ? '–' : money(d.value) }}</td>
               </tr>
             </table>
             <table v-if="m.cards.length" class="w-full">
-              <tr class="text-gray-500"><th class="text-left font-normal">Divination cards (only from here)</th><th class="text-left font-normal pl-2">Drops from</th><th class="text-right font-normal">Value</th></tr>
+              <tr class="text-gray-500"><th class="text-left font-normal">Divination cards (only from here)</th><th class="text-left font-normal pl-2">Type</th><th class="text-left font-normal pl-2">Drops from</th><th class="text-right font-normal">Value</th></tr>
               <tr v-for="d of m.cards" :key="d.name" class="align-top">
                 <td class="whitespace-nowrap"><a v-if="d.url" href="#" class="hover:underline" :title="`${d.name} on poe.ninja`" @click.prevent="openUrl(d.url)">{{ d.name }}</a><span v-else>{{ d.name }}</span></td>
+                <td class="pl-2 whitespace-nowrap"><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[d.kind].rgb }">{{ ITEM_KINDS[d.kind].label }}</span></td>
                 <td class="pl-2 text-gray-400">{{ d.how }}</td>
                 <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : 'One card; Profit → Div cards shows the full set vs its reward'">{{ d.value == null ? '–' : money(d.value) }}</td>
               </tr>
@@ -144,6 +146,7 @@ import { openView } from '../help/help-nav'
 import { CONTENT_TABLES } from '../content-value/content-value'
 import { openContent } from '../content-value/content-nav'
 import { CARDS_UPDATED, WIKI_CARDS, mechanicFor, mechanicRows, mechanicTable, type MechanicDef } from './mechanic-drops'
+import { ITEM_KINDS } from '../content-value/item-kind'
 import { LABEL_TEXT, OWN_RUNS_MIN, START_MAPS, adviseStrategies, topThree, type AdvisorRow, type BuildLevel } from './strategy-advisor'
 
 const props = defineProps<{ compact?: boolean }>()
