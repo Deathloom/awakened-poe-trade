@@ -79,7 +79,7 @@ test('ultimatum: mod flags follow the build', () => {
   assert.equal(u.ultimatumModFlag('Some New Mod', t), null)
 })
 
-test('content value: rows priced, sorted by profit, unpriced last, PoE2 empty', () => {
+test('content value: rows priced, sorted by profit, unpriced last', () => {
   const rows = cv.valueRows(u.ULTIMATUM_CONTENT, L)
   const div8 = rows.find(r => r.id === 'div8')
   assert.equal(div8.profit, 1600)
@@ -88,9 +88,37 @@ test('content value: rows priced, sorted by profit, unpriced last, PoE2 empty', 
   assert.equal(sorted[0].id, 'mageblood')
   assert.equal(sorted.at(-1).profit, null)
   assert.ok(cv.filterContentRows(rows, 'divine').every(r => /divine/i.test(r.label + r.howTo)))
-  assert.deepEqual(cv.CONTENT_TABLES.poe2, [])
+  assert.ok(!cv.CONTENT_TABLES.poe2.some(d => d.id === 'ultimatum'))
   assert.equal(cv.CONTENT_TABLES.poe1[0].id, 'ultimatum')
   for (const r of u.ULTIMATUM_CONTENT.rows) assert.ok(r.howTo.length > 20, r.id)
+})
+
+test('breach: both games, stone vs splinters and blessing upgrades priced', () => {
+  const p1 = cv.CONTENT_TABLES.poe1.find(d => d.id === 'breach')
+  const p2 = cv.CONTENT_TABLES.poe2.find(d => d.id === 'breach')
+  assert.ok(p1 && p2)
+  assert.equal(p1.game, 'poe1')
+  assert.equal(p2.game, 'poe2')
+  for (const d of [p1, p2]) {
+    assert.equal(new Set(d.rows.map(r => r.id)).size, d.rows.length, 'unique row ids')
+    assert.ok(d.rows.every(r => r.howTo && r.reward.length))
+  }
+  const prices = [
+    { ns: 'ITEM', name: "Chayula's Breachstone", chaos: 150 },
+    { ns: 'ITEM', name: 'Splinter of Chayula', chaos: 2 },
+    { ns: 'ITEM', name: 'Blessing of Xoph', chaos: 10 },
+    { ns: 'UNIQUE', name: "Xoph's Heart", chaos: 5 },
+    { ns: 'UNIQUE', name: "Xoph's Blood", chaos: 40 }
+  ]
+  const rows = cv.valueRows(p1, prices)
+  const chay = rows.find(r => r.id === 'stone-chayula')
+  assert.equal(chay.profit, 150 - 200)
+  const blood = rows.find(r => r.id === 'bless-xoph-s-blood')
+  assert.equal(blood.costValue, 15)
+  assert.equal(blood.profit, 25)
+  assert.equal(cv.sortContentRows(rows, 'profit')[0].id, 'bless-xoph-s-blood')
+  const r2 = cv.valueRows(p2, [{ ns: 'ITEM', name: 'Breachstone', chaos: 30 }, { ns: 'ITEM', name: 'Breach Splinter', chaos: 0.2 }])
+  assert.equal(r2.find(r => r.id === 'stone').profit, 30 - 60)
 })
 
 test('blight: oils priced, top maps from poe.ninja lists, anoints cost their oils', () => {

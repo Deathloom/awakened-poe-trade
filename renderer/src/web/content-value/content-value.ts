@@ -7,6 +7,7 @@
 import type { Game } from '@ipc/game'
 import { ULTIMATUM_CONTENT } from './ultimatum'
 import { BLIGHT_CONTENT } from './blight'
+import { BREACH_CONTENT, BREACH_CONTENT_POE2 } from './breach'
 
 export interface ContentItem {
   name: string
@@ -40,8 +41,8 @@ export interface ContentDef {
   farm: string[]
   sources: Array<{ label: string, url: string }>
   updated: string
-  // footer line under the list (default: the Ultimatum-style "rewards by tier from guides")
-  note?: string
+  // footer tip after "Priced live with poe.ninja." (default: click a row)
+  hint?: string
   rows: ContentRow[]
   // rows made from a whole poe.ninja list (e.g. every Blighted map), top N by value:
   // for contents with too many items to list by hand (Blight, 3 Dec 2026)
@@ -57,10 +58,10 @@ export interface NinjaRowsSpec {
 }
 
 export const CONTENT_TABLES: Record<Game, ContentDef[]> = {
-  poe1: [ULTIMATUM_CONTENT, BLIGHT_CONTENT],
+  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT],
   // PoE2's Trial of Chaos uses Inscribed Ultimatums as a key (no sacrifice / reward
-  // trade), so there is nothing to price yet; PoE2 contents get rows here later.
-  poe2: []
+  // trade), so Ultimatum has no PoE2 list.
+  poe2: [BREACH_CONTENT_POE2]
 }
 
 export const POE2_NOTE = "Inscribed Ultimatum rewards are PoE1 only: in PoE2 an Inscribed Ultimatum is the key to the Trial of Chaos, with no sacrifice or set reward to price. PoE2 content lists come here once they're added."

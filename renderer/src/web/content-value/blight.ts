@@ -92,7 +92,7 @@ export const BLIGHT_CONTENT: ContentDef = {
     { label: 'Anointment recipes (poewiki)', url: 'https://www.poewiki.net/wiki/Anointment' }
   ],
   updated: '2026-12-03',
-  note: 'Oils and maps priced live with poe.ninja (maps: the most valuable on poe.ninja today). Anoint recipes from game data; anoints themselves have no price, so their rows show the oil cost only.',
+  hint: 'Maps: the most valuable on poe.ninja today. Anoint recipes from game data; anoints have no price, so their rows show the oil cost only. Click a row for how to get it.',
   rows: [...oilRows, ...extraOilRows, ...anointRows],
   ninjaRows: [
     { type: 'BlightRavagedMap', top: 8, tier: 'Ravaged', howTo: 'Blight-ravaged map: rare from Blight reward chests, or convert T14+ Blighted maps (Blight thread / atlas modifiers that turn them Blight-ravaged). Sell, or run it for Silver and Golden Oils.' },
