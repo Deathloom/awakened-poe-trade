@@ -60,9 +60,9 @@
         <div v-if="!shown.length" class="text-gray-500 py-1">Nothing matches.</div>
       </div>
       <div class="px-2 py-1 text-gray-500 shrink-0">
-        <i class="fas fa-info-circle mr-1" />From public guides ({{ def.updated }}; check each league):
+        <i class="fas fa-info-circle mr-1" />Rows from public guides ({{ def.updated }}; check each league):
         <template v-for="(s, i) of def.sources" :key="s.url"><a href="#" class="hover:underline" @click.prevent="openUrl(s.url)">{{ s.label }}</a><template v-if="i < def.sources.length - 1">, </template></template>.
-        Priced live with poe.ninja. Click a row for how to get it.<template v-if="def.hint"> {{ def.hint }}</template>
+        Priced live with poe.ninja. {{ def.hint ?? 'Click a row for how to get it.' }}
       </div>
     </template>
   </div>

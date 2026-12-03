@@ -71,7 +71,7 @@ export const DELIRIUM_POE1: ContentDef = {
     { label: 'Delirium Orbs (poedb)', url: 'https://poedb.tw/us/Delirium_Orb' }
   ],
   updated: '2026-12-03',
-  hint: 'Delirium Orb rows come from today\'s poe.ninja list.',
+  hint: 'Click a row for how to get it. Delirium Orb rows come from today\'s poe.ninja list.',
   rows: simulacrumRows('Splinters drop from Delirium monsters in maps (Simulacrum Splinter atlas passives raise the stack size).'),
   dynamicRows: delirium1Rows
 }
@@ -132,7 +132,7 @@ export const DELIRIUM_POE2: ContentDef = {
     { label: 'Delirium guide (maxroll)', url: 'https://maxroll.gg/poe2/resources/delirium' }
   ],
   updated: '2026-12-03',
-  hint: 'Emotion rows come from today\'s poe.ninja list; check the upgrade recipe in game each league.',
+  hint: 'Click a row for how to get it. Emotion rows come from today\'s poe.ninja list; check the upgrade recipe in game each league.',
   rows: simulacrumRows('Splinters drop from Delirium monsters in higher tier waystones.'),
   dynamicRows: delirium2Rows
 }

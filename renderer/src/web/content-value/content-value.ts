@@ -7,6 +7,7 @@
 import type { Game } from '@ipc/game'
 import { ULTIMATUM_CONTENT } from './ultimatum'
 import { DELIRIUM_POE1, DELIRIUM_POE2 } from './delirium'
+import { BREACH_CONTENT, BREACH_CONTENT_POE2 } from './breach'
 
 export interface ContentItem {
   name: string
@@ -40,19 +41,19 @@ export interface ContentDef {
   farm: string[]
   sources: Array<{ label: string, url: string }>
   updated: string
+  // footer tip after "Priced live with poe.ninja." (default: click a row)
+  hint?: string
   rows: ContentRow[]
   // rows built from today's poe.ninja list (e.g. one per Delirium Orb), so new or
   // renamed items show up without a code change; appended after the fixed rows
   dynamicRows?: (items: readonly PriceLookup[]) => ContentRow[]
-  // one line under the list (e.g. "price check an inscription for its exact gain")
-  hint?: string
 }
 
 export const CONTENT_TABLES: Record<Game, ContentDef[]> = {
-  poe1: [ULTIMATUM_CONTENT, DELIRIUM_POE1],
+  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, DELIRIUM_POE1],
   // PoE2's Trial of Chaos uses Inscribed Ultimatums as a key (no sacrifice / reward
-  // trade), so there is no PoE2 Ultimatum list.
-  poe2: [DELIRIUM_POE2]
+  // trade), so Ultimatum has no PoE2 list.
+  poe2: [BREACH_CONTENT_POE2, DELIRIUM_POE2]
 }
 
 export const POE2_NOTE = "Inscribed Ultimatum rewards are PoE1 only: in PoE2 an Inscribed Ultimatum is the key to the Trial of Chaos, with no sacrifice or set reward to price. PoE2 content lists come here once they're added."
