@@ -24,6 +24,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Check key (Ctrl+D) on maps, waystones and essences: the first press prices the item, pressing again on the same item switches to the map mods (map check / waystone mods) or the essence info, and again back to the price. PoE1 and PoE2. Open as… stays.
 
 ### Fixed
+- **Map value counts Atlas Drops** (W7 fix, Gerhard's beta feedback): PoE1 maps' Atlas Drops % (3.30's replacement for Item Quantity, the sum of the map's "increased Atlas Drops" mods) is now a tile and counts for every farming goal; More Threads read too. PoE2 waystones' Pack Size was missed (PoE2 calls it "Pack Size"), now shown and counted.
 - Build → Gear and Build progress in PoE2 failed with an error for any build item with rune sockets (PoB-PoE2 fork d03dfa4); those items now also show their socketed runes.
 - **Map scan** (PoE1 maps and PoE2 waystones): far fewer "not recognized" mods. Mods the game data doesn't mark as map mods (Monsters reflect…, Unaffected by Shock, Players have Point Blank…) are matched too, a long line read in two halves is joined, a mod whose numbers don't fit what was read is skipped for one that does, and the lines of a two-line mod are read as one mod.
 

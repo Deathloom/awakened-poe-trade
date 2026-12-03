@@ -24,12 +24,14 @@ export interface FarmGoal {
 }
 
 const LABELS: Array<{ key: string, re: RegExp, label: string }> = [
+  // 3.30: maps show Atlas Drops (it replaced Item Quantity; sums the map's "increased Atlas Drops" mods)
+  { key: 'atlas', re: /^Atlas Drops: \+?(-?\d+)%/, label: 'Atlas drops' },
   { key: 'quantity', re: /^Item Quantity: \+?(-?\d+)%/, label: 'Quantity' },
   { key: 'rarity', re: /^Item Rarity: \+?(-?\d+)%/, label: 'Rarity' },
-  { key: 'pack', re: /^Monster Pack Size: \+?(-?\d+)%/, label: 'Pack size' },
+  { key: 'pack', re: /^(?:Monster )?Pack Size: \+?(-?\d+)%/, label: 'Pack size' },
   { key: 'currency', re: /^More Currency: \+?(-?\d+)%/, label: 'More currency' },
   { key: 'maps', re: /^More Maps: \+?(-?\d+)%/, label: 'More maps' },
-  { key: 'scarabs', re: /^More Scarabs: \+?(-?\d+)%/, label: 'More scarabs' },
+  { key: 'scarabs', re: /^More (?:Scarabs|Threads): \+?(-?\d+)%/, label: 'More threads' },
   { key: 'divination', re: /^More Divination Cards: \+?(-?\d+)%/, label: 'More div cards' },
   // PoE2 waystones
   { key: 'waystones', re: /^Waystone Drop Chance: \+?(-?\d+)%/, label: 'Waystone drops' },
@@ -40,9 +42,9 @@ const LABELS: Array<{ key: string, re: RegExp, label: string }> = [
 
 export const FARM_GOALS: Record<MapGame, FarmGoal[]> = {
   poe1: [
-    { id: 'currency', label: 'Currency', weights: { quantity: 1, rarity: 0.5, pack: 1, currency: 1 }, good: 150, great: 250 },
-    { id: 'maps', label: 'Maps & Threads', weights: { quantity: 0.5, pack: 1, maps: 1, scarabs: 1 }, good: 120, great: 200 },
-    { id: 'cards', label: 'Div cards', weights: { quantity: 1, pack: 1, divination: 1 }, good: 120, great: 200 }
+    { id: 'currency', label: 'Currency', weights: { atlas: 1, rarity: 0.5, pack: 1, currency: 1 }, good: 150, great: 250 },
+    { id: 'maps', label: 'Maps & Threads', weights: { atlas: 1, pack: 1, maps: 1, scarabs: 1 }, good: 120, great: 200 },
+    { id: 'cards', label: 'Div cards', weights: { atlas: 1, pack: 1, divination: 1 }, good: 120, great: 200 }
   ],
   poe2: [
     { id: 'currency', label: 'Currency', weights: { rarity: 1, pack: 1, rare: 0.5, magic: 0.25 }, good: 100, great: 180 },
@@ -90,7 +92,8 @@ export type Verdict = 'great' | 'good' | 'low'
 export function goalScore (numbers: MapNumber[], goal: FarmGoal): { score: number, verdict: Verdict } {
   let score = 0
   for (const n of numbers) {
-    const w = goal.weights[n.key]
+    // a pre-3.30 map (Item Quantity, no Atlas Drops) counts its quantity as atlas drops
+    const w = goal.weights[n.key] ?? (n.key === 'quantity' && !numbers.some(x => x.key === 'atlas') ? goal.weights.atlas : undefined)
     if (w && n.value > 0) score += n.value * w
   }
   score = Math.round(score)
