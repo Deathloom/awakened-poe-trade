@@ -9,7 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Changed
-- **Clean-up (PoE1 and PoE2)**: the old "Map scan only" and "Essence scan only" keys (Settings → Hotkeys → Direct) are folded into the one **Scan** key, which already does both; a key you set there moves to Scan when Scan is empty. Behind the scenes: the removed Stopwatch widget, an unused PoE2 item editor and the dead stash tracker messages are gone; panels that show prices, the price stores and the "… ago" clocks share one timer each instead of one per panel; the atlas list no longer polls every minute; the trade site, poe.ninja and poelab panels share one browser bar; a PoE2 PoB file was renamed so Windows checkouts can't clash; and a test now checks that all panel lists agree.
+- **Clean-up (PoE1 and PoE2)**: the old "Map scan only" and "Essence scan only" keys (Settings → Hotkeys → Direct shortcuts) are folded into the one **Scan** key, which already does both; a key you set there moves to Scan when Scan is empty. Behind the scenes: the removed Stopwatch widget, an unused PoE2 item editor and the dead stash tracker messages are gone; panels that show prices, the price stores and the "… ago" clocks share one timer each instead of one per panel; the atlas list no longer polls every minute; the trade site, poe.ninja and poelab panels share one browser bar; a PoE2 PoB file was renamed so Windows checkouts can't clash; and a test now checks that all panel lists agree.
 
 ## [1.0.105] - 2026-12-03
 
