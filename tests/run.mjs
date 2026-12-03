@@ -134,6 +134,7 @@ const MODULES = {
   'content-value': 'renderer/src/web/content-value/content-value.ts',
   ultimatum: 'renderer/src/web/content-value/ultimatum.ts',
   essence: 'renderer/src/web/content-value/essence.ts',
+  blight: 'renderer/src/web/content-value/blight.ts',
   'harvest-swap': 'renderer/src/web/price-check/odd-items/harvest-swap.ts',
   'unknown-item': 'renderer/src/web/price-check/odd-items/unknown-item.ts',
   'cluster-picker': 'renderer/src/web/price-check/odd-items/cluster-picker.ts',
