@@ -9,6 +9,13 @@ import type { Game } from '@ipc/game'
 
 export interface StrategyItem { name: string, qty: number }
 
+// Deathloom fork (atlas trees, 3 Dec 2026): a community atlas tree for the strategy,
+// shown as a link only (we never copy or embed the tree). Order: the site's own
+// recommended / most-liked pick first (poeatlasplanner.com shows likes on few trees),
+// then guide pages. `likes` only when the site shows a number.
+// `by` = the tree's author, `site` = where it's hosted (both shown: their credit).
+export interface TreeLink { label: string, by: string, site: string, url: string, likes?: number }
+
 export interface StrategyDef {
   id: string
   name: string
@@ -31,6 +38,11 @@ export interface StrategyDef {
   prep: string[]
   sources: string[]
   basis: 'source' | 'guess'
+  // ready-made atlas tree: content ids for that game's tree generator (PoE1:
+  // atlas/atlas-generator.ts CONTENTS); built from GGG's own atlas data only
+  atlasTree?: { contents: string[] }
+  // community trees, best known first (1–3)
+  trees?: TreeLink[]
 }
 
 export interface StrategyTable {
@@ -61,7 +73,12 @@ const POE1: StrategyTable = {
       atlas: 'Essence nodes + Acceleration Shrines; T16 City Square',
       prep: ['Alch the map, no rerolling', 'Kill essence monsters first, Vaal the essence ones worth it', 'Sell essences in bulk'],
       sources: [AOEAH, POEATLAS],
-      basis: 'source'
+      basis: 'source',
+      atlasTree: { contents: ['essence', 'shrine'] },
+      trees: [
+        { label: 'Essence & Shrines', by: 'FGKorbyn21', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/trees/fgkorbyn21-essence-shrines' },
+        { label: 'Blight & Essence', by: 'Sanavixx', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#blight-essence' }
+      ]
     },
     {
       id: 'harvest',
@@ -78,7 +95,13 @@ const POE1: StrategyTable = {
       atlas: 'Harvest / Tangled Roots nodes; T16 Sacred Flora',
       prep: ['Alch, scour bad rolls (regex)', 'Do every Tangled Roots plot', 'Sell Lifeforce in bulk'],
       sources: [AOEAH, POEATLAS],
-      basis: 'source'
+      basis: 'source',
+      atlasTree: { contents: ['harvest'] },
+      trees: [
+        { label: 'Harvest', by: 'bLut', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/trees/blut-harvest-137' },
+        { label: 'Harvest & Anomalies', by: 'bLut', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#blut-harvest-anomalies-150' },
+        { label: 'Harvest strategy', by: 'Maxroll', site: 'maxroll.gg', url: 'https://maxroll.gg/poe/currency/harvest-strategy' }
+      ]
     },
     {
       id: 'ultimatum',
@@ -95,7 +118,12 @@ const POE1: StrategyTable = {
       atlas: "Trialmaster's Boon, Controlled Chaos; Ultimatum Threads 2+2 up to 6+2",
       prep: ['Survive 10 rounds: needs a tanky build', 'Take currency rewards; Ruinous Wager halves damage, 7 Ruin fails'],
       sources: [AOEAH, POEATLAS],
-      basis: 'source'
+      basis: 'source',
+      atlasTree: { contents: ['ultimatum'] },
+      trees: [
+        { label: 'Ultimatum · Survive', by: 'POEGuy', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/community/poeguy-ultimatum-121' },
+        { label: 'Ultimatum strategy', by: 'Maxroll', site: 'maxroll.gg', url: 'https://maxroll.gg/poe/currency/ultimatum-currency-strategy' }
+      ]
     },
     {
       id: 'decks',
@@ -111,7 +139,11 @@ const POE1: StrategyTable = {
       atlas: 'Outside Entities, Covetous Shrine, Malignant Modifiers; T16 Strand',
       prep: ['Alch, 5 Diviner\'s Delirium Orbs, exalt to 6 mods', 'One Abyss + one Ritual Thread', 'Sell decks in bulk or open them'],
       sources: [POEATLAS],
-      basis: 'source'
+      basis: 'source',
+      atlasTree: { contents: ['delirium', 'abyss', 'ritual'] },
+      trees: [
+        { label: '100% Delirium Stacked Decks', by: 'rhino9192', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#rhino9192-stacked-decks' }
+      ]
     },
     {
       id: 'blight',
@@ -127,7 +159,13 @@ const POE1: StrategyTable = {
       atlas: 'Blight nodes; T16 Waste Pool',
       prep: ['Towers on every lane', 'Run your Blighted maps or sell them'],
       sources: [AOEAH],
-      basis: 'guess'
+      basis: 'guess',
+      atlasTree: { contents: ['blight'] },
+      trees: [
+        { label: 'Blight & Essence', by: 'Sanavixx', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/trees/sanavixx-blight-essence' },
+        { label: '10-Thread Blight', by: 'Path of Chigurh', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#chigurh-blight' },
+        { label: 'Blight & Sacred Flora', by: 'Maxroll', site: 'maxroll.gg', url: 'https://maxroll.gg/poe/currency/easy-blight-and-sacred-flora-harvest-farming-strategy' }
+      ]
     },
     {
       id: 'simulacrum',
@@ -143,7 +181,11 @@ const POE1: StrategyTable = {
       atlas: 'Delirious maps with Abyss, Breach, Legion; Divide and Conquer',
       prep: ['Delirium + Breach/Legion Threads', 'Sell splinters in bulk or run Simulacrum'],
       sources: [POEATLAS],
-      basis: 'guess'
+      basis: 'guess',
+      atlasTree: { contents: ['delirium', 'breach', 'legion', 'abyss'] },
+      trees: [
+        { label: 'Delirium Simulacrum Splinters', by: 'HurricaneGaming94', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/trees/delirium-simulacrum-splinters' }
+      ]
     },
     {
       id: 'legion',
@@ -165,7 +207,13 @@ const POE1: StrategyTable = {
       atlas: 'Legion nodes; Legion Threads 6',
       prep: ['Open every general and chest', 'Sell splinters in bulk'],
       sources: [POEATLAS],
-      basis: 'guess'
+      basis: 'guess',
+      atlasTree: { contents: ['legion'] },
+      trees: [
+        { label: 'Legion', by: 'Kassadus', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/trees/kassadus-legion-144' },
+        { label: 'Legion + Shrines', by: 'Fubgun', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#shrines-legion' },
+        { label: '10 Thread Legion', by: 'Maxroll', site: 'maxroll.gg', url: 'https://maxroll.gg/poe/currency/endgame-strategies/10-thread-legion-farming' }
+      ]
     },
     {
       id: 'temple',
@@ -182,7 +230,11 @@ const POE1: StrategyTable = {
       atlas: 'Power Struggle + 3 Incursion points',
       prep: ['Do Alva in every map', 'Sell good temples (Doryani\'s Institute, Locus of Corruption)'],
       sources: [AOEAH],
-      basis: 'guess'
+      basis: 'guess',
+      atlasTree: { contents: ['incursion'] },
+      trees: [
+        { label: '10-Thread Incursion', by: 'Path of Chigurh', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#chigurh-incursion' }
+      ]
     }
   ]
 }

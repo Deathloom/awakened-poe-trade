@@ -114,3 +114,24 @@ test('strategy table: PoE1 rows are well formed, PoE2 table ready', () => {
   const rows = m.adviseStrategies({ strategies: p2.strategies, price, divine: 100, own: [{ name: 'Waystones', maps: 10, perHour: 50, perMap: 5, costPerMap: 1, minutesPerMap: 6 }] })
   assert.deepEqual(rows.map(r => r.basis), ['yours'])
 })
+
+// Deathloom fork (atlas trees, 3 Dec 2026): each strategy's ready-made tree and links
+test('strategy table: atlas trees are valid and the generator builds one', async () => {
+  const g = await import('./.build/atlas-generator.mjs')
+  const ids = new Set(g.CONTENTS.map(c => c.id))
+  for (const game of ['poe1', 'poe2']) {
+    for (const s of t.strategyTable(game).strategies) {
+      for (const l of s.trees ?? []) {
+        assert.ok(/^https:\/\//.test(l.url), `${s.id}: ${l.url}`)
+        assert.ok(l.label && l.by && l.site, `${s.id}: credit missing`)
+        assert.ok(new URL(l.url).hostname.endsWith(l.site), `${s.id}: site ${l.site} ≠ ${l.url}`)
+      }
+      assert.ok((s.trees ?? []).length <= 3, `${s.id}: at most 3 links`)
+      if (game !== 'poe1' || !s.atlasTree) continue
+      for (const c of s.atlasTree.contents) assert.ok(ids.has(c), `${s.id}: unknown content ${c}`)
+      const r = g.generateAtlas({ contents: s.atlasTree.contents, sustain: true, budget: 0 })
+      assert.ok(r.code && r.notables.length > 3, `${s.id}: tree has notables`)
+    }
+  }
+  assert.ok(t.strategyTable('poe1').strategies.every(s => s.atlasTree && s.trees?.length), 'every PoE1 strategy has a tree')
+})

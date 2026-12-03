@@ -54,6 +54,12 @@
         <div v-if="open === r.id && r.def" class="mt-1 pl-3 space-y-0.5 text-gray-300">
           <div><span class="text-gray-500">Loot:</span> {{ r.def.loot }}</div>
           <div><span class="text-gray-500">Atlas:</span> {{ r.def.atlas }}</div>
+          <div v-if="r.def.trees?.length || canMakeTree(r)" class="flex flex-wrap items-baseline gap-x-2">
+            <span class="text-gray-500">Atlas trees:</span>
+            <button v-if="canMakeTree(r)" class="ui-btn ui-btn-quiet px-1" :title="makeTitle(r)" @click="makeTree(r)"><i class="fas fa-magic mr-1" />Make tree</button>
+            <a v-for="l of r.def.trees ?? []" :key="l.url" href="#" class="hover:underline text-blue-300" :title="`${l.label} by ${l.by}, on ${l.site}${l.likes ? ` (${l.likes} likes)` : ''}. Opens in your browser.`" @click.prevent="openUrl(l.url)">{{ l.label }} <span class="text-gray-500">({{ l.by }} · {{ l.site }})</span></a>
+            <span v-if="treeMsg[r.id]" class="w-full" :class="treeMsg[r.id].startsWith('!') ? 'text-red-400' : 'text-green-300'">{{ treeMsg[r.id].replace(/^!/, '') }}</span>
+          </div>
           <div><span class="text-gray-500">Per map:</span> {{ itemsText(r.def.perMap) }}</div>
           <div v-if="r.def.startup.length"><span class="text-gray-500">Buy first:</span> {{ itemsText(r.def.startup) }}</div>
           <div v-if="r.def.drops.length"><span class="text-gray-500">Drops/map (estimate):</span> {{ itemsText(r.def.drops) }}</div>
@@ -82,6 +88,7 @@ import {
 import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '../companion/play-session'
 import { COUNTER_KEY, counterTotal, loadCounter } from './money'
 import { strategyTable, type StrategyItem } from './strategy-table'
+import { openView } from '../help/help-nav'
 import { LABEL_TEXT, OWN_RUNS_MIN, START_MAPS, adviseStrategies, topThree, type AdvisorRow, type BuildLevel } from './strategy-advisor'
 
 const props = defineProps<{ compact?: boolean }>()
@@ -156,6 +163,30 @@ function hostOf (url: string) {
   try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url }
 }
 function openUrl (url: string) { window.open(url) }
+// Deathloom fork (atlas trees, 3 Dec 2026): "Make tree" builds the strategy's atlas
+// tree with the ready-made tree generator (GGG's atlas data only), saves it as an
+// atlas build and opens Mapping → Atlas tree. PoE1 only for now (PoE2's atlas has
+// no generator yet: links only). Loaded on click so the atlas data isn't in Profit.
+const treeMsg = ref<Record<string, string>>({})
+function canMakeTree (r: AdvisorRow) {
+  return game.value === 'poe1' && !!r.def?.atlasTree?.contents.length
+}
+function makeTitle (r: AdvisorRow) {
+  return `Build an atlas tree for "${r.name}" from its mechanics plus map sustain, save it to your atlas builds and open it (Mapping → Atlas tree)`
+}
+async function makeTree (r: AdvisorRow) {
+  const contents = r.def?.atlasTree?.contents
+  if (!contents?.length) return
+  try {
+    const [{ generateAtlas }, { addBuild }] = await Promise.all([import('../atlas/atlas-generator'), import('../atlas/atlas-store')])
+    const res = generateAtlas({ contents, sustain: true, budget: 0 })
+    addBuild(`${r.name} (advisor)`, res.code)
+    treeMsg.value = { ...treeMsg.value, [r.id]: `Saved "${r.name} (advisor)": ${res.points} points, ${res.notables.length} notables.${res.missed.length ? ` Didn't fit: ${res.missed.join(', ')}.` : ''}` }
+    openView('mapping/atlas')
+  } catch (e) {
+    treeMsg.value = { ...treeMsg.value, [r.id]: `!Couldn't make the tree: ${(e as Error).message}` }
+  }
+}
 function startTitle (r: AdvisorRow) {
   return `Farm "${r.name}": sets Farming's strategy (and its cost per map, if you haven't set one) so your maps are counted for it`
 }
