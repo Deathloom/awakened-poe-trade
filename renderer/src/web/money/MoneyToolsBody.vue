@@ -18,7 +18,7 @@
     <!-- Deathloom fork (Strategy advisor): which farming strategy pays most -->
     <StrategyAdvisor v-else-if="cur === 'advisor'" />
     <!-- Deathloom fork (Content value): Inscribed Ultimatums first, by profit -->
-    <ContentValue v-else-if="cur === 'content'" :items="all" :money="money" />
+    <ContentValue v-else-if="cur === 'content'" :items="all" :money="money" :divine="divine" />
     <MarketGems v-else-if="cur === 'gems'" class="flex-1 min-h-0" />
     <MarketFarming v-else-if="cur === 'farm'" class="flex-1 min-h-0" />
     <!-- Deathloom fork (N3): party loot split (copy a share line for party chat) -->

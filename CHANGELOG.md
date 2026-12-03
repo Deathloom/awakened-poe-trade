@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.104] - 2026-12-03
+
 ### Added
 - **Inscribed Ultimatum value** (price check, PoE1): price checking an Inscribed Ultimatum shows its reward minus its sacrifice at poe.ninja prices (a "Doubles sacrificed Currency / Divination Cards" reward counts the doubled stack in full; a unique reward is that unique's price), a **Worth it / Skip** verdict, what you lose if you fail, and its encounter modifiers flagged when they're risky for your active build (like the map check). A "mirrored copy" reward says to price your rare. PoE2's Inscribed Ultimatum is the Trial of Chaos key, so nothing to price there.
 - **Content value** (Profit → Content value, PoE1; PoE2 shows a note): what each reward of a content is worth today, sorted by profit, with how to get it (click a row) and **How to farm** steps. Inscribed Ultimatums first: rewards by tier (30% to 200% more Monster Life: doubled Divine Orbs and cards, Mageblood, Headhunter, mirrored rare…) from public guides, priced live. Built as one list per content so Heist, Expedition, Sanctum and others can be added later.
@@ -16,6 +18,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Essences in Content value** (PoE1 and PoE2): every essence poe.ninja lists, sorted by profit with how to get it. PoE1: Deafening drops, the 3 Shrieking → 1 Deafening vendor upgrade (profit = Deafening minus 3 Shrieking) and the corrupt-only essences (Misery, Envy, Dread, Scorn, Hysteria, Insanity, Horror, Delirium) with a Remnant of Corruption as their cost. PoE2: Greater, Perfect and corrupted essences (a Vaal Orb as cost). How to farm steps for both.
 - **Content value: Delirium** (PoE1 and PoE2): every Delirium Orb (PoE1) or Liquid Emotion (PoE2) poe.ninja lists today, by value, with where it drops; selling 300 Simulacrum Splinters vs combining them into a Simulacrum; and in PoE2 whether upgrading 3 emotions into the next one pays. PoE2 now has a Content value list too.
 - **Advisor: Mechanic drops** (Profit → Advisor → Mechanic drops, PoE1 and PoE2): every league mechanic (Abyss, Blight, Breach, Delirium, Delve, Essence, Expedition, Harbinger, Harvest, Heist, Incursion, Legion, Ritual, Ultimatum, Betrayal, Bestiary, Strongboxes, Beyond, Rogue Exiles, Labyrinth; PoE2: Abyss, Breach, Delirium, Essence, Expedition, Ritual) sorted by its most valuable drop at today's poe.ninja prices. Click one for how to get it, its key drops with values and, in PoE1, the divination cards that only drop there (sources from the PoE Wiki) with where they drop. Buttons open its Content value list and its Advisor strategies; each strategy has a **drops & cards** button back. Asked by Sigzel.
+
+### Changed
+- **Clearer sub-tabs and Content value list** (PoE1 and PoE2): sub-tabs everywhere (Profit's Advisor, Content value, Gems…, and the other panels) now look like tabs, each framed, the open one lit in the theme colour. Some windows showed them as plain text because their style only loaded with a menu. Content value picks its content with tabs instead of a drop-down, shows a **Great / Good / Small / Skip** verdict and a profit bar on every row without opening it, sorts by clicking the Reward, Value or Profit header, names the best pick above the list, and keeps the numbers next to the names on a wide window.
+
+### Fixed
+- **Tree over the game** now draws the tree picked in the Build tab (PoE1 and PoE2) and switches as soon as you pick another tree, build or character there. When that tree is one of the build's levelling trees you still step along its levelling order.
 
 ## [1.0.103] - 2026-12-03
 
