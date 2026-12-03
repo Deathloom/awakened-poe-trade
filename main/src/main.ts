@@ -32,8 +32,9 @@ import { PobInstaller, shouldAutoInstall } from './pob/PobInstaller'
 import { Pob2Lite } from './pob/Pob2Lite'
 import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
-import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup } from './tools'
+import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, saveDiagnostics } from './tools'
 import { AtlasFiles } from './pob/AtlasFiles'
+import { GroupFiles } from './pob/GroupFiles'
 import { BuildNotes } from './pob/BuildNotes'
 import { TradeBoard } from './pob/TradeBoard'
 import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
@@ -104,6 +105,12 @@ app.on('ready', async () => {
     const c = pobImpact.resolved()
     return c?.buildsDir ? { buildsDir: c.buildsDir, player: c.player ?? '' } : null
   }, () => { pobSync.schedulePush() })
+  // Deathloom fork (N12, N14): race card and shopping list shared with the group
+  // eslint-disable-next-line no-new
+  new GroupFiles(eventPipe, logger, () => {
+    const c = pobImpact.resolved()
+    return c?.buildsDir ? { buildsDir: c.buildsDir, player: c.player ?? '' } : null
+  }, () => { pobSync.schedulePush() })
   // Deathloom fork: notes per build (in the player folder, synced like builds)
   // eslint-disable-next-line no-new
   new BuildNotes(eventPipe, logger, async () => await pobImpact.activeBuild(), () => { pobSync.schedulePush() })
@@ -133,6 +140,20 @@ app.on('ready', async () => {
         case 'restart': reply({}); setTimeout(() => { app.relaunch(); app.quit() }, 300); break
         case 'backup-save': reply({ backup: await saveBackup(req.text ?? '') }); break
         case 'backup-open': reply({ backup: await openBackup() }); break
+        // Deathloom fork (N4): redacted .zip for bug reports
+        case 'diagnostics-save': reply({
+          backup: await saveDiagnostics({
+            log: () => logger.history,
+            health: async () => await healthCheck({
+              clientLog: () => gameLogWatcher.actualPath,
+              gameConfig: () => gameConfig.actualPath,
+              pobDir: () => pobImpact.pobDir(),
+              pobStatus: () => pobInstaller.statusText(),
+              signedIn: () => pobSync.signedIn,
+              updater: () => appUpdater.info
+            })
+          })
+        }); break
       }
     })().catch((err: Error) => { logger.write(`error [tools] ${req.op}: ${err.message}`) })
   })
@@ -337,6 +358,8 @@ app.on('ready', async () => {
       eventPipe.onEventAnyClient('CLIENT->MAIN::update-host-config', (cfg) => {
         overlay.updateOpts(cfg.overlayKey, gameSwitch.configure(cfg))
         shortcuts.updateActions(cfg.shortcuts, cfg.stashScroll, cfg.logKeys, cfg.restoreClipboard, cfg.language)
+        // PoB's game first: the new log's existing lines pick that game's character
+        pobImpact.setGame(asGame(cfg.game))
         gameLogWatcher.restart(cfg.clientLog ?? '', asGame(cfg.game))
         gameConfig.readConfig(cfg.gameConfig ?? '', asGame(cfg.game))
         lootFilter.game = asGame(cfg.game)

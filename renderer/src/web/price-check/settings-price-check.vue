@@ -61,6 +61,11 @@
       <online-filter-core class="p-2"
         api="trade" context="settings" :filters="onlineFilter" />
     </div>
+    <!-- Deathloom fork (W1) -->
+    <div class="mb-4">
+      <ui-checkbox v-model="instantCard">Instant price card</ui-checkbox>
+      <div class="text-gray-500 mt-1">Currency, cards and other exchange items show a small poe.ninja card beside the item, with no trade search. Press the key again for live offers. PoE1 and PoE2.</div>
+    </div>
     <div class="mb-4" :class="{ 'p-2 bg-orange-600 rounded': builtinBrowser }">
       <ui-checkbox v-model="builtinBrowser">{{ t(':enable_browser') }}</ui-checkbox>
       <div v-if="builtinBrowser" class="mt-1">{{ t(':builtin_browser_warning') }}</div>
@@ -132,6 +137,7 @@ export default defineComponent({
       activateStockFilter: configModelValue(() => configWidget.value, 'activateStockFilter'),
       showCursor: configModelValue(() => configWidget.value, 'showCursor'),
       builtinBrowser: configModelValue(() => configWidget.value, 'builtinBrowser'),
+      instantCard: configModelValue(() => configWidget.value, 'instantCard'),
       requestPricePrediction: configModelValue(() => configWidget.value, 'requestPricePrediction'),
       collapseListings: configModelValue(() => configWidget.value, 'collapseListings'),
       hotkeyQuick: computed(() => configWidget.value.hotkey

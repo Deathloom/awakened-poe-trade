@@ -1,7 +1,12 @@
 import type { Server } from 'http'
 import { app, net, session } from 'electron'
+import { existsSync, mkdirSync, readFileSync, promises as fsp } from 'fs'
+import { join } from 'path'
 import type { Logger } from './RemoteLogger'
-import { isCacheableProxyRequest, ResponseCache, type CachedResponse } from './proxy-cache'
+import {
+  isCacheableProxyRequest, ResponseCache, LastGoodStore, staleResponse,
+  type CachedResponse, type LastGood, type LastGoodBackend
+} from './proxy-cache'
 
 // Deathloom fork: identify the tool on every request it forwards (GGG asks third-party
 // tools to say who they are). Keeps Electron's browser string so nothing breaks.
@@ -19,6 +24,32 @@ const PROXY_HOSTS = [
 ]
 
 const ninjaCache = new ResponseCache()
+
+// Deathloom fork (N17): last good poe.ninja lists on disk (userData/ninja-last), so
+// prices still work after a restart while poe.ninja is down. Prices only, no cookies.
+function diskBackend (): LastGoodBackend | undefined {
+  let dir: string
+  try { dir = join(app.getPath('userData'), 'ninja-last') } catch { return undefined }
+  return {
+    read (name) {
+      const meta = join(dir, name + '.json')
+      if (!existsSync(meta)) return undefined
+      const m = JSON.parse(readFileSync(meta, 'utf8')) as { at: number, statusCode: number, statusMessage: string, headers: Record<string, string | string[]> }
+      if (typeof m.at !== 'number' || m.statusCode !== 200) return undefined
+      return { at: m.at, value: { statusCode: 200, statusMessage: m.statusMessage ?? 'OK', headers: m.headers ?? {}, body: readFileSync(join(dir, name + '.bin')) } }
+    },
+    write (name, entry: LastGood) {
+      const { body, ...rest } = entry.value
+      void (async () => {
+        mkdirSync(dir, { recursive: true })
+        // body first: a meta file always has its body
+        await fsp.writeFile(join(dir, name + '.bin'), body)
+        await fsp.writeFile(join(dir, name + '.json'), JSON.stringify({ at: entry.at, ...rest }))
+      })().catch(() => {})
+    }
+  }
+}
+const lastGood = new LastGoodStore(diskBackend())
 const DOWNLOAD_TIMEOUT_MS = 60 * 1000
 
 function downloadToMemory (options: Electron.ClientRequestConstructorOptions): Promise<CachedResponse> {
@@ -116,8 +147,21 @@ export class HttpProxy {
           if (onNinjaDownload) {
             try { onNinjaDownload(target, fresh) } catch (err) { logger.write(`error [price-alerts] ${(err as Error).message}`) }
           }
+          lastGood.remember(target, fresh)
           return fresh
         }))
+          // Deathloom fork (N17): poe.ninja down or erroring: the last good copy, marked as old
+          .then((res) => {
+            if (res.statusCode === 200) return res
+            const old = lastGood.stale(target)
+            if (old) logger.write(`warn [cors-proxy] poe.ninja answered ${res.statusCode}: last good prices used (${host})`)
+            return old ? staleResponse(old) : res
+          }, (err: Error) => {
+            const old = lastGood.stale(target)
+            if (!old) throw err
+            logger.write(`warn [cors-proxy] ${err.message}: last good prices used (${host})`)
+            return staleResponse(old)
+          })
           .then((cached) => {
             if (res.destroyed) return
             res.writeHead(cached.statusCode, cached.statusMessage, {

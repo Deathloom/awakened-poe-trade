@@ -176,6 +176,16 @@ function build (): Record<string, Decor> {
       size: 'cover, 160px 160px, cover',
       drift: { layer: 1, dx: 0, dy: -160, seconds: 90 }
     },
+    // Hoard (default): very faint scattered coins, a gold glow top right and a
+    // verdigris glow bottom left over the dark ground. Kept quiet: it's everyday.
+    hoard: {
+      image: [
+        svg(240, 240, coin(40, 60, 0.07) + coin(170, 30, 0.05) + coin(120, 190, 0.06) + dot(210, 150, 1.2, '#f3d98a', 0.14) + dot(70, 140, 1, '#4fa08a', 0.16)),
+        glow('92%', '0%', 'rgba(201,162,76,.10)', '48%'),
+        glow('0%', '100%', 'rgba(79,160,138,.09)', '50%')
+      ].join(', '),
+      size: '240px 240px, cover, cover'
+    },
     covens: {
       image: [
         svg(220, 220, moon(50, 50, 1.1, '#d6cde5', 0.14) + star4(160, 40, 0.5, '#d6cde5', 0.16) + dot(120, 170, 1.4, '#7ddf64', 0.22) + dot(30, 160, 1.1, '#d6cde5', 0.18)),

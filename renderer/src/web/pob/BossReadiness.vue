@@ -19,7 +19,7 @@
         <button type="button" class="w-full flex items-baseline gap-x-2 py-px text-left" @click="open = open === r.boss.id ? '' : r.boss.id">
           <i class="fas text-xs w-3 text-gray-600" :class="open === r.boss.id ? 'fa-caret-down' : 'fa-caret-right'" />
           <span class="truncate min-w-0 text-gray-200">{{ r.boss.name }}</span>
-          <i v-if="beaten(r.boss)" class="fas fa-check text-xs text-green-400" title="Ticked as beaten in Reference → Tracking → Checklist" />
+          <i v-if="beaten(r.boss)" class="fas fa-check text-xs text-green-400" title="Ticked as beaten in Reference → League → Checklist" />
           <span class="ml-auto shrink-0 text-xs" :class="VERDICT_CLASS[r.verdict]" :title="failing(r)">{{ VERDICT_LABEL[r.verdict] }}</span>
         </button>
         <div v-if="open === r.boss.id" class="pl-5 pb-1 text-xs">

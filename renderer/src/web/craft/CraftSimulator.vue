@@ -99,6 +99,13 @@
             <button class="craft-btn-primary flex-1" :disabled="!wantList.length || running" @click="run(false)"><i class="fas fa-dice mr-1.5" />Simulate</button>
             <button class="craft-btn" :disabled="!wantList.length || running" title="Try every method and sort by cost" @click="run(true)"><i class="fas fa-balance-scale mr-1.5" />Compare all</button>
           </div>
+          <!-- Deathloom fork (N5): worth it? -->
+          <div class="flex flex-wrap items-center gap-2 mt-3 text-xs text-gray-400">
+            <label class="flex items-center gap-1" title="What the finished item sells for (look it up with a price check of a similar item)">Finished item sells for
+              <input v-model.number="sellFor" type="number" min="0" step="any" class="craft-input w-16 text-right" placeholder="c"></label>
+            <label class="flex items-center gap-1" title="What the base item costs you">Base costs
+              <input v-model.number="baseCost" type="number" min="0" step="any" class="craft-input w-14 text-right" placeholder="c"></label>
+          </div>
         </div>
 
         <div v-for="r of results" :key="r.method" class="craft-panel">
@@ -113,6 +120,11 @@
               <div><div class="craft-stat">{{ r.hits ? fmtNum(r.attempts) : '—' }}</div><div class="craft-stat-label">tries on average</div></div>
               <div><div class="craft-stat">{{ costText(r) }}</div><div class="craft-stat-label">average cost</div></div>
             </div>
+            <p v-if="worthOf(r)" class="mt-2 text-xs" :class="worthOf(r)!.profit >= 0 ? 'text-green-400' : 'text-red-400'"
+              title="Average profit = sells for − base − average cost. Stop point: after that many tries you have spent what the item is worth.">
+              {{ worthOf(r)!.profit >= 0 ? 'Worth crafting' : 'Cheaper to buy' }}: {{ worthOf(r)!.profit >= 0 ? '+' : '' }}{{ fmtNum(worthOf(r)!.profit) }} c on average.
+              <span class="text-gray-400">Stop after {{ fmtNum(worthOf(r)!.stopAfter) }} tries ({{ Math.round(worthOf(r)!.hitByStop * 100) }}% chance to hit by then).</span>
+            </p>
             <ul class="mt-2 text-xs text-gray-400 space-y-0.5">
               <li v-for="(w, i) of wantList" :key="w.group" class="flex justify-between gap-2">
                 <span class="truncate">{{ wantLabel(w) }}</span><span class="text-gray-300">{{ fmtChance(r.each[i]) }}</span>
@@ -136,7 +148,7 @@ import { computed, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 import type { CraftBase, CraftPool, CraftMod } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import { usePoeninja } from '@/web/background/Prices'
-import { simulate, tiersOf, costPerHit, fmtChance, type Method, type SimResult, type Want } from './craft-sim'
+import { simulate, tiersOf, costPerHit, craftWorth, fmtChance, type Method, type SimResult, type Want } from './craft-sim'
 import { matchItemMods, buildPlan, type Matched, type PlanStep } from './craft-plan'
 import { CRAFT_REQUEST_EVENT, CRAFT_REQUEST_KEY, loadCraftRequest, clearCraftRequest, type CraftRequest } from './craft-request'
 import { pobError } from './pob-error'
@@ -304,6 +316,14 @@ function costText (r: SimResult) {
   const c = costPerHit(r, price, r.method === 'essence' ? essenceName(essence.value) : undefined)
   if (c == null) return r.hits ? '?' : '—'
   return c >= 1000 ? `${fmtNum(c)} c` : `${c.toFixed(c < 10 ? 1 : 0)} c`
+}
+// N5: worth it? (typed sell value and base cost, in chaos)
+const sellFor = ref<number | ''>('')
+const baseCost = ref<number | ''>('')
+function worthOf (r: SimResult) {
+  if (r.impossible || !r.hits || typeof sellFor.value !== 'number') return null
+  const c = costPerHit(r, price, r.method === 'essence' ? essenceName(essence.value) : undefined)
+  return c == null ? null : craftWorth(c, r.chance, sellFor.value, typeof baseCost.value === 'number' ? baseCost.value : 0)
 }
 function fmtNum (n: number) {
   return Math.round(n).toLocaleString('en-ZA')

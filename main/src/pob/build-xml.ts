@@ -2,7 +2,7 @@
 // running PoB, for "Compare builds". Read-only, tolerant: anything it can't
 // read is left out. Pure (no fs), so it's unit-tested in tests/.
 
-import type { BuildMapProfile, PobBuildSummary, PobSetSelection } from '../../../ipc/types'
+import type { BuildMapProfile, PobBuildSummary, PobSetSelection, PobTreeJewel } from '../../../ipc/types'
 
 const ENTITIES: Record<string, string> = { quot: '"', amp: '&', lt: '<', gt: '>', apos: "'" }
 
@@ -147,9 +147,57 @@ export function parseBuildXml (xml: string, sel: PobSetSelection = {}): PobBuild
   }
 }
 
+// Deathloom fork (Gerhard 1 Dec): jewels in the tree's sockets, for the tree map.
+// The spec is the one whose passives match allocIds best (the loadout the map
+// shows), else the active one. Jewels in sockets the spec hasn't taken are left out.
+const MAX_JEWELS = 40
+export function treeJewels (xml: string, allocIds?: number[]): PobTreeJewel[] {
+  const treeEl = block(xml, 'Tree')
+  const specs = blocks(treeEl?.body ?? '', 'Spec')
+  if (!specs.length) return []
+  const specNodes = (sp: { attrs: Record<string, string> }) =>
+    new Set((sp.attrs.nodes ?? '').split(',').map(n => Number(n)).filter(n => Number.isInteger(n) && n > 0))
+  let spec = specs[(Number(treeEl?.attrs.activeSpec) || 1) - 1] ?? specs[0]
+  if (allocIds?.length) {
+    let best = -1
+    for (const sp of specs) {
+      const set = specNodes(sp)
+      let same = 0
+      for (const id of allocIds) if (set.has(id)) same++
+      const score = same * 2 - set.size // overlap, ties to the closest size
+      if (score > best || (score === best && sp === spec)) { best = score; spec = sp }
+    }
+  }
+  const taken = specNodes(spec)
+  const itemText = new Map<string, string>()
+  for (const it of blocks(block(xml, 'Items')?.body ?? '', 'Item')) {
+    if (it.attrs.id) itemText.set(it.attrs.id, it.body.replace(/<ModRange[^>]*\/>/g, ''))
+  }
+  const out: PobTreeJewel[] = []
+  for (const s of blocks(spec.body, 'Socket')) {
+    const node = Number(s.attrs.nodeId)
+    const text = itemText.get(s.attrs.itemId ?? '')
+    if (!Number.isInteger(node) || node <= 0 || !text || s.attrs.itemId === '0') continue
+    // sockets on cluster jewels (ids >= 65536) aren't in the nodes list
+    if (node < 65536 && !taken.has(node)) continue
+    const it = parseItemText(text)
+    out.push({
+      node,
+      name: it.name || it.base || 'Jewel',
+      base: it.base,
+      rarity: it.rarity,
+      mods: it.mods.slice(0, 12),
+      cluster: /cluster jewel/i.test(it.base)
+    })
+    if (out.length >= MAX_JEWELS) break
+  }
+  return out.sort((a, b) => a.node - b.node)
+}
+
 // Deathloom fork (Q4): the part of a build the map check uses (build-aware map
 // mod warnings). Caps everything: friends' builds are someone else's data.
 const MAX_PROFILE_GEMS = 80
+const MAX_PROFILE_NODES = 400
 const MAX_PROFILE_MODS = 20
 export function buildMapProfile (sum: PobBuildSummary): BuildMapProfile {
   const stats: Record<string, number> = {}
@@ -174,7 +222,10 @@ export function buildMapProfile (sum: PobBuildSummary): BuildMapProfile {
     stats,
     mainGems: main ? enabledGems(main) : (sum.mainSkill ? [sum.mainSkill.slice(0, 80)] : []),
     gems,
-    itemMods
+    itemMods,
+    className: sum.className?.slice(0, 40),
+    ascendancy: sum.ascendancy?.slice(0, 40),
+    treeNodes: sum.tree.nodes.filter(n => Number.isInteger(n)).slice(0, MAX_PROFILE_NODES)
   }
 }
 

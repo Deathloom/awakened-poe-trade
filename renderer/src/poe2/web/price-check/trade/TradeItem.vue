@@ -2,8 +2,15 @@
   <!-- Render nothing directly, all behavior is applied to the element passed via ref -->
   <tr
     ref="target"
-    @mouseenter="isHovered = true"
-    @mouseleave="isHovered = false"
+    :class="{ 'w2-same-seller': sameSeller, 'w2-bait': bait }"
+    @mouseenter="
+      isHovered = true;
+      $emit('seller', result.accountName);
+    "
+    @mouseleave="
+      isHovered = false;
+      $emit('seller', null);
+    "
   >
     <td class="px-2 whitespace-nowrap">
       <span
@@ -24,7 +31,12 @@
         v-if="result.listedTimes > 2"
         class="rounded px-1 text-gray-800 bg-gray-400 -mr-2"
         ><span class="font-sans">×</span> {{ result.listedTimes }}</span
-      ><i v-else-if="!result.hasNote" class="fas fa-question" />
+      ><i v-else-if="!result.hasNote" class="fas fa-question" /><span
+        v-if="bait"
+        class="w2-bait-tag"
+        title="Far under the listings above it (or a whisper-only listing far under the instant buyouts): likely bait from a price fixer"
+        >bait?</span
+      >
     </td>
     <td v-if="item.stackSize" class="px-2 text-right">
       {{ result.stackSize }}
@@ -56,9 +68,15 @@
             result.isInstantBuyout ? 'instantBuyout' : result.accountStatus
           "
         ></div>
-        <div class="ml-1 font-sans text-xs">
+        <div class="ml-1 font-sans text-xs" :class="ageTone && `w2-age-${ageTone}`">
           {{ result.relativeDate }}
         </div>
+        <span
+          v-if="sellerRows > 1"
+          class="w2-seller-rows"
+          :title="`This seller has ${sellerRows} rows here. Hover a row to light up the others.`"
+          ><i class="fas fa-user" /> {{ sellerRows }}</span
+        >
       </div>
       <span
         v-if="!showSeller && result.isMine"
@@ -82,9 +100,15 @@
         class="rounded px-1 text-gray-800 bg-gray-400"
         >{{ t("You") }}</span
       >
-      <span v-else class="font-sans text-xs">{{
-        showSeller === "ign" ? result.ign : result.accountName
-      }}</span>
+      <span
+        v-else
+        class="font-sans text-xs"
+        :class="{ 'underline decoration-dotted': repeatSeller }"
+        :title="
+          repeatSeller ? 'This seller has more than one row here' : undefined
+        "
+        >{{ showSeller === "ign" ? result.ign : result.accountName }}</span
+      >
       <span
         v-if="result.inDemand"
         class="rounded px-1 bg-yellow-500 text-black ml-1"
@@ -152,7 +176,15 @@ export default defineComponent({
       type: Object as PropType<FilterNumeric>,
       default: undefined,
     },
+    // Deathloom fork (W2): listing quality marks
+    bait: { type: Boolean, default: false },
+    ageTone: { type: String as PropType<string | null>, default: null },
+    sameSeller: { type: Boolean, default: false },
+    repeatSeller: { type: Boolean, default: false },
+    // Deathloom fork (W2): rows this seller has in the list (badge when 2+)
+    sellerRows: { type: Number, default: 0 },
   },
+  emits: ["seller"],
 
   setup(props) {
     const tooltipOption = computed(
@@ -234,6 +266,29 @@ export default defineComponent({
 </script>
 
 <style lang="postcss">
+/* Deathloom fork (W2) */
+tr.w2-bait > td {
+  opacity: 0.55;
+}
+tr.w2-same-seller > td {
+  background: rgb(var(--accent) / 0.22);
+}
+.w2-seller-rows {
+  @apply ml-1.5 font-sans text-xs text-gray-400 whitespace-nowrap;
+}
+.w2-bait-tag {
+  @apply rounded px-1 ml-1 font-sans text-xs border border-red-700 text-red-400;
+}
+.w2-age-new {
+  @apply text-green-400;
+}
+.w2-age-week {
+  @apply text-yellow-500;
+}
+.w2-age-old {
+  @apply text-gray-500;
+}
+
 .tippy-box[data-theme~="item-tooltip"] {
   @apply w-fit h-fit;
   /* hiding box more */

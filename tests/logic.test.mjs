@@ -306,6 +306,15 @@ test('game switch: window title, exe match, default league', () => {
   assert.equal(game.exeMatchesGame('C:\\Program Files (x86)\\Steam\\steamapps\\common\\Path of Exile 2\\PathOfExileSteam.exe', 'poe1'), false)
   assert.equal(game.exeMatchesGame('D:\\Games\\Path of Exile\\PathOfExile_x64.exe', 'poe1'), true)
   assert.equal(game.exeMatchesGame('D:\\Games\\Path of Exile 2 backup\\x.exe', 'poe1'), true)
+  assert.equal(game.processMatchesGame('D:\\PoE2\\PathOfExile.exe', 'Path of Exile 2', 'poe2'), true)
+  assert.equal(game.processMatchesGame('D:\\PoE2\\PathOfExile.exe', 'Path of Exile 2', 'poe1'), false)
+  assert.equal(game.processMatchesGame('C:\\Steam\\common\\Path of Exile 2\\PathOfExileSteam.exe', '', 'poe2'), true)
+  assert.equal(game.processMatchesGame('C:\\Games\\Path of Exile\\PathOfExile.exe', 'Path of Exile', 'poe1'), true)
+  assert.deepEqual(game.parseSteamLibraries('"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"C:\\\\Program Files (x86)\\\\Steam"\n\t}\n\t"1"\n\t{\n\t\t"path"\t\t"D:\\\\SteamLibrary"\n\t}\n}'),
+    ['C:\\Program Files (x86)\\Steam', 'D:\\SteamLibrary'])
+  assert.equal(game.pathForGame('poe2', 'C:\\PoE\\logs\\Client.txt', null), '')
+  assert.equal(game.pathForGame('poe2', 'C:\\PoE\\logs\\Client.txt', ' D:\\PoE2\\logs\\Client.txt '), 'D:\\PoE2\\logs\\Client.txt')
+  assert.equal(game.pathForGame('poe1', 'C:\\PoE\\logs\\Client.txt', 'x'), 'C:\\PoE\\logs\\Client.txt')
   assert.equal(game.pickDefaultLeague(['Standard', 'Hardcore', 'Rise of the Abyssal', 'HC Rise of the Abyssal']), 'Rise of the Abyssal')
   assert.equal(game.pickDefaultLeague(['HC Fate of the Vaal', 'Fate of the Vaal SSF', 'Fate of the Vaal', 'Standard']), 'Fate of the Vaal')
   assert.equal(game.pickDefaultLeague(['Hardcore', 'Standard']), 'Standard')
@@ -2349,4 +2358,284 @@ test('market tools (Q20): rare estimate from trade listings', async () => {
   assert.equal(mt.rareEstimate([{ amount: 10, currency: 'chaos' }, { amount: 30, currency: 'chaos' }], rate).median, 20)
   assert.equal(mt.rareEstimate([{ amount: 1, currency: 'weird' }], rate), null)
   assert.equal(mt.TRADE_CURRENCY_NAMES.exalted, 'Exalted Orb')
+})
+
+test('zone cheat sheet card (N2): area codes and zone names pick the sheet', async () => {
+  const z = await import('./.build/zone-sheet.mjs')
+  const { SHEETS } = await import('./.build/sheets.mjs')
+  const { POE2_SHEETS } = await import('./.build/sheets-poe2.mjs')
+  assert.equal(z.sheetForArea('Delve_Main', 'poe1'), 'delve')
+  assert.equal(z.sheetForArea('HeistHub', 'poe1'), 'heist')
+  assert.equal(z.sheetForArea('HeistMines_1', 'poe1'), 'heist')
+  assert.equal(z.sheetForArea('Labyrinth_Airlock', 'poe1'), 'lab')
+  assert.equal(z.sheetForArea('2_Labyrinth_boss_3', 'poe1'), 'lab')
+  assert.equal(z.sheetForArea('EndGame_Labyrinth_trials_spikes', 'poe1'), null)
+  assert.equal(z.sheetForArea('SanctumFoyer_1_1', 'poe1'), 'sanctum')
+  assert.equal(z.sheetForArea('MapWorldsStrand', 'poe1'), null)
+  assert.equal(z.sheetForArea('HideoutFelled', 'poe1'), null)
+  assert.equal(z.sheetForArea('Delve_Main', 'poe2'), null)
+  assert.equal(z.sheetForArea('g2_13', 'poe2'), 'p2-ascend')
+  assert.equal(z.sheetForZoneName('The Temple of Atzoatl', 'poe1'), 'temple')
+  assert.equal(z.sheetForZoneName('The Rogue Harbour', 'poe1'), 'heist')
+  assert.equal(z.sheetForZoneName('The Coast', 'poe1'), null)
+  assert.equal(z.sheetForZoneName('Trial of the Sekhemas', 'poe2'), 'p2-ascend')
+  assert.equal(z.sheetForZoneName('The Trial of Chaos', 'poe2'), 'p2-ascend')
+  // every sheet a rule can pick exists for that game
+  for (const id of ['delve', 'heist', 'temple', 'lab', 'sanctum']) assert.ok(SHEETS.some(s => s.id === id), id)
+  assert.ok(POE2_SHEETS.some(s => s.id === 'p2-ascend'))
+})
+
+test('zone cheat sheet card (N2): show, dismiss for the visit, hide on leaving', async () => {
+  const z = await import('./.build/zone-sheet.mjs')
+  let s = { sheet: null, dismissed: false }
+  s = z.nextZoneSheet(s, { type: 'area', code: 'Delve_Main' }, 'poe1')
+  assert.deepEqual(s, { sheet: 'delve', dismissed: false })
+  s = { ...s, dismissed: true }
+  // node to node keeps the dismissal; the zone line for the same change does nothing
+  s = z.nextZoneSheet(s, { type: 'area', code: 'Delve_Main' }, 'poe1')
+  assert.deepEqual(s, { sheet: 'delve', dismissed: true })
+  assert.equal(z.nextZoneSheet(s, { type: 'zone', name: 'Azurite Mine' }, 'poe1'), s)
+  // a zone without a sheet hides it and clears the dismissal
+  s = z.nextZoneSheet(s, { type: 'area', code: 'HideoutFelled' }, 'poe1')
+  assert.deepEqual(s, { sheet: null, dismissed: false })
+  // an unknown temple area code: the English zone line still finds it
+  s = z.nextZoneSheet(s, { type: 'area', code: 'SomethingNew' }, 'poe1')
+  s = z.nextZoneSheet(s, { type: 'zone', name: 'The Temple of Atzoatl' }, 'poe1')
+  assert.deepEqual(s, { sheet: 'temple', dismissed: false })
+  // on unless turned off
+  assert.equal(z.zoneCardOn(), true)
+  z.setZoneCardOn(false)
+  assert.equal(z.zoneCardOn(), false)
+  z.setZoneCardOn(true)
+})
+
+test('zone cheat sheet card (N2): real Client.txt lines, PoE1 and PoE2', async () => {
+  const z = await import('./.build/zone-sheet.mjs')
+  const { parseLogLine } = await import('./.build/game-log.mjs')
+  const at = (t, tag) => `2026/12/01 ${t} 18273645 cffb0734 [${tag} Client 21708] `
+  // what the overlay does with one batch of lines from main
+  const feed = (s, lines, game) => {
+    for (const line of lines) {
+      const ev = parseLogLine(line, 'en', game)
+      if (ev?.type === 'area') s = z.nextZoneSheet(s, { type: 'area', code: ev.code }, game)
+      else if (ev?.type === 'zone') s = z.nextZoneSheet(s, { type: 'zone', name: ev.name }, game)
+    }
+    return s
+  }
+  let s = { sheet: null, dismissed: false }
+  // hideout -> Azurite Mine -> a Delve node -> hideout
+  s = feed(s, [
+    at('14:01:58', 'DEBUG') + 'Generating level 68 area "HideoutFelled" with seed 1',
+    at('14:02:00', 'INFO') + ': You have entered Felled Hideout.'
+  ], 'poe1')
+  assert.equal(s.sheet, null)
+  s = feed(s, [
+    at('14:02:11', 'DEBUG') + 'Generating level 83 area "Delve_Main" with seed 1',
+    at('14:02:12', 'INFO') + '[LOADING SCREEN] (Azurite Mine) Duration = 2.4 seconds',
+    at('14:02:13', 'INFO') + ': You have entered Azurite Mine.'
+  ], 'poe1')
+  assert.deepEqual(s, { sheet: 'delve', dismissed: false })
+  s = feed(s, [at('14:05:40', 'DEBUG') + 'Generating level 84 area "Delve_Main" with seed 3301947'], 'poe1')
+  assert.equal(s.sheet, 'delve')
+  // newer clients log the area line as INFO; the Rogue Harbour by area code
+  s = feed(s, [at('14:09:02', 'INFO') + 'Generating level 68 area "HeistHub" with seed 1', at('14:09:04', 'INFO') + ': You have entered The Rogue Harbour.'], 'poe1')
+  assert.equal(s.sheet, 'heist')
+  s = feed(s, [at('14:12:30', 'DEBUG') + 'Generating level 75 area "Labyrinth_Airlock" with seed 1', at('14:12:31', 'INFO') + ": You have entered Aspirants' Plaza."], 'poe1')
+  assert.equal(s.sheet, 'lab')
+  s = feed(s, [at('14:20:00', 'DEBUG') + 'Generating level 83 area "MapWorldsStrand" with seed 99', at('14:20:01', 'INFO') + ': You have entered Strand.'], 'poe1')
+  assert.deepEqual(s, { sheet: null, dismissed: false })
+  // PoE2: the trial by its [SCENE] line even with an area code we don't know
+  s = feed({ sheet: null, dismissed: false }, [
+    at('20:00:00', 'DEBUG') + 'Generating level 60 area "TrialOfSekhemasNew" with seed 5',
+    at('20:00:01', 'INFO') + '[SCENE] Set Source [Trial of the Sekhemas]'
+  ], 'poe2')
+  assert.equal(s.sheet, 'p2-ascend')
+  // a preview request: fresh and well formed only
+  const now = 1_000_000
+  assert.equal(z.previewSheet(JSON.stringify({ sheet: 'delve', at: now - 500 }), now), 'delve')
+  assert.equal(z.previewSheet(JSON.stringify({ sheet: 'delve', at: now - 120_000 }), now), null)
+  assert.equal(z.previewSheet('{bad', now), null)
+  assert.equal(z.previewSheet(null, now), null)
+  z.requestZoneCardPreview('heist')
+  assert.equal(z.previewSheet(localStorage.getItem(z.PREVIEW_KEY)), 'heist')
+})
+
+test('diagnostics zip: names, user, keys and LAN addresses redacted; zip opens', async () => {
+  const { redact, redactSettings, namesInSettings, makeZip, crc32 } = await import('./.build/diagnostics.mjs')
+  const { inflateRawSync } = await import('node:zlib')
+  const settings = { accountName: 'Deathloom#1234', clientLog: 'D:\\Users\\gerhard\\poe\\Client.txt', pob: { player: 'friendo', character: 'BigBonk', buildsDir: 'C:\\Users\\Gerhard\\Builds' }, commands: [{ text: '/invite pal', hotkey: 'F5' }], githubToken: 'ghp_x', overlayKey: 'Shift + Space' }
+  const names = namesInSettings(settings)
+  assert.ok(names.includes('Deathloom#1234') && names.includes('Deathloom') && names.includes('BigBonk'))
+  const id = { home: 'C:\\Users\\Gerhard', userName: 'gerhard', names }
+  const log = redact('[1] info [sync] pulled friendo, char BigBonk by deathloom from C:\\Users\\Gerhard\\x and E:\\Users\\Other\\y; http://192.168.1.5:47284/?desktop&key=abcDEF123456789xyz mail a.b@c.com Someone#9876 gerhard ghp_0123456789abcdefABCDEF', id)
+  for (const bad of ['friendo', 'BigBonk', 'eathloom', 'Gerhard', 'gerhard', 'Other', '192.168', 'abcDEF', 'a.b@c.com', 'Someone', 'ghp_']) assert.ok(!log.includes(bad), `${bad} left in: ${log}`)
+  assert.match(log, /%USERPROFILE%\\x/)
+  const s = redactSettings(settings, id)
+  assert.equal(s.githubToken, '<removed>')
+  assert.equal(s.accountName, '<removed>')
+  assert.equal(s.commands[0].text, '<removed>')
+  assert.equal(s.commands[0].hotkey, 'F5')
+  assert.equal(s.overlayKey, 'Shift + Space')
+  assert.equal(s.pob.buildsDir, '%USERPROFILE%\\Builds')
+  assert.ok(!JSON.stringify(s).toLowerCase().includes('gerhard'))
+  // zip: read it back through the central directory
+  assert.equal(crc32(Buffer.from('123456789')), 0xCBF43926)
+  const zip = makeZip([{ name: 'a.txt', data: 'hello hello hello' }, { name: 'b.json', data: '{}' }])
+  const endAt = zip.length - 22
+  assert.equal(zip.readUInt32LE(endAt), 0x06054b50)
+  assert.equal(zip.readUInt16LE(endAt + 10), 2)
+  let p = zip.readUInt32LE(endAt + 16)
+  const got = {}
+  for (let i = 0; i < 2; i++) {
+    const nameLen = zip.readUInt16LE(p + 28)
+    const name = zip.subarray(p + 46, p + 46 + nameLen).toString()
+    const off = zip.readUInt32LE(p + 42)
+    const size = zip.readUInt32LE(p + 20)
+    const lName = zip.readUInt16LE(off + 26)
+    const data = inflateRawSync(zip.subarray(off + 30 + lName, off + 30 + lName + size))
+    assert.equal(crc32(data), zip.readUInt32LE(p + 16))
+    got[name] = data.toString()
+    p += 46 + nameLen
+  }
+  assert.deepEqual(got, { 'a.txt': 'hello hello hello', 'b.json': '{}' })
+  assert.throws(() => makeZip([{ name: '../evil', data: '' }]))
+})
+
+// Deathloom fork (N20): AFK mode stops the map timer and area times
+test('play session: AFK time is left out of map and area times', () => {
+  const G = (t, code, seed) => `2026/12/01 10:${t} 1 a [DEBUG Client 1] Generating level 80 area "${code}" with seed ${seed}`
+  const I = (t, text) => `2026/12/01 10:${t} 1 a [INFO Client 1] ${text}`
+  const at = (t) => new Date(2026, 11, 1, 10, +t.slice(0, 2), +t.slice(3, 5)).getTime()
+  let s = session.emptySession(at('00:00'))
+  s = session.applySessionLines(s, [
+    G('00:00', 'MapWorldsStrand', 7),
+    I('02:00', ': AFK mode is now ON. Autoreply "This player is AFK."'),
+    I('07:00', ': AFK mode is now OFF.')
+  ], 'en', '', at('07:00'))
+  assert.equal(s.afkSince, undefined)
+  assert.equal(s.afkMs, 5 * 60_000)
+  // 2 min before AFK + 1 min after
+  assert.equal(session.currentMapMs(s, at('08:00')), 3 * 60_000)
+  // AFK still on: the live timer stands still
+  s = session.applySessionLines(s, [I('08:00', ': AFK mode is now ON. Autoreply "x"')], 'en', '', at('08:00'))
+  assert.equal(session.currentMapMs(s, at('09:30')), 3 * 60_000)
+  assert.equal(session.sessionAfkMs(s, at('09:30')), 6.5 * 60_000)
+  s = session.applySessionLines(s, [I('10:00', ': AFK mode is now OFF.'), G('11:00', 'HideoutA', 8)], 'en', '', at('11:00'))
+  const run = s.maps.find(m => m.code === 'MapWorldsStrand')
+  assert.equal(run.ms, 4 * 60_000)
+  assert.equal(s.zones.MapWorldsStrand, 4 * 60_000)
+  assert.equal(s.here.afkMs, undefined)
+})
+
+// Deathloom fork (N17): last good poe.ninja prices when it is down
+test('proxy cache: last good copy, at most 3 days old, survives via the backend', async () => {
+  const pc = await import('./.build/proxy-cache.mjs')
+  let t = 1_000_000
+  const disk = new Map()
+  const backend = { read: (n) => disk.get(n), write: (n, e) => disk.set(n, e) }
+  const ok = { statusCode: 200, statusMessage: 'OK', headers: { a: 'b' }, body: new Uint8Array([1, 2]) }
+  const key = 'poe.ninja/poe1/api/economy/current/dense/overviews?league=Keepers&language=en'
+  const store = new pc.LastGoodStore(backend, () => t)
+  assert.equal(store.stale(key), undefined)
+  store.remember(key, { ...ok, statusCode: 503 })
+  assert.equal(store.stale(key), undefined)
+  store.remember(key, ok)
+  assert.equal(disk.size, 1)
+  assert.match([...disk.keys()][0], /^[a-zA-Z0-9_]+$/)
+  // saved to disk at most every 30 min
+  t += 60_000
+  store.remember(key, ok)
+  assert.equal([...disk.values()][0].at, 1_000_000)
+  // a new start reads the disk copy
+  const fresh = new pc.LastGoodStore(backend, () => t)
+  const old = fresh.stale(key)
+  assert.equal(old.at, 1_000_000)
+  const res = pc.staleResponse(old)
+  assert.equal(res.headers[pc.STALE_HEADER], '1000000')
+  assert.equal(res.headers.a, 'b')
+  t = 1_000_000 + pc.NINJA_STALE_MAX_AGE_MS + 1
+  assert.equal(new pc.LastGoodStore(backend, () => t).stale(key), undefined)
+})
+
+test('price staleness: header, oldest list, sooner retry', async () => {
+  const st = await import('./.build/price-staleness.mjs')
+  const h = (v) => ({ headers: { get: (n) => (n === st.STALE_HEADER ? v : null) } })
+  assert.equal(st.staleAtOf(h(null)), null)
+  assert.equal(st.staleAtOf(h('abc')), null)
+  assert.equal(st.staleAtOf(h('123')), 123)
+  assert.equal(st.oldest(null, 5), 5)
+  assert.equal(st.oldest(7, 5), 5)
+  assert.equal(st.nextUpdateBase(100_000, null, 31, 4), 100_000)
+  assert.equal(st.nextUpdateBase(100_000, 50, 31, 4), 100_000 - 27)
+})
+
+// Deathloom fork (N9): strategy cost per map
+test('farming: strategy setup cost replaces Cost/map, return rate', async () => {
+  const mt = await import('./.build/market-tools.mjs')
+  const setups = mt.readSetups(JSON.stringify({
+    Breach: { items: [{ name: 'Breach Scarab', qty: 2 }, { name: 'bad', qty: -1 }], extra: 5, chaos: 25, at: 1 },
+    Empty: { items: [], extra: 0, chaos: 0, at: 1 },
+    '': { items: [] }
+  }))
+  assert.deepEqual(Object.keys(setups), ['Breach', 'Empty'])
+  assert.equal(setups.Breach.items.length, 1)
+  assert.deepEqual(mt.setupCost(setups.Breach, (n) => n === 'Breach Scarab' ? 10 : null), { chaos: 25, missing: [] })
+  assert.deepEqual(mt.setupCost({ items: [{ name: 'X', qty: 1 }], extra: 1 }, () => null), { chaos: 1, missing: ['X'] })
+  assert.equal(mt.costOf('Breach', 3, setups), 25)
+  assert.equal(mt.costOf('Empty', 3, setups), 3)
+  assert.equal(mt.costOf(undefined, 3, setups), 3)
+  const maps = [
+    { seed: '1', code: 'A', start: 1, ms: 60_000, mechanics: [], loot: 100, strategy: 'Breach' },
+    { seed: '2', code: 'B', start: 2, ms: 60_000, mechanics: [], loot: 10, strategy: 'Other' }
+  ]
+  const runs = mt.runsFromSession(maps, 3, 'L', setups)
+  assert.deepEqual(runs.map(r => r.cost), [25, 3])
+  const st = mt.farmingStats(runs, 'strategy')
+  const breach = st.find(x => x.name === 'Breach')
+  assert.equal(breach.costPerMap, 25)
+  assert.equal(breach.returnRate, 4)
+  assert.equal(mt.readSetups('[]') && Object.keys(mt.readSetups('[]')).length, 0)
+})
+
+// Deathloom fork (N5): craft worth it / stop point
+test('craft: worth it and stop point', async () => {
+  const cs = await import('./.build/craft-sim.mjs')
+  // 1% per try, 100 c per hit (1 c a try), item sells 150, base 10
+  const w = cs.craftWorth(100, 0.01, 150, 10)
+  assert.equal(w.profit, 40)
+  assert.equal(w.stopAfter, 140)
+  assert.ok(Math.abs(w.hitByStop - (1 - Math.pow(0.99, 140))) < 1e-9)
+  assert.equal(cs.craftWorth(100, 0.01, 50).profit, -50)
+  assert.equal(cs.craftWorth(0, 0.01, 50), null)
+  assert.equal(cs.craftWorth(10, 0, 50), null)
+})
+
+// Deathloom fork (N6): budget checkpoints
+test('market: budget plan, cheapest first, cumulative checkpoints', async () => {
+  const mt = await import('./.build/market-tools.mjs')
+  const plan = mt.budgetPlan([
+    { label: 'Goldrim', chaos: 1 }, { label: 'Tabula', chaos: 10 }, { label: 'HH', chaos: 5000 },
+    { label: 'Gem', chaos: 3 }, { label: 'free', chaos: 0 }, { label: 'Mid', chaos: 150 }
+  ], 200)
+  assert.deepEqual(plan.map(s => [s.upTo, s.items.map(i => i.label), s.spent]), [
+    [4, ['Goldrim', 'Gem'], 4],
+    [20, ['Tabula'], 14],
+    [200, ['Mid'], 164],
+    [null, ['HH'], 5164]
+  ])
+  assert.equal(mt.budgetPlan([], 200).length, 0)
+})
+
+test('play session: drop counter (W11)', async () => {
+  const ps = await import('./.build/play-session.mjs')
+  let s = ps.emptySession(1)
+  s = ps.countDrop(s, ' Divine Orb ', 1)
+  s = ps.countDrop(s, 'Divine Orb', 2)
+  assert.deepEqual(s.drops, { 'Divine Orb': 3 })
+  s = ps.countDrop(s, 'Divine Orb', -5)
+  assert.deepEqual(s.drops, {})
+  s = ps.countDrop(s, '', 1)
+  assert.deepEqual(s.drops, {})
+  for (let i = 0; i < ps.MAX_DROP_KINDS + 3; i++) s = ps.countDrop(s, `Item ${i}`, 1)
+  assert.equal(Object.keys(s.drops).length, ps.MAX_DROP_KINDS)
 })

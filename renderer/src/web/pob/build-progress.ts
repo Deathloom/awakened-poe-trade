@@ -120,10 +120,10 @@ export function saveShared (key: string, value: unknown): void {
   try { window.dispatchEvent(new StorageEvent('storage', { key })) } catch {}
 }
 
-// ---- Q18: next upgrades ranked by Path of Building impact per chaos ----
+// ---- Q18: upgrades ranked by Path of Building impact per chaos ----
 // Candidates are the build's own items you haven't ticked; PoB compares each with
-// your character file's gear ("vs character", like the price check). Prices come
-// from poe.ninja only, so only uniques can be ranked; rares are listed apart.
+// your character file's gear ("vs character", like the price check). N1 below
+// extends it to every slot (rares priced on the trade site on click).
 
 export interface ImpactStat { stat: string, pct?: number }
 export interface ImpactCompare { header: string, summary: ImpactStat[] }
@@ -181,12 +181,48 @@ export function cheapestUnique (listings: ReadonlyArray<{ ns: string, name: stri
   return min
 }
 
-// which of the gear rows are worth asking PoB about (cap: each is a full calculation)
-export const MAX_UPGRADE_CHECKS = 8
-export function upgradeCandidates (rows: GearProgress['items']): { uniques: PobGearItem[], rares: PobGearItem[] } {
-  const open = rows.filter(r => !r.owned).map(r => r.item)
-  return {
-    uniques: open.filter(i => i.rarity === 'Unique').slice(0, MAX_UPGRADE_CHECKS),
-    rares: open.filter(i => i.rarity !== 'Unique')
+// ---- N1 (30 Nov 2026): upgrade finder, one row per gear slot ----
+// Every slot you haven't ticked: the build's item for it, PoB's gain against your
+// character's item there, and its price. Uniques: cheapest on poe.ninja. Rares and
+// magic: a trade estimate on click (Price, like Market → Shopping), never in the
+// background. Ranked by gain per 100 chaos (PoE2: exalted). PoE1 and PoE2.
+
+// each check is a full PoB calculation, one at a time
+export const MAX_SLOT_CHECKS = 16
+const GROUP_ORDER: Record<string, number> = { gear: 0, jewel: 1, abyss: 2, flask: 3 }
+export function finderCandidates (rows: GearProgress['items']): PobGearItem[] {
+  return rows
+    .filter(r => !r.owned && r.item.group !== 'swap')
+    .map(r => r.item)
+    .sort((a, b) => (GROUP_ORDER[a.group] ?? 9) - (GROUP_ORDER[b.group] ?? 9))
+    .slice(0, MAX_SLOT_CHECKS)
+}
+
+export interface SlotUpgrade<T> {
+  item: T
+  // null: PoB had nothing to compare it with
+  impact: UpgradeImpact | null
+  // null: no price yet (rares: Price; uniques: not on poe.ninja)
+  chaos: number | null
+  source?: 'ninja' | 'trade'
+}
+export interface SlotUpgrades<T> {
+  // gains with a price, best gain per chaos first
+  priced: Array<SlotUpgrade<T> & { chaos: number, impact: UpgradeImpact }>
+  // gains without a price yet, biggest gain first
+  unpriced: Array<SlotUpgrade<T> & { impact: UpgradeImpact }>
+  // no gain over what you wear (or nothing to compare)
+  noGain: Array<SlotUpgrade<T>>
+}
+export const MIN_GAIN = 0.05
+export function sortSlotUpgrades<T> (list: ReadonlyArray<SlotUpgrade<T>>): SlotUpgrades<T> {
+  const out: SlotUpgrades<T> = { priced: [], unpriced: [], noGain: [] }
+  for (const u of list) {
+    if (!u.impact || u.impact.score <= MIN_GAIN) out.noGain.push(u)
+    else if (u.chaos != null && u.chaos > 0) out.priced.push(u as SlotUpgrades<T>['priced'][number])
+    else out.unpriced.push(u as SlotUpgrades<T>['unpriced'][number])
   }
+  out.priced = rankUpgrades(out.priced, out.priced.length) as SlotUpgrades<T>['priced']
+  out.unpriced.sort((a, b) => b.impact.score - a.impact.score)
+  return out
 }

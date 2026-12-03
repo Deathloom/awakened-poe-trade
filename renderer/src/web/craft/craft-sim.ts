@@ -268,3 +268,21 @@ export function fmtChance (chance: number): string {
   if (chance >= 0.001) return `${(chance * 100).toFixed(2)}%`
   return `1 in ${Math.round(1 / chance).toLocaleString('en-ZA')}`
 }
+
+// Deathloom fork (N5): is the craft worth it? `costHit` = average cost until a hit,
+// `chance` = hit chance per try, `sell` = what the finished item sells for, `base` =
+// what the base costs. Expected profit, and the stop point: after this many tries
+// (the money the item is worth) stop and buy or sell instead, with the chance of
+// having hit by then.
+export interface CraftWorth { profit: number, stopAfter: number, hitByStop: number }
+export function craftWorth (costHit: number, chance: number, sell: number, base = 0): CraftWorth | null {
+  if (!(costHit > 0) || !(chance > 0) || !(sell > 0)) return null
+  const perTry = costHit * chance
+  const budget = Math.max(0, sell - base)
+  const stopAfter = Math.floor(budget / perTry)
+  return {
+    profit: Math.round((sell - base - costHit) * 10) / 10,
+    stopAfter,
+    hitByStop: chance >= 1 ? 1 : 1 - Math.pow(1 - chance, stopAfter)
+  }
+}

@@ -5,6 +5,14 @@
     'flex-row': clickPosition === 'stash',
     'flex-row-reverse': clickPosition === 'inventory'
   }">
+    <!-- Deathloom fork (W1): instant poe.ninja card beside the item, no trade search -->
+    <instant-card v-if="card && cardPos" ref="cardEl" class="pointer-events-auto"
+      :style="{ position: 'absolute', left: `${cardPos.x}px`, top: `${cardPos.y}px`, width: `${cardPos.width}px` }"
+      :data="card" :hotkey="config.hotkey ? `${config.hotkeyHold} + ${config.hotkey}` : 'The price check key'" :hold="config.hotkeyHold"
+      @live="openFull(true)" @details="openFull(false)" @ninja="openNinja">
+      <open-as :clipboard="lastClipboard" :item="lastParsed" :position="checkPosition" current="price" @switch="onOpenAs" />
+    </instant-card>
+    <template v-else>
     <div v-if="!isBrowserShown" class="layout-column shrink-0"
       style="width: var(--game-panel);">
     </div>
@@ -29,11 +37,15 @@
       </AppTitleBar>
       <div class="grow layout-column min-h-0 bg-gray-800">
         <background-info />
+        <!-- Deathloom fork (hotkey consolidation): map check, loot filter, board, wiki, … -->
+        <div v-if="lastClipboard" class="flex justify-end px-2 pt-1">
+          <open-as :clipboard="lastClipboard" :item="lastParsed" :position="checkPosition" current="price" @switch="onOpenAs" />
+        </div>
         <check-position-circle v-if="showCheckPos"
           :position="checkPosition" style="z-index: -1;" />
         <!-- Deathloom fork (A4): PoE2 items go to the PoE2 price check (renderer/src/poe2) -->
         <poe2-check v-if="isPoe2 && poe2Text !== null"
-          :clipboard="poe2Text" :advanced-check="advancedCheck" :check-id="poe2CheckId" />
+          :clipboard="poe2Text" :advanced-check="advancedCheck" :check-id="poe2CheckId" :initial-search="initialSearch" />
         <template v-else-if="!isPoe2 && item?.isErr()">
           <ui-error-box class="m-4">
             <template #name>{{ t(item.error.name) }}</template>
@@ -43,8 +55,11 @@
         </template>
         <template v-else-if="!isPoe2 && item?.isOk()">
           <unidentified-resolver :item="item.value" @identify="handleIdentification($event)" />
+          <shopping-flag :names="[item.value.info.refName]" />
+          <sold-before :name="item.value.info.refName" />
+          <drop-info game="poe1" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
           <checked-item v-if="isLeagueSelected"
-            :item="item.value" :advanced-check="advancedCheck" />
+            :item="item.value" :advanced-check="advancedCheck" :initial-search="initialSearch" />
         </template>
         <div v-if="isBrowserShown" class="bg-gray-900 px-6 py-2 truncate">
           <i18n-t keypath="app.toggle_browser_hint" tag="div">
@@ -67,6 +82,7 @@
         <rate-limiter-state class="pointer-events-auto" />
       </div>
     </div>
+    </template>
   </div>
 </template>
 
@@ -84,12 +100,20 @@ import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
 import { ItemCategory, ItemRarity, parseClipboard, ParsedItem } from '@/parser'
 import RelatedItems from './related-items/RelatedItems.vue'
+import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
+import SoldBefore from './shopping-flag/SoldBefore.vue'
+import DropInfo from './drop-info/DropInfo.vue'
 import RateLimiterState from './trade/RateLimiterState.vue'
 import UnidentifiedResolver from './unidentified-resolver/UnidentifiedResolver.vue'
 import CheckPositionCircle from './CheckPositionCircle.vue'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import ItemQuickPrice from '@/web/ui/ItemQuickPrice.vue'
 import { PriceCheckWidget, WidgetManager, WidgetSpec } from '../overlay/interfaces'
+import InstantCard from './instant-card/InstantCard.vue'
+import { cardRect, type InstantCardData, type Rect } from './instant-card/instant-card'
+import { poe1CardData } from './instant-card/poe1-card'
+import OpenAs from '../item-check/OpenAs.vue'
+import { checkRoute } from '@ipc/check-route'
 
 type ParseError = { name: string; message: string; rawText: ParsedItem['rawText'] }
 
@@ -129,7 +153,8 @@ export default defineComponent({
         coreCurrency: 'exalted',
         currencyVolume: 'both',
         rememberListingType: false,
-        savedAugments: {}
+        savedAugments: {},
+        instantCard: true
       }
     }
   } satisfies WidgetSpec,
@@ -138,9 +163,14 @@ export default defineComponent({
     Poe2Check: defineAsyncComponent(() => import('./Poe2Check.vue')),
     AppTitleBar,
     CheckedItem,
+    InstantCard,
+    OpenAs,
     UnidentifiedResolver,
     BackgroundInfo,
     RelatedItems,
+    ShoppingFlag,
+    SoldBefore,
+    DropInfo,
     RateLimiterState,
     CheckPositionCircle,
     ItemQuickPrice,
@@ -168,30 +198,117 @@ export default defineComponent({
     const advancedCheck = shallowRef(false)
     const checkPosition = shallowRef({ x: 1, y: 1 })
 
+    // Deathloom fork (W1): instant poe.ninja card
+    const card = shallowRef<InstantCardData | null>(null)
+    const cardPos = shallowRef<Rect | null>(null)
+    const cardEl = shallowRef<{ $el: HTMLElement } | null>(null)
+    // null = the usual first search; true / false = the card's Live offers / Details
+    const initialSearch = shallowRef<boolean | null>(null)
+    let lastFrom = { x: 0, y: 0 }
+    let poe2Card: typeof import('./instant-card/poe2-card') | null = null
+    // Deathloom fork (hotkey consolidation): what the Open as… switch works on
+    const lastClipboard = shallowRef('')
+    const lastParsed = shallowRef<ParsedItem | null>(null)
+
+    // the price window's side of the screen (the map check sits in the same place)
+    function sideArea (position: { x: number, y: number }): Rect {
+      const width = 28.75 * AppConfig().fontSize
+      const screenX = ((position.x - window.screenX) > window.innerWidth / 2)
+        ? (window.screenX + window.innerWidth) - wm.poePanelWidth.value - width
+        : window.screenX + wm.poePanelWidth.value
+      return { x: screenX, y: window.screenY, width, height: window.innerHeight }
+    }
+
+    function trackArea (from: { x: number, y: number }, area: Rect) {
+      MainProcess.sendEvent({
+        name: 'OVERLAY->MAIN::track-area',
+        payload: {
+          holdKey: props.config.hotkeyHold,
+          closeThreshold: 2.5 * AppConfig().fontSize,
+          from,
+          area,
+          dpr: window.devicePixelRatio
+        }
+      })
+    }
+
+    function cardFor (clipboard: string, parsed: ParsedItem | null): InstantCardData | null {
+      if (AppConfig().game === 'poe2') {
+        if (!poe2Card) {
+          // loaded once; this check gets the full window
+          import('./instant-card/poe2-card').then(m => { poe2Card = m }).catch(() => {})
+          return null
+        }
+        return poe2Card.poe2CardData(clipboard)
+      }
+      return parsed ? poe1CardData(parsed) : null
+    }
+
     MainProcess.onEvent('MAIN->CLIENT::item-text', (e) => {
       if (e.target !== 'price-check') return
 
-      if (Host.isElectron && !e.focusOverlay) {
-        // everything in CSS pixels
-        const width = 28.75 * AppConfig().fontSize
-        const screenX = ((e.position.x - window.screenX) > window.innerWidth / 2)
-          ? (window.screenX + window.innerWidth) - wm.poePanelWidth.value - width
-          : window.screenX + wm.poePanelWidth.value
-        MainProcess.sendEvent({
-          name: 'OVERLAY->MAIN::track-area',
-          payload: {
-            holdKey: props.config.hotkeyHold,
-            closeThreshold: 2.5 * AppConfig().fontSize,
-            from: e.position,
-            area: {
-              x: screenX,
-              y: window.screenY,
-              width,
-              height: window.innerHeight
-            },
-            dpr: window.devicePixelRatio
-          }
+      const isPoe2Game = AppConfig().game === 'poe2'
+      const parsed = isPoe2Game
+        ? null
+        : (e.item ? ok(e.item as ParsedItem) : parseClipboard(e.clipboard))
+            .andThen(item => (
+              (item.category === ItemCategory.Sentinel && item.rarity !== ItemRarity.Unique))
+              ? err('item.unknown')
+              : ok(item))
+            .mapErr(err => ({
+              name: `${err}`,
+              message: `${err}_help`,
+              rawText: e.clipboard
+            }))
+
+      // Deathloom fork (hotkey consolidation): the Check key sends PoE1 maps, contracts,
+      // blueprints, invitations, charts and logbooks to the map check (price one click away)
+      if (parsed?.isOk() && checkRoute('poe1', {
+        category: parsed.value.category, rarity: parsed.value.rarity, refName: parsed.value.info.refName
+      }, e.openAs) === 'map') {
+        card.value = null
+        wm.hide(props.config.wmId)
+        if (Host.isElectron && !e.focusOverlay) trackArea(e.position, sideArea(e.position))
+        Host.selfDispatch({ name: 'MAIN->CLIENT::item-text', payload: { ...e, target: 'item-check' } })
+        return
+      }
+      lastClipboard.value = e.clipboard
+      lastParsed.value = parsed?.isOk() ? parsed.value : null
+
+      // the card only for the normal key (not the locked one) and only in the app
+      const shownCard = (props.config.wmWants === 'show') ? card.value : null
+      let nextCard: InstantCardData | null = null
+      initialSearch.value = null
+      if (Host.isElectron && !e.focusOverlay && props.config.instantCard) {
+        nextCard = cardFor(e.clipboard, parsed?.isOk() ? parsed.value : null)
+        if (nextCard && shownCard && shownCard.key === nextCard.key) {
+          // the key again on the same item while its card shows: live offers
+          nextCard = null
+          initialSearch.value = true
+        }
+      }
+      card.value = nextCard
+      lastFrom = e.position
+
+      if (nextCard) {
+        const fs = AppConfig().fontSize
+        const pos = cardRect(
+          { x: e.position.x - window.screenX, y: e.position.y - window.screenY },
+          { width: window.innerWidth, height: window.innerHeight },
+          { width: 17 * fs, height: 13 * fs },
+          1.5 * fs)
+        cardPos.value = pos
+        trackArea(e.position, { ...pos, x: pos.x + window.screenX, y: pos.y + window.screenY })
+        // the card's real height, once drawn
+        nextTick(() => {
+          const el = cardEl.value?.$el
+          if (!el || card.value !== nextCard) return
+          const r = el.getBoundingClientRect()
+          trackArea(e.position, { x: r.x + window.screenX, y: r.y + window.screenY, width: r.width, height: r.height })
         })
+      } else if (Host.isElectron && !e.focusOverlay) {
+        // everything in CSS pixels
+        trackArea(e.position, sideArea(e.position))
       }
       closeBrowser()
       wm.show(props.config.wmId)
@@ -199,7 +316,7 @@ export default defineComponent({
       advancedCheck.value = e.focusOverlay
 
       // Deathloom fork (A4): PoE2 items are parsed by Poe2Check.vue
-      if (AppConfig().game === 'poe2') {
+      if (isPoe2Game) {
         item.value = null
         poe2Text.value = e.clipboard
         poe2CheckId.value += 1
@@ -207,21 +324,31 @@ export default defineComponent({
       }
       poe2Text.value = null
 
-      item.value = (e.item ? ok(e.item as ParsedItem) : parseClipboard(e.clipboard))
-        .andThen(item => (
-          (item.category === ItemCategory.Sentinel && item.rarity !== ItemRarity.Unique))
-          ? err('item.unknown')
-          : ok(item))
-        .mapErr(err => ({
-          name: `${err}`,
-          message: `${err}_help`,
-          rawText: e.clipboard
-        }))
+      item.value = parsed!
 
       if (item.value.isOk()) {
         queuePricesFetch()
       }
     })
+
+    // the card's buttons: the player is on the card, so keep the window up
+    // until they click back into the game (as with the locked key)
+    function openFull (search: boolean) {
+      initialSearch.value = search
+      card.value = null
+      trackArea(lastFrom, { x: window.screenX, y: window.screenY, width: window.innerWidth, height: window.innerHeight })
+    }
+
+    // Open as… picked another card: keep the overlay up while the player is on it
+    function onOpenAs () {
+      card.value = null
+      trackArea(lastFrom, { x: window.screenX, y: window.screenY, width: window.innerWidth, height: window.innerHeight })
+      wm.hide(props.config.wmId)
+    }
+
+    function openNinja () {
+      if (card.value) window.open(card.value.url)
+    }
 
     function handleIdentification (identified: ParsedItem) {
       item.value = ok(identified)
@@ -322,7 +449,16 @@ export default defineComponent({
       isPoe2,
       poe2Text,
       poe2CheckId,
-      openLeagueSelection
+      openLeagueSelection,
+      card,
+      cardPos,
+      cardEl,
+      initialSearch,
+      openFull,
+      openNinja,
+      onOpenAs,
+      lastClipboard,
+      lastParsed
     }
   }
 })

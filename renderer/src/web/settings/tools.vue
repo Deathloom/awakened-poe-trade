@@ -41,6 +41,15 @@
     </div>
     <hr class="mb-4 mx-8 border-gray-700">
 
+    <!-- Deathloom fork (N4): redacted diagnostics zip for bug reports -->
+    <div class="mb-4">
+      <div class="text-base mb-1">Diagnostics for a bug report</div>
+      <div class="text-gray-500 mb-2">Saves one .zip with the app log, system info, the health check and your settings, to attach to a bug report. Your Windows user name, account and character names, sign-in tokens, the phone key and LAN addresses are taken out first. Nothing is sent: you choose where to save it and who gets it.</div>
+      <button class="ui-btn" :disabled="busy === 'diagnostics'" @click="saveDiagnostics"><i class="fas fa-file-archive mr-1" />{{ busy === 'diagnostics' ? 'Collecting…' : 'Save diagnostics…' }}</button>
+      <div v-if="diagMsg" class="mt-1" :class="diagErr ? 'text-red-400' : 'text-green-400'">{{ diagMsg }}</div>
+    </div>
+    <hr class="mb-4 mx-8 border-gray-700">
+
     <!-- Phone or other devices -->
     <div class="mb-4">
       <div class="text-base mb-1">Phone or other devices</div>
@@ -88,7 +97,9 @@ export default defineComponent({
   components: { UiToggle, UiCheckbox, SpeedWatch },
   props: configProp(),
   setup (props) {
-    const busy = ref<'health' | 'backup' | null>(null)
+    const busy = ref<'health' | 'backup' | 'diagnostics' | null>(null)
+    const diagMsg = ref('')
+    const diagErr = ref(false)
     const health = ref<HealthItem[] | null>(null)
     const remote = ref<RemoteInfo | null>(null)
     const backupMsg = ref('')
@@ -104,7 +115,7 @@ export default defineComponent({
     })
     onUnmounted(() => { listener.abort() })
 
-    function ask (op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open', extra: { enabled?: boolean, text?: string } = {}) {
+    function ask (op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save', extra: { enabled?: boolean, text?: string } = {}) {
       return new Promise<Reply>((resolve) => {
         const id = ++requestId
         pending.set(id, resolve)
@@ -150,6 +161,14 @@ export default defineComponent({
       setTimeout(() => { if (copied.value === text) copied.value = '' }, 2000)
     }
 
+    async function saveDiagnostics () {
+      busy.value = 'diagnostics'
+      diagMsg.value = ''
+      try {
+        const res = (await ask('diagnostics-save')).backup
+        if (res?.ok) { diagErr.value = false; diagMsg.value = `Saved: ${res.path ?? ''}` } else if (res?.error) { diagErr.value = true; diagMsg.value = res.error }
+      } finally { busy.value = null }
+    }
     async function saveBackup () {
       busy.value = 'backup'
       backupMsg.value = ''
@@ -181,7 +200,7 @@ export default defineComponent({
       backupMsg.value = r.message
     }
 
-    return { busy, health, allHealth, runHealth, remote, setRemote, newKey, restart, qrFor, qrSvg, copy, copied, saveBackup, openBackup, backupMsg, backupErr, pick, restorePicked }
+    return { busy, health, allHealth, runHealth, remote, setRemote, newKey, restart, qrFor, qrSvg, copy, copied, saveBackup, openBackup, saveDiagnostics, diagMsg, diagErr, backupMsg, backupErr, pick, restorePicked }
   }
 })
 </script>

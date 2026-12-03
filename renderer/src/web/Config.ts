@@ -2,7 +2,7 @@ import { reactive as deepReactive, shallowRef, toRaw } from 'vue'
 import isDeepEqual from 'fast-deep-equal'
 import { Host } from '@/web/background/IPC'
 import { HostConfig, ShortcutAction, PobConfig, PobHudConfig } from '@ipc/types'
-import { asGame, asGameMode, POE1_ONLY_PANELS, type Game, type GameMode } from '@ipc/game'
+import { asGame, asGameMode, isPoe2Path, pathForGame, POE1_ONLY_PANELS, type Game, type GameMode } from '@ipc/game'
 import { IS_HUD, IS_DESKTOP, IS_DESKTOP2 } from './hud/is-hud'
 import { applyAppearance, defaultAppearance, type AppearanceConfig } from './appearance'
 import type * as widget from './overlay/widgets'
@@ -134,6 +134,9 @@ export interface Config {
   }>
   clientLog: string | null
   gameConfig: string | null
+  // Deathloom fork: PoE2's own Client.txt / poe2_production_Config.ini (empty = find it)
+  clientLogPoe2: string | null
+  gameConfigPoe2: string | null
   windowTitle: string
   logKeys: boolean
   accountName: string
@@ -192,6 +195,8 @@ export const defaultConfig = (): Config => ({
   }],
   clientLog: null,
   gameConfig: null,
+  clientLogPoe2: null,
+  gameConfigPoe2: null,
   windowTitle: 'Path of Exile',
   logKeys: false,
   accountName: '',
@@ -444,6 +449,7 @@ function upgradeConfig (_config: Config): Config {
   priceCheck.currencyVolume ??= 'both'
   priceCheck.rememberListingType ??= false
   priceCheck.savedAugments ??= {}
+  priceCheck.instantCard ??= true
 
   for (const widget of config.widgets) {
     if (widget.wmType === 'stash-search') {
@@ -478,6 +484,18 @@ function upgradeConfig (_config: Config): Config {
   // Deathloom fork: no configVersion bump, so upstream upgrades stay in sync
   config.game = asGame(config.game)
   config.gameMode = asGameMode(config.gameMode)
+  // Deathloom fork (Dec 2026): PoE2 got its own Client.txt / config settings. A
+  // PoE2 path typed into the old (shared) setting moves over once.
+  config.clientLogPoe2 ??= null
+  config.gameConfigPoe2 ??= null
+  if (config.clientLog && isPoe2Path(config.clientLog) && !config.clientLogPoe2) {
+    config.clientLogPoe2 = config.clientLog
+    config.clientLog = null
+  }
+  if (config.gameConfig && /poe2_production_Config\.ini$/i.test(config.gameConfig) && !config.gameConfigPoe2) {
+    config.gameConfigPoe2 = config.gameConfig
+    config.gameConfig = null
+  }
   config.pob ??= defaultPobConfig()
   config.appearance = { ...defaultAppearance(), ...config.appearance }
   if (config.window2Appearance) config.window2Appearance = { ...defaultAppearance(), ...config.window2Appearance }
@@ -487,6 +505,14 @@ function upgradeConfig (_config: Config): Config {
     if (!look || look.cleanV1) continue
     if (look.theme === 'classic' && look.themeMode === 'fixed' && !look.accent) look.theme = 'clean'
     look.cleanV1 = true
+  }
+  // Deathloom fork (wave T, 1 Dec 2026): Hoard is the new default. Configs still on
+  // the old default (Clean, picked, theme's own accent) move to it once; Clean
+  // stays in Settings → Appearance for anyone who wants it back.
+  for (const look of [config.appearance, config.window2Appearance]) {
+    if (!look || look.hoardV1) continue
+    if (look.theme === 'clean' && look.themeMode === 'fixed' && !look.accent) look.theme = 'hoard'
+    look.hoardV1 = true
   }
   config.pob = { ...defaultPobConfig(), ...config.pob }
   config.pob.stash = { ...defaultPobConfig().stash, ...config.pob.stash }
@@ -531,6 +557,12 @@ function upgradeConfig (_config: Config): Config {
       .filter((k): k is string => typeof k === 'string'))
     if (config.pob.tradesKey === 'Ctrl + T' && !used.has('Ctrl + B')) config.pob.tradesKey = 'Ctrl + B'
     config.pob.hotkeysV4 = true
+  }
+  if (!config.pob.hotkeysV5) {
+    // Deathloom fork (W8, 1 Dec 2026) set Ctrl+Shift+F for the loot filter here. Since the hotkey
+    // consolidation (2 Dec 2026) the Check card's "Open as…" switch has it, so no key is added;
+    // configs that already got Ctrl+Shift+F keep it (a Direct shortcut).
+    config.pob.hotkeysV5 = true
   }
   // Deathloom fork (2026-11-14): stash tracker removed (GGG rules: no login cookie in shared apps)
   config.widgets = config.widgets.filter(w => w.wmType !== 'stash-tracker')
@@ -579,7 +611,7 @@ function upgradeConfig (_config: Config): Config {
   if (config.pob.stash) config.pob.stash.enabled = false
   // live character data off (character-window endpoints are outside GGG's official API)
   config.pob.liveGear = false
-  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', ...PANEL_WIDGET_TYPES]) {
+  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'essence-scan', 'tree-overlay', ...PANEL_WIDGET_TYPES]) {
     if (!config.widgets.some(w => w.wmType === type)) {
       config.widgets.push({
         ...defaultConfig().widgets.find(w => w.wmType === type)!,
@@ -684,6 +716,14 @@ function getConfigForHost (): HostConfig {
       keepModKeys: true
     })
   }
+  // Deathloom fork (2 Dec 2026): passive tree over the game; the game keeps focus
+  if (config.pob?.treeOverlayKey) {
+    actions.push({
+      shortcut: config.pob.treeOverlayKey,
+      action: { type: 'trigger-event', target: 'tree-overlay' },
+      keepModKeys: true
+    })
+  }
   // Deathloom fork: market search / friends' board in the overlay
   if (config.pob?.marketSearchKey) {
     actions.push({
@@ -697,6 +737,37 @@ function getConfigForHost (): HostConfig {
       shortcut: config.pob.boardKey,
       action: { type: 'trigger-event', target: 'trade-board' },
       keepModKeys: true
+    })
+  }
+  // Deathloom fork (W8): which loot filter rule catches the hovered item (hide / re-tier it)
+  if (config.pob?.lootFilterKey) {
+    actions.push({
+      shortcut: config.pob.lootFilterKey,
+      action: { type: 'copy-item', target: 'loot-filter', focusOverlay: true }
+    })
+  }
+  // Deathloom fork: essence scan (reads the hovered essence monster off the screen)
+  if (config.pob?.essenceScanKey) {
+    actions.push({
+      shortcut: config.pob.essenceScanKey,
+      keepModKeys: true,
+      action: { type: 'ocr-text', target: 'essence-scan' }
+    })
+  }
+  // Deathloom fork (hotkey consolidation): one Scan key, map scan first, else essence scan
+  if (config.pob?.scanKey) {
+    actions.push({
+      shortcut: config.pob.scanKey,
+      keepModKeys: true,
+      action: { type: 'ocr-text', target: 'scan' }
+    })
+  }
+  // Deathloom fork (map scan): read the hovered map / waystone's mods from the screen
+  if (config.pob?.mapScanKey) {
+    actions.push({
+      shortcut: config.pob.mapScanKey,
+      keepModKeys: true,
+      action: { type: 'ocr-text', target: 'map-scan' }
     })
   }
   // Deathloom fork: post the hovered item to the friends' trade board
@@ -787,8 +858,9 @@ function getConfigForHost (): HostConfig {
   return {
     shortcuts: actions,
     restoreClipboard: config.restoreClipboard,
-    clientLog: config.clientLog,
-    gameConfig: config.gameConfig,
+    // Deathloom fork: each game's own files; PoE2 never falls back to PoE1's
+    clientLog: pathForGame(config.game, config.clientLog, config.clientLogPoe2),
+    gameConfig: pathForGame(config.game, config.gameConfig, config.gameConfigPoe2),
     stashScroll: config.stashScroll,
     overlayKey: config.overlayKey,
     logKeys: config.logKeys,
@@ -860,6 +932,7 @@ export function defaultPobConfig (): PobConfig {
     openPobKey: 'Ctrl + P',
     panelKeys: {},
     hotkeysV2: true,
+    hotkeysV5: true,
     loadouts: {},
     chatButtons: 'copy',
     hud: defaultHudConfig(),

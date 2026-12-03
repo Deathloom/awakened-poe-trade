@@ -129,6 +129,8 @@ export const FROM_OTHER_DEVICES = new Set([
   'CLIENT->MAIN::pob-impact',
   'CLIENT->MAIN::pob-import',
   'CLIENT->MAIN::pob-manage-build',
+  'CLIENT->MAIN::pob-build-versions',
+  'CLIENT->MAIN::pob-friend-builds',
   'CLIENT->MAIN::pob-plan',
   'CLIENT->MAIN::pob-pull-diff',
   'CLIENT->MAIN::pob-timeless',
@@ -170,6 +172,8 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // out once; only this PC's level recorder may take them (a phone asking first
   // left levels, deaths and act splits uncounted)
   'CLIENT->MAIN::game-log-catchup',
+  // Deathloom fork (N12, N14): what you share with your group is chosen on this PC
+  'CLIENT->MAIN::group-files',
   // Deathloom fork (Q10): reading / writing loot filter files stays on this PC
   'CLIENT->MAIN::loot-filter',
   // Deathloom fork (Q26): this PC's own timings only (a phone's would mix in its network)

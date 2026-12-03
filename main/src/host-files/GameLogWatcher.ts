@@ -6,20 +6,43 @@ import { app } from 'electron'
 import { guessFileLocation } from './utils'
 import { ServerEvents } from '../server'
 import { Logger } from '../RemoteLogger'
-import { GAME_FOLDER, exeMatchesGame, type Game } from '../../../ipc/game'
+import { GAME_FOLDER, parseSteamLibraries, processMatchesGame, type Game } from '../../../ipc/game'
 
-// Deathloom fork: default Client.txt locations per game (PoE2 mode)
-function possiblePaths (game: Game): string[] {
+// Deathloom fork: default Client.txt locations per game (PoE2 mode): the
+// standalone install and every Steam library (other drives too)
+async function possiblePaths (game: Game): Promise<string[]> {
   const dir = GAME_FOLDER[game]
-  return (process.platform === 'win32') ? [
-    `C:\\Program Files (x86)\\Grinding Gear Games\\${dir}\\logs\\Client.txt`,
-    `C:\\Program Files (x86)\\Steam\\steamapps\\common\\${dir}\\logs\\Client.txt`
-  ] : (process.platform === 'linux') ? [
-    path.join(app.getPath('home'), `.wine/drive_c/Program Files (x86)/Grinding Gear Games/${dir}/logs/Client.txt`),
-    path.join(app.getPath('home'), `.local/share/Steam/steamapps/common/${dir}/logs/Client.txt`)
-  ] : (process.platform === 'darwin' && game === 'poe1') ? [
-    path.join(app.getPath('home'), 'Library/Caches/com.GGG.PathOfExile/Logs/Client.txt')
-  ] : []
+  if (process.platform === 'win32') {
+    const steam = await steamLibraries('C:\\Program Files (x86)\\Steam')
+    return [
+      `C:\\Program Files (x86)\\Grinding Gear Games\\${dir}\\logs\\Client.txt`,
+      `C:\\Program Files\\Grinding Gear Games\\${dir}\\logs\\Client.txt`,
+      ...steam.map(lib => path.win32.join(lib, 'steamapps', 'common', dir, 'logs', 'Client.txt'))
+    ]
+  }
+  if (process.platform === 'linux') {
+    const steam = await steamLibraries(path.join(app.getPath('home'), '.local/share/Steam'))
+    return [
+      path.join(app.getPath('home'), `.wine/drive_c/Program Files (x86)/Grinding Gear Games/${dir}/logs/Client.txt`),
+      ...steam.map(lib => path.join(lib, 'steamapps', 'common', dir, 'logs', 'Client.txt'))
+    ]
+  }
+  if (process.platform === 'darwin' && game === 'poe1') {
+    return [path.join(app.getPath('home'), 'Library/Caches/com.GGG.PathOfExile/Logs/Client.txt')]
+  }
+  return []
+}
+
+// Steam's own folder plus the library folders listed in libraryfolders.vdf
+async function steamLibraries (steamDir: string): Promise<string[]> {
+  const libs = [steamDir]
+  try {
+    const vdf = await fs.readFile(path.join(steamDir, 'steamapps', 'libraryfolders.vdf'), 'utf8')
+    for (const lib of parseSteamLibraries(vdf)) {
+      if (!libs.some(l => l.toLowerCase() === lib.toLowerCase())) libs.push(lib)
+    }
+  } catch {}
+  return libs
 }
 
 // lines Orbhoarder reads (levels, quest rewards, zones, passives, deaths, dialogue)
@@ -35,6 +58,8 @@ export class GameLogWatcher {
   private _state: {
     offset: number
     path: string
+    // where this log's read position is saved (per game)
+    posFile: string
     file: fs.FileHandle
     isReading: boolean
     readBuff: Buffer
@@ -42,7 +67,10 @@ export class GameLogWatcher {
 
   // Deathloom fork: where reading stopped last time (saved after every read), so
   // lines written while Orbhoarder was closed (an update, a restart) aren't missed
-  private posFile = path.join(app.getPath('userData'), 'game-log-position.json')
+  // (one per game, so switching games doesn't lose the other game's catch-up)
+  private get posFile () {
+    return path.join(app.getPath('userData'), this._game === 'poe2' ? 'game-log-position-poe2.json' : 'game-log-position.json')
+  }
   private posSaving = Promise.resolve()
   private catchUp: string[] | null = null
   private catchUpAsked = false
@@ -57,7 +85,7 @@ export class GameLogWatcher {
       if (!this.posTimer || !this._state) return
       clearTimeout(this.posTimer)
       this.posTimer = null
-      try { writeFileSync(this.posFile, JSON.stringify({ path: this._state.path, offset: this._state.offset })) } catch {}
+      try { writeFileSync(this._state.posFile, JSON.stringify({ path: this._state.path, offset: this._state.offset })) } catch {}
     })
   }
 
@@ -74,7 +102,8 @@ export class GameLogWatcher {
   private writePosition () {
     if (!this._state) return
     const data = JSON.stringify({ path: this._state.path, offset: this._state.offset })
-    this.posSaving = this.posSaving.then(() => fs.writeFile(this.posFile, data)).catch(() => {})
+    const file = this._state.posFile
+    this.posSaving = this.posSaving.then(() => fs.writeFile(file, data)).catch(() => {})
   }
 
   private async readSavedPosition (): Promise<{ path: string, offset: number } | null> {
@@ -99,21 +128,29 @@ export class GameLogWatcher {
       this._wantedPath = logFile
       this._game = game
       if (this._state) {
-        unwatchFile(this._state.path)
-        await this._state.file.close()
+        const old = this._state
         this._state = null
+        // the old game's read position, before its log is let go
+        if (this.posTimer) { clearTimeout(this.posTimer); this.posTimer = null }
+        await fs.writeFile(old.posFile, JSON.stringify({ path: old.path, offset: old.offset })).catch(() => {})
+        unwatchFile(old.path)
+        await old.file.close()
       }
     } else {
       return
     }
 
     if (!logFile.length) {
-      const guessedPath = await guessFileLocation(possiblePaths(game))
+      const guessedPath = await guessFileLocation(await possiblePaths(game))
+      // settings changed again while looking
+      if (this._wantedPath !== '' || this._game !== game || this._state) return
       if (guessedPath != null) {
         logFile = guessedPath
       } else {
-        // Deathloom fork: found later from the running game (see findFromGameProcess)
-        this.logger.write('warn [GameLogWatcher] Client.txt not found in the default folders; will look next to the running game')
+        // Deathloom fork: from the running game (it may already be running: the
+        // game switch happens after its window was found), else once it starts
+        this.logger.write(`warn [GameLogWatcher] ${game} Client.txt not found in the default folders; looking next to the running game`)
+        await this.findFromGameProcess()
         return
       }
     }
@@ -130,6 +167,7 @@ export class GameLogWatcher {
     const game = this._game
     const exe = await findGameExe(game)
     if (!exe || this._state || this._wantedPath || this._game !== game) return
+    this.logger.write(`info [GameLogWatcher] ${game} running from ${exe}`)
     const logFile = path.join(path.dirname(exe), 'logs', 'Client.txt')
     try {
       await fs.access(logFile)
@@ -176,12 +214,17 @@ export class GameLogWatcher {
   }
 
   private async open (logFile: string) {
+    const game = this._game
+    const wanted = this._wantedPath
     try {
       const file = await fs.open(logFile, 'r')
       const stats = await file.stat()
+      // settings changed (other game, other path) while opening
+      if (this._state || this._game !== game || this._wantedPath !== wanted) { await file.close(); return }
       watchFile(logFile, { interval: 450 }, this.handleFileChange.bind(this))
       this._state = {
         path: logFile,
+        posFile: this.posFile,
         file: file,
         offset: stats.size,
         isReading: false,
@@ -218,8 +261,17 @@ export class GameLogWatcher {
   private async readToEOF () {
     if (!this._state) return
 
-    const { file, readBuff, offset } = this._state
-    const { bytesRead } = await file.read(readBuff, 0, readBuff.length, offset)
+    const state = this._state
+    const { file, readBuff, offset } = state
+    let bytesRead: number
+    try {
+      ({ bytesRead } = await file.read(readBuff, 0, readBuff.length, offset))
+    } catch {
+      state.isReading = false
+      return
+    }
+    // the log was switched (other game) while reading
+    if (this._state !== state) return
 
     // Deathloom fork: only whole lines; a line cut at the end of the buffer is read
     // again next time (unless one line fills the whole buffer)
@@ -251,16 +303,19 @@ export class GameLogWatcher {
 }
 
 // Deathloom fork: path of the running game's executable (PoE2 lives in a "Path of Exile 2" folder)
+// Deathloom fork: matched by window title first ("Path of Exile 2"), then by install folder name
 function findGameExe (game: Game): Promise<string | null> {
-  const script = "Get-Process | Where-Object { $_.ProcessName -like 'PathOfExile*' } | " +
-    'ForEach-Object { $_.Path } | Where-Object { $_ }'
+  const script = "Get-Process | Where-Object { $_.ProcessName -like 'PathOfExile*' -and $_.Path } | " +
+    'ForEach-Object { $_.Path + [char]9 + $_.MainWindowTitle }'
   return new Promise((resolve) => {
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script],
       { timeout: 8000, windowsHide: true },
       (err, stdout) => {
         if (err) return resolve(null)
-        const exe = stdout.split(/\r?\n/).map(l => l.trim()).find(l => l && exeMatchesGame(l, game))
-        resolve(exe ?? null)
+        const hit = stdout.split(/\r?\n/)
+          .map(l => l.replace(/\r$/, '').split('\t'))
+          .find(([exe, title]) => exe?.trim() && processMatchesGame(exe.trim(), title, game))
+        resolve(hit?.[0].trim() ?? null)
       })
   })
 }

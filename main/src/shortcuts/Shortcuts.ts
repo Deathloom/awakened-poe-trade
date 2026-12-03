@@ -5,6 +5,7 @@ import { typeInChat, stashSearch } from './text-box'
 import { WidgetAreaTracker } from '../windowing/WidgetAreaTracker'
 import { HostClipboard } from './HostClipboard'
 import { OcrWorker } from '../vision/link-main'
+import { looksLikeMapTooltip } from '../../../ipc/check-route'
 import type { ShortcutAction, HudPanel } from '../../../ipc/types'
 
 // Deathloom fork: Orbhoarder window tab for a panel that's in neither the overlay nor in game
@@ -253,6 +254,18 @@ export class Shortcuts {
               }
             })
           }).catch(() => {})
+        } else if (entry.action.type === 'ocr-text' && entry.action.target === 'essence-scan') {
+          // Deathloom fork: essence scan. One screenshot of the game window, text read
+          // around the mouse and in the top-centre monster bar; prices are added by the overlay.
+          this.scanEssence()
+        } else if (entry.action.type === 'ocr-text' && entry.action.target === 'map-scan') {
+          // Deathloom fork (map scan): read the hovered map / waystone tooltip's mod
+          // lines from a screenshot (display only; no keys or clicks sent to the game)
+          this.scanMapMods()
+        } else if (entry.action.type === 'ocr-text' && entry.action.target === 'scan') {
+          // Deathloom fork (hotkey consolidation): one Scan key. Map scan first; when the
+          // text read doesn't look like a map / waystone tooltip, the essence scan runs instead.
+          this.scanMapMods(true)
         }
       })
 
@@ -266,9 +279,83 @@ export class Shortcuts {
     }
   }
 
+  private scanEssence (shot?: { imageData: ReturnType<GameWindow['screenshot']>, bounds: GameWindow['bounds'], cursor: { x: number, y: number } }) {
+    const pressTime = Date.now()
+    const send = (regions: string[][], ocrTime: number, error?: 'platform' | 'ocr-files') => {
+      this.server.sendEventTo('last-active', {
+        name: 'MAIN->CLIENT::ocr-text',
+        payload: { target: 'essence-scan', pressTime, ocrTime, paragraphs: regions.flat(), regions, error }
+      })
+    }
+    if (process.platform !== 'win32') { send([], 0, 'platform'); return }
+    const bounds = shot?.bounds ?? this.poeWindow.bounds
+    const cursor = shot?.cursor ?? screen.dipToScreenPoint(screen.getCursorScreenPoint())
+    const imageData = shot?.imageData ?? this.poeWindow.screenshot()
+    this.ocrWorker.readTextLines({
+      width: bounds.width,
+      height: bounds.height,
+      data: imageData
+    }, essenceScanRegions((cursor.x - bounds.x) / bounds.width, (cursor.y - bounds.y) / bounds.height))
+      .then(result => { send(result.regions, result.elapsed) })
+      .catch(() => { send([], 0, 'ocr-files') })
+  }
+
+  // fallbackToEssence: the Scan key; nothing map-like read → essence scan on the same picture
+  private scanMapMods (fallbackToEssence = false) {
+    const pressTime = Date.now()
+    const position = screen.getCursorScreenPoint()
+    const send = (paragraphs: string[], message?: string, ocrTime = 0) => {
+      this.server.sendEventTo('last-active', {
+        name: 'MAIN->CLIENT::ocr-text',
+        payload: { target: 'map-scan', pressTime, ocrTime, paragraphs, message, position }
+      })
+    }
+    if (process.platform !== 'win32') {
+      send([], fallbackToEssence ? 'Scan works on Windows only.' : 'Map scan works on Windows only.')
+      return
+    }
+    const bounds = this.poeWindow.bounds
+    if (!bounds) {
+      send([], 'The game window was not found.')
+      return
+    }
+    const cursor = screen.dipToScreenPoint(position)
+    const imageData = this.poeWindow.screenshot()
+    this.ocrWorker.isReady().then(ready => {
+      if (!ready) {
+        send([], 'Screen reading (OCR) could not start. Restart Orbhoarder; if it keeps happening, reinstall it.')
+        return
+      }
+      return this.ocrWorker.readMapMods(
+        { width: bounds.width, height: bounds.height, data: imageData },
+        { x: cursor.x - bounds.x, y: cursor.y - bounds.y }
+      ).then(result => {
+        const lines = result.lines.map(l => l.text)
+        if (fallbackToEssence && !looksLikeMapTooltip(lines)) {
+          this.scanEssence({ imageData, bounds, cursor })
+          return
+        }
+        send(lines, undefined, result.elapsed)
+      })
+    }).catch(() => {
+      if (fallbackToEssence) this.scanEssence({ imageData, bounds, cursor })
+      else send([], 'Reading the screen failed.')
+    })
+  }
+
   private unregister () {
     globalShortcut.unregisterAll()
   }
+}
+
+// Deathloom fork (essence scan): where essence names show. Around the mouse (the label
+// of the hovered essence monster) and the top-centre bar (name + mods of the hovered monster).
+export function essenceScanRegions (cx: number, cy: number) {
+  const regions = [{ x: 0.3, y: 0, w: 0.4, h: 0.2 }]
+  if (cx >= 0 && cx <= 1 && cy >= 0 && cy <= 1) {
+    regions.push({ x: cx - 0.17, y: cy - 0.3, w: 0.34, h: 0.36 })
+  }
+  return regions
 }
 
 function pressKeysToCopyItemText (pressedModKeys: string[] = [], showModsKey: string) {

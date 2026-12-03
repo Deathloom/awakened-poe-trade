@@ -10,10 +10,12 @@ import * as fs from 'fs/promises'
 import { readFileSync, readdirSync } from 'fs'
 import * as path from 'path'
 import { applyBuildOp, realFileInside, type BuildFileOp } from './BuildFiles'
-import { parseBuildXml } from './build-xml'
+import { BuildHistory } from './build-history'
+import { parseBuildXml, treeJewels } from './build-xml'
+import { parseTreeSprites } from './tree-art'
 import { lootGoblinUserAgent } from '../proxy'
 import { app, net, dialog, BrowserWindow } from 'electron'
-import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobPlan, PobBuildSummary, PobSetSelection } from '../../../ipc/types'
+import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobTreeArt, PobPlan, PobBuildSummary, PobSetSelection } from '../../../ipc/types'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { CharacterBuilds, scanLog, type LogScanState } from './ActiveCharacter'
@@ -101,6 +103,12 @@ export class PobImpact {
   // Deathloom fork (PoE2 wave 5): PoE2 characters remember PoE2 builds (own file)
   private characterBuilds2 = new CharacterBuilds(path.join(app.getPath('userData'), 'apt-data', 'pob-characters.poe2.json'))
   private get characterBuilds () { return this.game === 'poe2' ? this.characterBuilds2 : this.characterBuilds1 }
+  // Deathloom fork (B2): earlier versions of your own builds, per game
+  private histories = {
+    poe1: new BuildHistory(path.join(app.getPath('userData'), 'build-history', 'poe1')),
+    poe2: new BuildHistory(path.join(app.getPath('userData'), 'build-history', 'poe2'))
+  }
+  private get history () { return this.histories[this.game === 'poe2' ? 'poe2' : 'poe1'] }
 
   constructor (
     private server: ServerEvents,
@@ -170,12 +178,21 @@ export class PobImpact {
       // tree, gems and build list stale
       if (shouldAnnounce('CLIENT->MAIN::pob-manage-build', req)) this.announceAfterQueue()
     })
+    this.server.onEventAnyClient('CLIENT->MAIN::pob-build-versions', ({ requestId, path: rel, restore }) => {
+      this.reply('MAIN->CLIENT::pob-build-versions', requestId, async () => await this.buildVersions(rel, restore))
+      // a restored build changes what every window shows
+      if (restore != null) this.announceAfterQueue()
+    })
     this.server.onEventAnyClient('CLIENT->MAIN::pob-tree', ({ requestId, refreshGear }) => {
       this.reply('MAIN->CLIENT::pob-tree', requestId, async () => await this.tree(refreshGear === true))
     })
     this.server.onEventAnyClient('CLIENT->MAIN::pob-tree-map', ({ requestId, refreshGear, haveVersion }) => {
       this.reply('MAIN->CLIENT::pob-tree-map', requestId, async () =>
         await this.treeMap(refreshGear === true, typeof haveVersion === 'string' ? haveVersion.slice(0, 32) : undefined))
+    })
+    // Deathloom fork (B3): friends' builds for Compare (read only)
+    this.server.onEventAnyClient('CLIENT->MAIN::pob-friend-builds', ({ requestId }) => {
+      this.reply('MAIN->CLIENT::pob-friend-builds', requestId, async () => ({ friends: await this.friendBuilds() }))
     })
     this.server.onEventAnyClient('CLIENT->MAIN::pob-compare', ({ requestId, a, b, selA, selB }) => {
       this.reply('MAIN->CLIENT::pob-compare', requestId, async () => ({
@@ -215,7 +232,7 @@ export class PobImpact {
     })
   }
 
-  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-craft'> (
+  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-friend-builds' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-craft'> (
     name: N, requestId: number, work: () => Promise<Record<string, unknown>>
   ) {
     const send = this.server.replyTo()
@@ -403,8 +420,12 @@ export class PobImpact {
       const mine = levelUps.filter(name => !this.partyNames.has(name))
       const name = mine[mine.length - 1]
       if (!name || name === this.activeCharacter) return
-      if (isHistory) this.activeCharacter = name
-      else void this.setCharacter(name, true)
+      if (isHistory) {
+        // Deathloom fork: also after a game switch (the other game's log opened):
+        // the panels already asked, so tell them
+        this.activeCharacter = name
+        this.announceCharacter()
+      } else void this.setCharacter(name, true)
       return
     }
     if (isHistory || !this.autoCharacter()) return
@@ -814,6 +835,12 @@ export class PobImpact {
       this.appliedLoadout = ''
       this.loadedRel = rel
       this.logger.write(`info [PoB] loaded build "${this.loadedBuild.name}"`)
+      // B2: keep this saved version (own builds only)
+      if (this.viewingOwn()) {
+        await this.history.snapshot(rel, buildPath, stat.mtimeMs).catch((err: Error) => {
+          this.logger.write(`warn [PoB] build history: ${err.message}`)
+        })
+      }
     }
     if (choice && choice !== this.appliedLoadout) {
       try {
@@ -1010,9 +1037,30 @@ export class PobImpact {
 
   // Deathloom fork (idea 6): one build of the player folder, read from the file
   // (no PoB needed). Only .xml files inside the player folder, at most 8 MB.
-  private async readBuildSummary (rel: unknown, sel?: PobSetSelection): Promise<PobBuildSummary> {
-    if (typeof rel !== 'string' || !rel.toLowerCase().endsWith('.xml')) throw new Error('Pick two builds')
-    const root = path.resolve(this.playerDir())
+  // Deathloom fork (B3): every other player's builds (synced folders), for Compare
+  async friendBuilds (): Promise<Array<{ player: string, builds: string[] }>> {
+    const own = (this.cfg?.player ?? '').toLowerCase()
+    const out: Array<{ player: string, builds: string[] }> = []
+    for (const player of (await this.players()).slice(0, 40)) {
+      if (player.toLowerCase() === own) continue
+      const builds = await this.findBuilds(path.join(this.cfg!.buildsDir, player))
+      if (builds.length) out.push({ player, builds: builds.slice(0, 500) })
+    }
+    return out
+  }
+
+  // "@Player|3.30/Build.xml" = a build in another player's folder (B3), else the viewed folder
+  private async compareRoot (ref: string): Promise<{ root: string, rel: string }> {
+    const m = /^@([A-Za-z0-9_][A-Za-z0-9_.-]{0,60})\|(.+)$/.exec(ref)
+    if (!m) return { root: path.resolve(this.playerDir()), rel: ref }
+    const player = (await this.players()).find(p => p.toLowerCase() === m[1].toLowerCase())
+    if (!player || !this.cfg?.buildsDir) throw new Error(`No builds from ${m[1]} on this PC`)
+    return { root: path.resolve(this.cfg.buildsDir, player), rel: m[2] }
+  }
+
+  private async readBuildSummary (ref: unknown, sel?: PobSetSelection): Promise<PobBuildSummary> {
+    if (typeof ref !== 'string' || !ref.toLowerCase().endsWith('.xml')) throw new Error('Pick two builds')
+    const { root, rel } = await this.compareRoot(ref)
     if (!path.resolve(root, rel).startsWith(root + path.sep)) throw new Error('Not in your builds folder')
     // Deathloom fork (Q4 review): real paths, so a link inside the folder can't point outside it
     const full = await realFileInside(root, rel).catch(() => undefined)
@@ -1081,10 +1129,31 @@ export class PobImpact {
     if (wasActive && result && req.op !== 'duplicate') {
       await this.writeActive(root, result)
     }
+    if (result && (req.op === 'rename' || req.op === 'move')) await this.history.move(req.path, result)
     // auto sync pushes the change (a delete is deleted on GitHub too)
     if (this.game !== 'poe2' || this.cfg?.player) this.onPlayerFilesChanged()
     const list = await this.listBuilds()
     return { path: result, list }
+  }
+
+  // Deathloom fork (B2): a build's earlier versions; restore = put one back
+  async buildVersions (rel: unknown, restore?: unknown): Promise<{ versions: Array<{ at: number, size: number }>, list?: PobBuildList }> {
+    if (typeof rel !== 'string' || !rel.toLowerCase().endsWith('.xml')) throw new Error('Not a build file')
+    if (!this.viewingOwn()) throw new Error('You can only restore your own builds (switch Player back to yourself)')
+    const root = this.ownDir()
+    const file = await realFileInside(root, rel).catch(() => null)
+    if (!file) throw new Error('Build not found in your folder')
+    if (restore != null) {
+      await this.history.restore(rel, file, Number(restore))
+      this.logger.write(`info [PoB] build restored: ${rel} (version ${String(restore)})`)
+      this.loadedKey = null
+      if (this.game !== 'poe2' || this.cfg?.player) this.onPlayerFilesChanged()
+      return { versions: await this.history.versions(rel), list: await this.listBuilds() }
+    }
+    // the file as it is now counts as a version too
+    const st = await fs.stat(file)
+    await this.history.snapshot(rel, file, st.mtimeMs).catch(() => false)
+    return { versions: await this.history.versions(rel) }
   }
 
   // Write active.txt: keeps comment lines, replaces the build line
@@ -1319,15 +1388,51 @@ export class PobImpact {
       links: list(reply.layout.links),
       orbitRadii: list(reply.layout.orbitRadii)
     } as PobTreeMapLayout : undefined
+    const alloc = fixAlloc(reply.alloc)
+    // Deathloom fork (Gerhard 1 Dec): jewels in the tree, from the build file
+    // (read-only; PoB's headless server doesn't report them)
+    if (alloc) {
+      try {
+        alloc.jewels = treeJewels(await fs.readFile(await this.resolveActiveBuild(), 'utf8'), alloc.ids)
+      } catch {}
+    }
     return {
       build: reply.build as PobBuildInfo,
       version: reply.version,
       layout,
-      alloc: fixAlloc(reply.alloc),
+      art: layout && typeof reply.version === 'string' ? await this.treeArt(reply.version) : undefined,
+      alloc,
       live: fixAlloc(reply.live),
       character: reply.character,
       liveError: reply.live ? undefined : (liveError ?? this.passivesError)
     }
+  }
+
+  // Deathloom fork (Gerhard 1 Dec 2026, approved for the tree views only): the
+  // tree's background and group art from PoB's own TreeData folder on this PC,
+  // as data: URLs. Never bundled. Missing / unknown formats (PoE2) = no art.
+  private treeArtCache = new Map<string, PobTreeArt | undefined>()
+  private async treeArt (version: string): Promise<PobTreeArt | undefined> {
+    if (!/^\d+_\d+(_\w+)?$/.test(version) || !this.cfg) return undefined
+    const key = `${this.cfg.pobDir}|${version}`
+    if (this.treeArtCache.has(key)) return this.treeArtCache.get(key)
+    let art: PobTreeArt | undefined
+    try {
+      const dir = path.join(this.cfg.pobDir, 'src', 'TreeData', version)
+      const sheets = parseTreeSprites(await fs.readFile(path.join(dir, 'sprites.lua'), 'utf8'))
+      const load = async (sheet?: { file: string, coords: Record<string, [number, number, number, number]> }) => {
+        if (!sheet) return undefined
+        const file = path.join(dir, sheet.file)
+        const st = await fs.stat(file)
+        if (!st.isFile() || st.size > 4_000_000) return undefined
+        const mime = /\.jpg$/i.test(sheet.file) ? 'image/jpeg' : 'image/png'
+        return { url: `data:${mime};base64,${(await fs.readFile(file)).toString('base64')}`, coords: sheet.coords }
+      }
+      const [background, group] = await Promise.all([load(sheets.background).catch(() => undefined), load(sheets.group).catch(() => undefined)])
+      if (background || group) art = { background, group }
+    } catch {}
+    this.treeArtCache.set(key, art)
+    return art
   }
 
   async gems (refreshGear: boolean): Promise<{ build: PobBuildInfo, groups: PobSocketGroup[], live?: PobSocketGroup[], items: PobSocketedItem[], liveItems?: PobSocketedItem[], character?: string, liveError?: string }> {

@@ -65,7 +65,7 @@ export function issueUrl (kind: UserReportKind, title: string, text: string): st
     '',
     text.trim() || (kind === 'bug' ? '**What happened?**\n\n\n**What did you expect?**\n' : '**What would you like Orbhoarder to do?**\n'),
     '',
-    kind === 'bug' ? '_Log: tray → Open config folder → apt-data (or attach a screenshot)._' : ''
+    kind === 'bug' ? '_Logs: Settings → Tools → Save diagnostics, then attach the .zip here (or a screenshot)._' : ''
   ].join('\n')
   return 'https://github.com/POE-Builds/poe-builds/issues/new?labels=' + (kind === 'bug' ? 'report' : 'idea') +
     '&title=' + encodeURIComponent(title.trim() ? `[${kind}] ${title.trim()}` : '') +

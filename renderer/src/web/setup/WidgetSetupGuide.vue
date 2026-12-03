@@ -27,10 +27,16 @@
               any time from this window's <b>Settings</b> tab, or in game: press <b>{{ overlayKey }}</b> and click <i class="fas fa-magic" />.</p>
             <p v-else class="mb-2">A few quick steps set up the overlay. Every step can be skipped and you can run this guide again
               any time: press <b>{{ overlayKey }}</b> and click <i class="fas fa-magic" /> on the top bar.</p>
-            <p class="mb-3 text-gray-400">Orbhoarder is price checking, your Path of Building build next to every item,
-              a campaign guide and levelling planner, market search, a trade companion and the official trade site, with
-              everything also in the Orbhoarder window for a second screen. It never types into the game unless you click a
-              button that says so.</p>
+            <!-- app review S4: first-run text per game -->
+            <p v-if="AppConfig().game === 'poe2'" class="mb-3 text-gray-400">Set up for <b>Path of Exile 2</b>. Orbhoarder is price checking
+              (exalted prices), your Path of Building (PoE2) build next to every item, the PoE2 campaign guide, waystone checks,
+              market search, a trade companion and the official trade site, with everything also in the Orbhoarder window for a
+              second screen. Playing PoE1 too? Switch game in Settings → General. It never types into the game unless you click
+              a button that says so.</p>
+            <p v-else class="mb-3 text-gray-400">Set up for <b>Path of Exile 1</b>. Orbhoarder is price checking, your Path of Building
+              build next to every item, a campaign guide and levelling planner, map checks, market search, a trade companion and the
+              official trade site, with everything also in the Orbhoarder window for a second screen. Playing PoE2 too? Switch game
+              in Settings → General. It never types into the game unless you click a button that says so.</p>
             <div class="mb-1">Share builds with your group (optional)</div>
             <div class="text-gray-400 text-sm mb-2">
               Needs a free GitHub account that was invited to <b>POE-Builds</b>. Without it everything else still works.
@@ -68,7 +74,7 @@
                 (start PoE, then press <b>Check again</b>), or type the path below.</div>
               <input v-model.trim="clientLog"
                 class="rounded bg-gray-900 px-1 block w-full font-sans placeholder:text-gray-600 placeholder:italic"
-                placeholder="Empty = find it by itself (e.g. C:\Games\Path of Exile\logs\Client.txt)">
+                :placeholder="`Empty = find it by itself (e.g. C:\\Games\\${AppConfig().game === 'poe2' ? 'Path of Exile 2' : 'Path of Exile'}\\logs\\Client.txt)`">
               <div class="text-gray-500 text-sm mt-1">Used by the campaign guide, trade companion and "follow my character".</div>
             </div>
             <div class="mb-3">
@@ -117,9 +123,9 @@
               and save) and the panels follow it.</p>
             <div class="mt-3 mb-1"><i class="fas fa-hammer mr-1" />No build yet? Get one</div>
             <p class="mb-2 text-gray-400 text-sm">Pick a guide, copy its Path of Building code or pobb.in link, then use
-              Build panel → ⋯ → Import a build. Links open in your browser.</p>
+              Build → Get a build (or the import button in the Build panel). Links open in your browser.</p>
             <div class="flex flex-wrap gap-2">
-              <button v-for="site of BUILD_SITES" :key="site.url" class="btn" :title="site.what" @click="openLink(site.url)">
+              <button v-for="site of buildSitesFor(AppConfig().game)" :key="site.url" class="btn" :title="site.what" @click="openLink(site.url)">
                 <i class="fas fa-external-link-alt mr-1 text-xs" />{{ site.name }}</button>
             </div>
           </template>
@@ -279,7 +285,8 @@ import BuildSync from '@/web/pob/BuildSync.vue'
 import PobInstallStatus from '@/web/pob/PobInstallStatus.vue'
 import { IS_HUD } from '@/web/hud/is-hud'
 import { desktopSetupShown } from './setup-state'
-import { BUILD_SITES } from '@/web/help/build-sites'
+import { buildSitesFor } from '@/web/help/build-sites'
+import { PANEL_NAMES } from '@/web/desktop/panel-names'
 
 // desktop: shown in the Orbhoarder window (no widget manager; saves itself)
 const props = defineProps<{ config?: WidgetT, desktop?: boolean }>()
@@ -291,9 +298,9 @@ function openLink (url: string) {
   window.open(url)
 }
 const PANELS = [
-  { key: 'guide', label: 'Campaign guide', hotkey: 'guideKey' },
-  { key: 'trades', label: 'Trade companion', hotkey: 'tradesKey' },
-  { key: 'gear', label: 'Build gear', hotkey: 'gearPanelKey' }
+  { key: 'guide', label: PANEL_NAMES.guide, hotkey: 'guideKey' },
+  { key: 'gear', label: PANEL_NAMES.gear, hotkey: 'gearPanelKey' },
+  { key: 'trades', label: PANEL_NAMES.trades, hotkey: 'tradesKey' }
 ] as const
 
 const step = ref(0)
@@ -305,9 +312,13 @@ const pob = computed(() => {
   cfg.pob.hud.clickThroughPanels ??= defaultHudConfig().clickThroughPanels
   return cfg.pob
 })
+// Deathloom fork: the setting of the game being set up (PoE2 has its own)
 const clientLog = computed({
-  get: () => AppConfig().clientLog ?? '',
-  set: (v: string) => { AppConfig().clientLog = v || null }
+  get: () => (AppConfig().game === 'poe2' ? AppConfig().clientLogPoe2 : AppConfig().clientLog) ?? '',
+  set: (v: string) => {
+    if (AppConfig().game === 'poe2') AppConfig().clientLogPoe2 = v || null
+    else AppConfig().clientLog = v || null
+  }
 })
 const overlayKey = computed(() => AppConfig().overlayKey)
 const priceKey = computed(() => {
@@ -364,7 +375,7 @@ watch(visible, (shown) => {
 
 // Changes apply right away (main gets them; the overlay saves when this closes)
 let pushTimer: ReturnType<typeof setTimeout> | null = null
-watch(() => JSON.stringify([AppConfig().pob, AppConfig().clientLog]), () => {
+watch(() => JSON.stringify([AppConfig().pob, AppConfig().clientLog, AppConfig().clientLogPoe2]), () => {
   if (!visible.value) return
   if (pushTimer) clearTimeout(pushTimer)
   pushTimer = setTimeout(() => {

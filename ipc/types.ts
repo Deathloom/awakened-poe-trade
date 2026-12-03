@@ -1,6 +1,7 @@
 import type { Game, GameMode } from './game'
 import type { PriceAlertInput, PriceAlertState, PriceAlertFired } from './price-alerts'
 import type { LootFilterWants } from './loot-filter'
+import type { LfEdit } from './loot-filter-edit'
 import type { HealthKind, HealthKindSummary, HealthHint, HealthSample } from './health-watch'
 
 export interface HostConfig {
@@ -110,6 +111,16 @@ export interface PobConfig {
   openPobKey?: string | null
   // Hotkey that copies the hovered item and opens the friends' trade board post form (none by default)
   boardPostKey?: string | null
+  // W8: hotkey that copies the hovered item and shows which loot filter rule catches it
+  lootFilterKey?: string | null
+  // Deathloom fork (2 Dec 2026): shows / hides the passive tree over the game's tree (none by default)
+  treeOverlayKey?: string | null
+  // Essence scan: read the essences of the hovered essence monster off the screen (none by default)
+  essenceScanKey?: string | null
+  // Map scan: hotkey that reads the hovered map / waystone tooltip's mods from the screen (OCR)
+  mapScanKey?: string | null
+  // Hotkey consolidation (2 Dec 2026): one Scan key, map scan first then essence scan (none by default)
+  scanKey?: string | null
   // Deathloom fork: your saved stash / vendor searches (Build panel → Notes →
   // Search strings), with an optional hotkey that types it into the game's search.
   // Took over the upstream Stash search widget's entries (16 Nov 2026).
@@ -125,6 +136,8 @@ export interface PobConfig {
   hotkeysV3?: boolean
   // the Ctrl+T move again: V3 never ran on saved configs (16 Nov 2026)
   hotkeysV4?: boolean
+  // W8: loot filter hotkey (Ctrl+Shift+F) set once when free
+  hotkeysV5?: boolean
   // set once the Ctrl+G / Ctrl+H / Ctrl+T defaults were applied to an older config
   hotkeysV1?: boolean
   // Loadout picked in the build panel, per build file (path relative to the player folder).
@@ -147,6 +160,8 @@ export interface PobConfig {
   // "Show while playing" HUD: a small separate window that stays on top of the
   // game without taking focus (the full-screen overlay hides while you play)
   hud: PobHudConfig
+  // Deathloom fork (N19): saved panel/widget positions (settings/layout-presets.ts)
+  layoutPresets?: unknown[]
   // Stash tracker (personal, opt-in): reads stash tabs with your POESESSID
   stash: PobStashConfig
   // Open the desktop window (all panels, for a second screen) when the game starts
@@ -245,6 +260,11 @@ export interface PobTreeSummary {
 // node = [id, x, y, kind, group, orbit, name, ascendancy | false, stats]
 // kind: 0 normal, 1 notable, 2 keystone, 3 mastery, 4 jewel socket, 5 class start, 6 ascendancy start
 export type PobTreeMapNode = [number, number, number, number, number, number, string, string | false, string[]]
+// Deathloom fork: tree art from the player's own PoB copy (data: URLs)
+export interface PobTreeArt {
+  background?: { url: string, coords: Record<string, [number, number, number, number]> }
+  group?: { url: string, coords: Record<string, [number, number, number, number]> }
+}
 export interface PobTreeMapLayout {
   nodes: PobTreeMapNode[]
   groups: Record<string, [number, number]>
@@ -309,12 +329,25 @@ export interface PobTreeAlloc {
   masteries: Record<string, string>
   // allocated nodes on cluster jewels (not on the map)
   clusterNodes: number
+  // Deathloom fork: jewels socketed in the tree (read from the build file by main)
+  jewels?: PobTreeJewel[]
   points: number
   ascendancyPoints: number
   className?: string
   ascendancy?: string
   treeVersion?: string
   level?: number
+}
+
+// Deathloom fork: a jewel in a passive tree socket. node >= 65536 = a socket on a
+// cluster jewel (not on the tree map)
+export interface PobTreeJewel {
+  node: number
+  name: string
+  base: string
+  rarity: string
+  mods: string[]
+  cluster: boolean
 }
 
 // Character of the account (build panel dropdown)
@@ -467,7 +500,10 @@ export interface ShortcutAction {
     target: string
   } | {
     type: 'ocr-text'
-    target: 'heist-gems'
+    // Deathloom fork: essence-scan (screen reading, prices added in the overlay),
+    // map-scan = mod lines of the hovered map / waystone
+    // scan = one Scan key: map scan, else essence scan (hotkey consolidation)
+    target: 'heist-gems' | 'essence-scan' | 'map-scan' | 'scan'
   } | {
     type: 'trigger-event'
     target: string
@@ -573,6 +609,8 @@ export type IpcEvent =
   IpcBoardState |
   IpcAtlasFilesRequest |
   IpcAtlasFilesState |
+  IpcGroupFilesRequest |
+  IpcGroupFilesState |
   IpcBuildNotesRequest |
   IpcBuildNotesResult |
   IpcPobImportRequest |
@@ -597,6 +635,10 @@ export type IpcEvent =
   IpcPobEdit |
   IpcPobEditResult |
   IpcPobManageBuildResult |
+  IpcPobBuildVersions |
+  IpcPobBuildVersionsResult |
+  IpcPobFriendBuilds |
+  IpcPobFriendBuildsResult |
   IpcDesktopView |
   IpcHudPanel |
   IpcHudGearAction |
@@ -707,7 +749,7 @@ export interface RemoteInfo { enabled: boolean, listening: boolean, urls: string
 type IpcToolsRequest =
   Event<'CLIENT->MAIN::tools', {
     requestId: number
-    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open'
+    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save'
     enabled?: boolean
     // backup-save: the backup file's text
     text?: string
@@ -718,6 +760,7 @@ type IpcToolsResult =
     requestId: number
     health?: HealthItem[]
     remote?: RemoteInfo
+    // also diagnostics-save's result
     backup?: { ok: boolean, path?: string, text?: string, error?: string }
   }>
 
@@ -727,10 +770,14 @@ type IpcToolsResult =
 type IpcLootFilterRequest =
   Event<'CLIENT->MAIN::loot-filter', {
     requestId: number
-    op: 'list' | 'make'
-    // make: his filter's file name (no folder)
+    op: 'list' | 'make' | 'read'
+    // make / read: his filter's file name (no folder)
     source?: string
     wants?: LootFilterWants
+    // W8 loot filter editor: its edits (make writes them first); read: the version
+    // the window already has (text not sent again when unchanged)
+    edits?: LfEdit[]
+    knownMtime?: number
     // Q11: automatic update (also writes when nothing is left to buy)
     auto?: boolean
   }>
@@ -749,6 +796,13 @@ type IpcLootFilterResult =
     refused?: string[]
     // Q11: the file already had this content (not written again)
     unchanged?: boolean
+    // W8: edits written; read: his filter's text and its file time (same: unchanged, no text)
+    edits?: number
+    // rule edits whose rule is no longer in his filter (skipped)
+    missing?: number
+    text?: string
+    mtimeMs?: number
+    same?: boolean
   }>
 
 type IpcHudDims =
@@ -865,6 +919,8 @@ type IpcItemText =
     item?: unknown
     position: { x: number, y: number }
     focusOverlay: boolean
+    // Deathloom fork: picked on a card's "Open as…" switch (the Check key's routing is skipped)
+    openAs?: boolean
   }>
 
 type IpcOcrText =
@@ -873,6 +929,13 @@ type IpcOcrText =
     pressTime: number
     ocrTime: number
     paragraphs: string[]
+    // Deathloom fork (essence scan): the lines of each screen part read
+    regions?: string[][]
+    // Deathloom fork (essence scan): 'platform' (Windows only) or 'ocr-files' (not installed)
+    error?: 'platform' | 'ocr-files'
+    // Deathloom fork (map scan): why nothing was read (shown as is), and where the mouse was
+    message?: string
+    position?: { x: number, y: number }
   }>
 
 type IpcGameLog =
@@ -1198,6 +1261,30 @@ export interface AtlasFilesState {
   // name the save / rename ended up with
   saved?: string
 }
+// Deathloom fork (N12, N14): group files (league race card, shopping list) in the
+// player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
+export interface GroupFile {
+  player: string
+  kind: 'race' | 'shopping'
+  data: Record<string, unknown>
+  at: number
+  own: boolean
+}
+export interface GroupFilesState {
+  // builds folder and player folder set
+  available: boolean
+  own: string
+  files: GroupFile[]
+  error?: string
+}
+type IpcGroupFilesRequest =
+  Event<'CLIENT->MAIN::group-files', {
+    op: 'list' | 'write' | 'remove'
+    kind?: 'race' | 'shopping'
+    data?: Record<string, unknown>
+  }>
+type IpcGroupFilesState =
+  Event<'MAIN->CLIENT::group-files', GroupFilesState>
 type IpcAtlasFilesRequest =
   Event<'CLIENT->MAIN::atlas-files', {
     op: 'list' | 'save' | 'rename' | 'delete'
@@ -1231,6 +1318,11 @@ export interface BuildMapProfile {
   gems: string[]
   // equipped item mods about curses or exposure (curse immunity, exposure on hit)
   itemMods: string[]
+  // Deathloom fork (W12): for the jewel finders (Forbidden Flame/Flesh need the class)
+  className?: string
+  ascendancy?: string
+  // allocated passive node ids (PoB tree ids, capped)
+  treeNodes?: number[]
 }
 type IpcBuildNotesRequest =
   Event<'CLIENT->MAIN::build-notes', {
@@ -1380,6 +1472,24 @@ type IpcPobManageBuildResult =
     error?: string
     // the build's path after the change (null after delete)
     path?: string | null
+    list?: PobBuildList
+  }>
+
+// Deathloom fork (B2): earlier versions of one of your builds; restore puts one back
+type IpcPobBuildVersions =
+  Event<'CLIENT->MAIN::pob-build-versions', {
+    requestId: number
+    path: string
+    // a version's `at`
+    restore?: number
+  }>
+
+type IpcPobBuildVersionsResult =
+  Event<'MAIN->CLIENT::pob-build-versions', {
+    requestId: number
+    ok: boolean
+    error?: string
+    versions?: Array<{ at: number, size: number }>
     list?: PobBuildList
   }>
 
@@ -1618,12 +1728,27 @@ type IpcPobCraftResult =
 type IpcPobCompareRequest =
   Event<'CLIENT->MAIN::pob-compare', {
     requestId: number
-    // paths relative to the player folder (from pob-builds)
+    // paths relative to the player folder (from pob-builds), or "@Player|path" (B3)
     a: string
     b: string
     // Deathloom fork: compare loadouts (sets) instead of the active ones
     selA?: PobSetSelection
     selB?: PobSetSelection
+  }>
+
+// Deathloom fork (B3): other players' builds on this PC, for Compare; a compare
+// path "@Player|rel" points into that player's folder
+type IpcPobFriendBuilds =
+  Event<'CLIENT->MAIN::pob-friend-builds', {
+    requestId: number
+  }>
+
+type IpcPobFriendBuildsResult =
+  Event<'MAIN->CLIENT::pob-friend-builds', {
+    requestId: number
+    ok: boolean
+    error?: string
+    friends?: Array<{ player: string, builds: string[] }>
   }>
 
 // Deathloom fork (Q22): a friend's build before and after the Pull that changed it
@@ -1669,6 +1794,7 @@ type IpcPobTreeMapResult =
     build?: PobBuildInfo
     version?: string
     layout?: PobTreeMapLayout
+    art?: PobTreeArt
     alloc?: PobTreeAlloc
     live?: PobTreeAlloc
     character?: string

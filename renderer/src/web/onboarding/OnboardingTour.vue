@@ -30,6 +30,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } fr
 import { AppConfig } from '@/web/Config'
 import type { PriceCheckWidget } from '@/web/overlay/widgets'
 import { markTourSeen, tourOpen } from './tour-state'
+import { VIEWS } from '@/web/desktop/tabs'
+import { TOUR_TEXT, helpText } from '@/web/help/help-index'
 
 // view: the top bar tab to open for a step (DesktopApp switches to it)
 const emit = defineEmits<{ view: [key: string] }>()
@@ -48,18 +50,9 @@ const steps: Step[] = [
     body: 'A one-minute look at this window. It works on a second screen next to the game and updates live while you play. ' +
       'Arrow keys or the buttons move through the tour; Esc ends it.'
   },
-  { target: 'overview', view: 'overview', icon: 'fa-th-large', title: 'All', body: 'Everything at once. <b>Edit layout</b> adds, moves and resizes panels. It switches between a Levelling and a Mapping layout by itself.' },
-  { target: 'levelling', view: 'levelling', icon: 'fa-route', title: 'Levelling', body: "Campaign guide, quest gems, gem swaps and the next passives; it follows the game log, so it moves on as you do. <b>Lab</b> has today's labyrinth layouts (poelab.com)." },
-  { target: 'mapping', view: 'mapping', icon: 'fa-globe', title: 'Mapping', body: 'Your atlas tree builds (step along one with the arrows), <b>This session</b> (map timer and loot) and <b>Farming</b> (profit per hour).' },
-  { target: 'build', view: 'build', icon: 'fa-hammer', title: 'Build', body: 'Gear, gems and tree of your Path of Building build. Builds shared in POE-Builds show here for the whole group. <b>Progress</b> shows how far along the build you are.' },
-  { target: 'craft', view: 'craft', icon: 'fa-flask', title: 'Craft', body: 'A crafting simulator and the timeless jewel explorer.' },
-  { target: 'market', view: 'market', icon: 'fa-chart-line', title: 'Market', body: 'Prices of items you watch (star them in a price check) next to the poe.ninja overview.' },
-  { target: 'profit', view: 'profit', icon: 'fa-piggy-bank', title: 'Profit', body: 'Ways to make currency: gem levelling, crafting costs, a currency counter and the league planners (Viscera, Temple, Wombgifts).' },
-  { target: 'trade', view: 'trade', icon: 'fa-handshake', title: 'Trade', body: "Trading right now: trade whispers and a ledger of what you bought and sold, <b>Search</b> (who sells an item, cheapest first) and GGG's own <b>Trade site</b> inside this window. You sign in on GGG's page; Orbhoarder never sees your login." },
-  { target: 'friends', view: 'friends', icon: 'fa-user-friends', title: 'Friends', body: "The friends' trade board (give away, sell to and ask the group) and <b>Build sharing</b>: your group's builds through GitHub." },
-  { target: 'web', view: 'web', icon: 'fa-window-maximize', title: 'Web', body: 'poe.ninja in the window: its <b>Stash tracker</b> (PoE1), builds and economy pages. Sign in to poe.ninja there; Orbhoarder never sees the page or your stash.' },
-  { target: 'reference', view: 'reference', icon: 'fa-book', title: 'Reference', body: 'Cheat sheets for league mechanics, vendor and bench recipes, your league tracking (Thread planner, Challenges, checklist) and <b>Help</b>: how things work, where to find a build, common questions.' },
-  { target: 'settings', view: 'settings', icon: 'fa-cog', title: 'Settings', body: 'Everything you can change. <b>Appearance</b> has the theme, text size and colour-blind-safe colours. <b>About</b> has Help, What\'s new and <b>Take the tour</b>, which runs this again.' },
+  // app review wave S1: one step per top tab, text per game from help-index.ts
+  ...VIEWS.map(v => ({ target: v.key, view: v.key, icon: v.icon, title: v.label, body: helpText(TOUR_TEXT[v.key], AppConfig().game) })),
+  { target: 'help', icon: 'fa-question-circle', title: 'Help for this tab', body: 'Opens the part of Help about the tab you are on.' },
   { target: 'feedback', icon: 'fa-bug', title: 'Bug / Idea', body: 'Something broken or a wish? Tell us here.' },
   {
     title: 'In game',

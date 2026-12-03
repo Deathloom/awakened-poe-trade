@@ -1,4 +1,6 @@
 import fs from 'fs/promises'
+import path from 'path'
+import { pathToFileURL } from 'url'
 import type { ImageData } from './utils'
 
 let tessModule: any
@@ -17,12 +19,25 @@ export async function init (binDir: string) {
     throw new Error('Unsupported platform')
   }
 
-  const tessInstantiate = (await import('file://' + binDir + '/tesseract-core-simd.js')).default
+  const fileUrl = (name: string) => pathToFileURL(path.join(binDir, name)).href
+  const tessInstantiate = (await import(fileUrl('tesseract-core-simd.js'))).default
   tessModule = await tessInstantiate()
   tessApi = new tessModule.TessBaseAPI()
 
-  const cvPromise = (await import('file://' + binDir + '/opencv.js')).default
-  cv = await cvPromise
+  cv = await cvReady((await import(fileUrl('opencv.js'))).default)
+}
+
+// Deathloom fork: OpenCV.js 4.x hands back a "thenable" module that resolves to
+// itself; awaiting it directly never finishes. Take the module out of it.
+function cvReady (mod: any): Promise<any> {
+  if (mod instanceof Promise) return mod
+  if (typeof mod?.then !== 'function') return Promise.resolve(mod)
+  return new Promise(resolve => {
+    mod.then((ready: any) => {
+      delete ready.then
+      resolve(ready)
+    })
+  })
 }
 
 export async function changeLanguage (lang: string, binDir: string) {
@@ -30,7 +45,7 @@ export async function changeLanguage (lang: string, binDir: string) {
     throw new Error('Unsupported language')
   }
   lang = langMap.get(lang)!
-  const langData = await fs.readFile(binDir + `/${lang}.traineddata`)
+  const langData = await fs.readFile(path.join(binDir, `${lang}.traineddata`))
   tessModule.FS.writeFile(`${lang}.traineddata`, langData)
   if (tessApi.Init(null, lang, tessModule.OEM_DEFAULT)) {
     throw new Error('Could not initialize tesseract.')

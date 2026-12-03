@@ -10,6 +10,14 @@
         <span v-else>{{ list.total }}{{ list.inexact ? '+' : '' }}</span>
       </div>
       <online-filter v-if="list" :filters="filters" api="trade" />
+      <!-- Deathloom fork (W2): listing quality chips, all from the loaded listings -->
+      <button v-if="list" type="button" :class="$style.chip" :title="currencyTitle" @click="stepCurrency">{{ currencyLabel }}</button>
+      <span v-if="list && currencyView !== 'all'" class="ml-1 text-gray-500 whitespace-nowrap" :title="'Only the loaded listings are filtered; no new trade search'">{{ shownCount }} of {{ loadedCount }}</span>
+      <span v-if="spread" class="ml-2 whitespace-nowrap font-sans text-xs self-center" :title="spreadTitle">
+        <span class="text-gray-500">Low</span> {{ spread.low }}
+        <span class="text-gray-500 ml-1">≈</span> {{ spread.mid }}
+        <span class="text-gray-500 ml-1">High</span> {{ spread.high }}
+      </span>
       <div class="flex-1"></div>
       <trade-links v-if="list"
         :get-link="makeTradeLink" />
@@ -19,7 +27,7 @@
         <thead>
           <tr class="text-left">
             <th :class="$style.tableHeading">
-              <div class="px-2">{{ t(':price') }}</div>
+              <div class="px-2 cursor-pointer whitespace-nowrap" :title="sortTitle" @click="byValue = !byValue">{{ t(':price') }}<span v-if="byValue && canValue" class="ml-1 text-gray-500 font-sans text-xs">by value</span></div>
             </th>
             <th v-if="item.stackSize" :class="$style.tableHeading">
               <div class="px-2">{{ t(':stock') }}</div>
@@ -48,9 +56,12 @@
             <tr v-if="!result" :key="idx">
               <td colspan="100" class="text-transparent">***</td>
             </tr>
-            <tr v-else :key="result.id">
+            <tr v-else :key="result.id"
+              :class="{ [$style.sameSeller]: hoverSeller != null && result.accountName === hoverSeller && repeatSellers.has(result.accountName), [$style.bait]: bait.has(result.id) }"
+              @mouseenter="hoverSeller = result.accountName" @mouseleave="hoverSeller = null">
               <td class="px-2 whitespace-nowrap">
                 <span :class="{ 'line-through': result.priceCurrency === 'exalted' }">{{ result.priceAmount }} {{ result.priceCurrency }}</span>
+                <span v-if="bait.has(result.id)" :class="$style.baitTag" title="Far under the listings above it (or a whisper-only listing far under the instant buyouts): likely bait from a price fixer">bait?</span>
                 <span v-if="result.listedTimes > 2" class="rounded px-1 text-gray-800 bg-gray-400 ml-1 -mr-2"><span class="font-sans">×</span> {{ result.listedTimes }}</span>
                 <span v-else-if="!result.hasFee" :class="$style.stashListing">
                   <img :class="$style.stashIcon" src="/images/stash.png">
@@ -64,13 +75,15 @@
               <td class="pr-2 pl-4 whitespace-nowrap">
                 <div class="inline-flex items-center">
                   <div :class="[$style.accountStatus, $style[result.accountStatus]]"></div>
-                  <div class="ml-1 font-sans text-xs">{{ result.relativeDate }}</div>
+                  <div class="ml-1 font-sans text-xs" :class="$style['age-' + (ageTone(result.indexedAt, now) ?? 'none')]">{{ result.relativeDate }}</div>
+                  <span v-if="repeatSellers.has(result.accountName)" :class="$style.sellerRows"
+                    :title="`This seller has ${repeatSellers.get(result.accountName)} rows here. Hover a row to light up the others.`"><i class="fas fa-user" /> {{ repeatSellers.get(result.accountName) }}</span>
                 </div>
                 <span v-if="!showSeller && result.isMine" class="rounded px-1 text-gray-800 bg-gray-400 ml-1">{{ t('You') }}</span>
               </td>
               <td v-if="showSeller" class="px-2 whitespace-nowrap">
                 <span v-if="result.isMine" class="rounded px-1 text-gray-800 bg-gray-400">{{ t('You') }}</span>
-                <span v-else class="font-sans text-xs">{{ showSeller === 'ign' ? result.ign : result.accountName }}</span>
+                <span v-else class="font-sans text-xs" :class="{ [$style.repeatSeller]: repeatSellers.has(result.accountName) }" :title="repeatSellers.has(result.accountName) ? 'This seller has more than one row here' : undefined">{{ showSeller === 'ign' ? result.ign : result.accountName }}</span>
               </td>
             </tr>
           </template>
@@ -90,7 +103,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, watch, PropType, inject, shallowReactive, shallowRef } from 'vue'
+import { defineComponent, computed, watch, PropType, inject, shallowReactive, shallowRef, ref } from 'vue'
 import { useI18nNs } from '@/web/i18n'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
 import { requestTradeResultList, requestResults, createTradeRequest, PricingResult, SearchResult } from './pathofexile-trade'
@@ -102,6 +115,9 @@ import { ParsedItem } from '@/parser'
 import { artificialSlowdown } from './artificial-slowdown'
 import OnlineFilter from './OnlineFilter.vue'
 import TradeLinks from './TradeLinks.vue'
+import { usePoeninja } from '@/web/background/Prices'
+import { ITEMS_ITERATOR } from '@/assets/data'
+import { ageTone, sortByValue, findBait, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
 
 const slowdown = artificialSlowdown(900)
 
@@ -242,6 +258,52 @@ export default defineComponent({
 
     const { t } = useI18nNs('trade_result')
 
+    // Deathloom fork (W2): listing quality (idea from guybnd/woke-poe-trade, MIT, rewritten).
+    // Chaos value of each listing at poe.ninja's rate; sort, bait, spread and chips
+    // work on the listings already loaded, so they cost no extra trade search.
+    const { xchgRate, findPriceByQuery } = usePoeninja()
+    const tagChaos = new Map<string, number | null>()
+    function chaosPerUnit (tag: string): number | null {
+      if (tag === 'chaos') return 1
+      if (tag === 'divine') return xchgRate.value ?? null
+      if (tagChaos.has(tag)) return tagChaos.get(tag)!
+      let chaos: number | null = null
+      for (const base of ITEMS_ITERATOR(`"tradeTag":"${tag}"`)) {
+        if (base.tradeTag !== tag) continue
+        chaos = findPriceByQuery({ ns: base.namespace, name: base.refName, variant: undefined })?.chaos ?? null
+        break
+      }
+      if (chaos != null || xchgRate.value != null) tagChaos.set(tag, chaos)
+      return chaos
+    }
+    watch(xchgRate, () => { tagChaos.clear() })
+    type Row = PricingResult & { listedTimes: number }
+    const asQuality = (r: Row): QualityListing => ({ ...r, instant: r.hasFee })
+    function valueOf (r: QualityListing): number | null {
+      const per = chaosPerUnit(r.priceCurrency)
+      return per == null ? null : per * r.priceAmount
+    }
+    const byValue = ref(true)
+    const canValue = computed(() => xchgRate.value != null)
+    const currencyView = ref<CurrencyView>('all')
+    watch(() => props.item, () => { currencyView.value = 'all' })
+    const now = shallowRef(Date.now())
+    watch(searchResult, () => { now.value = Date.now() })
+    const listed = computed(() => groupedResults.value.map(asQuality))
+    const bait = computed(() => canValue.value ? findBait(listed.value, valueOf) : new Set<string>())
+    const viewResults = computed<Row[]>(() => {
+      let rows = groupedResults.value.filter(r => inCurrencyView(asQuality(r), currencyView.value, 'chaos'))
+      if (byValue.value && canValue.value) rows = sortByValue(rows, r => valueOf(asQuality(r)))
+      return rows
+    })
+    const spread = computed(() => {
+      if (!canValue.value) return null
+      const s = priceSpread(listed.value, valueOf, bait.value)
+      if (!s) return null
+      const f = (v: number) => formatValue(v, xchgRate.value, 'c')
+      return { low: f(s.low), mid: f(s.mid), high: f(s.high), count: s.count }
+    })
+
     return {
       t,
       list: searchResult,
@@ -250,13 +312,35 @@ export default defineComponent({
           return Array<undefined>(SHOW_RESULTS)
         } else {
           return [
-            ...groupedResults.value,
-            ...(groupedResults.value.length < SHOW_RESULTS
-              ? Array<undefined>(SHOW_RESULTS - groupedResults.value.length)
+            ...viewResults.value,
+            ...(viewResults.value.length < SHOW_RESULTS
+              ? Array<undefined>(SHOW_RESULTS - viewResults.value.length)
               : [])
           ]
         }
       }),
+      byValue,
+      canValue,
+      sortTitle: computed(() => canValue.value
+        ? (byValue.value
+            ? 'Sorted by real value at the poe.ninja divine rate (the trade site uses its own rate). Click for the trade site\'s order.'
+            : 'Trade site order. Click to sort by real value at the poe.ninja rate.')
+        : 'No poe.ninja divine rate yet, so the trade site\'s order is kept'),
+      bait,
+      spread,
+      spreadTitle: computed(() => spread.value
+        ? `From the ${spread.value.count} cheapest loaded listings, likely bait left out: cheapest, middle, dearest. No extra trade search.`
+        : ''),
+      currencyView,
+      currencyLabel: computed(() => currencyView.value === 'all' ? 'Any currency' : currencyView.value === 'base' ? 'Chaos only' : 'Divine only'),
+      currencyTitle: 'Show listings priced in any currency, chaos only or divine only (filters what is loaded, no new search)',
+      stepCurrency () { currencyView.value = nextCurrencyView(currencyView.value) },
+      shownCount: computed(() => viewResults.value.length),
+      loadedCount: computed(() => groupedResults.value.length),
+      hoverSeller: shallowRef<string | null>(null),
+      repeatSellers: computed(() => findRepeatSellers(groupedResults.value)),
+      ageTone,
+      now,
       execSearch: () => { search(props.filters, props.stats) },
       error,
       showSeller: computed(() => widget.value.showSeller),
@@ -314,6 +398,31 @@ export default defineComponent({
   height: 1.25rem;
   vertical-align: bottom;
 }
+
+.chip {
+  @apply rounded px-1 ml-1 whitespace-nowrap;
+  @apply bg-gray-700 text-gray-400 font-sans text-xs;
+  align-self: center;
+  &:hover { @apply bg-gray-600 text-gray-200; }
+}
+
+.bait > td { opacity: 0.55; }
+
+.baitTag {
+  @apply rounded px-1 ml-1 font-sans text-xs;
+  @apply border border-red-700 text-red-400;
+}
+
+.sameSeller > td { background: rgb(var(--accent) / 0.22); }
+
+.sellerRows { @apply ml-1.5 font-sans text-xs text-gray-400 whitespace-nowrap; }
+
+.repeatSeller { @apply underline decoration-dotted; }
+
+.age-new { @apply text-green-400; }
+.age-day { /* default colour */ }
+.age-week { @apply text-yellow-500; }
+.age-old { @apply text-gray-500; }
 
 .legacyMessage {
   @apply rounded p-2 mb-3;

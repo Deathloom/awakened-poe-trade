@@ -9,6 +9,7 @@
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-3">
       <ThreadPlanner v-if="curTab === 'threads'" />
+      <LeaguePlanner v-else-if="curTab === 'viscera' || curTab === 'temple-plan' || curTab === 'wombgifts'" :which="curTab === 'temple-plan' ? 'temple' : curTab" class="-mx-3 -my-2" />
       <ChallengeTracker v-else-if="curTab === 'challenges'" @open-tab="setTab" />
       <BenchRecipes v-else-if="curTab === 'bench'" />
       <LeagueRecap v-else-if="curTab === 'recap'" />
@@ -39,6 +40,15 @@
           <button class="ui-btn ui-btn-quiet" @click="toggleFate">{{ fateOpen ? 'Hide Fate reward values' : 'Fate reward values (poe.ninja)' }}</button>
         </template>
         <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />{{ sheet.check }} GGG changes mechanics now and then.</div>
+        <!-- N2: card over the game on zone entry (WidgetZoneSheet.vue) -->
+        <label class="flex items-baseline gap-x-1.5 cursor-pointer text-gray-400">
+          <input type="checkbox" :checked="zoneCard" @change="toggleZoneCard">
+          <span>Show the matching sheet over the game when I enter {{ poe2 ? 'an ascendancy trial' : 'Delve, Heist, the Temple, the Lab or the Sanctum' }}</span>
+        </label>
+        <div class="flex items-baseline gap-x-2 text-gray-500">
+          <button class="ui-btn ui-btn-quiet" @click="previewZoneCard" title="Shows this sheet as the card over the game until your next zone change">Preview card</button>
+          <span v-if="previewAsked">Sent: look over the game (top right). It goes at your next zone change, or Shift+Space, then Hide.</span>
+        </div>
       </template>
       <template v-else>
         <div class="text-gray-300">Sell these together to any vendor. <span class="text-yellow-300"><i class="fas fa-trophy" /></span> = counts for a challenge this league.</div>
@@ -68,6 +78,7 @@ import { gameKey } from '../game-storage'
 import ChallengeTracker from './ChallengeTracker.vue'
 import { setSub } from '../desktop/view-route'
 import { VENDOR_RECIPES } from '../companion/vendor-recipes'
+import { zoneCardOn, setZoneCardOn, requestZoneCardPreview } from './zone-sheet'
 
 // Thread planner brings the atlas tree data (~170 kB): loaded when its tab opens
 const ThreadPlanner = defineAsyncComponent(() => import('./ThreadPlanner.vue'))
@@ -77,6 +88,8 @@ const FateValue = defineAsyncComponent(() => import('./FateValue.vue'))
 const BenchRecipes = defineAsyncComponent(() => import('./BenchRecipes.vue'))
 // Q29 league recap: reads the farming runs, ledger and pace log when its tab opens
 const LeagueRecap = defineAsyncComponent(() => import('./LeagueRecap.vue'))
+// wave R: Viscera, Temple and Wombgifts planners (were Profit sub-tabs)
+const LeaguePlanner = defineAsyncComponent(() => import('../money/LeaguePlanner.vue'))
 const FATE_KEY = 'deathloom.cheats.fateValue.v1'
 const fateOpen = ref((() => { try { return localStorage.getItem(FATE_KEY) === '1' } catch { return false } })())
 function toggleFate () {
@@ -85,9 +98,9 @@ function toggleFate () {
 }
 
 // Deathloom fork (layout review): the Orbhoarder window's Reference tab shows one
-// group at a time (sheets, recipes, tracking); the panel shows them all
+// group at a time (sheets, recipes, tracking = the League sub-tab); the panel shows them all
 const props = defineProps<{ only?: 'sheets' | 'recipes' | 'tracking' }>()
-const GROUP_TABS: Record<string, string[]> = { recipes: ['recipes', 'bench'], tracking: ['threads', 'challenges', 'progress', 'recap'] }
+const GROUP_TABS: Record<string, string[]> = { recipes: ['recipes', 'bench'], tracking: ['threads', 'viscera', 'temple-plan', 'wombgifts', 'challenges', 'progress', 'recap'] }
 // Deathloom fork (PoE2 parity P2/P3): PoE2 has its own sheets (sheets-poe2.ts) and,
 // of the own tabs, the league recap only (Thread planner, Challenges, the checklist
 // and the recipes are PoE1 content). Follows a game switch without a remount.
@@ -132,6 +145,18 @@ function setFocus (id: string) {
   if (!sheet.value) return
   focusBySheet.value = { ...focusBySheet.value, [sheet.value.id]: id }
   try { localStorage.setItem(FOCUS_KEY, JSON.stringify(focusBySheet.value)) } catch {}
+}
+
+const zoneCard = ref(zoneCardOn())
+const previewAsked = ref(false)
+function previewZoneCard () {
+  if (!sheet.value) return
+  requestZoneCardPreview(sheet.value.id)
+  previewAsked.value = true
+}
+function toggleZoneCard () {
+  zoneCard.value = !zoneCard.value
+  setZoneCardOn(zoneCard.value)
 }
 
 // Endgame progress (ticks per league)

@@ -2,35 +2,52 @@
   <!-- Deathloom fork (16 Nov 2026): Craft tab of the Orbhoarder window -->
   <div class="h-full min-h-0 flex flex-col rounded-lg bg-gray-800 p-3 craft-root">
     <div class="flex gap-1 mb-3 shrink-0">
-      <button v-for="t of TABS" :key="t.key" class="craft-subtab" :class="{ 'craft-subtab-on': tab === t.key }" @click="setTab(t.key)">
+      <button v-for="t of shownTabs" :key="t.id" class="craft-subtab" :class="{ 'craft-subtab-on': tab === t.id }" :title="t.title" @click="setTab(t.id)">
         <i class="fas mr-1.5" :class="t.icon" />{{ t.label }}</button>
     </div>
     <div class="flex-1 min-h-0">
       <CraftSimulator v-if="tab === 'craft'" />
-      <TimelessExplorer v-else />
+      <TimelessExplorer v-else-if="tab === 'timeless'" />
+      <!-- Codex tools 1/3: Divine Orb re-roll odds (the only Craft part in PoE2) -->
+      <DivineReroll v-else-if="tab === 'divine'" />
+      <!-- wave R (1 Dec 2026): Crafting costs moved here from Profit -->
+      <div v-else-if="tab === 'costs'" class="h-full min-h-0 overflow-hidden"><MarketCrafting /></div>
+      <!-- Gerhard 1 Dec 2026: the W12 jewel finders next to the timeless jewels too
+           (still under Build progress as well) -->
+      <div v-else class="h-full overflow-y-auto"><JewelFinders /></div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
+import { AppConfig } from '@/web/Config'
 import { CRAFT_REQUEST_EVENT, CRAFT_REQUEST_KEY } from './craft-request'
 import CraftSimulator from './CraftSimulator.vue'
 import TimelessExplorer from './TimelessExplorer.vue'
+import JewelFinders from '../pob/JewelFinders.vue'
+import { CRAFT_TABS } from '../desktop/tabs'
 
-const TABS = [
-  { key: 'craft', label: 'Crafting simulator', icon: 'fa-dice' },
-  { key: 'timeless', label: 'Timeless jewels', icon: 'fa-gem' }
-] as const
-type Tab = typeof TABS[number]['key']
+const DivineReroll = defineAsyncComponent(async () => await import('./DivineReroll.vue'))
+const MarketCrafting = defineAsyncComponent(async () => await import('../market-history/MarketCrafting.vue'))
+
+const TABS = CRAFT_TABS
+type Tab = typeof TABS[number]['id']
 const KEY = 'deathloom.craft-tab.v1'
-const tab = ref<Tab>((() => { try { return localStorage.getItem(KEY) === 'timeless' ? 'timeless' : 'craft' } catch { return 'craft' } })())
+const tab = ref<Tab>((() => {
+  try { const v = localStorage.getItem(KEY); return TABS.some(t => t.id === v) ? v as Tab : 'craft' } catch { return 'craft' }
+})())
+// PoE2: the simulator, crafting costs (PoE1 crafting currency), timeless jewels and
+// finders use PoE1 data; Divine re-roll works in both
+const isPoe2 = computed(() => AppConfig().game === 'poe2')
+const shownTabs = computed(() => isPoe2.value ? TABS.filter(t => !('poe1Only' in t && t.poe1Only)) : TABS)
+watch(isPoe2, (poe2) => { if (poe2) tab.value = 'divine' }, { immediate: true })
 function setTab (t: Tab) {
   tab.value = t
   try { localStorage.setItem(KEY, t) } catch {}
 }
 // "Craft this" from the build gear: show the simulator
-const toCraft = () => { tab.value = 'craft' }
+const toCraft = () => { if (!isPoe2.value) tab.value = 'craft' }
 const onStorage = (e: StorageEvent) => { if (e.key === CRAFT_REQUEST_KEY && e.newValue) toCraft() }
 window.addEventListener(CRAFT_REQUEST_EVENT, toCraft)
 window.addEventListener('storage', onStorage)
@@ -68,5 +85,12 @@ onUnmounted(() => { window.removeEventListener(CRAFT_REQUEST_EVENT, toCraft); wi
 .craft-mod-on { background: theme('colors.gray.800'); }
 .craft-stat { font-size: 1.15rem; font-weight: 600; color: theme('colors.gray.100'); }
 .craft-stat-label { font-size: 0.7rem; color: theme('colors.gray.500'); }
+/* section headers of the jewel finders (Build progress gets these from the levelling pane) */
+.craft-root .lg-head {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  color: #9ca3af; border-bottom: 1px solid #374151; padding-bottom: 2px; margin-bottom: 3px;
+}
+.craft-root .lg-head button, .craft-root .lg-head .normal-case { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.craft-root .lg-sub { font-size: 0.7rem; color: #6b7280; margin-top: 2px; }
 .craft-error { color: theme('colors.yellow.300'); font-size: 0.875rem; }
 </style>

@@ -7,6 +7,7 @@ import { Host } from './web/background/IPC'
 import { startLevelRecorder } from './web/companion/char-level'
 import { startPatchNotesWatch } from './web/patch-notes/patch-notes-store'
 import { startBoardPing } from './web/trade-board/board'
+import { startGroupSharePublisher } from './web/trade-board/group-share-store'
 
 ;(async function () {
   await initConfig()
@@ -39,6 +40,8 @@ import { startBoardPing } from './web/trade-board/board'
     startPatchNotesWatch()
     // Deathloom fork (Q23): tells you once about friends' board matches
     startBoardPing()
+    // Deathloom fork (N12, N14): race card / Shopping list shared with your group (when on)
+    startGroupSharePublisher()
   }
 
   const app = createApp(App)

@@ -45,7 +45,7 @@ const MAX_LOCAL_CHARS = 2 * 1024 * 1024
 // Q24: this PC's folders. Kept when restoring a backup from another PC (or a friend's)
 // unless asked otherwise: the paths there rarely exist here.
 export const PC_PATHS: ReadonlyArray<readonly string[]> = [
-  ['clientLog'], ['gameConfig'], ['pob', 'pobDir'], ['pob', 'buildsDir']
+  ['clientLog'], ['gameConfig'], ['clientLogPoe2'], ['gameConfigPoe2'], ['pob', 'pobDir'], ['pob', 'buildsDir']
 ]
 
 export function makeBackup (config: Config): string {

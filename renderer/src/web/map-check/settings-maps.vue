@@ -5,6 +5,8 @@
       Map mods for <b class="text-gray-400">every build</b>, on this PC. Mods one build can't run go in
       <b class="text-gray-400">Build panel → Notes</b> (shared with friends, also made into a map search); the map check shows both.
       With <b class="text-gray-400">Warn for my PoB build</b> on, it also marks mods dangerous for the active build (from the stats PoB saved in it) and greys the rest.
+      <!-- wave R: the same list is Mapping → Map mods in the Orbhoarder window -->
+      <template v-if="!inMapping"> Also in the Orbhoarder window: <button class="text-blue-400 hover:underline" @click="openMapping">Mapping → Map mods</button> (PoE1).</template>
     </div>
     <div class="flex p-1">
       <input :placeholder="t('Search') + '...'" v-model="search" class="bg-gray-900 rounded px-1">
@@ -76,6 +78,7 @@ function findAllAreaMods (): StatMatcher[] {
 <script setup lang="ts">
 import { computed, defineProps, ref } from 'vue'
 import { useI18nNs } from '@/web/i18n'
+import { Host } from '@/web/background/IPC'
 import { configProp, findWidget, configModelValue } from '../settings/utils'
 import type { ItemCheckWidget } from '../item-check/widget.js'
 
@@ -83,7 +86,10 @@ import UiToggle from '@/web/ui/UiToggle.vue'
 import VirtualScroll from '@/web/ui/VirtualScroll.vue'
 import SettingsMatcherEntry from './SettingsMatcherEntry.vue'
 
-const props = defineProps(configProp())
+const props = defineProps({ ...configProp(), inMapping: { type: Boolean, default: false } })
+function openMapping () {
+  Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'mods' } })
+}
 
 const widget = computed(() => findWidget<ItemCheckWidget>('item-check', props.config)!)
 

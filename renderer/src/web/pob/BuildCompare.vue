@@ -7,11 +7,17 @@
       <select v-model="pathA" class="bg-gray-900 rounded px-1 max-w-[14rem] border-l-2 border-blue-400" title="Left build (blue): what you compare from, e.g. your character">
         <option value="">Left build…</option>
         <option v-for="p of builds" :key="p" :value="p">{{ label(p) }}</option>
+        <optgroup v-for="f of friends" :key="f.player" :label="`${f.player}'s builds`">
+          <option v-for="p of f.builds" :key="p" :value="`@${f.player}|${p}`">{{ label(p) }}</option>
+        </optgroup>
       </select>
       <span class="text-gray-500">vs</span>
       <select v-model="pathB" class="bg-gray-900 rounded px-1 max-w-[14rem] border-l-2 border-yellow-400" title="Right build (yellow): what you compare to, e.g. the build you follow">
         <option value="">Right build…</option>
         <option v-for="p of builds" :key="p" :value="p">{{ label(p) }}</option>
+        <optgroup v-for="f of friends" :key="f.player" :label="`${f.player}'s builds`">
+          <option v-for="p of f.builds" :key="p" :value="`@${f.player}|${p}`">{{ label(p) }}</option>
+        </optgroup>
       </select>
       <button class="ui-btn ui-btn-quiet" title="Swap left and right" @click="[pathA, pathB] = [pathB, pathA]"><i class="fas fa-exchange-alt" /></button>
       <button class="px-2 rounded bg-gray-600 hover:bg-gray-500 disabled:opacity-50" :disabled="busy || !pathA || !pathB || pathA === pathB" @click="run">
@@ -198,6 +204,17 @@ function requestNames () {
 }
 onUnmounted(() => { lsBuilds.abort(); lsCompare.abort(); lsTree.abort() })
 
+// Deathloom fork (B3): friends' builds (from build sharing) can be compared too
+const friends = shallowRef<Array<{ player: string, builds: string[] }>>([])
+let friendsId = 0
+const lsFriends = Host.onEvent('MAIN->CLIENT::pob-friend-builds', (e) => {
+  if (e.requestId !== friendsId || !e.ok) return
+  friends.value = e.friends ?? []
+})
+onUnmounted(() => lsFriends.abort())
+friendsId = (Date.now() & 0x3fffffff) | 2
+Host.sendEvent({ name: 'CLIENT->MAIN::pob-friend-builds', payload: { requestId: friendsId } })
+
 function next () { lastId = (lastId + 1000) | 0; return lastId }
 Host.sendEvent({ name: 'CLIENT->MAIN::pob-builds', payload: { requestId: next() } })
 
@@ -260,7 +277,7 @@ const nameA = computed(() => sideName(ranA.value))
 // your character on the left: word it as "still need" / "already have"
 const charMode = computed(() => nameA.value === 'Your character')
 const nameB = computed(() => sideName(ranB.value))
-const label = (p: string) => p.replace(/\.xml$/i, '').replace(/\\/g, '/')
+const label = (p: string) => p.replace(/^@([^|]+)\|/, '$1: ').replace(/\.xml$/i, '').replace(/\\/g, '/')
 function who (s: PobBuildSummary) {
   return [s.ascendancy ?? s.className, s.level ? `lvl ${s.level}` : '', s.mainSkill].filter(Boolean).join(' · ')
 }

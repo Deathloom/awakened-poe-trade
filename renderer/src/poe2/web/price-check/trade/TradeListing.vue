@@ -12,6 +12,31 @@
         :filters="filters"
         api="trade"
       />
+      <!-- Deathloom fork (W2): listing quality chips, all from the loaded listings -->
+      <button
+        v-if="list"
+        type="button"
+        class="w2-chip"
+        :title="currencyTitle"
+        @click="stepCurrency"
+      >
+        {{ currencyLabel }}
+      </button>
+      <span
+        v-if="list && currencyView !== 'all'"
+        class="ml-1 text-gray-500 whitespace-nowrap"
+        title="Only the loaded listings are filtered; no new trade search"
+        >{{ shownCount }} of {{ loadedCount }}</span
+      >
+      <span
+        v-if="spread"
+        class="ml-2 whitespace-nowrap font-sans text-xs self-center"
+        :title="spreadTitle"
+      >
+        <span class="text-gray-500">Low</span> {{ spread.low }}
+        <span class="text-gray-500 ml-1">≈</span> {{ spread.mid }}
+        <span class="text-gray-500 ml-1">High</span> {{ spread.high }}
+      </span>
       <div class="flex-1"></div>
       <trade-links v-if="list" :get-link="makeTradeLink" />
     </div>
@@ -21,7 +46,18 @@
         <thead>
           <tr class="text-left">
             <th class="trade-table-heading">
-              <div class="px-2">{{ t(":price") }}</div>
+              <div
+                class="px-2 cursor-pointer whitespace-nowrap"
+                :title="sortTitle"
+                @click="byValue = !byValue"
+              >
+                {{ t(":price")
+                }}<span
+                  v-if="byValue && canValue"
+                  class="ml-1 text-gray-500 font-sans text-xs"
+                  >by value</span
+                >
+              </div>
             </th>
             <th v-if="item.stackSize" class="trade-table-heading">
               <div class="px-2">{{ t(":stock") }}</div>
@@ -69,6 +105,16 @@
               :show-seller="showSeller"
               :item-level="filters.itemLevel"
               :quality="filters.quality"
+              :bait="bait.has(result.id)"
+              :age-tone="ageTone(result.indexedAt, now)"
+              :same-seller="
+                hoverSeller != null &&
+                result.accountName === hoverSeller &&
+                repeatSellers.has(result.accountName)
+              "
+              :repeat-seller="repeatSellers.has(result.accountName)"
+              :seller-rows="repeatSellers.get(result.accountName) ?? 0"
+              @seller="hoverSeller = $event"
             />
           </template>
         </tbody>
@@ -136,6 +182,7 @@ import {
   ref,
   onMounted,
   onUnmounted,
+  shallowRef,
 } from "vue";
 import { useI18nNs } from "@/web/i18n";
 import UiPopover from "@/web/ui/Popover.vue";
@@ -155,6 +202,20 @@ import { useTradeApi } from "./trade-api";
 import { GEM, GRANTS_REAL_SKILL } from "@/poe2/parser/meta";
 import ItemSumPrice from "@/poe2/web/ui/ItemSumPrice.vue";
 import ExtractionValue from "./ExtractionValue.vue";
+import { PricingResult } from "./pathofexile-trade";
+import { usePoeninja } from "@/poe2/web/background/Prices";
+import {
+  ageTone,
+  sortByValue,
+  findBait,
+  priceSpread,
+  nextCurrencyView,
+  inCurrencyView,
+  repeatSellers as findRepeatSellers,
+  formatValue,
+  CurrencyView,
+  QualityListing,
+} from "@/web/price-check/trade/listing-quality";
 
 const slowdown = artificialSlowdown(900);
 
@@ -207,6 +268,50 @@ export default defineComponent({
         : `https://${getTradeEndpoint()}/trade2/search/poe2/${props.filters.trade.league}?q=${JSON.stringify(createTradeRequest(props.filters, props.stats, props.item))}`;
     }
 
+    // Deathloom fork (W2): listing quality (idea from guybnd/woke-poe-trade, MIT,
+    // rewritten). Core-currency value at poe.ninja's rate; sort, bait, spread and
+    // chips work on the listings already loaded, so they cost no extra trade search.
+    const { xchgRate, xchgRateCurrency } = usePoeninja();
+    type Row = PricingResult & { listedTimes: number };
+    const asQuality = (r: Row): QualityListing & { coreValue?: number } => ({
+      ...r,
+      instant: r.isInstantBuyout,
+    });
+    const valueOf = (r: { coreValue?: number }) => r.coreValue ?? null;
+    const byValue = ref(true);
+    const canValue = computed(() => xchgRate.value != null);
+    const currencyView = ref<CurrencyView>("all");
+    watch(
+      () => props.item,
+      () => {
+        currencyView.value = "all";
+      },
+    );
+    const now = shallowRef(Date.now());
+    watch(searchResult, () => {
+      now.value = Date.now();
+    });
+    const coreId = computed(() => xchgRateCurrency.value?.id ?? "exalted");
+    const listed = computed(() => groupedResults.value.map(asQuality));
+    const bait = computed(() =>
+      canValue.value ? findBait(listed.value, valueOf) : new Set<string>(),
+    );
+    const viewResults = computed<Row[]>(() => {
+      let rows = groupedResults.value.filter((r) =>
+        inCurrencyView(asQuality(r), currencyView.value, coreId.value),
+      );
+      if (byValue.value && canValue.value) rows = sortByValue(rows, valueOf);
+      return rows;
+    });
+    const spread = computed(() => {
+      if (!canValue.value) return null;
+      const s = priceSpread(listed.value, valueOf, bait.value);
+      if (!s) return null;
+      const abbrev = xchgRateCurrency.value?.abbrev ?? "ex";
+      const f = (v: number) => formatValue(v, xchgRate.value, abbrev);
+      return { low: f(s.low), mid: f(s.mid), high: f(s.high), count: s.count };
+    });
+
     // Shift Key Detection
     const isShiftPressed = ref(false);
 
@@ -240,13 +345,48 @@ export default defineComponent({
           return Array<undefined>(SHOW_RESULTS);
         } else {
           return [
-            ...groupedResults.value,
-            ...(groupedResults.value.length < SHOW_RESULTS
-              ? Array<undefined>(SHOW_RESULTS - groupedResults.value.length)
+            ...viewResults.value,
+            ...(viewResults.value.length < SHOW_RESULTS
+              ? Array<undefined>(SHOW_RESULTS - viewResults.value.length)
               : []),
           ];
         }
       }),
+      byValue,
+      canValue,
+      sortTitle: computed(() =>
+        canValue.value
+          ? byValue.value
+            ? "Sorted by real value at the poe.ninja rate (the trade site uses its own). Click for the trade site's order."
+            : "Trade site order. Click to sort by real value at the poe.ninja rate."
+          : "No poe.ninja rate yet, so the trade site's order is kept",
+      ),
+      bait,
+      spread,
+      spreadTitle: computed(() =>
+        spread.value
+          ? `From the ${spread.value.count} cheapest loaded listings, likely bait left out: cheapest, middle, dearest. No extra trade search.`
+          : "",
+      ),
+      currencyView,
+      currencyLabel: computed(() =>
+        currencyView.value === "all"
+          ? "Any currency"
+          : currencyView.value === "base"
+            ? `${xchgRateCurrency.value?.abbrev ?? "ex"} only`
+            : "Divine only",
+      ),
+      currencyTitle:
+        "Show listings priced in any currency, the base currency only or divine only (filters what is loaded, no new search)",
+      stepCurrency() {
+        currencyView.value = nextCurrencyView(currencyView.value);
+      },
+      shownCount: computed(() => viewResults.value.length),
+      loadedCount: computed(() => groupedResults.value.length),
+      hoverSeller: shallowRef<string | null>(null),
+      repeatSellers: computed(() => findRepeatSellers(groupedResults.value)),
+      ageTone,
+      now,
       execSearch: () => {
         search(props.filters, props.stats, props.item);
       },
@@ -310,6 +450,14 @@ export default defineComponent({
 </script>
 
 <style lang="postcss">
+.w2-chip {
+  @apply rounded px-1 ml-1 whitespace-nowrap self-center;
+  @apply bg-gray-700 text-gray-400 font-sans text-xs;
+  &:hover {
+    @apply bg-gray-600 text-gray-200;
+  }
+}
+
 .trade-table-heading {
   @apply sticky top-0;
   @apply bg-gray-800;

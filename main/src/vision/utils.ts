@@ -15,6 +15,16 @@ export interface WeightedPoint {
 export type LinePoints = [WeightedPoint, WeightedPoint]
 
 export function findNonZeroWeights (matchResult: any): WeightedPoint[] {
+  // Deathloom fork: the shipped OpenCV.js build has no findNonZero
+  if (typeof cv.findNonZero !== 'function') {
+    const out: WeightedPoint[] = []
+    const data: Float32Array = matchResult.data32F
+    const cols: number = matchResult.cols
+    for (let i = 0; i < data.length; ++i) {
+      if (data[i] !== 0) out.push({ x: i % cols, y: Math.floor(i / cols), weight: data[i] })
+    }
+    return out
+  }
   const locations = new cv.Mat()
   cv.findNonZero(matchResult, locations)
   const weights = Array<WeightedPoint>(locations.rows)

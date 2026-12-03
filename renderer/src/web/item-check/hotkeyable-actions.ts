@@ -1,6 +1,7 @@
 import { Host } from '@/web/background/IPC'
 import { AppConfig, Config } from '@/web/Config'
 import { ParsedItem, parseClipboard } from '@/parser'
+import { poedbUrl, refNameFromText, wikiUrl, itemNameFromText } from '@ipc/check-route'
 
 const POEDB_LANGS: Record<Config['language'], string> = {
   'en': 'us',
@@ -12,27 +13,31 @@ const POEDB_LANGS: Record<Config['language'], string> = {
 export function registerActions () {
   Host.onEvent('MAIN->CLIENT::item-text', (e) => {
     if (!['open-wiki', 'open-craft-of-exile', 'open-poedb', 'search-similar'].includes(e.target)) return
-    const parsed = parseClipboard(e.clipboard)
-    if (!parsed.isOk()) return
+    // Deathloom fork (hotkey consolidation): PoE2 items (and anything the PoE1 parser
+    // can't read) still open by the name in the copied text
+    const parsed = AppConfig().game === 'poe2' ? null : parseClipboard(e.clipboard).unwrapOr(null)
 
     if (e.target === 'open-wiki') {
-      openWiki(parsed.value)
+      openWikiText(e.clipboard, parsed)
     } else if (e.target === 'open-craft-of-exile') {
-      openCoE(parsed.value)
+      if (parsed) openCoE(parsed)
     } else if (e.target === 'open-poedb') {
-      openPoedb(parsed.value)
+      openPoedbText(e.clipboard, parsed)
     } else if (e.target === 'search-similar') {
-      findSimilarItems(parsed.value)
+      findSimilarText(e.clipboard, parsed)
     }
   })
 }
 
+function game () {
+  return AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
+}
+
 export function openWiki (item: ParsedItem) {
-  window.open(`https://www.poewiki.net/wiki/${item.info.refName}`)
+  window.open(wikiUrl(game(), item.info.refName))
 }
 export function openPoedb (item: ParsedItem) {
-  const slug = encodeURIComponent(item.info.refName.replaceAll("'", '').replaceAll(' ', '_'))
-  window.open(`https://poedb.tw/${POEDB_LANGS[AppConfig().language]}/${slug}`)
+  window.open(poedbUrl(game(), POEDB_LANGS[AppConfig().language], item.info.refName))
 }
 export function openCoE (item: ParsedItem) {
   const encodedClipboard = encodeURIComponent(item.rawText)
@@ -40,9 +45,29 @@ export function openCoE (item: ParsedItem) {
 }
 
 export function findSimilarItems (item: ParsedItem) {
-  const text = JSON.stringify(item.info.name)
+  stashSearchName(item.info.name)
+}
+
+function stashSearchName (name: string) {
   Host.sendEvent({
     name: 'CLIENT->MAIN::user-action',
-    payload: { action: 'stash-search', text }
+    payload: { action: 'stash-search', text: JSON.stringify(name) }
   })
+}
+
+// by the parsed item when there is one, else by the name in the copied text
+export function openWikiText (text: string, item: ParsedItem | null) {
+  if (item) return openWiki(item)
+  const ref = refNameFromText(text)
+  if (ref) window.open(wikiUrl(game(), ref))
+}
+export function openPoedbText (text: string, item: ParsedItem | null) {
+  if (item) return openPoedb(item)
+  const ref = refNameFromText(text)
+  if (ref) window.open(poedbUrl(game(), POEDB_LANGS[AppConfig().language], ref))
+}
+export function findSimilarText (text: string, item: ParsedItem | null) {
+  if (item) return findSimilarItems(item)
+  const n = itemNameFromText(text)
+  if (n) stashSearchName(n.name)
 }

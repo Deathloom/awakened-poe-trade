@@ -18,7 +18,7 @@ If you already use Awakened PoE Trade or PoE Overlay, close it first, because th
 
 ## What it does
 
-**Everything Awakened PoE Trade does:** price check (Ctrl+D), trade site search, poe.ninja prices, chat command hotkeys.
+**Everything Awakened PoE Trade does:** price check (Ctrl+D, the Check key: maps get the map check, and every card has an Open as… switch for the loot filter rule, wiki, poedb and the rest), trade site search, poe.ninja prices, chat command hotkeys.
 
 **Added in Orbhoarder:**
 
@@ -35,9 +35,9 @@ If you already use Awakened PoE Trade or PoE Overlay, close it first, because th
 | **Market history** | 7-day poe.ninja trend, plus prices recorded while the app runs. |
 | **Show while playing** | Any panel (guide, trade companion, build, tree map, atlas tree, this session, market history, market overview) can be pinned over the game as a small window you can drag and resize, or shown in the overlay, each with its own hotkey. You choose per panel whether clicks go through to the game. Test option: all pinned panels in one window (Settings → Panels). |
 | **Orbhoarder window** | A normal window for a second screen with everything in one place: All (arrange it yourself: add, remove, move and resize panels), Build, Levelling, Atlas (atlas tree builds synced with friends, ready-made trees per content, what you have taken, edit and share), Trades, Board (friends' trade board), Market, Trade site, Help and Settings tabs. Opens from the tray or when the game starts. |
-| **Levelling planner** | Campaign guide with quest gems to take or buy for your build, optional quests, gem swaps per level, the next passives to take and a tree map, all from your PoB build and the game log. |
+| **Levelling planner** | Campaign guide with quest gems to take or buy for your build, optional quests, gem swaps per level, the next passives to take and a tree map, all from your PoB build and the game log. **Tree over the game** draws the passives still to take (and the next 5) over the game's own passive tree; you line it up once by dragging or two clicks (screen only, nothing read from the game). |
 | **Market search** | Find an item by name and see who sells it, cheapest first. **Whisper** (GGG's buy message) and **Hideout** buttons, one chat message per click. |
-| **Friends' trade board** | Board tab, overlay menu and All tab: **Give** (free for friends, Claim), **Sell** (priced for friends first, Whisper) and **Wanted** (I have one). Post from the window by pasting item text, or hover an item in game and press your board hotkey. Only your group sees it (GitHub issues in the private builds repo, your own sign-in); every message is one click. |
+| **Friends' trade board** | Board tab, overlay menu and All tab: **Give** (free for friends, Claim), **Sell** (priced for friends first, Whisper) and **Wanted** (I have one). Post from the window by pasting item text, or check an item in game (Ctrl+D) and pick Open as… → Post to friends' board. Only your group sees it (GitHub issues in the private builds repo, your own sign-in); every message is one click. |
 | **Trade site tab** | GGG's official trade site inside the Orbhoarder window, signed in separately (on GGG's own page; Orbhoarder never sees your login). Trade buttons open there. |
 | **Edit loadouts** | In the window: new loadouts, rename / copy / delete trees, item sets and skill sets, gem levels and quality, take or refund passives on the tree map. The old file is kept in `Build backups`. |
 | **Manage builds** | Rename, move to folders, duplicate and delete builds. Deletions sync; deleted builds are kept in `Deleted builds`. |
@@ -108,6 +108,12 @@ How this fork is kept up to date:
 MIT, same as upstream; see [LICENSE](./LICENSE). The original app is © Alexander Drozdov (SnosMe) and the [Awakened PoE Trade contributors](https://github.com/SnosMe/awakened-poe-trade/graphs/contributors).
 
 PoE2 price check data and code come from [Exiled Exchange 2](https://github.com/Kvan7/exiled-exchange-2) (MIT, © Alexander Drozdov and the Exiled Exchange 2 contributors), kept apart in `renderer/src/poe2/` and `renderer/public/data/poe2/`. Path of Building for PoE2 is the official [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT), downloaded unchanged from its repository at the release pinned in `main/src/pob/pob2-lite.ts`.
+
+Some features are ideas from [woke-poe-trade](https://github.com/guybnd/woke-poe-trade) (MIT, © Alexander Drozdov and contributors), rewritten for Orbhoarder without copying its code: the instant poe.ninja price card, the mod tier list and the listing sort/bait marks/Low ≈ High in the price check (its tier data is built from the [RePoE fork](https://github.com/repoe-fork) export of the game files, `tools/gen-mod-tiers.mjs`), and the Build progress jewel finders (Megalomaniac, Watcher's Eye, Forbidden Flame/Flesh). The loot filter editor (hotkey on an item → its rule → hide / re-tier / undo) is an idea from woke-poe-trade and [Vlad-Linnik/awakened-poe-trade-loot-filter](https://github.com/Vlad-Linnik/awakened-poe-trade-loot-filter) (MIT), also written fresh.
+
+The Divine re-roll odds in Craft and Profit → Div cards and Disenchant are ideas from the Codex of [Vlad-Linnik/awakened-poe-trade-loot-filter](https://github.com/Vlad-Linnik/awakened-poe-trade-loot-filter) (MIT, © Alexander Drozdov and contributors), rewritten for Orbhoarder without copying its code. The card list (set sizes and rewards, game data © Grinding Gear Games) was first taken from that fork's card snapshot.
+
+Drop levels and drop sources in the price check come from the item tables of the [PoE community wiki](https://www.poewiki.net/) and the [PoE2 community wiki](https://www.poe2wiki.net/), whose text is [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/): Orbhoarder is free and non-commercial, the text is shortened (markup removed), and `renderer/public/data/wiki-drops.json` and `renderer/public/data/poe2/wiki-drops.json` stay under that licence (`tools/gen-wiki-drops.mjs`, idea from woke-poe-trade's drop data, written fresh).
 
 Also relies on [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [libuiohook](https://github.com/kwhat/libuiohook), [RePoE](https://github.com/brather1ng/RePoE), [poeprices.info](https://www.poeprices.info/) and [poe.ninja](https://poe.ninja/).
 

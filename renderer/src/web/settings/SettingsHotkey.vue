@@ -1,6 +1,6 @@
 <template>
   <div class="flex">
-    <label class="flex-1">{{ t(schema.translationKey) }} <span v-if="schema.required" :class="$style.required">*</span></label>
+    <label class="flex-1">{{ schema.label ?? t(schema.translationKey) }} <span v-if="schema.required" :class="$style.required">*</span></label>
     <HotkeyInput v-if="'value' in schema.config"
       v-model="schema.config.value" class="w-48"
       :required="schema.required" />
@@ -26,6 +26,8 @@ import HotkeyInput from '../settings/HotkeyInput.vue'
 
 export interface HotkeySchema {
   readonly translationKey: string
+  // Deathloom fork: plain English label instead of the translation
+  readonly label?: string
   readonly config:
     | { value: string | null }
     | {

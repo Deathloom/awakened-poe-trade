@@ -2,8 +2,14 @@
   <div :class="[$style.filter, 'pc-row', { [$style.grouped]: grouped }]">
     <div v-if="showSourceInfo" :class="$style['mods']">
       <div class="pl-5 py-1" v-for="(source, idx) of filter.sources" :key="idx">
-        <source-info :source="source" :filter="filter" />
+        <source-info :source="source" :filter="filter" :tiers="tierLadders[idx]" />
       </div>
+    </div>
+    <!-- Deathloom fork (W3): every tier of the mod on hover, also with the "Mods" toggle off -->
+    <div v-else-if="tierLadders.some(Boolean)" :class="$style['mods']">
+      <template v-for="(rows, idx) of tierLadders" :key="idx">
+        <div v-if="rows" class="pl-5 py-1"><mod-tier-ladder :rows="rows" /></div>
+      </template>
     </div>
     <div class="flex flex-col min-w-0 flex-1">
       <div class="flex items-baseline">
@@ -113,10 +119,12 @@ import { ItemCategory, ItemRarity, ParsedItem } from '@/parser'
 import { getTradeMaxQuality } from '@/parser/calc-q20.js'
 import { FilterTag, StatFilter, INTERNAL_TRADE_IDS, ItemHasEmptyModifier } from './interfaces'
 import SourceInfo from './SourceInfo.vue'
+import ModTierLadder from '@/web/price-check/filters/ModTierLadder.vue'
+import { useTierLadders } from '@/web/price-check/filters/use-tier-ladders'
 import { SearchMode as MercSearchMode } from './pseudo/mercenary.js'
 
 export default defineComponent({
-  components: { ItemModifierText, ModifierAnointment, FilterModifierOptions, FilterModifierTiers, SourceInfo, StatRollSlider, UiPopover },
+  components: { ItemModifierText, ModifierAnointment, FilterModifierOptions, FilterModifierTiers, SourceInfo, ModTierLadder, StatRollSlider, UiPopover },
   emits: ['update:groupExpanded'],
   props: {
     filter: {
@@ -140,6 +148,8 @@ export default defineComponent({
   },
   setup (props, ctx) {
     const $style = useCssModule()
+    // Deathloom fork (W3): tier list per source, shown on hover
+    const tierLadders = useTierLadders('poe1', () => props.item, () => props.filter.sources)
 
     watch(() => props.filter.disabled && props.groupExpanded, (uncheckedHint) => {
       if (!uncheckedHint) return
@@ -318,6 +328,7 @@ export default defineComponent({
         return out
       }),
       hiddenReason: computed(() => t(props.filter.hidden!)),
+      tierLadders,
       showSourceInfo: computed(() =>
         props.showSources &&
         props.filter.sources.length &&

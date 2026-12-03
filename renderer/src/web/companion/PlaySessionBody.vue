@@ -3,7 +3,10 @@
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800 text-xs">
     <div class="flex items-baseline px-2 py-1 border-b border-gray-700">
       <span class="lg-head"><i class="fas fa-stopwatch mr-1 text-gray-500" />This session</span>
-      <span class="ml-2 text-gray-500">since {{ clock(s.start) }} · {{ dur(Math.max(0, s.lastAt - s.start)) }}</span>
+      <span class="ml-2 text-gray-500">since {{ clock(s.start) }} · {{ dur(Math.max(0, s.lastAt - s.start)) }}<span v-if="afkMs >= 60_000" title="Time with AFK mode on (the game's /afk or idle in hideout): left out of map and area times"> · AFK {{ dur(afkMs) }}</span></span>
+      <!-- Deathloom fork (N20): AFK mode on (Client.txt): map timer, area times and the stopwatch stand still -->
+      <span v-if="s.afkSince != null" class="ml-2 text-yellow-300" title="The game says AFK mode is on. The map timer, area times and a running stopwatch wait until you are back.">
+        <i class="fas fa-pause-circle mr-0.5" />AFK</span>
       <!-- stopwatch you start yourself (replaces the old Stopwatch widget) -->
       <span class="ml-auto flex items-center gap-x-1 text-gray-300" title="Stopwatch: start and pause it yourself">
         <i class="fas fa-hourglass-half text-gray-500" />{{ dur(watchMs) }}
@@ -35,6 +38,18 @@
         <button v-if="lootTarget.loot" class="ui-btn" title="Clear this map's loot" @click="setLoot(0)"><i class="fas fa-undo" /></button>
         <span class="ml-auto text-gray-500" title="What running one map costs you (map, threads, astrolabes…), taken off the profit">
           Cost/map <input :value="cost || ''" type="number" min="0" class="w-12 bg-gray-900 rounded px-1" placeholder="0" @change="setCost(($event.target as HTMLInputElement).valueAsNumber)"> {{ unit }}</span>
+      </div>
+
+      <!-- Deathloom fork (W11): drop counter; a counted drop adds its poe.ninja price to the map's loot -->
+      <div v-if="lootTarget || drops.length" class="flex flex-wrap items-center gap-1">
+        <span class="lg-sub mr-1" title="Count what dropped: pick an item (poe.ninja price is added to this map's loot). Click a chip for one more, right-click for one less.">Drops:</span>
+        <button v-for="[name, n] of drops" :key="name" class="px-1 rounded bg-gray-900 text-gray-300 hover:bg-gray-700"
+          :title="`${dropPrice(name) == null ? 'No poe.ninja price' : money(dropPrice(name)! * n)} · click +1, right-click −1`"
+          @click="countOne(name, 1)" @contextmenu.prevent="countOne(name, -1)">{{ name }} ×{{ n }}</button>
+        <input v-if="lootTarget" v-model="dropInput" list="session-drop-items" class="w-36 bg-gray-900 rounded px-1" placeholder="+ drop…" spellcheck="false"
+          @change="countOne(dropInput, 1); dropInput = ''">
+        <datalist id="session-drop-items"><option v-for="n of dropNames" :key="n" :value="n" /></datalist>
+        <span v-if="dropsWorth > 0" class="ml-auto text-gray-500" title="Counted drops at today's poe.ninja prices">≈ {{ money(dropsWorth) }}</span>
       </div>
 
       <div v-if="current" class="text-gray-200">
@@ -99,26 +114,39 @@
       <div v-if="!maps.length && !s.loadCount" class="text-gray-600">
         Nothing yet this session. Maps, league mechanics, deaths and loading times show up here as you play (read from the game's log).
       </div>
+
+      <!-- Deathloom fork (W11): death recap card switch -->
+      <label class="flex items-center gap-x-1 text-gray-500" title="When your character dies, a short card over the game says where, how many deaths this map and session, and which mods of the map you checked before it were marked dangerous for your build.">
+        <input type="checkbox" :checked="recapOn" @change="toggleRecap(($event.target as HTMLInputElement).checked)" />
+        Show a recap card over the game when I die
+      </label>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { gameKey } from '../game-storage'
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch as vueWatch } from 'vue'
 import {
-  currentMapMs, topZones, emptySession, loadPlaySession, PLAY_SESSION_KEY, savePlaySession, sessionHints, type PlaySession,
-  addMapLoot, mapProfit, loadMapCost, saveMapCost, MAP_COST_KEY, loadLastSession, keepLastSession, LAST_SESSION_KEY
+  currentMapMs, topZones, sessionAfkMs, emptySession, loadPlaySession, PLAY_SESSION_KEY, savePlaySession, sessionHints, type PlaySession,
+  addMapLoot, addDrop, mapProfit, loadMapCost, saveMapCost, MAP_COST_KEY, loadLastSession, keepLastSession, LAST_SESSION_KEY
 } from './play-session'
 import { usePoeninja } from '@/web/background/Prices'
+import { useMarket } from '@/web/market-history/use-market'
 import { AppConfig } from '@/web/Config'
 import UiMenu, { type UiMenuItem } from '@/web/ui/UiMenu.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from './char-level'
 import FarmNudge from '@/web/market-history/FarmNudge.vue'
-import { FARM_RUNS_KEY, FARM_STRATEGY_KEY, loadFarmRuns, loadStrategy, mergeRuns, runsFromSession } from '@/web/market-history/market-tools'
+import { deathRecapOn, setDeathRecapOn } from './death-recap'
+import { FARM_RUNS_KEY, FARM_STRATEGY_KEY, loadFarmRuns, loadSetups, loadStrategy, mergeRuns, runsFromSession } from '@/web/market-history/market-tools'
 
 const s = ref<PlaySession>(loadPlaySession())
 const me = ref(currentChar(loadCharLevels())?.name ?? '')
+const recapOn = ref(deathRecapOn())
+function toggleRecap (on: boolean) {
+  recapOn.value = on
+  setDeathRecapOn(on)
+}
 const now = ref(Date.now())
 // live map timer: only while the window is shown and you're in a map (keeps
 // the Orbhoarder window idle while you play)
@@ -129,11 +157,12 @@ const timer = setInterval(() => {
 // Stopwatch (Deathloom fork: replaces the upstream Stopwatch widget). Kept per
 // window in local storage; runs while the app is closed too (start time based).
 const WATCH_KEY = 'orbhoarder.stopwatch'
-interface Watch { startedAt: number | null, ms: number }
+// afkPaused (N20): paused because AFK mode came on; starts again when it goes off
+interface Watch { startedAt: number | null, ms: number, afkPaused?: boolean }
 function loadWatch (): Watch {
   try {
     const w = JSON.parse(localStorage.getItem(WATCH_KEY) ?? 'null') as Watch | null
-    if (w && typeof w.ms === 'number') return { startedAt: typeof w.startedAt === 'number' ? w.startedAt : null, ms: w.ms }
+    if (w && typeof w.ms === 'number') return { startedAt: typeof w.startedAt === 'number' ? w.startedAt : null, ms: w.ms, afkPaused: w.afkPaused === true || undefined }
   } catch {}
   return { startedAt: null, ms: 0 }
 }
@@ -149,6 +178,18 @@ function toggleWatch () {
   const w = watch.value
   saveWatch(w.startedAt ? { startedAt: null, ms: w.ms + t - w.startedAt } : { startedAt: t, ms: w.ms })
 }
+// Deathloom fork (N20): a running stopwatch pauses at the moment AFK mode came on
+// and goes on when it goes off (only one you started; one you paused stays paused)
+vueWatch(() => s.value.afkSince, (since) => {
+  const w = watch.value
+  if (since != null && w.startedAt) {
+    saveWatch({ startedAt: null, ms: w.ms + Math.max(0, Math.max(since, w.startedAt) - w.startedAt), afkPaused: true })
+  } else if (since == null && w.afkPaused) {
+    now.value = Date.now()
+    saveWatch({ startedAt: Date.now(), ms: w.ms })
+  }
+}, { immediate: true })
+const afkMs = computed(() => sessionAfkMs(s.value, now.value))
 function resetWatch () {
   now.value = Date.now()
   saveWatch({ startedAt: watch.value.startedAt ? Date.now() : null, ms: 0 })
@@ -219,6 +260,29 @@ function setLoot (chaos: number) {
   const t = lootTarget.value
   if (t) s.value = addMapLoot(t.seed, t.code, chaos, true)
 }
+// Deathloom fork (W11): drop counter
+const market = useMarket()
+const dropInput = ref('')
+const dropNames = computed(() => [...market.itemIndex.value.keys()].sort())
+const drops = computed(() => Object.entries(s.value.drops ?? {}).sort((a, b) => b[1] - a[1]))
+function dropPrice (name: string) { return market.itemPrice(name) }
+const dropsWorth = computed(() => drops.value.reduce((a, [name, n]) => a + (dropPrice(name) ?? 0) * n, 0))
+function countOne (name: string, qty: number) {
+  const n = name.trim()
+  if (!n) return
+  const before = s.value.drops?.[n] ?? 0
+  if (qty < 0 && !before) return
+  s.value = addDrop(n, qty)
+  const p = dropPrice(n)
+  if (!p || (s.value.drops?.[n] ?? 0) === before) return
+  if (qty > 0) addLoot(p)
+  else takeLoot(p)
+}
+function takeLoot (chaos: number) {
+  const t = lootTarget.value
+  if (t && chaos > 0) s.value = addMapLoot(t.seed, t.code, -chaos)
+}
+
 function setCost (v: number) {
   cost.value = Number.isFinite(v) && v > 0 ? v : 0
   saveMapCost(cost.value)
@@ -227,7 +291,7 @@ const profit = computed(() => mapProfit(s.value, cost.value, now.value))
 // Q19: maps from earlier sessions plus this one, for the profit-drop nudge
 const archived = ref(loadFarmRuns())
 const strategy = ref(loadStrategy())
-const farmRuns = computed(() => mergeRuns(archived.value, runsFromSession(s.value.maps, cost.value)))
+const farmRuns = computed(() => mergeRuns(archived.value, runsFromSession(s.value.maps, cost.value, undefined, loadSetups())))
 function money (chaos: number) {
   const d = divine.value
   if (d && Math.abs(chaos) >= d) return `${(chaos / d).toFixed(1)} div`

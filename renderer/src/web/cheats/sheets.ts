@@ -186,6 +186,57 @@ export const SHEETS: Sheet[] = [
     ],
     check: 'Room rewards, afflictions and boons show on the sanctum map; hover them.'
   },
+  // N2 (30 Nov 2026): Temple and Lab, so every zone the zone card knows has a sheet
+  {
+    id: 'temple',
+    label: 'Temple',
+    intro: 'Alva\'s Incursions build the Temple of Atzoatl: what you upgrade in the past is what you find in the temple.',
+    sections: [
+      {
+        title: 'In the temple',
+        lines: [
+          'Open rooms on the way to the Apex (top); the Vaal Omnitect waits there.',
+          'Locus of Corruption (tier 3 Corruption room) corrupts an item twice; Doryani\'s Institute (tier 3 Lapidary Lab) does the same for a gem. Both can brick it.',
+          'Tier 3 rooms with currency, gems or a full set of chests are what make a temple worth running or selling.',
+          'Room tiers, upgrade order and what a temple is worth: Reference → League → Temple.'
+        ]
+      },
+      {
+        title: 'In an Incursion',
+        lines: [
+          'Kill the architect of a room to upgrade it; kill fast to earn more time.',
+          'Opening a door to a new room links it into the temple.'
+        ]
+      }
+    ],
+    check: 'Alva\'s temple map shows each room\'s tier; hover it. 3.30 moved Atziri into the temple: GGG\'s patch notes.'
+  },
+  {
+    id: 'lab',
+    label: 'Lab',
+    intro: 'Izaro\'s Labyrinth: the first run of each difficulty gives 2 ascendancy points; later runs give an enchant and treasure.',
+    sections: [
+      {
+        title: 'In the lab',
+        lines: [
+          'Traps (spikes, saws, blades, darts) hit harder in harder labs: walk around them, don\'t stand in them.',
+          'Izaro shows up in some rooms before the end; each time, beat him or let him leave.',
+          'His arena devices (statues, fonts, gargoyles, …) make him stronger: deal with the one that hurts your build first.',
+          'Golden keys open treasure rooms; Darkshrines give a random bonus or penalty for the rest of the run.',
+          'At the end, the Divine Font gives your ascendancy points (first run) or an enchant; Izaro\'s keys open his treasure chests.'
+        ]
+      },
+      {
+        title: 'Before you go',
+        lines: [
+          'You need that difficulty\'s trials done first (the Lab helper tracks them). Eternal needs the 6 trials in maps and an Offering to the Goddess.',
+          'Area levels: Normal 33, Cruel 55, Merciless 68, Eternal 75. Bring resistances for the level.',
+          'A movement skill and some trap avoidance make runs much faster.'
+        ]
+      }
+    ],
+    check: 'Today\'s layout is on the lab map in Aspirants\' Plaza.'
+  },
   {
     id: 'bosses',
     label: 'Endgame bosses',
@@ -275,6 +326,10 @@ export const SHEETS: Sheet[] = [
 // Cheat sheets tabs that aren't a SHEETS entry (own components), in tab order
 export const OWN_TABS = [
   { id: 'threads', label: 'Thread planner' },
+  // app review wave R (1 Dec 2026): the league planners moved here from Profit
+  { id: 'viscera', label: 'Viscera' },
+  { id: 'temple-plan', label: 'Temple planner' },
+  { id: 'wombgifts', label: 'Wombgifts' },
   { id: 'recipes', label: 'Vendor recipes' },
   { id: 'bench', label: 'Bench recipes' },
   { id: 'challenges', label: 'Challenges' },

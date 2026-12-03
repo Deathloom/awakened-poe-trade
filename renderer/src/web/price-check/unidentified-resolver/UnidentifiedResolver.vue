@@ -3,11 +3,20 @@
     <div class="m-4 py-1 px-2 bg-gray-900 rounded">
       {{ t('item.identification', [baseType]) }}
     </div>
+    <!-- Deathloom fork (W6): what identifying it is worth, from poe.ninja -->
+    <div v-if="gamble" class="mx-4 mb-2 text-sm text-gray-400 leading-snug"
+      title="Each unique on this base is priced at poe.ninja (cheapest plain listing). GGG publishes no drop weights, so the average treats every unique as equally likely.">
+      If you identify it: worst <b class="text-gray-200">{{ fmt(gamble.worst) }}</b>
+      · average <b class="text-gray-200">{{ fmt(gamble.average) }}</b>
+      · best <b class="text-gray-200">{{ fmt(gamble.best) }}</b>
+      <span class="text-gray-600">({{ gamble.priced }} of {{ gamble.total }} priced, equal odds assumed)</span>
+    </div>
     <div class="grid grid-cols-2 gap-2 overflow-auto pb-4 px-4">
       <div v-for="item in identifiedVariants" :key="item.name" class="flex">
         <button @click="select(item)" class="bg-gray-700 rounded flex gap-x-3 items-center p-2 w-full">
           <img :src="item.icon" class="w-12" />
-          <div class="leading-tight text-left">{{ item.name }}</div>
+          <div class="leading-tight text-left flex-1">{{ item.name }}</div>
+          <div v-if="priceOf(item) != null" class="text-gray-300 whitespace-nowrap">{{ fmt(priceOf(item)!) }}</div>
         </button>
       </div>
     </div>
@@ -19,6 +28,8 @@ import { defineComponent, PropType, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BaseType, ITEMS_ITERATOR } from '@/assets/data'
 import { ItemRarity, ParsedItem, makeIdentifiedUnique } from '@/parser'
+import { usePoeninja, displayRounding } from '@/web/background/Prices'
+import { gambleRows, gambleSummary } from './unid-gamble'
 
 export default defineComponent({
   emits: ['identify'],
@@ -44,7 +55,7 @@ export default defineComponent({
         select(possible[0])
       }
 
-      return possible
+      return possible.sort((a, b) => (priceOf(b) ?? -1) - (priceOf(a) ?? -1))
     })
 
     const show = computed(() => {
@@ -54,6 +65,25 @@ export default defineComponent({
         props.item.isUnidentified &&
         !props.item.info.unique
     })
+
+    const { allItems, autoCurrency, dbVersion } = usePoeninja()
+    const rows = computed(() => {
+      if (dbVersion.value < 0) return []
+      if (!show.value) return []
+      const names: string[] = []
+      for (const match of ITEMS_ITERATOR(JSON.stringify(props.item!.info.refName))) {
+        if (match.namespace === 'UNIQUE' && match.unique!.base === props.item!.info.refName && !names.includes(match.refName)) names.push(match.refName)
+      }
+      return gambleRows(names, props.item!.info.refName, allItems())
+    })
+    const gamble = computed(() => gambleSummary(rows.value))
+    function priceOf (info: BaseType): number | null {
+      return rows.value.find(r => r.name === info.refName)?.chaos ?? null
+    }
+    function fmt (value: number): string {
+      const v = autoCurrency(value)
+      return `${displayRounding(v.min, true)} ${v.currency}`
+    }
 
     function select (info: BaseType) {
       ctx.emit('identify', makeIdentifiedUnique(info, props.item!))
@@ -66,6 +96,9 @@ export default defineComponent({
       identifiedVariants,
       show,
       baseType: computed(() => props.item!.info.name),
+      gamble,
+      priceOf,
+      fmt,
       select
     }
   }

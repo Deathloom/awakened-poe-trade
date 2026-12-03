@@ -5,6 +5,7 @@
       <ItemModifierText :text="stat.text" :roll="stat.roll" :class="{ 'line-through': !stat.contributes }" />
       <div v-if="stat.contributes && stat.contribution" :class="$style['contribution']">{{ stat.contribution }}</div>
     </div>
+    <mod-tier-ladder :rows="tiers" />
   </div>
 </template>
 
@@ -17,10 +18,14 @@ import type { StatCalculated } from '@/parser/modifiers'
 import type { StatFilter } from './interfaces'
 
 import ItemModifierText from '@/web/ui/ItemModifierText.vue'
+import ModTierLadder from '@/web/price-check/filters/ModTierLadder.vue'
+import type { TierRow } from '@/web/price-check/filters/mod-tiers'
 
 const props = defineProps<{
   source: StatCalculated['sources'][number]
   filter: StatFilter
+  // Deathloom fork (W3): this mod's tier list (useTierLadders in FilterModifier).
+  tiers?: TierRow[] | null
 }>()
 
 const { t } = useI18n()

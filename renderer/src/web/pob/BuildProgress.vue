@@ -2,7 +2,7 @@
   <!-- Deathloom fork (Q17, 27 Nov 2026): build progress in one view. Tree step from
        the levelling planner, gem ticks per character and gear "got it" ticks per
        build, all from Path of Building and your own ticks. No character data is fetched.
-       Q18: the next 3 unique upgrades by PoB impact per chaos (poe.ninja prices only). -->
+       Q18/N1: upgrade finder, every slot by PoB gain per chaos (poe.ninja; rares on click). -->
   <div class="widget-default-style text-gray-200 leading-tight text-sm flex flex-col h-full min-h-0">
     <div class="flex items-center gap-x-2 px-2 py-1 bg-gray-900 rounded-t">
       <span class="text-gray-500 shrink-0"><i class="fas fa-tasks mr-1" />Build progress</span>
@@ -75,35 +75,59 @@
         </div>
       </div>
 
-      <!-- Q18: next upgrades by PoB impact per chaos (uniques, poe.ninja prices) -->
+      <!-- N1 (extends Q18): upgrade finder, one row per slot you haven't ticked, best
+           PoB gain per chaos (PoE2: exalted) first. Uniques: poe.ninja; rares: Price on click. -->
       <div class="rounded px-2 py-1.5 mb-2 bg-gray-900">
         <div class="lg-head flex items-baseline"><i class="fas fa-arrow-up mr-1 text-gray-500" />
-          <span>Next upgrades</span>
-          <span class="ml-2 text-gray-600 normal-case">PoB impact per {{ unitName }}</span>
-          <button class="ml-auto ui-btn ui-btn-quiet text-xs" :disabled="ranking || !candidates.uniques.length"
-            :title="`Path of Building compares each unique of the build you haven't ticked with your character file (${candidates.uniques.length} to check, one at a time)`"
-            @click="rank"><i class="fas fa-sort-amount-down mr-1" :class="{ 'fa-spin': ranking }" />{{ ranking ? `${rankDone} / ${candidates.uniques.length}` : (ranked ? 'Rank again' : 'Rank') }}</button>
+          <span>Upgrade finder</span>
+          <span class="ml-2 text-gray-600 normal-case">PoB gain per {{ unit.word }}, every slot</span>
+          <button class="ml-auto ui-btn ui-btn-quiet text-xs" :disabled="ranking || !candidates.length"
+            :title="`Path of Building compares the build's item for each slot you haven't ticked with your character file (${candidates.length} to check, one at a time)`"
+            @click="rank"><i class="fas fa-sort-amount-down mr-1" :class="{ 'fa-spin': ranking }" />{{ ranking ? `${rankDone} / ${candidates.length}` : (found ? 'Check again' : 'Find upgrades') }}</button>
         </div>
         <div v-if="rankError" class="text-xs text-gray-400">{{ rankError }}</div>
-        <div v-else-if="!ranked && !ranking" class="text-xs text-gray-500">
-          <template v-if="candidates.uniques.length">Click Rank: the {{ candidates.uniques.length }} unique{{ candidates.uniques.length === 1 ? '' : 's' }} you haven't ticked, best gain per {{ unitName }} first.</template>
-          <template v-else-if="gear">No unticked uniques to rank.</template>
+        <div v-else-if="!found && !ranking" class="text-xs text-gray-500">
+          <template v-if="candidates.length">Find upgrades: Path of Building checks the {{ candidates.length }} slot{{ candidates.length === 1 ? '' : 's' }} you haven't ticked against your character, best gain per {{ unit.word }} first.</template>
+          <template v-else-if="gear">Every slot is ticked as got it.</template>
         </div>
-        <template v-else-if="ranked">
-          <div v-if="!ranked.length" class="text-xs text-gray-500">None of them beats your character's gear{{ unpriced ? ` (${unpriced} without a poe.ninja price)` : '' }}.</div>
-          <div v-for="(u, i) of ranked" :key="u.item.slot" class="flex items-baseline gap-x-2 py-px">
-            <span class="w-4 text-right text-xs text-gray-600 shrink-0">{{ i + 1 }}</span>
-            <span class="truncate min-w-0" :style="{ color: rarityColour(u.item.rarity) }" :title="`${u.item.label} · compared in ${u.impact.slot}`">{{ u.item.searchText }}</span>
+        <template v-else-if="found">
+          <div v-if="!found.priced.length && !found.unpriced.length" class="text-xs text-gray-500">None of the build's items beats your character's gear.</div>
+          <div v-for="(u, i) of found.priced" :key="u.item.slot" class="flex items-baseline gap-x-2 py-px">
+            <span class="w-4 text-right text-xs shrink-0" :class="i === 0 ? 'text-green-400' : 'text-gray-600'" :title="i === 0 ? 'Best gain per ' + unit.word : ''">{{ i + 1 }}</span>
+            <span class="w-16 shrink-0 text-xs text-gray-500 truncate">{{ u.item.label }}</span>
+            <span class="truncate min-w-0" :style="{ color: rarityColour(u.item.rarity) }" :title="`${u.item.title || u.item.name} · compared in ${u.impact.slot}`">{{ u.item.title || u.item.name }}</span>
             <span v-if="u.impact.dpsPct" class="text-xs shrink-0" :class="u.impact.dpsPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.dpsPct) }} DPS</span>
             <span v-if="u.impact.ehpPct" class="text-xs shrink-0" :class="u.impact.ehpPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.ehpPct) }} eHP</span>
-            <span class="ml-auto text-xs text-yellow-200 shrink-0" title="Cheapest listing on poe.ninja">{{ fmtChaos(u.chaos) }}{{ unitShort }}</span>
+            <button v-if="u.source === 'trade'" class="ml-auto text-xs text-yellow-200 shrink-0 hover:underline" :title="tradeTitle(u.item)" @click="openRareListings(u.item)">~{{ money(u.chaos) }}</button>
+            <span v-else class="ml-auto text-xs text-yellow-200 shrink-0" title="Cheapest listing on poe.ninja">{{ money(u.chaos) }}</span>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, false)" @click="tradeSearch(u.item, false)"><i class="fas fa-search" /></button>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, true)" @click="tradeSearch(u.item, true)"><i class="fas fa-level-up-alt" /></button>
             <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="`Copy '${u.item.searchText}': press / in game, then Ctrl+V`" @click="copy(u.item.searchText, u.item.slot)">
               <i class="far" :class="copiedKey === u.item.slot ? 'fa-check' : 'fa-copy'" /></button>
           </div>
-          <div v-if="ranked.length && unpriced" class="lg-sub">{{ unpriced }} without a poe.ninja price left out.</div>
+          <div v-for="u of found.unpriced" :key="u.item.slot" class="flex items-baseline gap-x-2 py-px">
+            <span class="w-4 shrink-0" />
+            <span class="w-16 shrink-0 text-xs text-gray-500 truncate">{{ u.item.label }}</span>
+            <span class="truncate min-w-0" :style="{ color: rarityColour(u.item.rarity) }" :title="`${u.item.title || u.item.name} · compared in ${u.impact.slot}`">{{ u.item.title || u.item.name }}</span>
+            <span v-if="u.impact.dpsPct" class="text-xs shrink-0" :class="u.impact.dpsPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.dpsPct) }} DPS</span>
+            <span v-if="u.impact.ehpPct" class="text-xs shrink-0" :class="u.impact.ehpPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.ehpPct) }} eHP</span>
+            <button v-if="u.item.rarity !== 'Unique'" class="ml-auto ui-btn ui-btn-quiet text-xs shrink-0" :disabled="priceBusy.has(u.item.slot)"
+              :title="priceErr[u.item.slot] || 'Rares: price depends on the rolls. Price looks up the 10 cheapest similar listings on the trade site (one search, normal rate limit).'"
+              @click="priceSlot(u.item)"><i class="fas mr-1" :class="priceBusy.has(u.item.slot) ? 'fa-spinner fa-spin' : 'fa-tag'" />Price</button>
+            <span v-else class="ml-auto text-xs text-gray-600 shrink-0" title="No poe.ninja price">–</span>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, false)" @click="tradeSearch(u.item, false)"><i class="fas fa-search" /></button>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, true)" @click="tradeSearch(u.item, true)"><i class="fas fa-level-up-alt" /></button>
+          </div>
+          <div v-if="tradeErr" class="lg-sub">{{ tradeErr }}</div>
+          <div v-for="u of found.unpriced.filter(x => priceErr[x.item.slot])" :key="'e' + u.item.slot" class="lg-sub">{{ u.item.label }}: {{ priceErr[u.item.slot] }}</div>
+          <div v-if="found.noGain.length" class="lg-sub" :title="found.noGain.map(u => u.item.label).join(', ')">
+            {{ found.noGain.length }} slot{{ found.noGain.length === 1 ? '' : 's' }} where the build's item is no better than yours.</div>
         </template>
-        <div v-if="candidates.rares.length" class="lg-sub">{{ candidates.rares.length }} rare/magic item{{ candidates.rares.length === 1 ? '' : 's' }} not ranked (no poe.ninja price): Build → Gear → Trade.</div>
+        <div v-if="skipped" class="lg-sub">Only the first {{ MAX_SLOT_CHECKS }} slots are checked.</div>
       </div>
+
+      <!-- W12: Megalomaniac / Watcher's Eye / Forbidden pair finders -->
+      <JewelFinders />
 
       <!-- Q21: boss readiness (the build's saved PoB stats vs a rule-of-thumb bar) -->
       <BossReadiness />
@@ -119,18 +143,21 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { PobBuildInfo, PobGearItem, PobImpactResult, PobPlanGem, PobPlanNode } from '@ipc/types'
-import { usePoeninja } from '@/web/background/Prices'
-import { AppConfig } from '@/web/Config'
+import { useMarket } from '../market-history/use-market'
+import { cachedRarePrice, priceRare } from '../market-history/rare-price'
+import { openTradeLink } from '@/web/desktop/trade-tab'
+import { openTradeSearch } from './gear-actions'
 import { myCharacterHint } from './use-my-character'
 import { useCopyFeedback } from './market'
 import { Host } from '@/web/background/IPC'
 import BossReadiness from './BossReadiness.vue'
+import JewelFinders from './JewelFinders.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from '../companion/char-level'
 import { currentPlan, planStep } from './plan-store'
 import {
   GEAR_OWNED_KEY, GEM_TICKS_KEY, gearOwnedKey, gearProgress, gemProgress, overallPercent, parseGearOwned,
   parseGemTicks, saveShared, toggleGearOwned, toggleGemTick, treeProgress,
-  cheapestUnique, impactScore, rankUpgrades, upgradeCandidates, type PricedUpgrade
+  cheapestUnique, impactScore, finderCandidates, sortSlotUpgrades, MAX_SLOT_CHECKS, type SlotUpgrade
 } from './build-progress'
 
 const levels = ref(loadCharLevels())
@@ -208,19 +235,17 @@ onUnmounted(() => {
   window.removeEventListener('storage', onStorage)
 })
 
-// ---- Q18: next upgrades ----
-const ninja = usePoeninja()
-// Deathloom fork (PoE2 wave P4): PoE2 prices are in exalted orbs
-const unitName = computed(() => AppConfig().game === 'poe2' ? 'exalted' : 'chaos')
-const unitShort = computed(() => AppConfig().game === 'poe2' ? 'ex' : 'c')
+// ---- N1 (extends Q18): upgrade finder, every slot ----
+const { ninja, unit, divine, itemPrice, money } = useMarket()
 ninja.queuePricesFetch()
 const { copiedKey, copy } = useCopyFeedback()
-const candidates = computed(() => upgradeCandidates(gear.value?.items ?? []))
+const candidates = computed(() => finderCandidates(gear.value?.items ?? []))
+const skipped = computed(() => (gear.value?.items ?? []).filter(r => !r.owned).length > MAX_SLOT_CHECKS)
 const ranking = ref(false)
 const rankDone = ref(0)
 const rankError = ref('')
-const ranked = shallowRef<Array<PricedUpgrade<PobGearItem>> | null>(null)
-const unpriced = ref(0)
+const checked = shallowRef<Array<SlotUpgrade<PobGearItem>> | null>(null)
+const found = computed(() => checked.value ? sortSlotUpgrades(checked.value) : null)
 let impactId = ((Date.now() & 0x00ffffff) | 0x38000000) | 0
 const waiting = new Map<number, (e: { ok: boolean, error?: string, result?: PobImpactResult }) => void>()
 const lsImpact = Host.onEvent('MAIN->CLIENT::pob-impact', (e) => {
@@ -236,20 +261,26 @@ function impactOf (itemText: string) {
     Host.sendEvent({ name: 'CLIENT->MAIN::pob-impact', payload: { requestId, itemText, myCharacter: myCharacterHint() } })
   })
 }
+function priceOf (item: PobGearItem): Pick<SlotUpgrade<PobGearItem>, 'chaos' | 'source'> {
+  if (item.rarity === 'Unique') {
+    const chaos = cheapestUnique(ninja.allItems(), item.searchText)
+    return chaos != null ? { chaos, source: 'ninja' } : { chaos: null }
+  }
+  // a trade estimate from the last 15 minutes (this panel or Market → Shopping)
+  const hit = cachedRarePrice(item.text)
+  return hit ? { chaos: hit.median, source: 'trade' } : { chaos: null }
+}
 async function rank () {
   if (ranking.value) return
   ranking.value = true
   rankDone.value = 0
   rankError.value = ''
-  ranked.value = null
+  checked.value = null
+  priceErr.value = {}
   ninja.queuePricesFetch()
-  const listings = ninja.allItems()
-  const out: Array<PricedUpgrade<PobGearItem>> = []
-  let noPrice = 0
+  const out: Array<SlotUpgrade<PobGearItem>> = []
   try {
-    for (const item of candidates.value.uniques) {
-      const chaos = cheapestUnique(listings, item.searchText)
-      if (chaos == null) { noPrice++; rankDone.value++; continue }
+    for (const item of candidates.value) {
       const e = await impactOf(item.text)
       rankDone.value++
       if (!e.ok) {
@@ -263,23 +294,54 @@ async function rank () {
           "Needs your character's file to compare with: Build → Gems → Your character (Path of Building's Import character)."
         return
       }
-      const impact = impactScore(e.result.equipped.compares)
-      if (impact) out.push({ item, chaos, impact })
+      out.push({ item, impact: impactScore(e.result.equipped.compares), ...priceOf(item) })
     }
-    if (!listings.length) {
-      rankError.value = 'No poe.ninja prices yet (they load for the selected trade league). Try again in a minute.'
-      return
-    }
-    unpriced.value = noPrice
-    ranked.value = rankUpgrades(out, 3)
+    checked.value = out
   } finally {
     ranking.value = false
   }
 }
-// a different build or item set: old ranking no longer fits
-watch(ownedKey, () => { ranked.value = null; rankError.value = '' })
+// rares: one trade search on click, then the row moves into the ranking
+const priceBusy = ref(new Set<string>())
+const priceErr = ref<Record<string, string>>({})
+async function priceSlot (item: PobGearItem) {
+  if (priceBusy.value.has(item.slot)) return
+  priceBusy.value = new Set([...priceBusy.value, item.slot])
+  try {
+    const res = await priceRare(item.text, { divine: divine.value, item: itemPrice })
+    if (typeof res === 'string') { priceErr.value = { ...priceErr.value, [item.slot]: res }; return }
+    priceErr.value = { ...priceErr.value, [item.slot]: '' }
+    checked.value = checked.value?.map(u => u.item.slot === item.slot ? { ...u, chaos: res.median, source: 'trade' } : u) ?? null
+  } finally {
+    const s = new Set(priceBusy.value); s.delete(item.slot); priceBusy.value = s
+  }
+}
+// Gerhard 1 Dec 2026: a trade search per slot built from the build's item (the same
+// searches as Build → Gear → Trade / Upgrade; PoE2 on trade2). A name search finds
+// nothing useful for rares, so the item's mods go in as minimums.
+const tradeErr = ref('')
+function searchTitle (item: PobGearItem, anyBase: boolean) {
+  if (item.rarity === 'Unique') {
+    return anyBase ? "Trade site: this unique with at least the build's rolls" : 'Trade site: this unique (any rolls)'
+  }
+  return anyBase
+    ? "Trade site: any base of this kind with at least the build item's mods"
+    : `Trade site: ${item.baseName || 'this base'} with at least the build item's mods`
+}
+function tradeSearch (item: PobGearItem, anyBase: boolean) {
+  tradeErr.value = openTradeSearch(item.text, anyBase) ?? ''
+}
+function tradeTitle (item: PobGearItem) {
+  const p = cachedRarePrice(item.text)
+  return p ? `Median of the ${p.used} cheapest similar listings (cheapest ${money(p.low)}; ${p.total} found). Click to open them on the trade site.` : 'Trade estimate'
+}
+function openRareListings (item: PobGearItem) {
+  const p = cachedRarePrice(item.text)
+  if (p) openTradeLink(p.url)
+}
+// a different build or item set: old results no longer fit
+watch(ownedKey, () => { checked.value = null; rankError.value = ''; tradeErr.value = '' })
 function pct (v: number) { return `${v > 0 ? '+' : ''}${Math.abs(v) >= 10 ? Math.round(v) : v.toFixed(1)}%` }
-function fmtChaos (c: number) { return c >= 100 ? String(Math.round(c)) : c >= 10 ? c.toFixed(0) : c.toFixed(1) }
 
 const overall = computed(() => overallPercent([tree.value ? { have: tree.value.taken, total: tree.value.total } : null, gems.value, gear.value]))
 const buildTitle = computed(() => {

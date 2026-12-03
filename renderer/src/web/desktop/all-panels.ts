@@ -1,0 +1,119 @@
+// Deathloom fork (app review wave S2, 1 Dec 2026): the panels the All tab can show
+// and its ready-made layouts (Levelling, Mapping, Trader), per game. Pure (no Vue,
+// no Config): unit-tested in tests/help-index.test.mjs. all-layout.ts keeps the
+// saved layouts; AllLayout.vue draws them.
+import type { Game } from '@ipc/game'
+import type { PanelKey } from '@ipc/types'
+import { PANEL_NAMES } from './panel-names'
+
+export type AllPanelId =
+  'gear' | 'guide' | 'trades' | 'market' | 'overview' | 'search' | 'tree' | 'atlas' | 'session' | 'board' | 'cheats' | 'money' | 'progress' |
+  // wave S2: tools that were only reachable inside a tab
+  'pace' | 'lab' | 'bench' | 'farm' | 'mods' | 'boss' | 'split' | 'alerts' | 'divine' | 'bulk'
+
+export interface AllPanelDef {
+  id: AllPanelId
+  label: string
+  icon: string
+  // panels with a "Orbhoarder window" toggle in Settings → Panels → Where panels show
+  settingsKey?: PanelKey
+  // only offered and shown while PoE1 is the active game
+  poe1Only?: boolean
+}
+
+// Trade site is left out on purpose: it is one live page (stays signed in and
+// keeps its place), so it lives on its own tab. In the order of the window's tabs.
+export const ALL_PANELS: AllPanelDef[] = [
+  { id: 'guide', label: PANEL_NAMES.guide, icon: 'fa-route', settingsKey: 'guide' },
+  { id: 'pace', label: 'Pace log', icon: 'fa-flag-checkered', poe1Only: true },
+  { id: 'lab', label: 'Lab trials', icon: 'fa-dungeon', poe1Only: true },
+  { id: 'bench', label: 'Bench recipes', icon: 'fa-hammer', poe1Only: true },
+  { id: 'atlas', label: PANEL_NAMES.atlas, icon: 'fa-globe', settingsKey: 'atlas', poe1Only: true },
+  { id: 'session', label: PANEL_NAMES.session, icon: 'fa-stopwatch', settingsKey: 'session' },
+  { id: 'mods', label: 'Map mods', icon: 'fa-skull-crossbones', poe1Only: true },
+  { id: 'farm', label: 'Farming', icon: 'fa-seedling' },
+  { id: 'split', label: 'Loot split', icon: 'fa-users' },
+  { id: 'gear', label: PANEL_NAMES.gear, icon: 'fa-hammer', settingsKey: 'gear' },
+  { id: 'tree', label: PANEL_NAMES.tree, icon: 'fa-project-diagram', settingsKey: 'tree' },
+  // Q17: tree step + gems + gear ticks, Upgrade finder, Jewel finders, Boss readiness
+  { id: 'progress', label: PANEL_NAMES.progress, icon: 'fa-tasks', settingsKey: 'progress' },
+  { id: 'boss', label: 'Boss readiness', icon: 'fa-skull' },
+  { id: 'divine', label: 'Divine re-roll', icon: 'fa-percentage' },
+  { id: 'market', label: PANEL_NAMES.market, icon: 'fa-chart-line', settingsKey: 'market' },
+  { id: 'alerts', label: 'Price alerts', icon: 'fa-bell' },
+  { id: 'bulk', label: 'Bulk sell', icon: 'fa-boxes' },
+  { id: 'money', label: PANEL_NAMES.money, icon: 'fa-piggy-bank', settingsKey: 'money' },
+  { id: 'trades', label: PANEL_NAMES.trades, icon: 'fa-handshake', settingsKey: 'trades' },
+  { id: 'search', label: PANEL_NAMES.search, icon: 'fa-search', settingsKey: 'search' },
+  { id: 'board', label: PANEL_NAMES.board, icon: 'fa-people-carry', settingsKey: 'board' },
+  { id: 'cheats', label: PANEL_NAMES.cheats, icon: 'fa-book', settingsKey: 'cheats' }
+]
+export const ALL_PANEL_IDS: ReadonlySet<string> = new Set(ALL_PANELS.map(p => p.id))
+
+export function allPanelDef (id: AllPanelId): AllPanelDef {
+  return ALL_PANELS.find(p => p.id === id)!
+}
+
+export function panelForGame (id: AllPanelId, game: Game): boolean {
+  return game !== 'poe2' || !allPanelDef(id).poe1Only
+}
+
+export interface LayoutItem { id: AllPanelId, h: number }
+export interface LayoutCol { w: number, items: LayoutItem[] }
+export interface AllLayout { v: 1, cols: LayoutCol[] }
+
+export type PresetId = 'levelling' | 'mapping' | 'trader'
+export const PRESETS: ReadonlyArray<{ id: PresetId, label: string, title: string }> = [
+  { id: 'levelling', label: 'Levelling', title: 'Guide big, tree map, build progress, pace, Lab and bench recipes, trades and cheat sheets' },
+  { id: 'mapping', label: 'Mapping', title: 'Atlas tree, tree map, This session, Farming, Map mods, Boss readiness, price alerts, cheat sheets and trades' },
+  { id: 'trader', label: 'Trader', title: 'Trade companion, price alerts, Market search, Market and Bulk sell' }
+]
+
+type Spec = Array<[number, Array<[AllPanelId, number]>]>
+const make = (spec: Spec): AllLayout => ({ v: 1, cols: spec.map(([w, items]) => ({ w, items: items.map(([id, h]) => ({ id, h })) })) })
+
+// App review (Gerhard accepted the proposal's defaults, 1 Dec 2026).
+// Levelling, in order of use: guide big, tree map with the next passives, build
+// progress (gem/gear ticks), pace; Lab and bench recipes (PoE1), trades small and
+// the cheat sheets. No Market or Atlas tree before maps. Quest gems and gem swaps
+// are part of the Levelling guide panel (same planner).
+const LEVELLING: Record<Game, Spec> = {
+  poe1: [
+    [0.38, [['guide', 1]]],
+    [0.32, [['tree', 0.45], ['progress', 0.35], ['pace', 0.2]]],
+    [0.3, [['lab', 0.25], ['bench', 0.25], ['trades', 0.2], ['cheats', 0.3]]]
+  ],
+  poe2: [
+    [0.4, [['guide', 1]]],
+    [0.32, [['tree', 0.55], ['progress', 0.45]]],
+    [0.28, [['trades', 0.35], ['cheats', 0.65]]]
+  ]
+}
+
+// Mapping: atlas tree and the tree map (you still level in maps), the session with
+// Farming and the map mods, boss readiness as the build at a glance, price alerts,
+// cheat sheets and trades. Loot split is one click away (Add panel) for parties.
+const MAPPING: Record<Game, Spec> = {
+  poe1: [
+    [0.34, [['atlas', 0.55], ['tree', 0.45]]],
+    [0.33, [['session', 0.4], ['farm', 0.3], ['mods', 0.3]]],
+    [0.33, [['boss', 0.25], ['alerts', 0.15], ['cheats', 0.35], ['trades', 0.25]]]
+  ],
+  poe2: [
+    [0.34, [['tree', 0.55], ['session', 0.45]]],
+    [0.33, [['farm', 0.45], ['boss', 0.25], ['split', 0.3]]],
+    [0.33, [['alerts', 0.15], ['cheats', 0.5], ['trades', 0.35]]]
+  ]
+}
+
+// Trader: the same in both games
+const TRADER: Spec = [
+  [0.34, [['trades', 0.7], ['alerts', 0.3]]],
+  [0.33, [['search', 1]]],
+  [0.33, [['market', 0.6], ['bulk', 0.4]]]
+]
+
+export function presetLayout (preset: PresetId, game: Game): AllLayout {
+  const g: Game = game === 'poe2' ? 'poe2' : 'poe1'
+  return make(preset === 'trader' ? TRADER : preset === 'mapping' ? MAPPING[g] : LEVELLING[g])
+}

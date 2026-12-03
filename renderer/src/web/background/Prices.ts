@@ -3,6 +3,7 @@ import { createGlobalState } from '@vueuse/core'
 import { Host } from '@/web/background/IPC'
 import { useLeagues } from './Leagues'
 import { AppConfig } from '@/web/Config'
+import { staleAtOf, oldest, setStaleAt, nextUpdateBase } from './price-staleness'
 import { NINJA_CATEGORIES, ninjaListPath, toDbEntry, coreRate, toListings, exaltedLine, ninjaLeagueSlug, type PriceDbEntry } from '@/poe2/web/background/ninja-poe2'
 
 interface NinjaDenseInfo {
@@ -72,6 +73,8 @@ export const usePoeninja = createGlobalState(() => {
         signal: downloadController.signal
       })
       const jsonBlob = await response.text()
+      // Deathloom fork (N17): an old copy (poe.ninja down) is used, and retried sooner
+      const staleAt = staleAtOf(response)
 
       PRICES_DB = splitJsonBlob(jsonBlob)
       allCache = null
@@ -80,7 +83,8 @@ export const usePoeninja = createGlobalState(() => {
       if (divine && divine.chaos >= 30) {
         xchgRate.value = divine.chaos
       }
-      lastUpdateTime = Date.now()
+      setStaleAt(staleAt)
+      lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
     } finally {
       isLoading.value = false
     }
@@ -102,11 +106,13 @@ export const usePoeninja = createGlobalState(() => {
       const signal = downloadController.signal
       const lists: Array<{ category: typeof NINJA_CATEGORIES[number], entry: PriceDbEntry | null }> = []
       let rate: number | undefined
+      let staleAt: number | null = null
       for (const category of NINJA_CATEGORIES) {
         let json: unknown
         try {
           const response = await Host.proxy(ninjaListPath(category, leagueId), { signal })
           if (!response.ok) throw new Error(`poe.ninja ${category.type}: ${response.status}`)
+          staleAt = oldest(staleAt, staleAtOf(response))
           json = await response.json()
         } catch (e) {
           if ((e as Error)?.name === 'AbortError' || category.type === 'Currency') throw e
@@ -130,7 +136,8 @@ export const usePoeninja = createGlobalState(() => {
       allCache = null
       xchgRate.value = rate
       dbVersion.value++
-      lastUpdateTime = Date.now()
+      setStaleAt(staleAt)
+      lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
     } finally {
       isLoading.value = false
     }

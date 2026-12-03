@@ -5,6 +5,7 @@
 import { shallowRef } from 'vue'
 import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
+import { logNotice } from '../notice-log/notice-log'
 import {
   STORAGE_KEY, PATCH_NOTES_PROXY_PATH, CHECK_EVERY_MS, FIRST_CHECK_AFTER_MS,
   loadState, afterCheck, parseForumThreads, newestThread, markSeen, threadUrl,
@@ -44,6 +45,8 @@ async function check () {
     const { state, notify } = afterCheck(read(), newestThread(parseForumThreads(html)), Date.now())
     save(state)
     if (notify) {
+      // Deathloom fork (N18): Recent alerts
+      logNotice('patch', `New patch notes: ${notify.title}`)
       try {
         const n = new Notification('New Path of Exile patch notes', { body: `${notify.title}\nClick to read them on pathofexile.com.`, silent: false })
         n.onclick = () => {

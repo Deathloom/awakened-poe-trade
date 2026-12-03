@@ -2,6 +2,8 @@
 // uses the poe.ninja economy prices the app already downloads (no extra requests).
 
 import type { NinjaListing } from '@/web/background/Prices'
+import type { Game } from '@ipc/game'
+import { gameKey } from '../game-storage'
 
 export interface GemProfit {
   name: string
@@ -48,6 +50,7 @@ export function gemProfits (items: NinjaListing[], quality: boolean, minBuy = 1)
 }
 
 // ---- Currency counter -------------------------------------------------------
+// PoE1 keeps this key, PoE2 its own ("<key>.poe2", game-storage.ts)
 export const COUNTER_KEY = 'deathloom.currency-counter.v1'
 
 // shown by default (poe.ninja names); more can be added by name
@@ -56,6 +59,17 @@ export const DEFAULT_CURRENCIES = [
   'Chromatic Orb', "Jeweller's Orb", 'Orb of Alteration', 'Vaal Orb', "Gemcutter's Prism",
   'Regal Orb', 'Orb of Regret', 'Orb of Scouring', 'Blessed Orb', "Cartographer's Chisel"
 ]
+
+// PoE2 (wave R): the counter counts in Exalted Orbs there, so that one is the base line
+export const DEFAULT_CURRENCIES_POE2 = [
+  'Divine Orb', 'Chaos Orb', 'Orb of Annulment', 'Regal Orb', 'Orb of Alchemy',
+  'Vaal Orb', "Gemcutter's Prism", "Glassblower's Bauble", "Artificer's Orb",
+  'Orb of Augmentation', 'Orb of Transmutation', 'Fracturing Orb', "Greater Jeweller's Orb"
+]
+
+export function defaultCurrencies (game: Game): string[] {
+  return game === 'poe2' ? DEFAULT_CURRENCIES_POE2 : DEFAULT_CURRENCIES
+}
 
 export interface CounterState {
   // chaos is counted as is
@@ -67,7 +81,7 @@ export interface CounterState {
 
 export function loadCounter (): CounterState {
   try {
-    const raw = JSON.parse(localStorage.getItem(COUNTER_KEY) ?? 'null')
+    const raw = JSON.parse(localStorage.getItem(gameKey(COUNTER_KEY)) ?? 'null')
     if (raw && typeof raw === 'object') {
       return {
         chaos: Number(raw.chaos) || 0,
@@ -80,7 +94,7 @@ export function loadCounter (): CounterState {
 }
 
 export function saveCounter (v: CounterState) {
-  try { localStorage.setItem(COUNTER_KEY, JSON.stringify(v)) } catch {}
+  try { localStorage.setItem(gameKey(COUNTER_KEY), JSON.stringify(v)) } catch {}
 }
 
 export function counterTotal (v: CounterState, price: (name: string) => number | null): { chaos: number, missing: string[] } {

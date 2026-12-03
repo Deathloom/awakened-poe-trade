@@ -161,6 +161,7 @@ import { ATLAS, ATLAS_ADJ, ATLAS_BY_ID, ATLAS_START, atlasUrl, codeFromInput, de
 import { orderKey } from '../pob/tree-step-logic'
 import { getStep, moveStep } from '../pob/tree-steps'
 import TreeStepper from '../ui/TreeStepper.vue'
+import { groupDiscs, paintBackdrop, paintGroupDiscs } from '../ui/tree-paint'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { store, activeBuild, activeSpec as storeSpec, addBuild, setActive, renameBuild, deleteBuild, updateCode, synced, lastError, copyToMine, type AtlasBuild } from './atlas-store'
 import { sumStats, cleanStat } from './atlas-stats'
@@ -681,7 +682,9 @@ function paint () {
   const ctx = canvas.getContext('2d')!
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, w, h)
+  paintBackdrop(ctx, w, h)
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY)
+  paintGroupDiscs(ctx, groupDiscs(ATLAS.nodes, ATLAS.groups), scale)
 
   const arcTo = (na: AtlasNode, nb: AtlasNode, cx: number, cy: number) => {
     const r = Math.hypot(na[1] - cx, na[2] - cy)
@@ -725,8 +728,9 @@ function paint () {
     }
     const st = stateOf(n[0])
     ctx.beginPath(); ctx.arc(n[1], n[2], r, 0, Math.PI * 2)
-    ctx.fillStyle = nextIndex.value.has(n[0]) ? '#67e8f9' : st === 'none' ? (kind === 0 ? '#46536a' : '#56647d') : COLORS[st]
+    ctx.fillStyle = nextIndex.value.has(n[0]) ? '#67e8f9' : st === 'none' ? (kind === 0 ? '#4b5a73' : '#5d6c87') : COLORS[st]
     ctx.fill()
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(6, 9, 15, 0.85)'; ctx.stroke()
     if (kind === 1 || kind === 2) {
       ctx.lineWidth = kind === 2 ? 5 : 3
       ctx.strokeStyle = st === 'none' ? '#a3b1c6' : '#f9fafb'

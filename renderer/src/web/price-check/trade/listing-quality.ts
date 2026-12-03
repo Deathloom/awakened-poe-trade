@@ -1,0 +1,159 @@
+// Deathloom fork (W2): listing quality for the price check table, PoE1 and PoE2.
+// Idea credit: guybnd/woke-poe-trade (MIT), rewritten here. Pure functions, no Vue,
+// no imports, so tests/run.mjs can check them in isolation.
+//
+// A listing's "value" is its price in the game's base currency (chaos in PoE1,
+// exalted/chaos in PoE2) at poe.ninja's rate, or null when it can't be valued.
+// Everything here works on listings that are already loaded: no extra trade searches.
+
+export interface QualityListing {
+  id: string
+  accountName: string
+  priceAmount: number
+  priceCurrency: string
+  /** Instant buyout (PoE1 merchant tab, PoE2 fee listing). */
+  instant: boolean
+  /** ISO time the trade site indexed the listing. */
+  indexedAt?: string
+}
+
+export type ValueOf<T> = (listing: T) => number | null
+
+const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
+
+export type AgeTone = 'new' | 'day' | 'week' | 'old'
+
+/** Colour band for "listed": under an hour, under a day, under a week, older. */
+export function ageTone (indexedAt: string | undefined, now: number): AgeTone | null {
+  if (!indexedAt) return null
+  const t = Date.parse(indexedAt)
+  if (Number.isNaN(t)) return null
+  const age = Math.max(0, now - t)
+  if (age < HOUR) return 'new'
+  if (age < DAY) return 'day'
+  if (age <= 7 * DAY) return 'week'
+  return 'old'
+}
+
+/**
+ * Cheapest first by real value. The trade site orders by its own currency ratios,
+ * so 150c can land after 1 div when divines are worth more than it assumes.
+ * Listings without a value keep the site's order after the valued ones.
+ */
+export function sortByValue<T> (items: readonly T[], valueOf: ValueOf<T>): T[] {
+  const value = items.map(it => valueOf(it) ?? Infinity)
+  return items.map((_, i) => i)
+    .sort((a, b) => {
+      const d = value[a] - value[b]
+      return (Number.isNaN(d) || d === 0) ? a - b : d
+    })
+    .map(i => items[i])
+}
+
+/** A listing under this share of the next few listings' median is likely bait. */
+export const BAIT_SHARE = 0.5
+/** A whisper-only listing under this share of the cheapest instant buyout is likely bait. */
+export const UNDERBUY_SHARE = 0.5
+const BAIT_LOOKAHEAD = 4
+
+/**
+ * Ids of listings that look like price-fixer bait: far under the listings right
+ * above them, or (whisper only) far under the cheapest instant buyout. Peels from
+ * the bottom, so two bait listings in a row are both caught.
+ */
+export function findBait<T extends QualityListing> (items: readonly T[], valueOf: ValueOf<T>): Set<string> {
+  const valued = sortByValue(items, valueOf)
+    .map(l => ({ l, v: valueOf(l) }))
+    .filter((x): x is { l: T, v: number } => x.v != null && x.v > 0)
+  const bait = new Set<string>()
+  const cheapestInstant = valued.find(x => x.l.instant)?.v
+  if (cheapestInstant != null) {
+    for (const { l, v } of valued) {
+      if (!l.instant && v < cheapestInstant * UNDERBUY_SHARE) bait.add(l.id)
+    }
+  }
+  for (let i = 0; i < valued.length; i++) {
+    const { l, v } = valued[i]
+    if (bait.has(l.id)) continue
+    const next = valued.slice(i + 1, i + 1 + BAIT_LOOKAHEAD).map(x => x.v)
+    if (next.length < 2) break
+    if (v < median(next) * BAIT_SHARE) {
+      bait.add(l.id)
+      continue
+    }
+    break // the first listing that isn't bait ends the peel
+  }
+  return bait
+}
+
+export interface PriceSpread {
+  low: number
+  mid: number
+  high: number
+  /** How many listings the spread is taken from. */
+  count: number
+}
+
+const SPREAD_TAKE = 10
+const SPREAD_MIN = 3
+
+/**
+ * Low / ≈ / High from the cheapest loaded listings that aren't bait:
+ * cheapest, median and dearest of the cheapest 10. Null under 3 valued listings.
+ */
+export function priceSpread<T extends QualityListing> (items: readonly T[], valueOf: ValueOf<T>, bait: ReadonlySet<string>): PriceSpread | null {
+  const values = items
+    .filter(l => !bait.has(l.id))
+    .map(valueOf)
+    .filter((v): v is number => v != null && v > 0)
+    .sort((a, b) => a - b)
+    .slice(0, SPREAD_TAKE)
+  if (values.length < SPREAD_MIN) return null
+  return { low: values[0], mid: median(values), high: values[values.length - 1], count: values.length }
+}
+
+export type CurrencyView = 'all' | 'base' | 'divine'
+
+/** The currency chip: all listings, only the base currency, only divines. */
+export function nextCurrencyView (view: CurrencyView): CurrencyView {
+  return view === 'all' ? 'base' : view === 'base' ? 'divine' : 'all'
+}
+
+export function inCurrencyView (listing: QualityListing, view: CurrencyView, baseCurrency: string): boolean {
+  if (view === 'all') return true
+  if (view === 'divine') return listing.priceCurrency === 'divine'
+  return listing.priceCurrency === baseCurrency
+}
+
+/**
+ * Sellers with more than one row in the list and how many rows they have, for
+ * the same-seller badge and highlight. The trade list already folds a seller's
+ * listings at the same price into one row (×N), so this is about the same
+ * seller at different prices.
+ */
+export function repeatSellers (items: ReadonlyArray<{ accountName: string } | undefined>): Map<string, number> {
+  const rows = new Map<string, number>()
+  for (const it of items) {
+    if (it) rows.set(it.accountName, (rows.get(it.accountName) ?? 0) + 1)
+  }
+  for (const [name, n] of rows) {
+    if (n < 2) rows.delete(name)
+  }
+  return rows
+}
+
+/** "12c", "1.4 div": base value shown in divines once it reaches one divine. */
+export function formatValue (value: number, divineRate: number | undefined, baseAbbrev: string): string {
+  if (divineRate && value >= divineRate * 0.95) {
+    const div = value / divineRate
+    return `${div >= 10 ? Math.round(div) : Math.round(div * 10) / 10} div`
+  }
+  return `${value >= 10 ? Math.round(value) : Math.round(value * 10) / 10}${baseAbbrev}`
+}
+
+function median (sorted: number[]): number {
+  const s = [...sorted].sort((a, b) => a - b)
+  const m = Math.floor(s.length / 2)
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+}

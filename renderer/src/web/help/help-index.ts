@@ -1,0 +1,174 @@
+// Deathloom fork (app review wave S1, 1 Dec 2026): Help's "Where is what", the
+// tool list, the All tab panel list and the tour all come from here, keyed by the
+// same tab and sub-tab ids the window uses (desktop/tabs.ts). tests/help-index.test.mjs
+// fails when a tab, sub-tab or All panel has no entry, or a tool points at a tab that
+// doesn't exist. Text is our own simple HTML (<b>, <i>), shown with v-html.
+// Pure (no Vue, no Config).
+import type { Game } from '@ipc/game'
+
+// text: both games; poe2: replaces it while PoE2 is the active game
+export interface HelpText { text: string, poe2?: string }
+
+export function helpText (h: HelpText, game: Game): string {
+  return game === 'poe2' && h.poe2 != null ? h.poe2 : h.text
+}
+
+// key: a top tab ('mapping') or a sub-tab ('mapping/split')
+export const TAB_HELP: Record<string, HelpText> = {
+  'overview': {
+    text: 'Everything at once. Three ready-made layouts: <b>Levelling</b> (guide, tree map, build progress, pace, Lab, bench recipes, trades, cheat sheets), <b>Mapping</b> (atlas tree, tree map, This session, Farming, Map mods, Boss readiness, price alerts, cheat sheets, trades) and <b>Trader</b> (trades, price alerts, Market search, Market, Bulk sell). The drop-down at the top right picks Levelling or Mapping; <b>Auto</b> switches to Mapping on your first map and back to Levelling for a new character. <b>Edit layout</b>: drag panels by their bar (onto a column\'s edge for a new column), × takes one off, <b>Add panel</b> adds any panel below, <b>Ready-made layout</b> swaps in a preset, <b>Reset layout</b> goes back to the default. Drag the lines between panels to resize; double-click a line to even them out.',
+    poe2: 'Everything at once. Three ready-made layouts, made for PoE2: <b>Levelling</b> (guide, tree map, build progress, trades, cheat sheets), <b>Mapping</b> (tree map, This session, Farming, Boss readiness, Loot split, price alerts, cheat sheets, trades) and <b>Trader</b> (trades, price alerts, Market search, Market, Bulk sell). The drop-down at the top right picks Levelling or Mapping; <b>Auto</b> follows the game. <b>Edit layout</b>: drag panels by their bar, × takes one off, <b>Add panel</b> adds one, <b>Ready-made layout</b> swaps in a preset, <b>Reset layout</b> goes back to the default. PoE1-only panels (Atlas tree, Map mods, Lab, Pace log, Bench recipes) are hidden while you play PoE2.'
+  },
+  'levelling': { text: 'The campaign: guide, the next passives, quest gems and gem swaps, the Lab and bench recipes.', poe2: 'The PoE2 campaign guide (acts and interludes), moving on by itself as you enter zones.' },
+  'levelling/guide': {
+    text: 'Campaign guide above, levelling planner below (drag the line between them). The guide moves on by itself when you enter the next zone on the route (from the game log); the arrows fix it by hand. Hand-ins show what to pick for your build and what to buy after. The planner shows the <b>next passives</b> (‹ › one, « » five), <b>quest gems</b> to take or buy, <b>gem swaps</b> per level, gems to hold back, vendor recipes for your act, stats from the game log and <b>Pace</b> (act splits and levels per hour against an earlier fresh start). Name PoB trees after a level ("Level 12", "Level 30") and the planner uses them as steps.',
+    poe2: 'The PoE2 campaign guide: acts and interludes, moving on by itself as you enter the next zone (Client.txt). The arrows fix it by hand. The levelling planner (next passives, quest gems, gem swaps) needs a Path of Building (PoE2) build and is not in PoE2 yet.'
+  },
+  'levelling/lab': { text: "Today's labyrinth layouts on poelab.com (community site, shown as-is) next to your run checklist. Trials tick from the game log; labs done from Izaro's last words." },
+  'levelling/bench': { text: 'Crafting bench recipes to pick up on the campaign, by act, with the next one on your route. Click one in the guide when you have it; ticks count for all your characters.' },
+
+  'mapping': { text: 'Everything for a map session.', poe2: 'Everything for a waystone session.' },
+  'mapping/atlas': {
+    text: 'Atlas tree builds. The drop-down picks one; ⋯ adds one from a pathofexile.com atlas link or makes a <b>ready-made tree</b> for the content you farm, copies the share link, renames or deletes. Green = taken, orange = still to take; step along with the arrows. <b>Edit</b>: click a passive to take or refund it. <b>Stats</b> adds up what the passives give. Atlas builds sync with your builds, so friends can see (and copy) them.'
+  },
+  'mapping/session': { text: 'This session: map timer, maps run, and the loot you add per map, and a <b>drop counter</b> (pick an item: count +1 and its poe.ninja price goes on the map\'s loot; right-click a chip for one less). Death recap is switched on or off here.', poe2: 'This session: waystone timer, maps run, and the loot you add per map (exalted prices), and a <b>drop counter</b> (pick an item: count +1 and its poe.ninja price goes on the map\'s loot; right-click a chip for one less). Death recap is switched on or off here.' },
+  'mapping/mods': { text: 'Map mods to colour in the map check: the same list as Settings → Maps, with its own Save.' },
+  'mapping/farm': { text: 'Name what you\'re farming at the top; maps with loot added in This session then show profit per map and per hour, by strategy or league mechanic, with a weekly card and a nudge when a strategy drops off. <b>Cost per map</b>: add the scarabs, fragments or map you put in each map of a strategy (poe.ninja priced, plus a typed extra); the table then shows cost per map and the return (loot per 1 spent), so you see which setups really pay.' },
+  'mapping/split': { text: 'Party loot split: type the drop value (div or chaos; ex in PoE2), add players and shares, and copy one line for party chat. The party list is kept.' },
+
+  'build': { text: 'Your Path of Building build. <b>Build</b> (top right) picks the build and loadout; <b>⋯</b> has Import, Build sharing, What changes between stages, Compare, Edit loadouts and Manage builds (with earlier versions to restore).' },
+  'build/build': { text: 'Gear, gems and tree of the active build. Compare your character file with the build (Gear → ⚖ Compare). Tree map: jewel sockets show hollow when empty and filled in the jewel\'s colour; hover one for what fits it.', poe2: 'Gear, gems and tree of the active Path of Building (PoE2) build. Tree map: jewel sockets show hollow when empty and filled in the jewel\'s colour.' },
+  'build/progress': { text: 'Build progress: tree step, gem and gear ticks, <b>Upgrade finder</b> (best gain per chaos for every slot you haven\'t ticked), <b>Jewel finders</b> (Megalomaniac, Watcher\'s Eye, Forbidden pair) and <b>Boss readiness</b>.', poe2: 'Build progress: tree step, gem and gear ticks, <b>Upgrade finder</b> (best gain per exalted), <b>Jewel finders</b> (Megalomaniac by name) and <b>Boss readiness</b>.' },
+  'build/get': { text: 'No build yet? Paste a Path of Building code or pobb.in link, or open one of the build sites for the game you play. Friends\' builds are listed too.' },
+
+  'craft': { text: 'Crafting tools.', poe2: 'Divine Orb re-roll odds (the other crafting tools use PoE1 data).' },
+  'craft/craft': { text: 'Crafting simulator: try a craft on an item step by step before you spend the currency. "Craft this" on a build gear row opens it here.' },
+  'craft/divine': { text: 'Divine re-roll: paste the item (Ctrl+Alt+C in game), set the rolls you want and see the odds per Divine Orb and how many you need on average.' },
+  'craft/costs': { text: 'Crafting costs: crafting currency prices with a week\'s trend, and a sum of what your craft costs.' },
+  'craft/timeless': { text: 'Timeless jewel explorer: what each seed gives in your build\'s sockets.' },
+  'craft/jewels': { text: "Jewel finders (also Build → Progress): Megalomaniac (suggested cluster notables for your main skill), Watcher's Eye (your auras) and Forbidden Flame/Flesh pairs for your ascendancy, each opening a trade search." },
+
+  'market': { text: 'Prices from poe.ninja. The <b>1 div = … c</b> button shows the divine trend, a converter and your wallet.', poe2: 'Prices from poe.ninja (PoE2). The divine chip shows the divine price in exalted, a converter and your wallet.' },
+  'market/watched': { text: 'Items you watch (star them in the market list or a price check): a week of prices, a % move <b>Alert</b>, and <b>Price lines</b> (⋯ → Price line above / below…) that fire once when the price crosses your line, on your phone (Settings → Tools) or as a Windows notification.' },
+  'market/all': { text: 'Every poe.ninja price: risers, fallers and outlook. In the window it sits to the right of Market.' },
+  'market/shop': { text: 'Shopping: what your build still needs (uniques and gems at the cheapest poe.ninja price, rares priced on click). Tick what you have. <b>Budget plan</b> lists what to buy first when money is short (cheapest first, by total spent: league-start gear plan). ⋯ → <b>Make loot filter add-on…</b> writes "your filter + Orbhoarder.filter" next to your filter with what\'s still to buy highlighted.', poe2: 'Shopping: a buy list you fill in (no PoB-PoE2 build to read yet), with poe.ninja prices and a PoE2 loot filter view of what you want.' },
+  'market/sell': { text: 'Sell list: value now, a week of prices, "Falling: sell soon" or "Rising: can wait", and a copy button for a ~price note.' },
+  'market/bulk': { text: 'Bulk sell: type the Currency Exchange ratio you see and compare it with poe.ninja; Copy makes a WTS line.' },
+
+  'profit': { text: 'Currency tools.', poe2: 'Currency counter (gems, div cards and disenchanting are PoE1 only).' },
+  'profit/gems': { text: 'Gem levelling profit: buy level 1, sell levelled, per slot-day; + tracks the gems you are levelling now.' },
+  'profit/counter': { text: "Currency counter: what your typed stash counts are worth at today's poe.ninja prices (one list per game)." },
+  'profit/cards': { text: 'Div cards: divination card sets vs their reward at poe.ninja prices, best flips first.' },
+  'profit/dust': { text: 'Disenchant: uniques by Thaumaturgic Dust per chaos.' },
+
+  'trade': { text: 'Trading right now.' },
+  'trade/whispers': { text: 'Incoming and outgoing trade whispers with buttons for the usual chat commands, and a ledger of what you bought and sold.' },
+  'trade/search': { text: 'Market search: type an item, pick it, see who sells it cheapest first. <b>Whisper</b> uses GGG\'s own buy message; <b>Hideout</b> is /hideout name. Instant buyout listings open in Trade site.' },
+  'trade/site': { text: "GGG's official trade site inside the window. Sign in on GGG's own page; Orbhoarder never sees your login. The <b>★</b> button saves the search you are on under a name and lists your saved searches (per game, this PC)." },
+
+  'friends': { text: 'Your group (POE-Builds members).' },
+  'friends/board': { text: "Friends' trade board: <b>Give</b> (Claim), <b>Sell</b> (Whisper), <b>Wanted</b> (I have one). Post with the item text (Ctrl+C in game) or a name; matches with your Shopping list show in yellow." },
+  'friends/group': { text: 'Opt-in sharing with your build-sharing group: your <b>league race card</b> (character, level, campaign time, deaths from the game\'s log) and your <b>Shopping list</b>. Shows the race for this game and league, and what friends still need (yellow when it is on your Sell list). Travels with Push / Pull; turning it off removes your file.' },
+  'friends/activity': { text: "One line per thing your group did, newest first: posts and replies on the friends' trade board, and builds a Pull brought in new or changed (with when). Uses what Orbhoarder already has; sign in under Build sharing to see your group." },
+  'friends/sharing': { text: 'Build sharing: sign in with GitHub and builds sync by themselves. Nobody sees your builds until you let them. Pull shows what changed in a friend\'s build since your copy.' },
+
+  'web': { text: 'poe.ninja in the window: Stash tracker (PoE1), Builds, Economy and Account. Signed in separately from your browser; Orbhoarder never reads the page.', poe2: 'poe.ninja (PoE2) in the window: Builds, Economy and Account. Signed in separately from your browser; Orbhoarder never reads the page.' },
+
+  'reference': { text: 'Things you look up.' },
+  'reference/sheets': { text: 'Cheat sheets for league mechanics: Covens (with Fate reward values), Betrayal, Heist, Delve, Sanctum, Temple, Lab and map mechanics. The <b>zone card</b> pops the matching sheet over the game when you enter such a zone.', poe2: 'Cheat sheets for PoE2: ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss and the atlas. The <b>zone card</b> pops the trials sheet over the game when you enter a trial.' },
+  'reference/recipes': { text: 'Vendor recipes and the campaign bench recipes (also Levelling → Bench recipes).' },
+  'reference/tracking': { text: 'This league: <b>Thread planner</b>, <b>Viscera</b>, <b>Temple</b>, <b>Wombgifts</b>, <b>Challenges</b> (tick them yourself), a league checklist and the <b>league recap</b>.', poe2: 'This league: the league recap (the PoE1 planners have no PoE2 counterpart).' },
+  'reference/alerts': { text: 'Every alert of the last 7 days in one list, newest first, so a missed toast or callout is not lost: trade whispers, price alerts and watched-item moves, map warnings for your build, Path of Building problems, friends\' board matches and new patch notes. Filter by kind, Clear empties it. Kept on this PC only.' },
+  'reference/help': { text: 'This page: where everything is, the tools, hotkeys, where to get a build and the FAQ. The <b>?</b> at the top right of every tab opens its part here.' },
+
+  'settings': { text: 'Every setting, in five groups with a search box. <b>Appearance</b>: theme, text size, colour-blind-safe colours. <b>Panels</b>: where each panel shows. <b>Tools</b>: phone link, Save diagnostics. <b>About</b>: Help, What\'s new, the tour and the setup guide.' }
+}
+
+// tools that live inside a tab (or over the game): Help lists them with a link
+// to their place. where: a tab or sub-tab key from TAB_HELP, or 'game' (over the game)
+export interface ToolHelp extends HelpText {
+  id: string
+  name: string
+  where: string
+  // where to click, when it isn't the tab itself
+  how?: string
+  poe1Only?: boolean
+}
+
+export const TOOL_HELP: ToolHelp[] = [
+  { id: 'price-check', name: 'Price check', where: 'game', how: 'Check key (Ctrl+D) over an item', text: 'Prices, and what the item does to your Path of Building build ("vs build gear" and "vs character").' },
+  { id: 'instant-card', name: 'Instant price card', where: 'game', how: 'price check on a currency, scarab or rune stack', text: 'A small card beside the pointer: price each, your stack, 7-day change and a warning when the poe.ninja price looks fake. Press the hotkey again for the full window. Off in Settings → Price check.' },
+  { id: 'listing-quality', name: 'Listing quality', where: 'game', how: 'price check any rare', text: 'Listings sorted by real value, "bait?" on far-too-cheap rows, a Low ≈ High line, a currency chip and same-seller highlight.' },
+  { id: 'map-scan', name: 'Map scan', where: 'game', how: 'Scan key (set it in Settings → Hotkeys) over a map', text: 'Reads the hovered map\'s mod lines from the screen and checks them like a copied map: your colours, mods your build can\'t run and mods dangerous for it. Nothing is copied: the clipboard stays as it is. Display only; the picture stays on this PC. Windows only.', poe2: 'Reads the hovered waystone\'s mod lines from the screen and shows the waystone warnings for your build. Display only; the picture stays on this PC. Windows only.' },
+  { id: 'mod-tiers', name: 'Mod tiers', where: 'game', how: 'hover a stat line in a price check', text: 'Every tier of that mod for the base, best first, with its range and item level; your tier in yellow.' },
+  { id: 'drop-info', name: 'Drop info', where: 'game', how: 'price check a unique or a base', text: 'Where a unique drops (boss, league mechanic, no longer drops) or the area level a base starts dropping at, from the PoE / PoE2 community wiki (CC BY-NC-SA). Hover for the full wiki text; "wiki" opens the page.' },
+  { id: 'unid-gamble', name: 'Unidentified unique gamble', where: 'game', how: 'price check an unidentified unique', text: 'Every unique it can be, priced: worst, average and best case.' },
+  { id: 'divine-font', name: 'Divine Font versions', where: 'game', how: 'price check a gem', poe1Only: true, text: 'The Lab\'s Divine Font versions of the gem with their prices.' },
+  { id: 'map-check', name: 'Map check', where: 'game', how: 'Check key (Ctrl+D) over a map, contract, blueprint or logbook; Open as… → Price check for its price', text: 'Your coloured mods, and mods dangerous for your build with a red edge (hover for why).', poe2: 'Waystone check: your coloured mods and the mods dangerous for your build.' },
+  { id: 'zone-card', name: 'Zone cheat card', where: 'reference/sheets', how: 'enter a Delve, Heist, Temple, Sanctum or Lab zone', text: 'The matching cheat sheet pinned over the game until you leave; Shift+Space → Hide for this visit, untick the box at the bottom of a sheet to stop it.', poe2: 'Entering a Trial of the Sekhemas or Trial of Chaos pins the ascendancy trials sheet over the game until you leave.' },
+  { id: 'death-recap', name: 'Death recap', where: 'mapping/session', how: 'die in a map', text: 'A card over the game: the zone, deaths this map and session, the flagged mods of the map you checked before it, and tips. Off switch in This session.' },
+  { id: 'essence-scan', name: 'Essence scan', where: 'game', how: 'hover an essence monster, press your Scan key (set it in Settings → Hotkeys)', text: 'Reads the essences of the monster off the screen and shows their poe.ninja prices, the total, and each one a tier up (PoE1: what a corruption upgrade could make it, plus the corruption-only essences). Windows only. Screen reading only: nothing is sent to the game.' },
+  { id: 'loot-filter-editor', name: 'Loot filter editor', where: 'game', how: 'check an item, then Open as… → Loot filter rule', text: 'Shows the rule of your loot filter that matches the item: Hide it, move it to another tier, edit the rule, Undo. Then reload the filter in game. Only your local .filter file is changed.' },
+  { id: 'loot-filter-addon', name: 'Loot filter add-on', where: 'market/shop', how: '⋯ → Make loot filter add-on…', text: 'Writes "your filter + Orbhoarder.filter" with what your build still needs highlighted; your own filter is never changed.', poe1Only: true },
+  { id: 'get-a-build', name: 'Get a build', where: 'build/get', text: 'Import box and build sites for the game you play, also as the empty Build panel and the import button beside the build picker.' },
+  { id: 'upgrade-finder', name: 'Upgrade finder', where: 'build/progress', how: 'Find upgrades', text: 'Path of Building checks every slot you haven\'t ticked against your character file, best gain per chaos first (rares: Price on click).', poe2: 'Path of Building (PoE2) checks every slot you haven\'t ticked, best gain per exalted first.' },
+  { id: 'jewel-finders', name: 'Jewel finders', where: 'build/progress', text: "Megalomaniac, Watcher's Eye and Forbidden pair searches for your build (also Craft → Jewel finders).", poe2: 'Megalomaniac (Diamond) by name; the other finders are PoE1 jewels.' },
+  { id: 'tree-overlay', name: 'Tree over the game', where: 'game', how: 'overlay menu (Shift+Space), or set a hotkey in Settings → Hotkeys', text: 'Your build\'s passives still to take (orange) and the next 5 of your levelling step (cyan, numbered) drawn over the game\'s own passive tree. Open the tree in game (P), then Line up: drag and turn the wheel until the rings sit on the passives, or 2 points (click a ring, then the same passive in game, twice). Kept per screen size; move the game\'s tree and you drag again. Screen only: nothing is read from the game.' },
+  { id: 'jewel-sockets', name: 'Jewel sockets on the tree map', where: 'build/build', text: 'The tree map marks jewel sockets: hollow when empty, filled in the jewel\'s colour; cluster sockets say what fits.' },
+  { id: 'boss-readiness', name: 'Boss readiness', where: 'build/progress', text: 'The build\'s saved PoB stats (max hit, resistances, DPS) against a rule of thumb per pinnacle boss.' },
+  { id: 'divine-reroll', name: 'Divine re-roll', where: 'craft/divine', text: 'Odds of the rolls you want per Divine Orb.' },
+  { id: 'loot-split', name: 'Loot split', where: 'mapping/split', text: 'Who gets what of a party drop, as one line for party chat.' },
+  { id: 'div-cards', name: 'Div cards', where: 'profit/cards', poe1Only: true, text: 'Card sets vs their reward, best flips first.' },
+  { id: 'disenchant', name: 'Disenchant', where: 'profit/dust', poe1Only: true, text: 'Uniques by Thaumaturgic Dust per chaos.' },
+  { id: 'price-lines', name: 'Price lines', where: 'market/watched', how: '⋯ → Price line above / below…', text: 'An alert when an item\'s price crosses your line, on your phone or as a Windows notification.' },
+  { id: 'spoken-callouts', name: 'Spoken callouts', where: 'settings', how: 'Settings → Callouts', text: 'Your PC reads trade whispers and dangerous map mods out loud (off by default).' },
+  { id: 'recent-alerts', name: 'Recent alerts', where: 'reference/alerts', text: 'Missed a toast? The last 7 days of whispers, price alerts, map warnings and other alerts in one list.' },
+  { id: 'diagnostics', name: 'Save diagnostics', where: 'settings', how: 'Settings → Tools → Save diagnostics…', text: 'One zip of logs and versions for a bug report, with your names and paths taken out.' }
+]
+
+// every All tab panel (desktop/all-panels.ts ids)
+export const PANEL_HELP: Record<string, HelpText> = {
+  guide: { text: 'Campaign guide and, in the window, the levelling planner (next passives, quest gems, gem swaps).', poe2: 'Campaign guide.' },
+  pace: { text: 'Act splits, deaths and levels per hour against an earlier fresh start (PoE1 campaign).' },
+  lab: { text: 'Lab trials ticked from the game log, the next lab and this tree\'s ascendancy notables.' },
+  bench: { text: 'Campaign bench recipes by act, next one on your route.' },
+  atlas: { text: 'Atlas tree builds, step along one.' },
+  session: { text: 'Map timer, maps run and loot.' },
+  mods: { text: 'Map mods to colour in the map check.' },
+  farm: { text: 'Profit per map and per hour.' },
+  split: { text: 'Party loot split.' },
+  gear: { text: 'Gear, gems and tree of the active build; Get a build when you have none.' },
+  tree: { text: 'Passive tree with the next passives and jewel sockets.' },
+  progress: { text: 'Tree step, ticks, Upgrade finder, Jewel finders, Boss readiness.' },
+  boss: { text: 'Boss readiness: your build against each pinnacle boss.' },
+  divine: { text: 'Divine re-roll odds.' },
+  market: { text: 'Watched items, shopping and sell lists, bulk sell.' },
+  alerts: { text: 'Your price lines and the alerts that fired.' },
+  bulk: { text: 'Bulk sell ratios vs poe.ninja.' },
+  money: { text: 'Currency counter, gems, div cards, disenchant, Loot split, Farming.', poe2: 'Currency counter, Loot split, Farming.' },
+  trades: { text: 'Trade whispers and your ledger.' },
+  search: { text: 'Who sells an item, cheapest first.' },
+  board: { text: "Friends' trade board." },
+  cheats: { text: 'Cheat sheets, recipes and league planners.', poe2: 'PoE2 cheat sheets.' }
+}
+
+// the tour's line per top tab (the tour opens each tab as it goes)
+export const TOUR_TEXT: Record<string, HelpText> = {
+  overview: { text: 'Everything at once. <b>Edit layout</b> adds, moves and resizes panels, or swaps in a ready-made Levelling, Mapping or Trader layout. It switches between Levelling and Mapping by itself.' },
+  levelling: { text: "Campaign guide, quest gems, gem swaps and the next passives; it follows the game log, so it moves on as you do. <b>Lab</b> has today's labyrinth layouts, <b>Bench recipes</b> the recipes to pick up.", poe2: 'The PoE2 campaign guide; it follows the game log, so it moves on as you do.' },
+  mapping: { text: 'Your atlas tree builds, <b>This session</b> (map timer and loot), <b>Map mods</b>, <b>Farming</b> (profit per hour) and <b>Loot split</b> for parties.', poe2: '<b>This session</b> (waystone timer and loot), <b>Farming</b> (profit per hour) and <b>Loot split</b> for parties.' },
+  build: { text: 'Gear, gems and tree of your Path of Building build. <b>Progress</b> shows how far along you are, with the Upgrade finder; <b>Get a build</b> has build sites if you need one.' },
+  craft: { text: 'A crafting simulator, Divine Orb re-roll odds, crafting costs, the timeless jewel explorer and jewel finders.', poe2: 'Divine Orb re-roll odds.' },
+  market: { text: 'Prices of items you watch next to all poe.ninja prices, your Shopping and Sell lists, Bulk sell and price lines.' },
+  profit: { text: 'Currency tools: a currency counter for your stash, gem levelling, divination card flips and disenchanting.', poe2: 'A currency counter for your stash at poe.ninja prices.' },
+  trade: { text: "Trading right now: whispers and a ledger, <b>Search</b> (who sells an item, cheapest first) and GGG's own <b>Trade site</b>. You sign in on GGG's page; Orbhoarder never sees your login." },
+  friends: { text: "The friends' trade board <b>Build sharing</b> (your group's builds through GitHub), <b>Group</b> (league race, friends' Shopping lists) and <b>Activity</b> (what your group did lately)." },
+  web: { text: 'poe.ninja in the window: Stash tracker (PoE1), builds and economy. Orbhoarder never sees the page or your stash.', poe2: 'poe.ninja (PoE2) in the window: builds and economy. Orbhoarder never sees the page.' },
+  reference: { text: 'Cheat sheets, vendor and bench recipes, <b>League</b> (planners, Challenges, recap), <b>Recent alerts</b> and <b>Help</b>. Every tab has a <b>?</b> at the top right that opens its Help.', poe2: 'Cheat sheets, <b>League</b> (recap), <b>Recent alerts</b> and <b>Help</b>. Every tab has a <b>?</b> at the top right that opens its Help.' },
+  settings: { text: "Everything you can change, in five groups with a search box. <b>About</b> has Help, What's new and <b>Take the tour</b>." }
+}
+
+// tools must point at a real tab; 'game' and 'settings' are fine too
+export function helpKeyOf (view: string, sub?: string): string {
+  return sub ? `${view}/${sub}` : view
+}

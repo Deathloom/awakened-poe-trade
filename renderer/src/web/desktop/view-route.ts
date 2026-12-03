@@ -13,6 +13,15 @@ export function setSub (view: string, sub: string) {
   try { localStorage.setItem(windowKey(subKey(view)), sub) } catch {}
 }
 
+// the sub-tab a top tab shows now (undefined: never opened, so its first one)
+export function currentSub (view: string): string | undefined {
+  if (!(view in subs)) {
+    try { const saved = readWindowKey(subKey(view)); if (saved != null) return saved } catch {}
+    return undefined
+  }
+  return subs[view]
+}
+
 export function hasSavedSub (view: string): boolean {
   try { return readWindowKey(subKey(view)) != null } catch { return false }
 }
@@ -46,7 +55,12 @@ export const LEGACY_VIEWS: Record<string, [string, string?]> = {
   farm: ['mapping', 'farm'],
   mods: ['mapping', 'mods'],
   lab: ['levelling', 'lab'],
-  progress: ['build', 'progress']
+  progress: ['build', 'progress'],
+  // app review wave R (1 Dec 2026): tools that moved out of Profit
+  split: ['mapping', 'split'],
+  crafting: ['craft'],
+  league: ['reference', 'tracking'],
+  planners: ['reference', 'tracking']
 }
 
 export function resolveView (v: string, known: (v: string) => boolean): { view: string, sub?: string } | null {

@@ -46,14 +46,19 @@
     <ui-checkbox class="mb-4"
       v-model="restoreClipboard">{{ t(':restore_clipboard') }}</ui-checkbox>
     <div class="mb-2">
-      <div class="flex-1 mb-1">{{ t(':poe_log_file') }}</div>
-      <input v-model.trim="clientLog"
+      <div class="flex-1 mb-1">{{ t(':poe_log_file') }}<span v-if="isPoe2" class="text-gray-500"> (PoE2)</span></div>
+      <input v-if="isPoe2" v-model.trim="clientLogPoe2"
+        class="rounded bg-gray-900 px-1 block w-full font-sans" placeholder="...?/Path of Exile 2/logs/Client.txt (empty = find it)">
+      <input v-else v-model.trim="clientLog"
         class="rounded bg-gray-900 px-1 block w-full font-sans" placeholder="...?/Grinding Gear Games/Path of Exile/logs/Client.txt">
     </div>
     <div class="mb-4">
-      <div class="flex-1 mb-1">{{ t(':poe_cfg_file') }}</div>
-      <input v-model.trim="gameConfig"
+      <div class="flex-1 mb-1">{{ t(':poe_cfg_file') }}<span v-if="isPoe2" class="text-gray-500"> (PoE2)</span></div>
+      <input v-if="isPoe2" v-model.trim="gameConfigPoe2"
+        class="rounded bg-gray-900 px-1 block w-full font-sans" placeholder="...?/My Games/Path of Exile 2/poe2_production_Config.ini (empty = find it)">
+      <input v-else v-model.trim="gameConfig"
         class="rounded bg-gray-900 px-1 block w-full font-sans" placeholder="...?/My Games/Path of Exile/production_Config.ini">
+      <div v-if="isPoe2" class="text-gray-500 text-sm mt-1">PoE2 has its own paths here; PoE2 mode never reads PoE1's log or config.</div>
     </div>
     <hr class="mb-4 mx-8 border-gray-700">
     <div class="mb-2">
@@ -153,6 +158,9 @@ export default defineComponent({
       overlayBackground: configModelValue(() => props.config, 'overlayBackground'),
       clientLog: configModelValue(() => props.config, 'clientLog'),
       gameConfig: configModelValue(() => props.config, 'gameConfig'),
+      clientLogPoe2: configModelValue(() => props.config, 'clientLogPoe2'),
+      gameConfigPoe2: configModelValue(() => props.config, 'gameConfigPoe2'),
+      isPoe2: computed(() => props.config.game === 'poe2'),
       language: computed<typeof props.config.language>({
         get () { return props.config.language },
         set (value) {

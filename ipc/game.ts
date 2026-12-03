@@ -43,6 +43,31 @@ export function exeMatchesGame (exePath: string, game: Game): boolean {
   return isPoe2Path(exePath) === (game === 'poe2')
 }
 
+// Deathloom fork: which game a running PathOfExile*.exe belongs to. The window
+// title ("Path of Exile 2") decides when it's a stock one; else the install
+// folder name (a PoE2 install renamed to e.g. D:\PoE2 still has a PoE2 title).
+export function processMatchesGame (exePath: string, windowTitle: string | null | undefined, game: Game): boolean {
+  const byTitle = gameForWindowTitle((windowTitle ?? '').trim())
+  return byTitle ? byTitle === game : exeMatchesGame(exePath, game)
+}
+
+// Deathloom fork: Steam library folders from steamapps/libraryfolders.vdf
+// ("path"  "D:\\SteamLibrary"), so a game on another drive is found too.
+export function parseSteamLibraries (vdf: string): string[] {
+  const out: string[] = []
+  for (const m of vdf.matchAll(/"path"\s+"((?:[^"\\]|\\.)*)"/g)) {
+    const p = m[1].replace(/\\\\/g, '\\')
+    if (p && !out.includes(p)) out.push(p)
+  }
+  return out
+}
+
+// Deathloom fork: the Client.txt / game config path set for this game. PoE1 and
+// PoE2 have their own settings, so PoE2 mode never reads PoE1's files.
+export function pathForGame (game: Game, poe1: string | null | undefined, poe2: string | null | undefined): string {
+  return ((game === 'poe2' ? poe2 : poe1) ?? '').trim()
+}
+
 // Default trade league when the saved one is gone: the current challenge
 // league (softcore, trade), else Standard, else the first one listed.
 export function pickDefaultLeague (ids: readonly string[]): string | undefined {
@@ -124,6 +149,9 @@ export function applyGameSwitch (cfg: GameSwitchable, to: Game): boolean {
 // prices). Hidden everywhere while PoE2 is the active game.
 // PoE2 parity P3: the campaign guide ('guide', Levelling tab) and the cheat sheets
 // ('cheats') have PoE2 versions now. P4: Build tab, gear/tree/progress panels run on
-// PoB-PoE2 (main/src/pob/Pob2Lite.ts).
-export const POE1_ONLY_PANELS: ReadonlySet<string> = new Set(['atlas', 'money'])
-export const POE1_ONLY_VIEWS: ReadonlySet<string> = new Set(['craft', 'profit'])
+// PoB-PoE2 (main/src/pob/Pob2Lite.ts). Codex tools: the Craft tab shows in PoE2 with
+// only its Divine re-roll part (CraftBody.vue hides the PoE1-only parts).
+// App review wave R (1 Dec 2026): Profit shows in PoE2 too (Currency counter, plus
+// Loot split and Farming in the panel); its PoE1-only sub-tabs hide themselves.
+export const POE1_ONLY_PANELS: ReadonlySet<string> = new Set(['atlas'])
+export const POE1_ONLY_VIEWS: ReadonlySet<string> = new Set<string>()

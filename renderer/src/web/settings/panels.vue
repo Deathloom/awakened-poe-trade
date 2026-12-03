@@ -16,7 +16,7 @@
           <td class="pr-4"></td><td class="pr-4">In game</td><td class="pr-4">Overlay</td><td class="pr-4">All tab</td><td>Window tab</td>
         </tr>
         <tr v-for="p of PANELS" :key="p.key">
-          <td class="pr-4 py-0.5">{{ p.label }}</td>
+          <td class="pr-4 py-0.5" :title="p.hint">{{ p.label }}</td>
           <td class="pr-4"><ui-toggle v-if="p.hud" :modelValue="Boolean(pob.hud[p.hud])" @update:modelValue="v => { if (p.hud) pob.hud[p.hud] = v }" /><span v-else class="text-gray-600 text-sm">—</span></td>
           <td class="pr-4">
             <ui-toggle v-if="p.overlay" :modelValue="placement(p.key).overlay !== false" @update:modelValue="v => setPlacement(p.key, 'overlay', v)" />
@@ -75,6 +75,26 @@
         </div>
       </template>
     </div>
+    <!-- Deathloom fork (N19): layout presets -->
+    <div class="mt-6 mb-2">
+      <div class="mb-1">Layout presets</div>
+      <div class="text-gray-500 text-sm mb-1">
+        Save where the panels over the game and the overlay widgets are (and their sizes), for example one per monitor or
+        resolution, and put them back in one click. This screen: {{ screen }}. Applied when Settings closes, like every setting.
+      </div>
+      <div class="flex items-center gap-2 mb-1">
+        <input v-model="presetName" maxlength="40" class="rounded bg-gray-900 px-1 flex-1" :placeholder="`Name (e.g. ${screen} or Laptop)`" @keydown.enter="savePresetNow">
+        <button type="button" class="ui-btn" @click="savePresetNow">Save current layout</button>
+      </div>
+      <div v-for="p of presets" :key="p.name" class="flex items-center gap-2 py-0.5">
+        <span class="flex-1 truncate">{{ p.name }}
+          <span class="text-gray-500 text-sm">{{ p.screen }}<template v-if="p.screen === screen"> (this screen)</template></span></span>
+        <span v-if="applied === p.name" class="text-green-400 text-sm">put back</span>
+        <button type="button" class="ui-btn" @click="applyPresetNow(p)">Use</button>
+        <button type="button" class="ui-btn" title="Delete this preset" @click="deletePreset(p.name)"><i class="fas fa-trash-alt" /></button>
+      </div>
+    </div>
+
     <div class="mt-6 mb-2">
       <div class="mb-1">Chat buttons (trade companion)</div>
       <select v-model="pob.chatButtons" class="rounded bg-gray-900 px-1">
@@ -100,7 +120,8 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue'
+import { defineComponent, computed, ref } from 'vue'
+import { capturePreset, applyPreset, readPresets, savePreset, sortForScreen, screenLabel, type LayoutPreset, type LayoutConfig } from './layout-presets'
 import UiToggle from '@/web/ui/UiToggle.vue'
 import { configProp } from './utils'
 import { defaultHudConfig } from '@/web/Config'
@@ -115,8 +136,31 @@ export default defineComponent({
   props: configProp(),
   setup (props) {
     const pob = usePobConfig(() => props.config)
+    // N19: layout presets
+    const screen = screenLabel(window.screen.width, window.screen.height)
+    const presetName = ref('')
+    const applied = ref('')
+    const presets = computed(() => sortForScreen(readPresets(pob.value.layoutPresets), screen))
+    const layoutConfig = () => props.config as unknown as LayoutConfig
     return {
       pob,
+      screen,
+      presetName,
+      applied,
+      presets,
+      savePresetNow () {
+        const p = capturePreset(layoutConfig(), presetName.value || screen, screen)
+        pob.value.layoutPresets = savePreset(readPresets(pob.value.layoutPresets), p)
+        presetName.value = ''
+        applied.value = ''
+      },
+      applyPresetNow (p: LayoutPreset) {
+        applyPreset(layoutConfig(), p)
+        applied.value = p.name
+      },
+      deletePreset (name: string) {
+        pob.value.layoutPresets = readPresets(pob.value.layoutPresets).filter(p => p.name !== name)
+      },
       PANELS,
       HUD_PANELS,
       placement (key: PanelKey): PanelPlacement {

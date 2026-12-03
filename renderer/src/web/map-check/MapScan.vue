@@ -1,0 +1,105 @@
+<template>
+  <!-- Deathloom fork (map scan, 2 Dec 2026): mods of the hovered map / waystone read
+       from the screen (OCR), checked like a copied map. Display only. -->
+  <div class="bg-gray-800 text-gray-200 border-gray-900 border-4"
+    style="min-width: 20rem; max-width: min(100vw - var(--game-panel), 30rem);">
+    <div class="bg-gray-900 py-1 px-4 text-sm text-gray-400">
+      <i class="fas fa-eye mr-1" /> <b class="text-gray-300">Map scan</b>: read from the screen<template v-if="ocrTime"> in {{ Math.round(ocrTime) }} ms</template>.
+      The screen reader can misread a line: check it against the tooltip.
+    </div>
+    <div v-if="error" class="px-4 py-2 text-orange-300">{{ error }}</div>
+    <div v-else-if="!lines.length" class="px-4 py-2">
+      No mod lines found. Hover the map or waystone so its tooltip shows, then press the key again.
+      The mods must be on screen (not covered by the overlay).
+    </div>
+    <template v-else-if="!isPoe2">
+      <MapCheck v-if="item" :item="item" :config="config" class="border-0" />
+      <div v-else class="px-4 py-2">Could not read these lines as map mods.</div>
+    </template>
+    <div v-else class="px-4 py-2 flex flex-col gap-1">
+      <div v-if="!poe2Ready" class="text-gray-400"><i class="fas fa-spinner fa-spin mr-1" />Loading PoE2 data…</div>
+      <template v-else>
+        <Poe2WaystoneWarnings :raw-text="poe2Text" />
+        <div v-for="(l, i) of matched" :key="i" class="text-sm">
+          <span v-if="l.text" style="color: #8888ff;">{{ l.text }}</span>
+          <span v-else><span class="text-orange-400">Not recognized &mdash;</span> {{ l.read }}</span>
+        </div>
+        <div class="text-xs text-gray-500">Waystone warnings come from Build → Notes (mods your build can't run) and the build's PoB-PoE2 stats.</div>
+      </template>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, shallowRef, watch } from 'vue'
+import { AppConfig } from '@/web/Config'
+import { parseClipboard, type ParsedItem } from '@/parser'
+import { CLIENT_STRINGS as _$, ITEM_BY_REF, STATS_ITERATOR } from '@/assets/data'
+import { STATS_ITERATOR as POE2_STATS_ITERATOR } from '@/poe2/assets/data'
+import { loadPoe2Data } from '@/web/price-check/poe2-data'
+import { buildModIndex, matchScannedLines, keepScannedLine, scanItemText, type ModIndex, type ScannedLine } from './map-scan'
+import type { MapCheckConfig } from './common'
+
+import MapCheck from './MapCheck.vue'
+import Poe2WaystoneWarnings from '@/web/price-check/Poe2WaystoneWarnings.vue'
+
+const props = defineProps<{
+  lines: string[]
+  error?: string
+  ocrTime?: number
+  config: MapCheckConfig
+}>()
+
+const isPoe2 = computed(() => AppConfig().game === 'poe2')
+
+let poe1Index: ModIndex | null = null
+let poe2Index: ModIndex | null = null
+function areaModTexts (iter: Generator<{ fromAreaMods?: unknown, matchers: Array<{ string: string }> }>): string[] {
+  const out: string[] = []
+  for (const stat of iter) {
+    if (!stat.fromAreaMods) continue
+    for (const m of stat.matchers) out.push(m.string)
+  }
+  return out
+}
+
+const poe2Ready = shallowRef(false)
+const matched = shallowRef<ScannedLine[]>([])
+
+const item = computed<ParsedItem | null>(() => {
+  if (isPoe2.value || !matched.value.length) return null
+  const base = ITEM_BY_REF('ITEM', 'Map')?.[0]?.name ?? 'Map'
+  const text = scanItemText(matched.value, {
+    itemClass: _$.ITEM_CLASS,
+    rarity: _$.RARITY,
+    rare: _$.RARITY_RARE,
+    mapBase: base,
+    name: 'Map scan',
+    modLine: _$.PREFIX_MODIFIER
+  })
+  return parseClipboard(text).unwrapOr(null)
+})
+
+const poe2Text = computed(() => matched.value.map(l => l.text ?? l.read).join('\n'))
+
+watch(() => props.lines, async (lines) => {
+  if (!lines.length) { matched.value = []; return }
+  if (!isPoe2.value) {
+    // map mods plus the ones you coloured (the default list has some that aren't marked as map mods)
+    poe1Index ??= buildModIndex([...areaModTexts(STATS_ITERATOR('fromAreaMods')), ...props.config.selectedStats.map(s => s.matcher)])
+    matched.value = matchScannedLines(lines, poe1Index).filter(keepScannedLine)
+    return
+  }
+  poe2Ready.value = false
+  try {
+    await loadPoe2Data()
+    poe2Index ??= buildModIndex(areaModTexts(POE2_STATS_ITERATOR('fromAreaMods')))
+    if (props.lines !== lines) return
+    matched.value = matchScannedLines(lines, poe2Index).filter(keepScannedLine)
+  } catch {
+    // no PoE2 data: show the lines as read
+    matched.value = lines.map(read => ({ read, text: null, score: 0 }))
+  }
+  poe2Ready.value = true
+}, { immediate: true })
+</script>
