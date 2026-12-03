@@ -134,8 +134,9 @@ const POE1: MechanicDef[] = [
   {
     id: 'expedition',
     name: 'Expedition',
+    contentId: 'expedition',
     howTo: 'Expedition remnants and chests on the map (Expedition atlas passives); place explosives, kill the monsters. Logbooks open a boss area; trade artifacts at the Expedition vendors.',
-    drops: [{ name: 'Exotic Coinage', how: 'Expedition chests and monsters (Rog / Gwennen currency)' }],
+    drops: [{ name: 'Exotic Coinage', how: 'Expedition chests and monsters (rerolls Tujen)' }],
     ninja: [{ type: 'Artifact', top: 4, how: 'Expedition chests and monsters (vendor currency)' }],
     cards: [{ name: 'Altered Perception', how: 'Olroth, the Expedition Logbook boss' }]
   },
@@ -168,6 +169,7 @@ const POE1: MechanicDef[] = [
   {
     id: 'heist',
     name: 'Heist',
+    contentId: 'heist',
     howTo: 'Contracts and Blueprints from maps, run from the Rogue Harbour. Reward chests on the way and at the end; Rogue\'s Markers pay for contracts.',
     drops: [{ name: "Rogue's Marker", how: 'Heist monsters and chests (contract currency)' }],
     cards: [
@@ -346,6 +348,7 @@ const POE2: MechanicDef[] = [
   {
     id: 'expedition',
     name: 'Expedition',
+    contentId: 'expedition',
     howTo: 'Expedition remnants and chests in maps (Expedition tablets). Place explosives, kill the monsters; artifacts and logbooks are traded or run.',
     drops: [],
     ninja: [{ type: 'Expedition', top: 6, how: 'Expedition chests and monsters' }]

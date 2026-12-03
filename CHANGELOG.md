@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- **Heist and Expedition in Content value** (Profit → Content value; Heist is PoE1 only, Expedition PoE1 and PoE2): Heist prices what Contracts and Blueprints give (Rogue's Markers, the most valuable replica uniques on poe.ninja today, all 40 Experimented base types and the rare curio rewards), with which Blueprint target gives what and how reveals work. Expedition shows every faction artifact with the vendor that takes it (Tujen, Rog, Gwennen, Dannig), the vendor reroll currencies, Logbooks and the Expedition uniques; PoE2 shows its artifacts, Exotic Coinage and Logbooks. Advisor → Mechanic drops links Heist and Expedition to them, and Exotic Coinage now says it rerolls Tujen (it said Rog / Gwennen).
+
 ## [1.0.105] - 2026-12-03
 
 ### Changed

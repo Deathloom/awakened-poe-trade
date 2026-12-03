@@ -10,6 +10,8 @@ import { DELIRIUM_POE1, DELIRIUM_POE2 } from './delirium'
 import { BLIGHT_CONTENT } from './blight'
 import { BREACH_CONTENT, BREACH_CONTENT_POE2 } from './breach'
 import { ESSENCE_CONTENT_POE1, ESSENCE_CONTENT_POE2 } from './essence'
+import { HEIST_CONTENT } from './heist'
+import { EXPEDITION_CONTENT_POE1, EXPEDITION_CONTENT_POE2 } from './expedition'
 import { ITEM_KINDS, itemKindByName, itemKindOf, type ItemKind } from './item-kind'
 
 export interface ContentItem {
@@ -57,18 +59,20 @@ export interface ContentDef {
 }
 
 export interface NinjaRowsSpec {
-  // poe.ninja overview type (BlightedMap, BlightRavagedMap…)
-  type: string
+  // poe.ninja overview type (BlightedMap, BlightRavagedMap…), or several (unique lists)
+  type: string | string[]
+  // only names starting with this (e.g. "Replica ")
+  prefix?: string
   top: number
   tier?: string
   howTo: string
 }
 
 export const CONTENT_TABLES: Record<Game, ContentDef[]> = {
-  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT, ESSENCE_CONTENT_POE1, DELIRIUM_POE1],
+  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT, ESSENCE_CONTENT_POE1, DELIRIUM_POE1, HEIST_CONTENT, EXPEDITION_CONTENT_POE1],
   // PoE2's Trial of Chaos uses Inscribed Ultimatums as a key (no sacrifice / reward
   // trade), so Ultimatum has no PoE2 list.
-  poe2: [BREACH_CONTENT_POE2, ESSENCE_CONTENT_POE2, DELIRIUM_POE2]
+  poe2: [BREACH_CONTENT_POE2, ESSENCE_CONTENT_POE2, DELIRIUM_POE2, EXPEDITION_CONTENT_POE2]
 }
 
 export const POE2_NOTE = "Inscribed Ultimatum rewards are PoE1 only: in PoE2 an Inscribed Ultimatum is the key to the Trial of Chaos, with no sacrifice or set reward to price. PoE2 content lists come here once they're added."
@@ -119,20 +123,25 @@ function sum (list: ContentItem[], items: readonly PriceLookup[], missing: strin
 
 // a ninjaRows spec as rows: each name once, most valuable first, top N
 export function ninjaRowsOf (spec: NinjaRowsSpec, items: readonly PriceLookup[]): ContentRow[] {
+  const types = Array.isArray(spec.type) ? spec.type : [spec.type]
   const best = new Map<string, PriceLookup>()
   for (const it of items) {
-    if (it.type !== spec.type) continue
+    if (!it.type || !types.includes(it.type)) continue
+    if (spec.prefix && !it.name.startsWith(spec.prefix)) continue
     const prev = best.get(it.name)
     if (!prev || it.chaos < prev.chaos) best.set(it.name, it)
   }
   return [...best.values()]
     .sort((a, b) => b.chaos - a.chaos)
     .slice(0, spec.top)
-    .map(it => ({ id: `${spec.type}:${it.name}`, label: it.name, tier: spec.tier, reward: [{ name: it.name, qty: 1 }], cost: [], howTo: spec.howTo }))
+    .map(it => ({ id: `${it.type!}:${it.name}`, label: it.name, tier: spec.tier, reward: [{ name: it.name, qty: 1 }], cost: [], howTo: spec.howTo }))
 }
 
 export function valueRows (def: ContentDef, items: readonly PriceLookup[]): ValuedRow[] {
-  const rows = [...(def.rowsFor ? def.rowsFor(items) : def.rows), ...(def.ninjaRows ?? []).flatMap(spec => ninjaRowsOf(spec, items))]
+  const named = def.rowsFor ? def.rowsFor(items) : def.rows
+  // a whole-list row for an item the table already names is left out (Expedition, 3 Dec 2026)
+  const have = new Set(named.map(r => r.reward[0]?.name))
+  const rows = [...named, ...(def.ninjaRows ?? []).flatMap(spec => ninjaRowsOf(spec, items)).filter(r => !have.has(r.reward[0]?.name))]
   return rows.map(row => {
     const missing: string[] = []
     const rewardValue = row.reward.length ? sum(row.reward, items, missing) : null
