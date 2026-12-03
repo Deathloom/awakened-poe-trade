@@ -7,9 +7,9 @@
 // (Documents\Path of Building (PoE2)), so an existing PoB-PoE2 install shares them.
 // Pure logic only (no Electron), tested in tests/pob2-lite.test.mjs.
 
-// Deathloom/PathOfBuilding-PoE2 master 359fdf5 ("Release for Orbhoarder: manifest for
-// dev@03a336e"): upstream dev 601768b (v0.23.1 + SimpleGraphic 2.5.6 DLLs) + fork PRs #1-#3
-export const POB2_PIN = '359fdf564467323a2d6f4115a863bba08285d718'
+// Deathloom/PathOfBuilding-PoE2 master d03dfa4 ("Release for Orbhoarder: manifest for
+// dev@2b29a3a"): upstream dev 601768b (v0.23.1 + SimpleGraphic 2.5.6 DLLs) + fork PRs #1-#5
+export const POB2_PIN = 'd03dfa43e7e9e2ec2b343eb96fdca9ac51d01ebf'
 export const POB2_VERSION = '0.23.1'
 export const POB2_RAW_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/'
 // as named in PoB-PoE2's manifest (its own installer renames it with real spaces)
@@ -41,7 +41,7 @@ export const POB2_HELPER_REF = POB2_PIN
 export const POB2_HELPER_BASE = POB2_RAW_BASE
 export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, bytes: number }> = [
   { path: 'src/HeadlessWrapper.lua', sha256: 'c23402983ee99e683108f3da7182a67837fd76bf3594ae5cb91906ce691e16ad', bytes: 2494 },
-  { path: 'src/ImpactServer.lua', sha256: '98f72e0757c026377f2b3c8108dee8634f5f29dee127a2203631b15e4aa5206f', bytes: 89167 },
+  { path: 'src/ImpactServer.lua', sha256: 'f6e60d45f906fbbb1860e79b33fc6c66e12d1cff77f26b391fbbb8cbf73bd586', bytes: 94316 },
   { path: 'runtime/PoBHeadless.exe', sha256: '2d8ed1766a51d511d206481d47934594937ec33e9c44cf61dab8df4459f4ae09', bytes: 41472 },
   { path: 'src/SyncServer.lua', sha256: 'cb8e648e19fb85590fdec2add1c845788de7e4d1cfbbab07dd34c7dcad7a0e0b', bytes: 22509 },
   { path: 'src/Modules/BuildSync.lua', sha256: 'b8d7ef020c3028bec0900a8278907d907f0ede060ed507be6dc723cb47b0613c', bytes: 42564 },

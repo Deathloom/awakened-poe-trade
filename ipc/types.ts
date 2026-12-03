@@ -422,6 +422,9 @@ export interface PobGearItem {
   searchText: string
   // The item in the game's Ctrl+C format
   text: string
+  // PoE2 (P3): rune / soul core sockets and what's in them ("None" = empty)
+  sockets?: number
+  runes?: string[]
 }
 
 // How the equipped gear compares to the build's gear, plus what was loaded
@@ -610,6 +613,8 @@ export type IpcEvent =
   IpcPobPullDiffResult |
   IpcPobTimelessRequest |
   IpcPobTimelessResult |
+  IpcPobRunesRequest |
+  IpcPobRunesResult |
   IpcPobCraftRequest |
   IpcPobCraftResult |
   IpcPobSyncRequest |
@@ -1699,6 +1704,37 @@ type IpcPobTimelessResult =
     search?: TimelessSearch
     // Deathloom fork (S6): false when the running PoB can't search seeds (hide Find seeds)
     canFind?: boolean
+  }>
+
+// Deathloom fork (P3, 3 Dec 2026): PoE2 rune / soul core planner. One gear slot of the
+// build: what each socketed augment is worth (that socket emptied: the compare is
+// negative), and with socket + names what each named augment would do in that socket.
+export interface PobRuneCompare {
+  header: string
+  summary: PobImpactCompare['summary']
+}
+export interface PobRunesReply {
+  slot: string
+  sockets: number
+  runes: string[]
+  current: PobRuneCompare[]
+  options: Array<PobRuneCompare & { name: string }>
+}
+
+type IpcPobRunesRequest =
+  Event<'CLIENT->MAIN::pob-runes', {
+    requestId: number
+    slot: string
+    socket?: number
+    names?: string[]
+  }>
+
+type IpcPobRunesResult =
+  Event<'MAIN->CLIENT::pob-runes', {
+    requestId: number
+    ok: boolean
+    error?: string
+    result?: PobRunesReply
   }>
 
 // Deathloom fork (16 Nov 2026): crafting simulator (mod pool from PoB's data)

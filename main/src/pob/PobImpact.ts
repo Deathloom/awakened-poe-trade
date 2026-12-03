@@ -15,7 +15,7 @@ import { parseBuildXml, treeJewels } from './build-xml'
 import { parseTreeSprites } from './tree-art'
 import { lootGoblinUserAgent } from '../proxy'
 import { app, net, dialog, BrowserWindow } from 'electron'
-import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobTreeArt, PobPlan, PobBuildSummary, PobSetSelection } from '../../../ipc/types'
+import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobTreeArt, PobPlan, PobBuildSummary, PobSetSelection, PobRunesReply, PobRuneCompare } from '../../../ipc/types'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { CharacterBuilds, scanLog, type LogScanState } from './ActiveCharacter'
@@ -203,6 +203,9 @@ export class PobImpact {
     this.server.onEventAnyClient('CLIENT->MAIN::pob-timeless', (req) => {
       this.reply('MAIN->CLIENT::pob-timeless', req.requestId, async () => await this.timeless(req))
     })
+    this.server.onEventAnyClient('CLIENT->MAIN::pob-runes', (req) => {
+      this.reply('MAIN->CLIENT::pob-runes', req.requestId, async () => ({ result: await this.runes(req) }))
+    })
     this.server.onEventAnyClient('CLIENT->MAIN::pob-craft', (req) => {
       this.reply('MAIN->CLIENT::pob-craft', req.requestId, async () => await this.craft(req))
     })
@@ -232,7 +235,7 @@ export class PobImpact {
     })
   }
 
-  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-friend-builds' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-craft'> (
+  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-friend-builds' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-runes' | 'MAIN->CLIENT::pob-craft'> (
     name: N, requestId: number, work: () => Promise<Record<string, unknown>>
   ) {
     const send = this.server.replyTo()
@@ -1473,8 +1476,28 @@ export class PobImpact {
       itemSet: String(reply.itemSet ?? ''),
       // PoB's JSON encoder writes empty lists as {}
       items: (Array.isArray(reply.items) ? reply.items as PobGearItem[] : [])
-        .map(item => ({ ...item, mods: Array.isArray(item.mods) ? item.mods : [] }))
+        .map(item => ({
+          ...item,
+          mods: Array.isArray(item.mods) ? item.mods : [],
+          runes: Array.isArray(item.runes) ? item.runes.filter(r => typeof r === 'string') : undefined
+        }))
     }
+  }
+
+  // Deathloom fork (P3, 3 Dec 2026): PoE2 rune / soul core planner, one slot per call
+  // (a full PoB calculation per socket or option, so a long timeout)
+  async runes (req: { slot?: unknown, socket?: unknown, names?: unknown }): Promise<PobRunesReply> {
+    await this.ensureBuild()
+    if (typeof req.slot !== 'string' || !req.slot || req.slot.length > 40) throw new Error('No gear slot given')
+    const params: Record<string, unknown> = { slot: req.slot }
+    if (typeof req.socket === 'number' && Number.isInteger(req.socket) && req.socket >= 1 && req.socket <= 6) {
+      params.socket = req.socket
+      params.names = (Array.isArray(req.names) ? req.names : [])
+        .filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80)
+        .slice(0, 200)
+    }
+    const reply = await this.call('runes', params, 300_000)
+    return parseRunesReply(reply)
   }
 
   // Deathloom fork (19 Nov 2026): "vs character" from your character's file. Path of Building's
@@ -1571,4 +1594,22 @@ function timelessWants (v: unknown): Array<{ label: string, node?: number, min?:
     out.push(want)
   }
   return out
+}
+
+// Deathloom fork (P3): PoB's JSON encoder writes empty lists as {}
+export function parseRunesReply (reply: any): PobRunesReply {
+  const list = (v: unknown): any[] => Array.isArray(v) ? v : []
+  const compare = (c: any): PobRuneCompare => ({
+    header: typeof c?.header === 'string' ? c.header : '',
+    summary: list(c?.summary)
+  })
+  return {
+    slot: String(reply?.slot ?? ''),
+    sockets: Number(reply?.sockets) || 0,
+    runes: list(reply?.runes).map(r => typeof r === 'string' ? r : 'None'),
+    current: list(reply?.current).map(compare),
+    options: list(reply?.options)
+      .filter(o => typeof o?.name === 'string')
+      .map(o => ({ ...compare(o), name: o.name as string }))
+  }
 }

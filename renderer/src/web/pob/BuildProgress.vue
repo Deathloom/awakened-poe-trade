@@ -126,6 +126,9 @@
         <div v-if="skipped" class="lg-sub">Only the first {{ MAX_SLOT_CHECKS }} slots are checked.</div>
       </div>
 
+      <!-- P3: PoE2 rune / soul core planner (PoB gain per exalted) -->
+      <RunePlanner :items="items" :reset-key="ownedKey" />
+
       <!-- W12: Megalomaniac / Watcher's Eye / Forbidden pair finders -->
       <JewelFinders />
 
@@ -152,6 +155,7 @@ import { useCopyFeedback } from './market'
 import { Host } from '@/web/background/IPC'
 import BossReadiness from './BossReadiness.vue'
 import JewelFinders from './JewelFinders.vue'
+import RunePlanner from './RunePlanner.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from '../companion/char-level'
 import { currentPlan, planStep } from './plan-store'
 import {
