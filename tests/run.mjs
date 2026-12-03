@@ -126,6 +126,8 @@ const MODULES = {
   'divine-reroll': 'renderer/src/web/craft/divine-reroll.ts',
   'div-cards': 'renderer/src/web/money/div-cards.ts',
   dust: 'renderer/src/web/money/dust.ts',
+  'strategy-advisor': 'renderer/src/web/money/strategy-advisor.ts',
+  'strategy-table': 'renderer/src/web/money/strategy-table.ts',
   'unid-gamble': 'renderer/src/web/price-check/unidentified-resolver/unid-gamble.ts',
   'font-gems': 'renderer/src/web/price-check/related-items/font-gems.ts',
   'essence-scan': 'renderer/src/web/essence-scan/essence-scan.ts',
