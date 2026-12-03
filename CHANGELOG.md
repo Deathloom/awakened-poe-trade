@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Added
 - **Inscribed Ultimatum value** (price check, PoE1): price checking an Inscribed Ultimatum shows its reward minus its sacrifice at poe.ninja prices (a "Doubles sacrificed Currency / Divination Cards" reward counts the doubled stack in full; a unique reward is that unique's price), a **Worth it / Skip** verdict, what you lose if you fail, and its encounter modifiers flagged when they're risky for your active build (like the map check). A "mirrored copy" reward says to price your rare. PoE2's Inscribed Ultimatum is the Trial of Chaos key, so nothing to price there.
 - **Content value** (Profit → Content value, PoE1; PoE2 shows a note): what each reward of a content is worth today, sorted by profit, with how to get it (click a row) and **How to farm** steps. Inscribed Ultimatums first: rewards by tier (30% to 200% more Monster Life: doubled Divine Orbs and cards, Mageblood, Headhunter, mirrored rare…) from public guides, priced live. Built as one list per content so Heist, Expedition, Sanctum and others can be added later.
+- **Breach in Content value** (PoE1 and PoE2): PoE1 shows whether 100 splinters are worth more as a Breachstone (per lord) and which Blessing upgrades pay (unique + Blessing → blessed unique, e.g. Xoph's Heart → Xoph's Blood), with 3.30 farming steps (Breach Threads). PoE2 shows 300 splinters vs a Breachstone and every Catalyst by price. Priced live with poe.ninja.
 
 ## [1.0.103] - 2026-12-03
 
