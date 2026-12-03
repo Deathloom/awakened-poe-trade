@@ -30,7 +30,7 @@
             <th class="text-right font-normal pr-2" title="Tier shown on the item">Tier</th>
             <th class="text-right font-normal pr-2" title="poe.ninja value of what you get (cheapest listed version)">Value</th>
             <th class="text-right font-normal pr-2" title="poe.ninja value of what you put in">Cost</th>
-            <th class="text-right font-normal" title="Value − cost. ≤: part of the cost isn't counted or the result is random, so the real gain can be lower">Profit</th>
+            <th class="text-right font-normal" title="Value − cost. ≤: part of the cost isn’t counted (e.g. an Ultimatum’s sacrifice) or the result is random, so the real gain can be lower">Profit</th>
           </tr>
           <template v-for="r of shown" :key="r.id">
             <tr class="hover:bg-gray-700 align-top cursor-pointer" @click="open = open === r.id ? null : r.id">
@@ -60,9 +60,9 @@
         <div v-if="!shown.length" class="text-gray-500 py-1">Nothing matches.</div>
       </div>
       <div class="px-2 py-1 text-gray-500 shrink-0">
-        <i class="fas fa-info-circle mr-1" /><template v-if="def.footer">{{ def.footer }} How to farm from ({{ def.updated }}):</template><template v-else>Rewards by tier from public guides ({{ def.updated }}; check each league):</template>
+        <i class="fas fa-info-circle mr-1" />Rows from public guides ({{ def.updated }}; check each league):
         <template v-for="(s, i) of def.sources" :key="s.url"><a href="#" class="hover:underline" @click.prevent="openUrl(s.url)">{{ s.label }}</a><template v-if="i < def.sources.length - 1">, </template></template>.
-        <template v-if="!def.footer">Priced live with poe.ninja. Click a row for how to get it; price check an inscription for its exact gain.</template><template v-else>Click a row for how to get it.</template>
+        Priced live with poe.ninja. {{ def.hint ?? 'Click a row for how to get it.' }}
       </div>
     </template>
   </div>

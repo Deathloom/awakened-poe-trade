@@ -6,6 +6,7 @@
 // Pure logic, unit-tested in tests/content-value.test.mjs.
 import type { Game } from '@ipc/game'
 import { ULTIMATUM_CONTENT } from './ultimatum'
+import { BREACH_CONTENT, BREACH_CONTENT_POE2 } from './breach'
 import { ESSENCE_CONTENT_POE1, ESSENCE_CONTENT_POE2 } from './essence'
 
 export interface ContentItem {
@@ -40,18 +41,18 @@ export interface ContentDef {
   farm: string[]
   sources: Array<{ label: string, url: string }>
   updated: string
-  // footer line under the list (default: rewards by tier from public guides)
-  footer?: string
+  // footer tip after "Priced live with poe.ninja." (default: click a row)
+  hint?: string
   rows: ContentRow[]
   // rows built from today's poe.ninja lists (e.g. every essence listed); used instead of rows
   rowsFor?: (items: readonly PriceLookup[]) => ContentRow[]
 }
 
 export const CONTENT_TABLES: Record<Game, ContentDef[]> = {
-  poe1: [ULTIMATUM_CONTENT, ESSENCE_CONTENT_POE1],
+  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, ESSENCE_CONTENT_POE1],
   // PoE2's Trial of Chaos uses Inscribed Ultimatums as a key (no sacrifice / reward
-  // trade), so Ultimatum is PoE1 only.
-  poe2: [ESSENCE_CONTENT_POE2]
+  // trade), so Ultimatum has no PoE2 list.
+  poe2: [BREACH_CONTENT_POE2, ESSENCE_CONTENT_POE2]
 }
 
 export const POE2_NOTE = "Inscribed Ultimatum rewards are PoE1 only: in PoE2 an Inscribed Ultimatum is the key to the Trial of Chaos, with no sacrifice or set reward to price. PoE2 content lists come here once they're added."

@@ -123,7 +123,7 @@ export const ESSENCE_CONTENT_POE1: ContentDef = {
     { label: 'Essences (poedb)', url: 'https://poedb.tw/us/Essence' }
   ],
   updated: '2026-12-03',
-  footer: 'Essence rows come from the essences poe.ninja lists, priced live. Corrupt rows count one Remnant of Corruption as the cost, but the result is random (≤).',
+  hint: 'Rows are every essence poe.ninja lists. Corrupt rows count one Remnant of Corruption as the cost, but the result is random (≤). Click a row for how to get it.',
   rows: [],
   rowsFor: poe1EssenceRows
 }
@@ -145,7 +145,7 @@ export const ESSENCE_CONTENT_POE2: ContentDef = {
     { label: 'Reforging Bench guide (maxroll)', url: 'https://maxroll.gg/poe2/resources/reforging-bench-guide' }
   ],
   updated: '2026-12-03',
-  footer: 'Essence rows come from the essences poe.ninja lists, priced live. Corrupt rows count one Vaal Orb as the cost, but the result is random (≤).',
+  hint: 'Rows are every essence poe.ninja lists. Corrupt rows count one Vaal Orb as the cost, but the result is random (≤). Click a row for how to get it.',
   rows: [],
   rowsFor: poe2EssenceRows
 }
