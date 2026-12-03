@@ -2,15 +2,16 @@
   <Widget :config="{ ...config, anchor }" move-handles="none" :removable="false" :inline-edit="false">
     <!-- Deathloom fork (map scan): mods read from the screen -->
     <MapScan v-if="scan" :lines="scan.lines" :error="scan.error" :ocr-time="scan.ocrTime" :config="config.maps" />
-    <template v-else-if="item">
+    <template v-else-if="item || mode === 'text'">
       <div class="flex justify-end mb-1">
         <OpenAs :clipboard="clipboard" :item="item" :position="checkPosition"
-          :current="mode === 'loot-filter' ? 'loot-filter' : (isMapLike ? 'map' : 'price')" />
+          :current="mode === 'loot-filter' ? 'loot-filter' : mode === 'text' ? 'info' : (isMapLike ? 'map' : 'price')" />
       </div>
-      <LootFilterRule v-if="mode === 'loot-filter'" :item="item" />
-      <MapCheck v-else-if="isMapLike"
+      <CheckTextInfo v-if="mode === 'text'" :clipboard="clipboard" :kind="textKind" />
+      <LootFilterRule v-else-if="mode === 'loot-filter' && item" :item="item" />
+      <MapCheck v-else-if="isMapLike && item"
         :item="item" :config="config.maps" />
-      <ItemInfo v-else
+      <ItemInfo v-else-if="item"
         :item="item" />
     </template>
   </Widget>
@@ -66,6 +67,9 @@ import ItemInfo from './ItemInfo.vue'
 import LootFilterRule from './LootFilterRule.vue'
 import MapScan from '../map-check/MapScan.vue'
 import OpenAs from './OpenAs.vue'
+import CheckTextInfo from './CheckTextInfo.vue'
+import { AppConfig } from '@/web/Config'
+import { toggleKind, type ToggleKind } from '@ipc/check-route'
 
 const props = defineProps<{
   config: ItemCheckWidget
@@ -77,7 +81,9 @@ const checkPosition = ref({ x: 1, y: 1 })
 const item = ref<ParsedItem | null>(null)
 const clipboard = ref('')
 // Deathloom fork (W8): the loot filter hotkey shows the loot filter editor instead
-const mode = ref<'info' | 'loot-filter'>('info')
+const mode = ref<'info' | 'loot-filter' | 'text'>('info')
+// Deathloom fork (Check key toggle): PoE2 waystones and essences show their copied text
+const textKind = ref<ToggleKind | null>(null)
 
 registerActions()
 
@@ -88,8 +94,18 @@ MainProcess.onEvent('MAIN->CLIENT::item-text', (e) => {
   mode.value = e.target === 'loot-filter' ? 'loot-filter' : 'info'
   checkPosition.value = e.position
   clipboard.value = e.clipboard
+  const poe2 = AppConfig().game === 'poe2'
   item.value = parseClipboard(e.clipboard).unwrapOr(null)
-  if (item.value) {
+  textKind.value = null
+  if (e.target === 'item-check') {
+    const it = item.value
+    const kind = toggleKind(poe2 ? 'poe2' : 'poe1', e.clipboard, it && { category: it.category, rarity: it.rarity, refName: it.info.refName })
+    if (kind === 'waystone' || kind === 'essence') {
+      mode.value = 'text'
+      textKind.value = kind
+    }
+  }
+  if (item.value || mode.value === 'text') {
     wm.show(props.config.wmId)
   }
 })

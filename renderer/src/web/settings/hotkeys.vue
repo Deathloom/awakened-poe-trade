@@ -7,8 +7,8 @@
       <HotkeysGeneric :hotkeys="hotkeys" />
     </div>
     <div class="text-gray-500 text-sm -mt-6 mb-8">
-      <b>Check</b> reads the hovered item: gear, currency, gems and the like get the price card; PoE1 maps, contracts,
-      blueprints, invitations, charts and logbooks get the map check. Each card has an <b>Open as…</b> switch for the
+      <b>Check</b> reads the hovered item and prices it. On maps (PoE1 maps, contracts, blueprints, invitations, charts,
+      logbooks), waystones and essences, press it again on the same item to switch to the map mods / essence info, and again for the price. Each card has an <b>Open as…</b> switch for the
       price check, map check, loot filter rule, friends' board post, wiki, poedb<template v-if="!poe2">, Craft of Exile</template>
       and find similar in stash, so those need no key.
       <b>Scan</b> reads the screen (Windows): the hovered map / waystone's mods, or else the essence monster's essences.

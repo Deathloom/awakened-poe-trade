@@ -103,6 +103,16 @@ const scan = computed(() => {
   return essenceScan(found, n => prices.get(n), names, game())
 })
 
+// Deathloom fork (error log): a scan that read text but found no essence goes to the
+// log file with what was read (once per scan)
+let loggedFor: object | null = null
+watch(scan, (s) => {
+  const st = state.value
+  if (!s || !st || loggedFor === st || s.rows.length || !st.lines.length) return
+  loggedFor = st
+  Host.sendEvent({ name: 'CLIENT->MAIN::scan-misread', payload: { target: 'essence-scan', game: game(), read: st.lines, unrecognized: ['(no essence found)'] } })
+})
+
 function set (want: 'show' | 'hide') {
   applied = want
   if (want === 'show' && props.config.wmWants !== 'show') wm.bringToTop(props.config.wmId)

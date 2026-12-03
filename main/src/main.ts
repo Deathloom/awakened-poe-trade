@@ -1,6 +1,6 @@
 'use strict'
 
-import { app, clipboard, net, session } from 'electron'
+import { app, clipboard, net, session, shell } from 'electron'
 import { denyWebviewPermissions, openWebLink } from './safe-open'
 import { uIOhook } from 'uiohook-napi'
 import os from 'node:os'
@@ -12,6 +12,7 @@ import { PriceAlerts } from './PriceAlerts'
 import { HealthWatch } from './HealthWatch'
 import { LootFilter } from './LootFilter'
 import { Logger } from './RemoteLogger'
+import { LogFile } from './log-file'
 import { GameWindow } from './windowing/GameWindow'
 import { OverlayWindow } from './windowing/OverlayWindow'
 import { GameSwitch } from './windowing/GameSwitch'
@@ -29,7 +30,8 @@ import { PobImpact } from './pob/PobImpact'
 import { PobSync } from './pob/PobSync'
 import { PobImport } from './pob/PobImport'
 import { PobInstaller, shouldAutoInstall } from './pob/PobInstaller'
-import { Pob2Lite } from './pob/Pob2Lite'
+import { Pob2Lite, pob2Dir } from './pob/Pob2Lite'
+import { PobUniquePrices } from './pob/PobUniquePrices'
 import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
 import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, saveDiagnostics } from './tools'
@@ -65,6 +67,16 @@ app.on('ready', async () => {
   denyWebviewPermissions(session.defaultSession)
   tray = new AppTray(eventPipe)
   const logger = new Logger(eventPipe)
+  // Deathloom fork (error log): errors, warnings and scan misreads also go to a
+  // capped file (3 × 1 MB) in the app's folder; Settings → Tools shows where
+  logger.file = new LogFile(path.join(app.getPath('userData'), 'logs'), { home: os.homedir() })
+  logger.write(`info [app] Orbhoarder ${app.getVersion()} started (${os.type()} ${os.release()})`)
+  // Deathloom fork (error log): lines a scan (map / waystone / essence) couldn't read
+  eventPipe.onEventAnyClient('CLIENT->MAIN::scan-misread', (e) => {
+    const cap = (lines: string[]) => lines.slice(0, 40).map(l => `    ${l.slice(0, 300)}`).join('\n')
+    logger.write(`warn [scan] ${e.target} (${e.game}): ${e.unrecognized.length} of ${e.read.length} lines not recognized` +
+      `\n  not recognized:\n${cap(e.unrecognized)}\n  read from the screen:\n${cap(e.read)}`)
+  })
   const gameLogWatcher = new GameLogWatcher(eventPipe, logger)
   const gameConfig = new GameConfig(eventPipe, logger)
   const poeWindow = new GameWindow()
@@ -140,10 +152,19 @@ app.on('ready', async () => {
         case 'restart': reply({}); setTimeout(() => { app.relaunch(); app.quit() }, 300); break
         case 'backup-save': reply({ backup: await saveBackup(req.text ?? '') }); break
         case 'backup-open': reply({ backup: await openBackup() }); break
+        // Deathloom fork (error log): where the log file is, and open its folder
+        case 'log-info': reply({ logPath: logger.file?.file }); break
+        case 'log-open': {
+          const dir = logger.file?.dir
+          if (dir) await fs.mkdir(dir, { recursive: true }).then(async () => await shell.openPath(dir))
+          reply({ logPath: logger.file?.file })
+          break
+        }
         // Deathloom fork (N4): redacted .zip for bug reports
         case 'diagnostics-save': reply({
           backup: await saveDiagnostics({
             log: () => logger.history,
+            logFile: () => logger.file?.readAll() ?? '',
             health: async () => await healthCheck({
               clientLog: () => gameLogWatcher.actualPath,
               gameConfig: () => gameConfig.actualPath,
@@ -176,6 +197,11 @@ app.on('ready', async () => {
   // Deathloom fork (B3): PoB lite for PoE2
   const pob2 = new Pob2Lite(eventPipe, logger)
   tray.openPob2 = () => { void pob2.open() }
+  // Deathloom fork (B4): poe.ninja prices for PoB's unique list (PoE1 PoB and PoB-PoE2)
+  const pobPrices = new PobUniquePrices(
+    (game) => game === 'poe2' ? pob2Dir() : pobImpact.pobDir(),
+    (line) => logger.write(line))
+  eventPipe.onEventAnyClient('CLIENT->MAIN::pob-unique-prices', ({ game, text }) => { pobPrices.write(game, text) })
   // Deathloom fork (PoE2 wave P4): the build tools in PoE2 run on PoB-PoE2
   pobImpact.pob2Prepare = async () => await pob2.prepareForBuildTools()
   pob2.beforeReplace = () => { if (pobImpact.isPoe2()) pobImpact.stop() }
@@ -304,6 +330,13 @@ app.on('ready', async () => {
       })
       const shortcuts = await Shortcuts.create(logger, overlay, poeWindow, gameConfig, eventPipe)
       shortcuts.hud = hud
+      // Deathloom fork (W15): safety key / tray item, the game gets every click back
+      const giveClicksBack = () => {
+        overlay.assertGameActive()
+        hud.giveClicksBack()
+      }
+      shortcuts.giveClicksBack = giveClicksBack
+      tray.giveClicksBack = giveClicksBack
       // the Open Path of Building hotkey opens the PoB of the game you're playing
       shortcuts.openPob = () => { if (currentGame === 'poe2') void pob2.open(); else void tray.openPob() }
       shortcuts.openWindowView = (view) => {

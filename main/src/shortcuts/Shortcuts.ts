@@ -111,6 +111,8 @@ export class Shortcuts {
 
   // Deathloom fork: set by main.ts (panel placement settings + the Orbhoarder window)
   panelOverlayOff?: (panel: string) => boolean
+  // Deathloom fork (W15): set by main.ts (overlay + HUD give every click back to the game)
+  giveClicksBack?: () => void
   openWindowView?: (view: string) => void
 
   updateActions (
@@ -168,7 +170,11 @@ export class Shortcuts {
           entry.shortcut.split(' + ').reverse().forEach(key => { uIOhook.keyToggle(UiohookKey[key as UiohookKeyT], 'up') })
         }
 
-        if (entry.action.type === 'toggle-overlay') {
+        if (entry.action.type === 'clicks-back') {
+          // Deathloom fork (W15): safety key, the game gets every click back
+          this.areaTracker.removeListeners()
+          this.giveClicksBack?.()
+        } else if (entry.action.type === 'toggle-overlay') {
           this.areaTracker.removeListeners()
           this.overlay.toggleActiveState()
         } else if (entry.action.type === 'paste-in-chat') {

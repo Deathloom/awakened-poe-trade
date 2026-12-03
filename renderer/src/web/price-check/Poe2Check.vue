@@ -15,6 +15,7 @@
   </template>
   <template v-else-if="item?.isOk()">
     <unidentified-resolver :item="item.value" @identify="item = ok($event)" />
+    <unid-spread :name="item.value.info.refName" :show="item.value.rarity === 'Unique' && item.value.isUnidentified && !!item.value.info.unique" />
     <shopping-flag :names="[item.value.info.refName]" />
     <sold-before :name="item.value.info.refName" />
     <drop-info game="poe2" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
@@ -22,6 +23,8 @@
     <build-impact v-if="impactItem" :item="impactItem" class="mx-4 mt-4 -mb-2" />
     <!-- PoE2 wave 5: waystone mods bad for your build -->
     <poe2-waystone-warnings v-if="isWaystone" :raw-text="item.value.rawText || clipboard" class="mx-4 mt-4 -mb-2" />
+    <!-- Deathloom fork (W7): waystone value for your farming goal -->
+    <map-value v-if="isWaystone" :raw-text="item.value.rawText || clipboard" game="poe2" class="mx-2 mt-4 -mb-2" />
     <checked-item v-if="isLeagueSelected" :item="item.value" :advanced-check="advancedCheck" :initial-search="initialSearch ?? null" />
   </template>
 </template>
@@ -37,8 +40,10 @@ import { ItemCategory, ItemRarity, parseClipboard, type ParsedItem } from '@/poe
 import { usePoeninja } from '@/poe2/web/background/Prices'
 import CheckedItem from '@/poe2/web/price-check/CheckedItem.vue'
 import UnidentifiedResolver from '@/poe2/web/price-check/unidentified-resolver/UnidentifiedResolver.vue'
+import UnidSpread from './unidentified-resolver/UnidSpread.vue'
 import BuildImpact from './build-impact/BuildImpact.vue'
 import Poe2WaystoneWarnings from './Poe2WaystoneWarnings.vue'
+import MapValue from '@/web/map-check/MapValue.vue'
 import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import SoldBefore from './shopping-flag/SoldBefore.vue'
 import DropInfo from './drop-info/DropInfo.vue'

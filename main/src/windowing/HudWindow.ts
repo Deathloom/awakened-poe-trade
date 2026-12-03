@@ -109,6 +109,9 @@ export class HudWindow {
   private mouseDown = false
   // panel that has the keyboard right now (import box in the build panel)
   private typing: HudPanel | null = null
+  // W15 (3 Dec 2026): after the "give clicks back" key every panel lets clicks
+  // through until the overlay is next made active (Shift+Space)
+  private clicksBack = false
 
   constructor (
     private server: ServerEvents,
@@ -188,6 +191,18 @@ export class HudWindow {
     return Boolean(this.cfg?.sharedWindow)
   }
 
+  // W15: the safety key. Typing ends, every pinned panel (and the shared window)
+  // ignores the mouse, the game gets focus. Shift+Space makes them clickable again.
+  giveClicksBack () {
+    if (this.typing) this.setTyping(this.typing, false)
+    this.clicksBack = true
+    this.shared.hover = null
+    this.endDrag()
+    this.endResize()
+    this.logger.write('info [HUD] clicks given back to the game')
+    this.update()
+  }
+
   isPinned (panel: HudPanel) {
     return Boolean(this.cfg?.[panel])
   }
@@ -246,6 +261,7 @@ export class HudWindow {
     if (!this.cfg || !this.port) return
     // typing into a HUD panel takes focus from the game, but you're still playing
     const playing = this.poeWindow.isActive || this.typing !== null
+    if (this.overlay.isInteractable) this.clicksBack = false
     const onScreen = (playing || this.overlay.isInteractable) && (this.inWorld || !this.readingLog)
     this.lastPlaying = playing
 
@@ -273,7 +289,7 @@ export class HudWindow {
       }
       // Click-through only while playing; with the overlay active (Shift+Space) you can always click and drag.
       // Always set twice: Electron skips the call when it thinks nothing changed.
-      const ignore = Boolean(this.cfg.clickThroughPanels?.[panel] && playing && this.typing !== panel)
+      const ignore = this.clicksBack || Boolean(this.cfg.clickThroughPanels?.[panel] && playing && this.typing !== panel)
       win.setIgnoreMouseEvents(!ignore)
       win.setIgnoreMouseEvents(ignore)
       win.setOpacity(Math.max(30, Math.min(100, this.cfg.opacity || 100)) / 100)
@@ -337,7 +353,7 @@ export class HudWindow {
     const win = sw.win
     if (!win || win.isDestroyed() || !this.cfg) return
     const p = sw.hover
-    const clickable = sw.shown === true && (this.typing !== null || (p !== null &&
+    const clickable = sw.shown === true && !this.clicksBack && (this.typing !== null || (p !== null &&
       this.isPinned(p) && !this.hidden[p] &&
       !(this.cfg.clickThroughPanels?.[p] && this.lastPlaying) &&
       this.cursorOver(p)))

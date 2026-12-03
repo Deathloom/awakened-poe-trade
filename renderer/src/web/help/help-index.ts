@@ -33,7 +33,7 @@ export const TAB_HELP: Record<string, HelpText> = {
   },
   'mapping/session': { text: 'This session: map timer, maps run, and the loot you add per map, and a <b>drop counter</b> (pick an item: count +1 and its poe.ninja price goes on the map\'s loot; right-click a chip for one less). Death recap is switched on or off here.', poe2: 'This session: waystone timer, maps run, and the loot you add per map (exalted prices), and a <b>drop counter</b> (pick an item: count +1 and its poe.ninja price goes on the map\'s loot; right-click a chip for one less). Death recap is switched on or off here.' },
   'mapping/mods': { text: 'Map mods to colour in the map check: the same list as Settings → Maps, with its own Save.' },
-  'mapping/farm': { text: 'Name what you\'re farming at the top; maps with loot added in This session then show profit per map and per hour, by strategy or league mechanic, with a weekly card and a nudge when a strategy drops off. <b>Cost per map</b>: add the scarabs, fragments or map you put in each map of a strategy (poe.ninja priced, plus a typed extra); the table then shows cost per map and the return (loot per 1 spent), so you see which setups really pay.' },
+  'mapping/farm': { text: 'Top 3 right now (from Profit → Advisor) at the top; ▶ starts farming one. Name what you\'re farming; maps with loot added in This session then show profit per map and per hour, by strategy or league mechanic, with a weekly card and a nudge when a strategy drops off. <b>Cost per map</b>: add the scarabs, fragments or map you put in each map of a strategy (poe.ninja priced, plus a typed extra); the table then shows cost per map and the return (loot per 1 spent), so you see which setups really pay.' },
   'mapping/split': { text: 'Party loot split: type the drop value (div or chaos; ex in PoE2), add players and shares, and copy one line for party chat. The party list is kept.' },
 
   'build': { text: 'Your Path of Building build. <b>Build</b> (top right) picks the build and loadout; <b>⋯</b> has Import, Build sharing, What changes between stages, Compare, Edit loadouts and Manage builds (with earlier versions to restore).' },
@@ -55,7 +55,8 @@ export const TAB_HELP: Record<string, HelpText> = {
   'market/sell': { text: 'Sell list: value now, a week of prices, "Falling: sell soon" or "Rising: can wait", and a copy button for a ~price note.' },
   'market/bulk': { text: 'Bulk sell: type the Currency Exchange ratio you see and compare it with poe.ninja; Copy makes a WTS line.' },
 
-  'profit': { text: 'Currency tools.', poe2: 'Currency counter (gems, div cards and disenchanting are PoE1 only).' },
+  'profit': { text: 'Currency tools.', poe2: 'Advisor and Currency counter (gems, div cards and disenchanting are PoE1 only).' },
+  'profit/advisor': { text: 'Advisor: which farming strategy makes the most currency now. A strategy list from public guides priced with poe.ninja, labelled Highest profit, Easiest good option and Cheapest to start; filter by what your build can run. After 10 maps of a strategy in Mapping → Farming your own numbers replace the estimate. <b>Start run</b> sets Farming to that strategy and its cost per map.', poe2: 'Advisor: your own Farming strategies ranked by profit per hour (after 10 maps each). The PoE2 strategy list comes after the 11 Dec league start.' },
   'profit/gems': { text: 'Gem levelling profit: buy level 1, sell levelled, per slot-day; + tracks the gems you are levelling now.' },
   'profit/counter': { text: "Currency counter: what your typed stash counts are worth at today's poe.ninja prices (one list per game)." },
   'profit/cards': { text: 'Div cards: divination card sets vs their reward at poe.ninja prices, best flips first.' },
@@ -81,7 +82,7 @@ export const TAB_HELP: Record<string, HelpText> = {
   'reference/alerts': { text: 'Every alert of the last 7 days in one list, newest first, so a missed toast or callout is not lost: trade whispers, price alerts and watched-item moves, map warnings for your build, Path of Building problems, friends\' board matches and new patch notes. Filter by kind, Clear empties it. Kept on this PC only.' },
   'reference/help': { text: 'This page: where everything is, the tools, hotkeys, where to get a build and the FAQ. The <b>?</b> at the top right of every tab opens its part here.' },
 
-  'settings': { text: 'Every setting, in five groups with a search box. <b>Appearance</b>: theme, text size, colour-blind-safe colours. <b>Panels</b>: where each panel shows. <b>Tools</b>: phone link, Save diagnostics. <b>About</b>: Help, What\'s new, the tour and the setup guide.' }
+  'settings': { text: 'Every setting, in five groups with a search box. <b>Appearance</b>: theme, text size, colour-blind-safe colours. <b>Panels</b>: where each panel shows. <b>Tools</b>: phone link, Save diagnostics, the error log. <b>About</b>: Help, What\'s new, the tour and the setup guide.' }
 }
 
 // tools that live inside a tab (or over the game): Help lists them with a link
@@ -104,7 +105,7 @@ export const TOOL_HELP: ToolHelp[] = [
   { id: 'drop-info', name: 'Drop info', where: 'game', how: 'price check a unique or a base', text: 'Where a unique drops (boss, league mechanic, no longer drops) or the area level a base starts dropping at, from the PoE / PoE2 community wiki (CC BY-NC-SA). Hover for the full wiki text; "wiki" opens the page.' },
   { id: 'unid-gamble', name: 'Unidentified unique gamble', where: 'game', how: 'price check an unidentified unique', text: 'Every unique it can be, priced: worst, average and best case.' },
   { id: 'divine-font', name: 'Divine Font versions', where: 'game', how: 'price check a gem', poe1Only: true, text: 'The Lab\'s Divine Font versions of the gem with their prices.' },
-  { id: 'map-check', name: 'Map check', where: 'game', how: 'Check key (Ctrl+D) over a map, contract, blueprint or logbook; Open as… → Price check for its price', text: 'Your coloured mods, and mods dangerous for your build with a red edge (hover for why).', poe2: 'Waystone check: your coloured mods and the mods dangerous for your build.' },
+  { id: 'map-check', name: 'Map check', where: 'game', how: 'Check key (Ctrl+D) twice over a map, waystone, contract, blueprint or logbook (first press prices it)', text: 'Your coloured mods, and mods dangerous for your build with a red edge (hover for why).', poe2: 'Waystone check: your coloured mods and the mods dangerous for your build.' },
   { id: 'zone-card', name: 'Zone cheat card', where: 'reference/sheets', how: 'enter a Delve, Heist, Temple, Sanctum or Lab zone', text: 'The matching cheat sheet pinned over the game until you leave; Shift+Space → Hide for this visit, untick the box at the bottom of a sheet to stop it.', poe2: 'Entering a Trial of the Sekhemas or Trial of Chaos pins the ascendancy trials sheet over the game until you leave.' },
   { id: 'death-recap', name: 'Death recap', where: 'mapping/session', how: 'die in a map', text: 'A card over the game: the zone, deaths this map and session, the flagged mods of the map you checked before it, and tips. Off switch in This session.' },
   { id: 'essence-scan', name: 'Essence scan', where: 'game', how: 'hover an essence monster, press your Scan key (set it in Settings → Hotkeys)', text: 'Reads the essences of the monster off the screen and shows their poe.ninja prices, the total, and each one a tier up (PoE1: what a corruption upgrade could make it, plus the corruption-only essences). Windows only. Screen reading only: nothing is sent to the game.' },
@@ -118,12 +119,14 @@ export const TOOL_HELP: ToolHelp[] = [
   { id: 'boss-readiness', name: 'Boss readiness', where: 'build/progress', text: 'The build\'s saved PoB stats (max hit, resistances, DPS) against a rule of thumb per pinnacle boss.' },
   { id: 'divine-reroll', name: 'Divine re-roll', where: 'craft/divine', text: 'Odds of the rolls you want per Divine Orb.' },
   { id: 'loot-split', name: 'Loot split', where: 'mapping/split', text: 'Who gets what of a party drop, as one line for party chat.' },
+  { id: 'strategy-advisor', name: 'Strategy advisor', where: 'profit/advisor', text: 'Which farming strategy makes the most currency now: guide estimates priced with poe.ninja, replaced by your own runs after 10 maps. Top 3 also on Mapping → Farming.' },
   { id: 'div-cards', name: 'Div cards', where: 'profit/cards', poe1Only: true, text: 'Card sets vs their reward, best flips first.' },
   { id: 'disenchant', name: 'Disenchant', where: 'profit/dust', poe1Only: true, text: 'Uniques by Thaumaturgic Dust per chaos.' },
   { id: 'price-lines', name: 'Price lines', where: 'market/watched', how: '⋯ → Price line above / below…', text: 'An alert when an item\'s price crosses your line, on your phone or as a Windows notification.' },
   { id: 'spoken-callouts', name: 'Spoken callouts', where: 'settings', how: 'Settings → Callouts', text: 'Your PC reads trade whispers and dangerous map mods out loud (off by default).' },
   { id: 'recent-alerts', name: 'Recent alerts', where: 'reference/alerts', text: 'Missed a toast? The last 7 days of whispers, price alerts, map warnings and other alerts in one list.' },
-  { id: 'diagnostics', name: 'Save diagnostics', where: 'settings', how: 'Settings → Tools → Save diagnostics…', text: 'One zip of logs and versions for a bug report, with your names and paths taken out.' }
+  { id: 'diagnostics', name: 'Save diagnostics', where: 'settings', how: 'Settings → Tools → Save diagnostics…', text: 'One zip of logs and versions for a bug report, with your names and paths taken out.' },
+  { id: 'error-log', name: 'Error log', where: 'settings', how: 'Settings → Tools → Error log → Open log folder', text: 'Errors and lines a map, waystone or essence scan couldn\'t read are written to orbhoarder.log (capped at about 3 MB) for bug review. Stays on this PC.' }
 ]
 
 // every All tab panel (desktop/all-panels.ts ids)

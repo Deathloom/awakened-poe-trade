@@ -125,6 +125,11 @@ export interface PobConfig {
   // Search strings), with an optional hotkey that types it into the game's search.
   // Took over the upstream Stash search widget's entries (16 Nov 2026).
   searchStrings?: SavedSearchString[]
+  // W15 (3 Dec 2026): Switchboard. Modules turned off (ids in renderer settings/modules.ts):
+  // their hotkeys aren't registered and their background checks stop. undefined = all on
+  modulesOff?: string[]
+  // W15: hotkey that gives every click back to the game (undefined = Ctrl + Alt + Space, null = none)
+  clicksBackKey?: string | null
   // Hotkeys that open market search / the friends' trade board in the overlay (none by default)
   marketSearchKey?: string | null
   boardKey?: string | null
@@ -417,6 +422,9 @@ export interface PobGearItem {
   searchText: string
   // The item in the game's Ctrl+C format
   text: string
+  // PoE2 (P3): rune / soul core sockets and what's in them ("None" = empty)
+  sockets?: number
+  runes?: string[]
 }
 
 // How the equipped gear compares to the build's gear, plus what was loaded
@@ -517,6 +525,9 @@ export interface ShortcutAction {
     text: string
     send: boolean
   } | {
+    // Deathloom fork (W15): overlay and every panel over the game stop taking clicks
+    type: 'clicks-back'
+  } | {
     type: 'test-only'
   }
 }
@@ -570,6 +581,7 @@ export type IpcEvent =
   IpcPobGearRequest |
   IpcPobGearResult |
   IpcWriteClipboard |
+  IpcPobUniquePrices |
   IpcPobPickFolderRequest |
   IpcPobPickFolderResult |
   IpcPobDefaultsRequest |
@@ -601,6 +613,8 @@ export type IpcEvent =
   IpcPobPullDiffResult |
   IpcPobTimelessRequest |
   IpcPobTimelessResult |
+  IpcPobRunesRequest |
+  IpcPobRunesResult |
   IpcPobCraftRequest |
   IpcPobCraftResult |
   IpcPobSyncRequest |
@@ -647,6 +661,7 @@ export type IpcEvent =
   IpcHudDims |
   IpcHudTyping |
   IpcReportError |
+  IpcScanMisread |
   IpcUserReport |
   IpcUserReportResult |
   IpcToolsRequest |
@@ -721,6 +736,16 @@ type IpcReportError =
     where?: string
   }>
 
+// Deathloom fork (error log): scan lines that matched nothing, written to the log file
+type IpcScanMisread =
+  Event<'CLIENT->MAIN::scan-misread', {
+    target: 'map-scan' | 'essence-scan'
+    game: 'poe1' | 'poe2'
+    // every line read from the screen (OCR), and the ones not recognized
+    read: string[]
+    unrecognized: string[]
+  }>
+
 // Deathloom fork: Report a bug / Suggest a feature (desktop window)
 type IpcUserReport =
   Event<'CLIENT->MAIN::user-report', {
@@ -749,7 +774,7 @@ export interface RemoteInfo { enabled: boolean, listening: boolean, urls: string
 type IpcToolsRequest =
   Event<'CLIENT->MAIN::tools', {
     requestId: number
-    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save'
+    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open'
     enabled?: boolean
     // backup-save: the backup file's text
     text?: string
@@ -762,6 +787,8 @@ type IpcToolsResult =
     remote?: RemoteInfo
     // also diagnostics-save's result
     backup?: { ok: boolean, path?: string, text?: string, error?: string }
+    // log-info / log-open: the error log file
+    logPath?: string
   }>
 
 // Deathloom fork (Q10): loot filter add-on (Market → Shopping ⋯). Main lists the .filter
@@ -1031,6 +1058,14 @@ type IpcPobGearResult =
     build?: PobBuildInfo
     itemSet?: string
     items?: PobGearItem[]
+  }>
+
+// Deathloom fork (B4): poe.ninja unique prices for PoB's unique list; main writes the
+// text to runtime\orbhoarder-unique-prices.txt of that game's PoB (fixed name, size-capped)
+type IpcPobUniquePrices =
+  Event<'CLIENT->MAIN::pob-unique-prices', {
+    game: 'poe1' | 'poe2'
+    text: string
   }>
 
 // Deathloom fork: put text on the clipboard (Copy buttons). Never sent to the game.
@@ -1669,6 +1704,37 @@ type IpcPobTimelessResult =
     search?: TimelessSearch
     // Deathloom fork (S6): false when the running PoB can't search seeds (hide Find seeds)
     canFind?: boolean
+  }>
+
+// Deathloom fork (P3, 3 Dec 2026): PoE2 rune / soul core planner. One gear slot of the
+// build: what each socketed augment is worth (that socket emptied: the compare is
+// negative), and with socket + names what each named augment would do in that socket.
+export interface PobRuneCompare {
+  header: string
+  summary: PobImpactCompare['summary']
+}
+export interface PobRunesReply {
+  slot: string
+  sockets: number
+  runes: string[]
+  current: PobRuneCompare[]
+  options: Array<PobRuneCompare & { name: string }>
+}
+
+type IpcPobRunesRequest =
+  Event<'CLIENT->MAIN::pob-runes', {
+    requestId: number
+    slot: string
+    socket?: number
+    names?: string[]
+  }>
+
+type IpcPobRunesResult =
+  Event<'MAIN->CLIENT::pob-runes', {
+    requestId: number
+    ok: boolean
+    error?: string
+    result?: PobRunesReply
   }>
 
 // Deathloom fork (16 Nov 2026): crafting simulator (mod pool from PoB's data)

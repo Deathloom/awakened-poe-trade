@@ -176,8 +176,8 @@ const keys = computed(() => {
     {
       key: pc?.hotkey ? `${pc.hotkeyHold} + ${pc.hotkey}` : '',
       label: poe2.value
-        ? 'Check the item under the mouse: price card; Open as… on the card for loot filter, board post, wiki, poedb, find similar'
-        : 'Check the item under the mouse: price card, or the map check for maps; Open as… on the card for the rest'
+        ? 'Check the item under the mouse: price card (again on a waystone / essence: its mods / info); Open as… on the card for loot filter, board post, wiki, poedb, find similar'
+        : 'Check the item under the mouse: price card (again on a map / essence: map check / essence info); Open as… on the card for the rest'
     },
     { key: pc?.hotkeyLocked ?? '', label: 'Check, focused (full window)' },
     { key: pob?.scanKey ?? '', label: 'Scan (Windows): hovered map / waystone mods, else the essence monster' },

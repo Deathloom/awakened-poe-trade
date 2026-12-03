@@ -4,6 +4,7 @@ import { Host } from '@/web/background/IPC'
 import { useLeagues } from './Leagues'
 import { AppConfig } from '@/web/Config'
 import { staleAtOf, oldest, setStaleAt, nextUpdateBase } from './price-staleness'
+import { uniquePriceFile } from './pob-unique-prices'
 import { NINJA_CATEGORIES, ninjaListPath, toDbEntry, coreRate, toListings, exaltedLine, ninjaLeagueSlug, type PriceDbEntry } from '@/poe2/web/background/ninja-poe2'
 
 interface NinjaDenseInfo {
@@ -85,6 +86,7 @@ export const usePoeninja = createGlobalState(() => {
       }
       setStaleAt(staleAt)
       lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
+      sendPobPrices('poe1', league.id)
     } finally {
       isLoading.value = false
     }
@@ -138,6 +140,7 @@ export const usePoeninja = createGlobalState(() => {
       dbVersion.value++
       setStaleAt(staleAt)
       lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
+      sendPobPrices('poe2', leagueId)
     } finally {
       isLoading.value = false
     }
@@ -161,6 +164,18 @@ export const usePoeninja = createGlobalState(() => {
     }
     allCache = out
     return out
+  }
+
+  // Deathloom fork (B4): poe.ninja unique prices for PoB's unique list (main writes
+  // them next to that game's PoB window); only the overlay window sends them
+  function sendPobPrices (game: 'poe1' | 'poe2', leagueId: string) {
+    if (!Host.isElectron) return
+    try {
+      const text = uniquePriceFile(allItems(), { game, league: leagueId, divRate: xchgRate.value, now: Date.now() })
+      Host.sendEvent({ name: 'CLIENT->MAIN::pob-unique-prices', payload: { game, text } })
+    } catch (e) {
+      console.warn('[prices] PoB unique prices', e)
+    }
   }
 
   function queuePricesFetch () {

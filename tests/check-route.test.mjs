@@ -1,25 +1,37 @@
-// Deathloom fork (hotkey consolidation, 2 Dec 2026): one Check key routes by item class,
+// Deathloom fork (hotkey consolidation, 2 Dec 2026): one Check key (prices first, toggles maps / essences),
 // the Open as… switch lists the rest, one Scan key falls back to the essence scan.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
 const r = await import('./.build/check-route.mjs')
 
-test('check key: PoE1 maps and similar go to the map check, the rest to the price card', () => {
+test('check key: prices first; maps, waystones and essences toggle to their other view', () => {
+  const rare = (c) => ({ category: c, rarity: 'Rare', refName: 'x' })
+  const map = 'Item Class: Maps\nRarity: Rare\nDread Halls\nStrand Map\n--------\nMap Tier: 16'
   for (const category of ['Map', 'Heist Contract', 'Heist Blueprint', 'Invitation', 'Chart']) {
-    assert.equal(r.checkRoute('poe1', { category, rarity: 'Rare', refName: 'x' }), 'map', category)
+    assert.equal(r.toggleKind('poe1', map, rare(category)), 'map', category)
   }
-  assert.equal(r.checkRoute('poe1', { category: 'Map', rarity: 'Unique', refName: 'Maelström of Chaos' }), 'price')
-  assert.equal(r.checkRoute('poe1', { category: undefined, rarity: 'Normal', refName: 'Expedition Logbook' }), 'map')
+  assert.equal(r.toggleKind('poe1', map, { category: 'Map', rarity: 'Unique', refName: 'Maelström of Chaos' }), null)
+  assert.equal(r.toggleKind('poe1', map, { category: undefined, rarity: 'Normal', refName: 'Expedition Logbook' }), 'map')
   for (const category of ['Gem', 'Currency', 'Body Armour', 'Jewel', 'Flask', undefined]) {
-    assert.equal(r.checkRoute('poe1', { category, rarity: 'Rare', refName: 'x' }), 'price', String(category))
+    assert.equal(r.toggleKind('poe1', 'Rarity: Rare\nFoo\nBar', rare(category)), null, String(category))
   }
-  assert.equal(r.checkRoute('poe1', null), 'price')
-})
+  assert.equal(r.toggleKind('poe1', '', null), null)
+  const ess1 = 'Item Class: Stackable Currency\nRarity: Currency\nDeafening Essence of Greed\n--------\nStack Size: 1/9'
+  assert.equal(r.toggleKind('poe1', ess1, { category: 'Currency', rarity: 'Normal', refName: 'Deafening Essence of Greed' }), 'essence')
+  const ess2 = 'Item Class: Stackable Currency\nRarity: Currency\nGreater Essence of Flames\n--------\nStack Size: 1/10'
+  assert.equal(r.toggleKind('poe2', ess2, null), 'essence')
+  const way = 'Item Class: Waystones\nRarity: Rare\nGrim Path\nWaystone (Tier 15)\n--------\nWaystone Tier: 15'
+  assert.equal(r.toggleKind('poe2', way, null), 'waystone')
+  assert.equal(r.toggleKind('poe2', 'Item Class: Waystones\nRarity: Normal\nWaystone (Tier 3)\n--------', null), 'waystone')
+  assert.equal(r.toggleKind('poe2', 'Item Class: Stackable Currency\nRarity: Currency\nExalted Orb\n--------', null), null)
 
-test('check key: Open as… → Price and PoE2 always get the price card', () => {
-  assert.equal(r.checkRoute('poe1', { category: 'Map', rarity: 'Rare', refName: 'x' }, true), 'price')
-  assert.equal(r.checkRoute('poe2', { category: 'Map', rarity: 'Rare', refName: 'Waystone (Tier 15)' }), 'price')
+  // first press prices, the next switches, the next switches back
+  assert.equal(r.checkView('map', null), 'price')
+  assert.equal(r.checkView('map', 'price'), 'info')
+  assert.equal(r.checkView('essence', 'info'), 'price')
+  assert.equal(r.checkView('waystone', 'price'), 'info')
+  assert.equal(r.checkView(null, 'price'), 'price')
 })
 
 test('open as: PoE1 lists every target except the current card', () => {

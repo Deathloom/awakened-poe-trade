@@ -134,6 +134,7 @@ export const FROM_OTHER_DEVICES = new Set([
   'CLIENT->MAIN::pob-plan',
   'CLIENT->MAIN::pob-pull-diff',
   'CLIENT->MAIN::pob-timeless',
+  'CLIENT->MAIN::pob-runes',
   'CLIENT->MAIN::pob-tree',
   'CLIENT->MAIN::pob-tree-map',
   'CLIENT->MAIN::read-game-log',
@@ -155,6 +156,8 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   'CLIENT->MAIN::pob2',
   'CLIENT->MAIN::pob-copy-builds',
   'CLIENT->MAIN::pob-setup-probe',
+  // Deathloom fork (B4): writes a file next to PoB on this PC
+  'CLIENT->MAIN::pob-unique-prices',
   'CLIENT->MAIN::hud-size',
   'CLIENT->MAIN::hud-hover',
   'CLIENT->MAIN::hud-drag',
@@ -177,7 +180,9 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // Deathloom fork (Q10): reading / writing loot filter files stays on this PC
   'CLIENT->MAIN::loot-filter',
   // Deathloom fork (Q26): this PC's own timings only (a phone's would mix in its network)
-  'CLIENT->MAIN::health'
+  'CLIENT->MAIN::health',
+  // Deathloom fork (error log): only this PC's scans write to its log file
+  'CLIENT->MAIN::scan-misread'
 ])
 const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-trade-tab', 'open-window-view'])
 const POB_SYNC_FROM_OTHER_DEVICES = new Set(['status', 'pull', 'push', 'syncNow'])

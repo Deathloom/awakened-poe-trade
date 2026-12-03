@@ -29,6 +29,8 @@
         <div><i class="fas fa-skull-crossbones mr-1" />{{ buildName }} can't run:</div>
         <div v-for="w of buildWarnings" :key="w.mod" class="text-sm">· {{ w.mod }}</div>
       </div>
+      <!-- Deathloom fork (W7): value for your farming goal + poe.ninja price -->
+      <MapValue v-if="item.category === ItemCategory.Map" :raw-text="item.rawText" game="poe1" :item="item" />
       <div v-if="item.mapArea && MEMORY_MAPS.includes(item.mapArea.refName)"
         :class="$style.mavenReminder">
         <img src="/images/maven-witness.png" class="w-8">
@@ -54,7 +56,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ItemRarity, ParsedItem } from '@/parser'
+import { ItemCategory, ItemRarity, ParsedItem } from '@/parser'
 import { ModifierType } from '@/parser/modifiers'
 import { prepareMapStat, type PreparedStat } from './prepare-map-stats'
 import { saveMapCheckNote } from '../companion/death-recap'
@@ -62,6 +64,7 @@ import { buildTraits as toTraits, checkMapMod, describeTraits, type BuildModFlag
 import { type MapCheckConfig, isOutdated } from './common.js'
 
 import MapStatButton from './MapStatButton.vue'
+import MapValue from './MapValue.vue'
 import FullscreenImage from '@/web/ui/FullscreenImage.vue'
 import { notesState, loadNotes, buildLabel } from '@/web/pob/build-notes'
 import { badMods } from '@/web/pob/map-mods'

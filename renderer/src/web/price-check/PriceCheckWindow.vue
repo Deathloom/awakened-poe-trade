@@ -39,12 +39,14 @@
         <background-info />
         <!-- Deathloom fork (hotkey consolidation): map check, loot filter, board, wiki, … -->
         <div v-if="lastClipboard" class="flex justify-end px-2 pt-1">
-          <open-as :clipboard="lastClipboard" :item="lastParsed" :position="checkPosition" current="price" @switch="onOpenAs" />
+          <open-as :clipboard="lastClipboard" :item="lastParsed" :position="checkPosition" :current="infoView ? 'info' : 'price'" @switch="onOpenAs" />
         </div>
         <check-position-circle v-if="showCheckPos"
           :position="checkPosition" style="z-index: -1;" />
+        <!-- Deathloom fork (Check key toggle): Ctrl+D again on an essence / waystone -->
+        <check-text-info v-if="infoView" :clipboard="infoView.text" :kind="infoView.kind" class="m-2" />
         <!-- Deathloom fork (A4): PoE2 items go to the PoE2 price check (renderer/src/poe2) -->
-        <poe2-check v-if="isPoe2 && poe2Text !== null"
+        <poe2-check v-else-if="isPoe2 && poe2Text !== null"
           :clipboard="poe2Text" :advanced-check="advancedCheck" :check-id="poe2CheckId" :initial-search="initialSearch" />
         <template v-else-if="!isPoe2 && item?.isErr()">
           <ui-error-box class="m-4">
@@ -52,11 +54,17 @@
             <p>{{ t(item.error.message) }}</p>
           </ui-error-box>
           <pre class="bg-gray-900 rounded m-4 overflow-x-hidden p-2">{{ item.error.rawText }}</pre>
+          <unknown-item-search v-if="item.error.name === 'item.unknown'" :raw-text="item.error.rawText" />
         </template>
         <template v-else-if="!isPoe2 && item?.isOk()">
           <unidentified-resolver :item="item.value" @identify="handleIdentification($event)" />
+          <unid-spread :name="item.value.info.refName" :show="item.value.rarity === 'Unique' && !!item.value.isUnidentified && !!item.value.info.unique" />
           <shopping-flag :names="[item.value.info.refName]" />
           <sold-before :name="item.value.info.refName" />
+          <!-- Deathloom fork (W6 rest): Harvest swap worth it? (PoE1 only) -->
+          <harvest-swap :name="item.value.info.refName" />
+          <!-- Deathloom fork (W7): map value for your farming goal + poe.ninja price -->
+          <map-value v-if="item.value.category === 'Map'" :raw-text="item.value.rawText" game="poe1" :item="item.value" class="mt-2" />
           <drop-info game="poe1" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
           <checked-item v-if="isLeagueSelected"
             :item="item.value" :advanced-check="advancedCheck" :initial-search="initialSearch" />
@@ -103,8 +111,12 @@ import RelatedItems from './related-items/RelatedItems.vue'
 import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import SoldBefore from './shopping-flag/SoldBefore.vue'
 import DropInfo from './drop-info/DropInfo.vue'
+import MapValue from '@/web/map-check/MapValue.vue'
 import RateLimiterState from './trade/RateLimiterState.vue'
 import UnidentifiedResolver from './unidentified-resolver/UnidentifiedResolver.vue'
+import UnidSpread from './unidentified-resolver/UnidSpread.vue'
+import HarvestSwap from './odd-items/HarvestSwap.vue'
+import UnknownItemSearch from './odd-items/UnknownItemSearch.vue'
 import CheckPositionCircle from './CheckPositionCircle.vue'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import ItemQuickPrice from '@/web/ui/ItemQuickPrice.vue'
@@ -113,7 +125,8 @@ import InstantCard from './instant-card/InstantCard.vue'
 import { cardRect, type InstantCardData, type Rect } from './instant-card/instant-card'
 import { poe1CardData } from './instant-card/poe1-card'
 import OpenAs from '../item-check/OpenAs.vue'
-import { checkRoute } from '@ipc/check-route'
+import { checkView, toggleKind, type CheckView, type ToggleKind } from '@ipc/check-route'
+import CheckTextInfo from '../item-check/CheckTextInfo.vue'
 
 type ParseError = { name: string; message: string; rawText: ParsedItem['rawText'] }
 
@@ -165,12 +178,17 @@ export default defineComponent({
     CheckedItem,
     InstantCard,
     OpenAs,
+    CheckTextInfo,
     UnidentifiedResolver,
+    UnidSpread,
+    HarvestSwap,
+    UnknownItemSearch,
     BackgroundInfo,
     RelatedItems,
     ShoppingFlag,
     SoldBefore,
     DropInfo,
+    MapValue,
     RateLimiterState,
     CheckPositionCircle,
     ItemQuickPrice,
@@ -209,6 +227,10 @@ export default defineComponent({
     // Deathloom fork (hotkey consolidation): what the Open as… switch works on
     const lastClipboard = shallowRef('')
     const lastParsed = shallowRef<ParsedItem | null>(null)
+    // Deathloom fork (Check key toggle): the last map / waystone / essence checked and its view
+    let lastToggle: { text: string, view: CheckView } | null = null
+    // the second view of an essence / waystone, shown in this window
+    const infoView = shallowRef<{ text: string, kind: ToggleKind } | null>(null)
 
     // the price window's side of the screen (the map check sits in the same place)
     function sideArea (position: { x: number, y: number }): Rect {
@@ -261,11 +283,37 @@ export default defineComponent({
               rawText: e.clipboard
             }))
 
-      // Deathloom fork (hotkey consolidation): the Check key sends PoE1 maps, contracts,
-      // blueprints, invitations, charts and logbooks to the map check (price one click away)
-      if (parsed?.isOk() && checkRoute('poe1', {
-        category: parsed.value.category, rarity: parsed.value.rarity, refName: parsed.value.info.refName
-      }, e.openAs) === 'map') {
+      // Deathloom fork (Check key toggle, 3 Dec 2026): the Check key prices first. On maps,
+      // waystones and essences, the key again on the same item switches to the other view
+      // (map mods / essence info) and back. Open as… → Price always prices.
+      const parsedItem = parsed?.isOk() ? parsed.value : null
+      const kind = toggleKind(isPoe2Game ? 'poe2' : 'poe1', e.clipboard, parsedItem && {
+        category: parsedItem.category, rarity: parsedItem.rarity, refName: parsedItem.info.refName
+      })
+      let showing: CheckView | null = null
+      if (kind && lastToggle && lastToggle.text === e.clipboard) {
+        if (lastToggle.view === 'price' && props.config.wmWants === 'show') showing = 'price'
+        else if (lastToggle.view === 'info' && (kind === 'map'
+          ? wm.widgets.value.some(w => w.wmType === 'item-check' && w.wmWants === 'show')
+          : props.config.wmWants === 'show' && infoView.value !== null)) showing = 'info'
+      }
+      const view = e.openAs ? 'price' : checkView(kind, showing)
+      lastToggle = kind ? { text: e.clipboard, view } : null
+      infoView.value = null
+      // essences / waystones: their info in this same window, in place of the price check
+      if (view === 'info' && kind !== 'map') {
+        card.value = null
+        infoView.value = { text: e.clipboard, kind: kind! }
+        lastClipboard.value = e.clipboard
+        lastParsed.value = parsed?.isOk() ? parsed.value : null
+        checkPosition.value = e.position
+        lastFrom = e.position
+        if (Host.isElectron && !e.focusOverlay) trackArea(e.position, sideArea(e.position))
+        closeBrowser()
+        wm.show(props.config.wmId)
+        return
+      }
+      if (view === 'info') {
         card.value = null
         wm.hide(props.config.wmId)
         if (Host.isElectron && !e.focusOverlay) trackArea(e.position, sideArea(e.position))
@@ -279,7 +327,8 @@ export default defineComponent({
       const shownCard = (props.config.wmWants === 'show') ? card.value : null
       let nextCard: InstantCardData | null = null
       initialSearch.value = null
-      if (Host.isElectron && !e.focusOverlay && props.config.instantCard) {
+      // maps, waystones and essences get the full price check (Ctrl+D again: their other view)
+      if (Host.isElectron && !e.focusOverlay && props.config.instantCard && !kind) {
         nextCard = cardFor(e.clipboard, parsed?.isOk() ? parsed.value : null)
         if (nextCard && shownCard && shownCard.key === nextCard.key) {
           // the key again on the same item while its card shows: live offers
@@ -457,6 +506,7 @@ export default defineComponent({
       openFull,
       openNinja,
       onOpenAs,
+      infoView,
       lastClipboard,
       lastParsed
     }
