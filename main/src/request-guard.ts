@@ -169,7 +169,7 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // (that window gets the price check's item text); stash sign-in stays on the PC
   'CLIENT->MAIN::used-recently',
   'CLIENT->MAIN::stash-session',
-  // stash tracker (POESESSID) stays on this PC too
+  // stash tracker (POESESSID) stays on this PC too (removed 14 Nov; still refused)
   'CLIENT->MAIN::stash',
   // Deathloom fork (Q8): the lines written while Orbhoarder was closed are handed
   // out once; only this PC's level recorder may take them (a phone asking first

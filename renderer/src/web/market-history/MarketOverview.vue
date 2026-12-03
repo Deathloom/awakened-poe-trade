@@ -116,9 +116,7 @@ watch([mode, group, minChaos], () => {
 watch(search, () => { limit.value = 100 })
 
 // keep prices fresh while the panel is open
-ninja.queuePricesFetch()
-const timer = setInterval(() => { ninja.queuePricesFetch() }, 10 * 60_000)
-onUnmounted(() => { clearInterval(timer) })
+onUnmounted(ninja.keepPricesFresh())
 
 interface Row { key: string, label: string, item: NinjaListing, trend: Trend | null, watchKey: string }
 

@@ -115,9 +115,8 @@ export interface PobConfig {
   lootFilterKey?: string | null
   // Deathloom fork (2 Dec 2026): shows / hides the passive tree over the game's tree (none by default)
   treeOverlayKey?: string | null
-  // Essence scan: read the essences of the hovered essence monster off the screen (none by default)
+  // Old "Essence scan only" / "Map scan only" keys: only read once, to move them to scanKey (audit 3 Dec 2026)
   essenceScanKey?: string | null
-  // Map scan: hotkey that reads the hovered map / waystone tooltip's mods from the screen (OCR)
   mapScanKey?: string | null
   // Hotkey consolidation (2 Dec 2026): one Scan key, map scan first then essence scan (none by default)
   scanKey?: string | null
@@ -371,32 +370,6 @@ export interface PobSocketedItem {
   sockets: string
 }
 
-// Stash tracker
-export interface StashTabInfo {
-  index: number
-  name: string
-  type: string
-  colour?: string
-}
-
-export interface StashItem {
-  id: string
-  tab: number
-  name: string
-  typeLine: string
-  baseType: string
-  frameType: number
-  stackSize?: number
-  ilvl?: number
-  icon?: string
-  x: number
-  y: number
-  // Game Ctrl+C style text isn't available from the website; these help price it
-  gemLevel?: number
-  links?: number
-  corrupted?: boolean
-}
-
 // Build gear panel: one item of the build's active item set
 export interface PobGearItem {
   slot: string
@@ -508,10 +481,10 @@ export interface ShortcutAction {
     target: string
   } | {
     type: 'ocr-text'
-    // Deathloom fork: essence-scan (screen reading, prices added in the overlay),
-    // map-scan = mod lines of the hovered map / waystone
-    // scan = one Scan key: map scan, else essence scan (hotkey consolidation)
-    target: 'heist-gems' | 'essence-scan' | 'map-scan' | 'scan'
+    // Deathloom fork: scan = one Scan key: mod lines of the hovered map / waystone,
+    // else the essence monster's essences (hotkey consolidation; the separate
+    // map-scan / essence-scan keys were folded in, audit 3 Dec 2026)
+    target: 'heist-gems' | 'scan'
   } | {
     type: 'trigger-event'
     target: string
@@ -629,9 +602,6 @@ export type IpcEvent =
   IpcBuildNotesResult |
   IpcPobImportRequest |
   IpcPobImportResult |
-  IpcStashRequest |
-  IpcStashResult |
-  IpcStashSession |
   IpcPriceAlertsRequest |
   IpcPriceAlertsState |
   IpcPriceAlertFired |
@@ -1884,32 +1854,6 @@ type IpcPobTreeResult =
     live?: PobTreeSummary
     character?: string
     liveError?: string
-  }>
-
-// Deathloom fork: stash tracker (personal opt-in, POESESSID)
-type IpcStashRequest =
-  Event<'CLIENT->MAIN::stash', {
-    requestId: number
-    action: 'tabs' | 'refresh'
-  }>
-
-type IpcStashResult =
-  Event<'MAIN->CLIENT::stash', {
-    requestId: number
-    ok: boolean
-    error?: string
-    tabs?: StashTabInfo[]
-    items?: StashItem[]
-    // ids of items that weren't there at the previous refresh
-    newIds?: string[]
-    fetchedAt?: number
-    hasSession: boolean
-  }>
-
-// Save or forget the POESESSID (stored encrypted with Windows DPAPI via Electron safeStorage)
-type IpcStashSession =
-  Event<'CLIENT->MAIN::stash-session', {
-    sessionId: string | null
   }>
 
 // Deathloom fork (Q6): price alerts (ipc/price-alerts.ts). Only 'list' and 'ack' are allowed
