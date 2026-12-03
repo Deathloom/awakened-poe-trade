@@ -18,7 +18,7 @@ If you already use Awakened PoE Trade or PoE Overlay, close it first, because th
 
 ## What it does
 
-**Everything Awakened PoE Trade does:** price check (Ctrl+D, the Check key: maps get the map check, and every card has an Open as… switch for the loot filter rule, wiki, poedb and the rest), trade site search, poe.ninja prices, chat command hotkeys.
+**Everything Awakened PoE Trade does:** price check (Ctrl+D, the Check key: press it again on a map, waystone or essence for its map mods or essence info, and every card has an Open as… switch for the loot filter rule, wiki, poedb and the rest), trade site search, poe.ninja prices, chat command hotkeys.
 
 **Added in Orbhoarder:**
 
