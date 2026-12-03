@@ -73,13 +73,16 @@
 import { computed, ref, watch } from 'vue'
 import type { NinjaListing } from '@/web/background/Prices'
 import { AppConfig } from '@/web/Config'
+import { contentFocus } from './content-nav'
 import { CONTENT_TABLES, POE2_NOTE, valueRows, sortContentRows, filterContentRows, type ContentSort } from './content-value'
 
 const props = defineProps<{ items: NinjaListing[], money: (chaos: number) => string }>()
 const money = props.money
 
 const defs = computed(() => CONTENT_TABLES[AppConfig().game === 'poe2' ? 'poe2' : 'poe1'])
-const contentId = ref('')
+const contentId = ref(contentFocus.value ?? '')
+// the Advisor's "Content value" button picks the content
+watch(contentFocus, (id) => { if (id) contentId.value = id })
 const def = computed(() => defs.value.find(d => d.id === contentId.value) ?? defs.value[0])
 
 const SORT_KEY = 'deathloom.content-value-sort.v1'
