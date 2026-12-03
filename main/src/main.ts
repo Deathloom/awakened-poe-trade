@@ -330,6 +330,13 @@ app.on('ready', async () => {
       })
       const shortcuts = await Shortcuts.create(logger, overlay, poeWindow, gameConfig, eventPipe)
       shortcuts.hud = hud
+      // Deathloom fork (W15): safety key / tray item, the game gets every click back
+      const giveClicksBack = () => {
+        overlay.assertGameActive()
+        hud.giveClicksBack()
+      }
+      shortcuts.giveClicksBack = giveClicksBack
+      tray.giveClicksBack = giveClicksBack
       // the Open Path of Building hotkey opens the PoB of the game you're playing
       shortcuts.openPob = () => { if (currentGame === 'poe2') void pob2.open(); else void tray.openPob() }
       shortcuts.openWindowView = (view) => {

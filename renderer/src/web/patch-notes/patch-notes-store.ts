@@ -4,7 +4,7 @@
 // Orbhoarder runs, never in PoE2 mode, off with Settings → General.
 import { shallowRef } from 'vue'
 import { Host } from '@/web/background/IPC'
-import { AppConfig } from '@/web/Config'
+import { AppConfig, moduleEnabled } from '@/web/Config'
 import { logNotice } from '../notice-log/notice-log'
 import {
   STORAGE_KEY, PATCH_NOTES_PROXY_PATH, CHECK_EVERY_MS, FIRST_CHECK_AFTER_MS,
@@ -67,7 +67,9 @@ export function startPatchNotesWatch () {
   const since = Date.now() - (read().checkedAt ?? 0)
   const first = Math.max(FIRST_CHECK_AFTER_MS, CHECK_EVERY_MS - since)
   setTimeout(() => {
-    check().catch(() => {})
-    setInterval(() => { check().catch(() => {}) }, CHECK_EVERY_MS)
+    // W15: not while Patch notes check is switched off in Settings → Switchboard
+    const timed = () => { if (moduleEnabled('patch')) check().catch(() => {}) }
+    timed()
+    setInterval(timed, CHECK_EVERY_MS)
   }, first)
 }

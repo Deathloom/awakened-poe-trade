@@ -10,7 +10,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { BoardState, BoardRawListing } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
-import { AppConfig } from '@/web/Config'
+import { AppConfig, moduleEnabled } from '@/web/Config'
 import { gameKey } from '@/web/game-storage'
 import { logNotice } from '../notice-log/notice-log'
 import { loadCharLevels, currentChar } from '../companion/char-level'
@@ -346,7 +346,8 @@ export function startBoardPing () {
     } catch {}
   })
   const tick = () => {
-    if (boardPing.value && get(USED_KEY) && state.value.signedIn !== false && !state.value.busy &&
+    // W15: Friends switched off in Settings → Switchboard: no background check
+    if (moduleEnabled('friends') && boardPing.value && get(USED_KEY) && state.value.signedIn !== false && !state.value.busy &&
       Date.now() - (state.value.updated ?? 0) > PING_EVERY - 30_000) refreshBoard()
   }
   setTimeout(() => { tick(); setInterval(tick, PING_EVERY) }, 2 * 60_000)

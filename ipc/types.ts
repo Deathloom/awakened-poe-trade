@@ -125,6 +125,11 @@ export interface PobConfig {
   // Search strings), with an optional hotkey that types it into the game's search.
   // Took over the upstream Stash search widget's entries (16 Nov 2026).
   searchStrings?: SavedSearchString[]
+  // W15 (3 Dec 2026): Switchboard. Modules turned off (ids in renderer settings/modules.ts):
+  // their hotkeys aren't registered and their background checks stop. undefined = all on
+  modulesOff?: string[]
+  // W15: hotkey that gives every click back to the game (undefined = Ctrl + Alt + Space, null = none)
+  clicksBackKey?: string | null
   // Hotkeys that open market search / the friends' trade board in the overlay (none by default)
   marketSearchKey?: string | null
   boardKey?: string | null
@@ -516,6 +521,9 @@ export interface ShortcutAction {
     type: 'paste-in-chat'
     text: string
     send: boolean
+  } | {
+    // Deathloom fork (W15): overlay and every panel over the game stop taking clicks
+    type: 'clicks-back'
   } | {
     type: 'test-only'
   }
