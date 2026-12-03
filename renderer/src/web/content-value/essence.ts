@@ -53,7 +53,7 @@ export function poe1EssenceRows (items: readonly PriceLookup[]): ContentRow[] {
       tier: corruptOnly ? 'corrupt' : 'Deafening',
       reward: [{ name, qty: 1 }],
       cost: corruptOnly ? [{ name: REMNANT, qty: 1 }] : [],
-      costNote: corruptOnly ? corruptCost(`a Deafening essence`) : undefined,
+      costNote: corruptOnly ? corruptCost('a Deafening essence') : undefined,
       howTo: corruptOnly
         ? `Essence of ${type} only comes from corrupting an essence monolith with a ${REMNANT}. Then vendor 3 Shrieking for 1 Deafening.`
         : 'Essence monoliths in T6+ maps (Deafening is the top tier; Amplified Energies on the atlas gives more Shrieking ones), or vendor 3 Shrieking of the same type for 1.'
