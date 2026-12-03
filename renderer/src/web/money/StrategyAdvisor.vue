@@ -48,13 +48,14 @@
           <span :title="`Maps per hour (${r.basis === 'yours' ? 'your average' : 'guide estimate'})`">{{ r.mapsPerHour.toFixed(0) }} maps/h</span>
           <span :class="r.affordable === false ? 'text-red-400' : ''" :title="`One-off buys + ${START_MAPS} maps of setup`">start {{ money(r.start) }}</span>
           <span :class="r.basis === 'yours' ? 'text-green-300' : 'text-gray-500'" :title="basisTitle(r)">{{ basisText(r) }}</span>
+          <span v-if="r.perHour < 0 && r.basis !== 'yours'" class="text-red-400" title="At today's poe.ninja prices the Threads and orbs cost more than the drops this list counts. Only the listed drops are priced (not general map loot), so it may still pay if you get more per map: your own runs will tell after the first maps.">loses at today's prices</span>
           <span v-if="r.missing.length" class="text-gray-500" :title="`No poe.ninja price, not counted: ${r.missing.join(', ')}`">({{ r.missing.length }} unpriced)</span>
-          <button class="ui-btn ui-btn-quiet px-1 ml-auto" :title="startTitle(r)" @click="startRun(r)"><i class="fas fa-play mr-1" />Start run</button>
+          <button class="adv-btn ml-auto" :title="startTitle(r)" @click="startRun(r)"><i class="fas fa-play mr-1" />Start run</button>
         </div>
         <!-- atlas trees: always shown, own row so it stands out (Gerhard, beta feedback 3 Dec) -->
         <div v-if="r.def && (r.def.trees?.length || canMakeTree(r))" class="mt-1 flex flex-wrap items-center gap-1 rounded border border-gray-700 bg-gray-900 px-1.5 py-1">
           <span class="text-gray-400 mr-1"><i class="fas fa-project-diagram mr-1" />Atlas tree</span>
-          <button v-if="canMakeTree(r)" class="ui-btn ui-btn-primary px-2" :title="makeTitle(r)" @click="makeTree(r)"><i class="fas fa-magic mr-1" />Make tree</button>
+          <button v-if="canMakeTree(r)" class="adv-btn adv-btn-primary" :title="makeTitle(r)" @click="makeTree(r)"><i class="fas fa-magic mr-1" />Make tree</button>
           <button v-for="l of r.def.trees ?? []" :key="l.url" class="rounded-full border border-gray-600 bg-gray-800 hover:bg-gray-700 hover:border-gray-400 px-2 py-0.5 text-gray-200" :title="`${l.label} by ${l.by}, on ${l.site}${l.likes ? ` (${l.likes} likes)` : ''}. Opens in your browser.`" @click="openUrl(l.url)"><i class="fas fa-external-link-alt mr-1 text-gray-500" />{{ l.label }} <span class="text-gray-400">· {{ l.by }}</span></button>
           <span v-if="treeMsg[r.id]" class="w-full" :class="treeMsg[r.id].startsWith('!') ? 'text-red-400' : 'text-green-300'">{{ treeMsg[r.id].replace(/^!/, '') }}</span>
         </div>
@@ -210,3 +211,14 @@ function startRun (r: AdvisorRow) {
   } catch {}
 }
 </script>
+
+<style lang="postcss" scoped>
+/* own button look (the shared .ui-btn style only loads with menus): clearly clickable */
+.adv-btn {
+  display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 0.6rem; border-radius: 0.25rem;
+  background: rgb(var(--g-700)); color: rgb(var(--g-100)); box-shadow: inset 0 0 0 1px rgb(var(--g-500) / 0.6); white-space: nowrap;
+}
+.adv-btn:hover { background: rgb(var(--g-600)); }
+.adv-btn-primary { background: rgb(var(--accent) / 0.4); box-shadow: inset 0 0 0 1px rgb(var(--accent)); font-weight: 600; }
+.adv-btn-primary:hover { background: rgb(var(--accent) / 0.6); }
+</style>
