@@ -22,6 +22,8 @@
     <build-impact v-if="impactItem" :item="impactItem" class="mx-4 mt-4 -mb-2" />
     <!-- PoE2 wave 5: waystone mods bad for your build -->
     <poe2-waystone-warnings v-if="isWaystone" :raw-text="item.value.rawText || clipboard" class="mx-4 mt-4 -mb-2" />
+    <!-- Deathloom fork (W7): waystone value for your farming goal -->
+    <map-value v-if="isWaystone" :raw-text="item.value.rawText || clipboard" game="poe2" class="mx-2 mt-4 -mb-2" />
     <checked-item v-if="isLeagueSelected" :item="item.value" :advanced-check="advancedCheck" :initial-search="initialSearch ?? null" />
   </template>
 </template>
@@ -39,6 +41,7 @@ import CheckedItem from '@/poe2/web/price-check/CheckedItem.vue'
 import UnidentifiedResolver from '@/poe2/web/price-check/unidentified-resolver/UnidentifiedResolver.vue'
 import BuildImpact from './build-impact/BuildImpact.vue'
 import Poe2WaystoneWarnings from './Poe2WaystoneWarnings.vue'
+import MapValue from '@/web/map-check/MapValue.vue'
 import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import SoldBefore from './shopping-flag/SoldBefore.vue'
 import DropInfo from './drop-info/DropInfo.vue'

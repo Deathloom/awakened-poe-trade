@@ -155,6 +155,8 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   'CLIENT->MAIN::pob2',
   'CLIENT->MAIN::pob-copy-builds',
   'CLIENT->MAIN::pob-setup-probe',
+  // Deathloom fork (B4): writes a file next to PoB on this PC
+  'CLIENT->MAIN::pob-unique-prices',
   'CLIENT->MAIN::hud-size',
   'CLIENT->MAIN::hud-hover',
   'CLIENT->MAIN::hud-drag',

@@ -570,6 +570,7 @@ export type IpcEvent =
   IpcPobGearRequest |
   IpcPobGearResult |
   IpcWriteClipboard |
+  IpcPobUniquePrices |
   IpcPobPickFolderRequest |
   IpcPobPickFolderResult |
   IpcPobDefaultsRequest |
@@ -1044,6 +1045,14 @@ type IpcPobGearResult =
     build?: PobBuildInfo
     itemSet?: string
     items?: PobGearItem[]
+  }>
+
+// Deathloom fork (B4): poe.ninja unique prices for PoB's unique list; main writes the
+// text to runtime\orbhoarder-unique-prices.txt of that game's PoB (fixed name, size-capped)
+type IpcPobUniquePrices =
+  Event<'CLIENT->MAIN::pob-unique-prices', {
+    game: 'poe1' | 'poe2'
+    text: string
   }>
 
 // Deathloom fork: put text on the clipboard (Copy buttons). Never sent to the game.
