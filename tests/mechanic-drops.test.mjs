@@ -68,3 +68,10 @@ test('mechanic drops: every Advisor strategy finds its mechanic', () => {
     }
   }
 })
+
+test('mechanic drops carry the same item type tags as Content value', () => {
+  const delve = m.mechanicTable('poe1').find(d => d.id === 'delve')
+  const row = m.mechanicRow(delve, L)
+  assert.ok(row.drops.every(d => d.kind === 'fossil'))
+  assert.ok(row.cards.every(d => d.kind === 'card'))
+})

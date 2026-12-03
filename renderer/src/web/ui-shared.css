@@ -45,3 +45,25 @@
   box-shadow: inset 0 0 0 1px rgb(var(--accent) / 0.75), inset 0 -2px 0 rgb(var(--accent));
   color: rgb(var(--g-100));
 }
+
+/* Deathloom fork (item type tags, 3 Dec 2026): small coloured item-type chip
+   (Currency, Div card, Unique…). Colour per type from item-kind.ts via --chip. */
+.ui-chip {
+  display: inline-block;
+  padding: 0 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.66rem;
+  line-height: 1.05rem;
+  white-space: nowrap;
+  color: rgb(var(--chip, 140 140 150));
+  background: rgb(var(--chip, 140 140 150) / 0.13);
+  box-shadow: inset 0 0 0 1px rgb(var(--chip, 140 140 150) / 0.45);
+}
+button.ui-chip { cursor: pointer; }
+button.ui-chip:hover { background: rgb(var(--chip, 140 140 150) / 0.25); }
+.ui-chip-on, .ui-chip-on:hover {
+  background: rgb(var(--chip, 140 140 150) / 0.35);
+  box-shadow: inset 0 0 0 1px rgb(var(--chip, 140 140 150));
+  color: rgb(var(--g-100));
+}
+.ui-chip-off { opacity: 0.45; }

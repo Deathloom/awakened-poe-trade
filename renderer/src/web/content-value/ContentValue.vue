@@ -23,6 +23,14 @@
           <span class="text-gray-500 ml-1">· {{ worth }} of {{ shown.length }} worth doing</span>
         </span>
       </div>
+      <!-- item type tags (3 Dec 2026): filter by what the reward is -->
+      <div v-if="kinds.length > 1" class="flex flex-wrap items-center gap-1 px-2 pb-1 shrink-0">
+        <span class="text-gray-500 mr-0.5">Type:</span>
+        <button class="ui-chip" :class="kind ? 'ui-chip-off' : 'ui-chip-on'" title="Show every type" @click="kind = null">All {{ allRows.length }}</button>
+        <button v-for="k of kinds" :key="k.kind" class="ui-chip" :class="kind === k.kind ? 'ui-chip-on' : kind ? 'ui-chip-off' : ''"
+          :style="{ '--chip': ITEM_KINDS[k.kind].rgb }" :title="kind === k.kind ? 'Show every type' : `Only ${ITEM_KINDS[k.kind].label} rows`"
+          @click="kind = kind === k.kind ? null : k.kind">{{ ITEM_KINDS[k.kind].label }} {{ k.count }}</button>
+      </div>
       <div v-if="showFarm" class="mx-2 mb-1 px-2 py-1 rounded bg-gray-900 text-gray-400 shrink-0 max-w-4xl">
         <div class="text-gray-300">{{ def.summary }}</div>
         <ol class="list-decimal ml-4">
@@ -36,6 +44,7 @@
               <th class="text-left">
                 <button :class="{ 'cv-sorted': sort === 'name' }" title="Sort by name" @click="sort = 'name'">Reward<i v-if="sort === 'name'" class="fas fa-sort-alpha-down ml-1" /></button>
               </th>
+              <th class="text-left" title="What the reward is (from its poe.ninja category)">Type</th>
               <th class="text-left" title="Profit at a glance: Great ≥ 1 div, Good ≥ 0.2 div, Small &gt; 0, Skip ≤ 0">Verdict</th>
               <th class="text-right" title="Tier shown on the item">Tier</th>
               <th class="text-right" title="poe.ninja value of what you get (cheapest listed version)">
@@ -57,6 +66,7 @@
                     <span v-else>{{ r.label }}</span>
                   </div>
                 </td>
+                <td class="whitespace-nowrap"><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[r.kind].rgb }">{{ ITEM_KINDS[r.kind].label }}</span></td>
                 <td class="whitespace-nowrap"><span class="cv-pill" :title="VERDICT_TITLE[verdict(r)]">{{ VERDICT_LABEL[verdict(r)] }}</span></td>
                 <td class="text-right text-gray-400 whitespace-nowrap">{{ r.tier ?? '' }}</td>
                 <td class="text-right font-mono whitespace-nowrap" :title="r.rewardNote ?? missingTitle(r)">{{ r.rewardValue == null ? '–' : money(r.rewardValue) }}</td>
@@ -68,7 +78,7 @@
                 </td>
               </tr>
               <tr v-if="open === r.id" class="cv-detail">
-                <td colspan="6" class="pl-5 pb-1.5 pt-0.5 text-gray-400">
+                <td colspan="7" class="pl-5 pb-1.5 pt-0.5 text-gray-400">
                   <div>{{ r.howTo }}</div>
                   <div v-if="r.costNote" class="text-gray-500">Cost: {{ r.costNote }}</div>
                   <div v-else-if="r.cost.length" class="text-gray-500">Costs: {{ r.cost.map(c => `${c.name} x${c.qty}`).join(', ') }}</div>
@@ -96,6 +106,7 @@ import type { NinjaListing } from '@/web/background/Prices'
 import { AppConfig } from '@/web/Config'
 import { contentFocus } from './content-nav'
 import { CONTENT_TABLES, POE2_NOTE, valueRows, sortContentRows, filterContentRows, verdictOf, type ContentSort, type ValuedRow, type Verdict } from './content-value'
+import { ITEM_KINDS, kindCounts, type ItemKind } from './item-kind'
 
 const props = defineProps<{ items: NinjaListing[], money: (chaos: number) => string, divine?: number | null }>()
 const money = props.money
@@ -115,9 +126,11 @@ const query = ref('')
 const showFarm = ref(false)
 const open = ref<string | null>(null)
 
-const shown = computed(() => def.value
-  ? sortContentRows(filterContentRows(valueRows(def.value, props.items), query.value), sort.value)
-  : [])
+const kind = ref<ItemKind | null>(null)
+watch(contentId, () => { kind.value = null })
+const allRows = computed(() => def.value ? valueRows(def.value, props.items) : [])
+const kinds = computed(() => kindCounts(allRows.value.map(r => r.kind)))
+const shown = computed(() => sortContentRows(filterContentRows(allRows.value, query.value, kind.value), sort.value))
 const VERDICT_LABEL: Record<Verdict, string> = { great: 'Great', good: 'Good', small: 'Small', skip: 'Skip', unknown: '?' }
 const VERDICT_TITLE: Record<Verdict, string> = {
   great: 'Profit of 1 divine or more',
@@ -149,6 +162,9 @@ function openUrl (url: string) { window.open(url) }
   font-weight: 600; font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap;
 }
 .cv-head th:last-child { padding-right: 0.25rem; }
+/* column dividers (3 Dec 2026): every column framed so the numbers don't run together */
+.cv-head th + th, .cv-row td + td { padding-left: 0.5rem; border-left: 1px solid rgb(var(--g-600) / 0.55); }
+.cv-head th:first-child { padding-left: 0.25rem; }
 .cv-head button { text-transform: inherit; letter-spacing: inherit; font-weight: inherit; }
 .cv-head button:hover { color: rgb(var(--g-200)); }
 .cv-head .cv-sorted { color: rgb(var(--accent)); }

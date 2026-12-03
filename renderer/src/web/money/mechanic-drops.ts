@@ -11,6 +11,7 @@
 // Pure logic, unit-tested in tests/mechanic-drops.test.mjs.
 import type { Game } from '@ipc/game'
 import { priceOf, type PriceLookup } from '../content-value/content-value'
+import { itemKindByName, itemKindOf, type ItemKind } from '../content-value/item-kind'
 
 export interface MechanicDrop { name: string, how: string }
 export interface MechanicNinja { type: string, top: number, how: string }
@@ -369,6 +370,8 @@ export interface PricedDrop {
   value: number | null
   url?: string
   card: boolean
+  // item type chip (same tags as Content value)
+  kind: ItemKind
 }
 
 export interface MechanicRow {
@@ -386,7 +389,7 @@ const byValue = (a: PricedDrop, b: PricedDrop) =>
 function priced (list: MechanicDrop[], items: readonly PriceLookup[], card: boolean): PricedDrop[] {
   return list.map(d => {
     const p = priceOf(d.name, items)
-    return { name: d.name, how: d.how, value: p?.chaos ?? null, url: p?.url, card }
+    return { name: d.name, how: d.how, value: p?.chaos ?? null, url: p?.url, card, kind: card ? 'card' : p ? itemKindOf(p) : itemKindByName(d.name) }
   })
 }
 
@@ -401,7 +404,7 @@ export function ninjaTop (spec: MechanicNinja, items: readonly PriceLookup[]): P
   return [...best.values()]
     .sort((a, b) => b.chaos - a.chaos)
     .slice(0, spec.top)
-    .map(it => ({ name: it.name, how: spec.how, value: it.chaos, url: it.url, card: false }))
+    .map(it => ({ name: it.name, how: spec.how, value: it.chaos, url: it.url, card: false, kind: itemKindOf(it) }))
 }
 
 export function mechanicRow (def: MechanicDef, items: readonly PriceLookup[]): MechanicRow {

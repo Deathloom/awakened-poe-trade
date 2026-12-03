@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+- **Item type tags and clearer columns** (Profit → Content value and Advisor → Mechanic drops, PoE1 and PoE2): every reward and drop gets a small coloured type chip (Currency, Div card, Unique, Fragment, Map, Oil, Essence, Delirium, Scarab, Fossil, Gem, Omen, Rune, Catalyst…), taken from its poe.ninja category. Content value can be filtered by type (chips above the list) or by typing a type in the search, and its columns now have divider lines so Value, Cost and Profit don't run together.
+
 ## [1.0.104] - 2026-12-03
 
 ### Added
