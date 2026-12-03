@@ -14,6 +14,13 @@ import { registry as widgetRegistry } from './overlay/widget-registry.js'
 import { PANEL_WIDGET_TYPES } from './desktop/panel-defs'
 import type { QuickWhisper } from './companion/quick-whispers'
 import { setStorageGame } from './game-storage'
+import { filterActions, moduleOn, type ModuleId } from './settings/modules'
+
+// Deathloom fork (W15)
+export const DEFAULT_CLICKS_BACK_KEY = 'Ctrl + Alt + Space'
+export function moduleEnabled (id: ModuleId): boolean {
+  return moduleOn(_config.value?.pob?.modulesOff, id)
+}
 
 const _config = shallowRef<Config | null>(null)
 let _lastSavedConfig: Config | null = null
@@ -854,9 +861,15 @@ function getConfigForHost (): HostConfig {
       }
     }
   }
+  // Deathloom fork (W15): gives every click back to the game; never switched off
+  const clicksBackKey = config.pob?.clicksBackKey === undefined ? DEFAULT_CLICKS_BACK_KEY : config.pob.clicksBackKey
+  if (clicksBackKey) {
+    actions.push({ shortcut: clicksBackKey, action: { type: 'clicks-back' } })
+  }
 
   return {
-    shortcuts: actions,
+    // Deathloom fork (W15): hotkeys of tools switched off in Settings → Switchboard aren't registered
+    shortcuts: filterActions(actions, config.pob?.modulesOff),
     restoreClipboard: config.restoreClipboard,
     // Deathloom fork: each game's own files; PoE2 never falls back to PoE1's
     clientLog: pathForGame(config.game, config.clientLog, config.clientLogPoe2),

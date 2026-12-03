@@ -15,6 +15,7 @@ import SettingsPob from './pob.vue'
 import SettingsAppearance from './appearance.vue'
 import SettingsTools from './tools.vue'
 import SettingsPanels from './panels.vue'
+import SettingsSwitchboard from './switchboard.vue'
 import SettingsLootFilter from './loot-filter.vue'
 import SettingsCallouts from './callouts.vue'
 import { pageMatches, pageText } from './settings-search'
@@ -35,7 +36,8 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     pages: [
       { id: 'general', component: SettingsGeneral, src: './general.vue', keywords: 'game poe1 poe2 path of exile 2 league language client.txt folder window title overlay startup' },
       { id: 'pob', component: SettingsPob, src: './pob.vue', keywords: 'path of building pob builds folder import character impact headless' },
-      { id: 'hotkeys', component: SettingsHotkeys, src: './hotkeys.vue', keywords: 'keys shortcut keyboard ctrl alt shift space price check hotkey' }
+      { id: 'hotkeys', component: SettingsHotkeys, src: './hotkeys.vue', keywords: 'keys shortcut keyboard ctrl alt shift space price check hotkey' },
+      { id: 'switchboard', component: SettingsSwitchboard, src: './switchboard.vue', keywords: 'modules turn off disable tools presets mapper levelling leveling trader price check only clicks stuck mouse safety' }
     ]
   },
   {

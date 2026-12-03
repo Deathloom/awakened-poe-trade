@@ -4,7 +4,7 @@
 import { shallowRef } from 'vue'
 import type { GroupFilesState } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
-import { AppConfig } from '@/web/Config'
+import { AppConfig, moduleEnabled } from '@/web/Config'
 import { gameKey } from '../game-storage'
 import { loadCharLevels, currentChar, progressOf, campaignMs, CHAR_LEVELS_KEY } from '../companion/char-level'
 import { parseWants, BOARD_WANTS_KEY } from './matching'
@@ -97,6 +97,8 @@ export function startGroupSharePublisher () {
     if (e.key === gameKey(BOARD_WANTS_KEY) || e.key === GROUP_SHARE_KEY || e.key === CHAR_LEVELS_KEY) publishNow()
   })
   // levels are recorded in this window: check now and then (a send only when something changed)
-  setInterval(publishNow, 5 * 60_000)
-  setTimeout(publishNow, 60_000)
+  // W15: not while Friends is switched off in Settings → Switchboard
+  const timed = () => { if (moduleEnabled('friends')) publishNow() }
+  setInterval(timed, 5 * 60_000)
+  setTimeout(timed, 60_000)
 }
