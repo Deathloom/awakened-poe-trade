@@ -82,7 +82,7 @@ export const TAB_HELP: Record<string, HelpText> = {
   'reference/alerts': { text: 'Every alert of the last 7 days in one list, newest first, so a missed toast or callout is not lost: trade whispers, price alerts and watched-item moves, map warnings for your build, Path of Building problems, friends\' board matches and new patch notes. Filter by kind, Clear empties it. Kept on this PC only.' },
   'reference/help': { text: 'This page: where everything is, the tools, hotkeys, where to get a build and the FAQ. The <b>?</b> at the top right of every tab opens its part here.' },
 
-  'settings': { text: 'Every setting, in five groups with a search box. <b>Appearance</b>: theme, text size, colour-blind-safe colours. <b>Panels</b>: where each panel shows. <b>Tools</b>: phone link, Save diagnostics. <b>About</b>: Help, What\'s new, the tour and the setup guide.' }
+  'settings': { text: 'Every setting, in five groups with a search box. <b>Appearance</b>: theme, text size, colour-blind-safe colours. <b>Panels</b>: where each panel shows. <b>Tools</b>: phone link, Save diagnostics, the error log. <b>About</b>: Help, What\'s new, the tour and the setup guide.' }
 }
 
 // tools that live inside a tab (or over the game): Help lists them with a link
@@ -125,7 +125,8 @@ export const TOOL_HELP: ToolHelp[] = [
   { id: 'price-lines', name: 'Price lines', where: 'market/watched', how: '⋯ → Price line above / below…', text: 'An alert when an item\'s price crosses your line, on your phone or as a Windows notification.' },
   { id: 'spoken-callouts', name: 'Spoken callouts', where: 'settings', how: 'Settings → Callouts', text: 'Your PC reads trade whispers and dangerous map mods out loud (off by default).' },
   { id: 'recent-alerts', name: 'Recent alerts', where: 'reference/alerts', text: 'Missed a toast? The last 7 days of whispers, price alerts, map warnings and other alerts in one list.' },
-  { id: 'diagnostics', name: 'Save diagnostics', where: 'settings', how: 'Settings → Tools → Save diagnostics…', text: 'One zip of logs and versions for a bug report, with your names and paths taken out.' }
+  { id: 'diagnostics', name: 'Save diagnostics', where: 'settings', how: 'Settings → Tools → Save diagnostics…', text: 'One zip of logs and versions for a bug report, with your names and paths taken out.' },
+  { id: 'error-log', name: 'Error log', where: 'settings', how: 'Settings → Tools → Error log → Open log folder', text: 'Errors and lines a map, waystone or essence scan couldn\'t read are written to orbhoarder.log (capped at about 3 MB) for bug review. Stays on this PC.' }
 ]
 
 // every All tab panel (desktop/all-panels.ts ids)

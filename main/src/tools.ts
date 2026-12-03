@@ -133,6 +133,8 @@ export async function openBackup (): Promise<{ ok: boolean, text?: string, error
 // taken out (see diagnostics.ts). Written only where the person picks; nothing sent.
 export interface DiagnosticsDeps {
   log: () => string
+  // the error log file (earlier runs too)
+  logFile?: () => string
   health: () => Promise<HealthItem[]>
 }
 
@@ -186,6 +188,7 @@ export async function saveDiagnostics (d: DiagnosticsDeps): Promise<{ ok: boolea
       { name: 'system.txt', data: redact(system, id) },
       { name: 'health-check.txt', data: redact(healthText, id) },
       { name: 'log.txt', data: redact(log, id) },
+      ...(d.logFile ? [{ name: 'error-log.txt', data: redact(d.logFile(), id) }] : []),
       ...(settings !== undefined ? [{ name: 'settings.json', data: JSON.stringify(redactSettings(settings, id), null, 2) }] : []),
       ...(watch !== undefined ? [{ name: 'health-watch.json', data: redact(JSON.stringify(watch, null, 2), id) }] : [])
     ])

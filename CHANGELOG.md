@@ -8,7 +8,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
 - **Strategy advisor** (Profit → Advisor, plus Top 3 right now on Mapping → Farming; PoE1 and PoE2): which farming strategy makes the most currency now. A list of this league's popular strategies from public guides (setup Threads and orbs, loot, effort, atlas notes, sources), priced live with poe.ninja and labelled Highest profit, Easiest good option and Cheapest to start (uses your Currency counter total as budget); filter by what your build can run. Drop rates are community estimates; after 10 maps of a strategy in Farming your own numbers replace them. Start run sets Farming to that strategy and its cost per map. PoE2 shows your own strategies until its list is added after the 11 Dec league start.
+- **Error log** (PoE1 and PoE2): errors, warnings and lines a map, waystone or essence scan couldn't read (with everything the scan read from the screen) are also written to `orbhoarder.log` on this PC, for bug review. Capped at about 3 MB (three 1 MB files, the oldest part dropped), sign-in tokens and your home folder taken out. Settings → Tools → Error log shows where it is and opens the folder; Save diagnostics adds it to the .zip.
+
+### Fixed
+- **Map scan** (PoE1 maps and PoE2 waystones): far fewer "not recognized" mods. Mods the game data doesn't mark as map mods (Monsters reflect…, Unaffected by Shock, Players have Point Blank…) are matched too, a long line read in two halves is joined, a mod whose numbers don't fit what was read is skipped for one that does, and the lines of a two-line mod are read as one mod.
 
 ## [1.0.102] - 2026-12-03
 

@@ -48,6 +48,13 @@
       <button class="ui-btn" :disabled="busy === 'diagnostics'" @click="saveDiagnostics"><i class="fas fa-file-archive mr-1" />{{ busy === 'diagnostics' ? 'Collecting…' : 'Save diagnostics…' }}</button>
       <div v-if="diagMsg" class="mt-1" :class="diagErr ? 'text-red-400' : 'text-green-400'">{{ diagMsg }}</div>
     </div>
+    <!-- Deathloom fork (error log): where errors and scan misreads are written -->
+    <div class="mb-4">
+      <div class="text-base mb-1">Error log</div>
+      <div class="text-gray-500 mb-2">Errors, warnings and lines a map, waystone or essence scan couldn't read are also written to a log file, so a bug can be looked at later. It is capped at about 3 MB (the oldest part is dropped) and stays on this PC. Save diagnostics adds it to the .zip.</div>
+      <div v-if="logPath" class="font-mono text-xs text-gray-400 mb-2 break-all">{{ logPath }}</div>
+      <button class="ui-btn" @click="openLogFolder"><i class="fas fa-folder-open mr-1" />Open log folder</button>
+    </div>
     <hr class="mb-4 mx-8 border-gray-700">
 
     <!-- Phone or other devices -->
@@ -115,7 +122,7 @@ export default defineComponent({
     })
     onUnmounted(() => { listener.abort() })
 
-    function ask (op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save', extra: { enabled?: boolean, text?: string } = {}) {
+    function ask (op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open', extra: { enabled?: boolean, text?: string } = {}) {
       return new Promise<Reply>((resolve) => {
         const id = ++requestId
         pending.set(id, resolve)
@@ -161,6 +168,13 @@ export default defineComponent({
       setTimeout(() => { if (copied.value === text) copied.value = '' }, 2000)
     }
 
+    const logPath = ref('')
+    ask('log-info').then(r => { logPath.value = r.logPath ?? '' }, () => {})
+    async function openLogFolder () {
+      const r = await ask('log-open')
+      logPath.value = r.logPath ?? logPath.value
+    }
+
     async function saveDiagnostics () {
       busy.value = 'diagnostics'
       diagMsg.value = ''
@@ -200,7 +214,7 @@ export default defineComponent({
       backupMsg.value = r.message
     }
 
-    return { busy, health, allHealth, runHealth, remote, setRemote, newKey, restart, qrFor, qrSvg, copy, copied, saveBackup, openBackup, saveDiagnostics, diagMsg, diagErr, backupMsg, backupErr, pick, restorePicked }
+    return { busy, health, allHealth, runHealth, remote, setRemote, newKey, restart, qrFor, qrSvg, copy, copied, saveBackup, openBackup, saveDiagnostics, diagMsg, diagErr, logPath, openLogFolder, backupMsg, backupErr, pick, restorePicked }
   }
 })
 </script>

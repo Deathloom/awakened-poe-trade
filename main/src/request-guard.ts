@@ -177,7 +177,9 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // Deathloom fork (Q10): reading / writing loot filter files stays on this PC
   'CLIENT->MAIN::loot-filter',
   // Deathloom fork (Q26): this PC's own timings only (a phone's would mix in its network)
-  'CLIENT->MAIN::health'
+  'CLIENT->MAIN::health',
+  // Deathloom fork (error log): only this PC's scans write to its log file
+  'CLIENT->MAIN::scan-misread'
 ])
 const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-trade-tab', 'open-window-view'])
 const POB_SYNC_FROM_OTHER_DEVICES = new Set(['status', 'pull', 'push', 'syncNow'])
