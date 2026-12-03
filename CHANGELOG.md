@@ -8,6 +8,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.104] - 2026-12-03
+
+### Added
+- **Inscribed Ultimatum value** (price check, PoE1): price checking an Inscribed Ultimatum shows its reward minus its sacrifice at poe.ninja prices (a "Doubles sacrificed Currency / Divination Cards" reward counts the doubled stack in full; a unique reward is that unique's price), a **Worth it / Skip** verdict, what you lose if you fail, and its encounter modifiers flagged when they're risky for your active build (like the map check). A "mirrored copy" reward says to price your rare. PoE2's Inscribed Ultimatum is the Trial of Chaos key, so nothing to price there.
+- **Content value** (Profit → Content value, PoE1; PoE2 shows a note): what each reward of a content is worth today, sorted by profit, with how to get it (click a row) and **How to farm** steps. Inscribed Ultimatums first: rewards by tier (30% to 200% more Monster Life: doubled Divine Orbs and cards, Mageblood, Headhunter, mirrored rare…) from public guides, priced live. Built as one list per content so Heist, Expedition, Sanctum and others can be added later.
+- **Blight content value** (Profit → Content value, PoE1; PoE2 has no Blight): what each of the 13 oils (plus Tainted and Prismatic) sells for, the 8 most valuable Blighted and Blight-ravaged maps on poe.ninja today, and what 16 popular amulet anoints (Whispers of Doom, Charisma, Sovereignty…) cost in oils, recipes from game data. How to farm: atlas, tight maps, towers, anointing Blighted maps.
+- **Breach in Content value** (PoE1 and PoE2): PoE1 shows whether 100 splinters are worth more as a Breachstone (per lord) and which Blessing upgrades pay (unique + Blessing → blessed unique, e.g. Xoph's Heart → Xoph's Blood), with 3.30 farming steps (Breach Threads). PoE2 shows 300 splinters vs a Breachstone and every Catalyst by price. Priced live with poe.ninja.
+- **Essences in Content value** (PoE1 and PoE2): every essence poe.ninja lists, sorted by profit with how to get it. PoE1: Deafening drops, the 3 Shrieking → 1 Deafening vendor upgrade (profit = Deafening minus 3 Shrieking) and the corrupt-only essences (Misery, Envy, Dread, Scorn, Hysteria, Insanity, Horror, Delirium) with a Remnant of Corruption as their cost. PoE2: Greater, Perfect and corrupted essences (a Vaal Orb as cost). How to farm steps for both.
+- **Content value: Delirium** (PoE1 and PoE2): every Delirium Orb (PoE1) or Liquid Emotion (PoE2) poe.ninja lists today, by value, with where it drops; selling 300 Simulacrum Splinters vs combining them into a Simulacrum; and in PoE2 whether upgrading 3 emotions into the next one pays. PoE2 now has a Content value list too.
+
 ## [1.0.103] - 2026-12-03
 
 ### Added
