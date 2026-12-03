@@ -320,6 +320,56 @@ test('item kind: unpriced items guessed from their name', () => {
   assert.equal(blight.find(r => r.id === 'oil:Golden Oil').kind, 'oil')
 })
 
+test('heist: PoE1 only, replicas from the unique lists, experimented bases, no price for blueprints', () => {
+  const h = cv.CONTENT_TABLES.poe1.find(d => d.id === 'heist')
+  assert.ok(h)
+  assert.ok(!cv.CONTENT_TABLES.poe2.some(d => d.id === 'heist'))
+  assert.equal(new Set(h.rows.map(r => r.id)).size, h.rows.length, 'unique row ids')
+  assert.equal(h.rows.filter(r => r.id.startsWith('exp-')).length, 40)
+  assert.ok(h.rows.every(r => r.howTo.length > 20 && (r.reward.length || r.rewardNote)))
+  const prices = [
+    { ns: 'ITEM', name: "Rogue's Marker", chaos: 0.05, type: 'Currency' },
+    { ns: 'ITEM', name: 'Cogwork Ring', chaos: 3, type: 'BaseType' },
+    { ns: 'ITEM', name: 'Cogwork Ring', chaos: 90, variant: '86', type: 'BaseType' },
+    { ns: 'UNIQUE', name: 'Replica Farrul\'s Fur', chaos: 900, type: 'UniqueArmour' },
+    { ns: 'UNIQUE', name: 'Replica Dragonfang\'s Flight', chaos: 400, type: 'UniqueAccessory' },
+    { ns: 'UNIQUE', name: 'Farrul\'s Fur', chaos: 50, type: 'UniqueArmour' }
+  ]
+  const rows = cv.valueRows(h, prices)
+  assert.equal(rows.find(r => r.id === 'exp-cogwork-ring').rewardValue, 3)
+  assert.equal(rows.find(r => r.id === 'exp-cogwork-ring').kind, 'base')
+  const reps = rows.filter(r => r.tier === 'Replica')
+  assert.deepEqual(reps.map(r => r.label), ['Replica Farrul\'s Fur', 'Replica Dragonfang\'s Flight'])
+  assert.ok(reps.every(r => r.kind === 'unique'))
+  assert.equal(rows.find(r => r.id === 'blueprint').profit, null)
+  assert.equal(cv.sortContentRows(rows, 'profit')[0].label, 'Replica Farrul\'s Fur')
+})
+
+test('expedition: both games, artifacts name their vendor, whole-list rows skip named items', () => {
+  const p1 = cv.CONTENT_TABLES.poe1.find(d => d.id === 'expedition')
+  const p2 = cv.CONTENT_TABLES.poe2.find(d => d.id === 'expedition')
+  assert.ok(p1 && p2)
+  for (const d of [p1, p2]) {
+    assert.equal(new Set(d.rows.map(r => r.id)).size, d.rows.length, 'unique row ids')
+    assert.ok(d.rows.every(r => r.howTo.length > 20 && r.reward.length))
+  }
+  assert.equal(p1.rows.filter(r => r.id.startsWith('art-')).length, 16)
+  assert.equal(p1.rows.find(r => r.id === 'art-exceptional-black-scythe-artifact').tier, 'Tujen')
+  assert.match(p1.rows.find(r => r.id === 'refresh-exotic-coinage').howTo, /Tujen/)
+  const prices = [
+    { ns: 'ITEM', name: 'Exotic Coinage', chaos: 4, type: 'Artifact' },
+    { ns: 'ITEM', name: 'Grand Black Scythe Artifact', chaos: 0.1, type: 'Artifact' },
+    { ns: 'ITEM', name: 'Some New Artifact', chaos: 2, type: 'Artifact' }
+  ]
+  const rows = cv.valueRows(p1, prices)
+  assert.equal(rows.filter(r => r.reward[0]?.name === 'Exotic Coinage').length, 1, 'named row only')
+  assert.ok(rows.some(r => r.label === 'Some New Artifact'))
+  assert.equal(cv.sortContentRows(rows, 'profit')[0].label, 'Exotic Coinage')
+  const r2 = cv.valueRows(p2, [{ ns: 'ITEM', name: 'Exotic Coinage', chaos: 1, type: 'Expedition' }, { ns: 'ITEM', name: 'Expedition Logbook', chaos: 5, type: 'Expedition' }])
+  assert.equal(r2.find(r => r.id === 'logbook').rewardValue, 5)
+  assert.equal(r2.length, p2.rows.length)
+})
+
 // Content value wave 2 (3 Dec 2026): Legion (PoE1) and Ritual (PoE1 + PoE2)
 const lg = await import('./.build/legion.mjs')
 const rt = await import('./.build/ritual.mjs')

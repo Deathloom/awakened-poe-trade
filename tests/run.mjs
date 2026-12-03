@@ -138,6 +138,8 @@ const MODULES = {
   delirium: 'renderer/src/web/content-value/delirium.ts',
   essence: 'renderer/src/web/content-value/essence.ts',
   blight: 'renderer/src/web/content-value/blight.ts',
+  heist: 'renderer/src/web/content-value/heist.ts',
+  expedition: 'renderer/src/web/content-value/expedition.ts',
   legion: 'renderer/src/web/content-value/legion.ts',
   ritual: 'renderer/src/web/content-value/ritual.ts',
   'harvest-swap': 'renderer/src/web/price-check/odd-items/harvest-swap.ts',
