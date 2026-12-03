@@ -198,9 +198,10 @@ const POE1: MechanicDef[] = [
     id: 'legion',
     name: 'Legion',
     mechanic: 'Legion',
-    howTo: 'Legion monoliths in maps (Legion atlas passives). Break the frozen army for splinters; 100 make an Emblem that opens a Domain with a General who drops Timeless Jewels.',
+    contentId: 'legion',
+    howTo: 'Legion monoliths in maps (Legion atlas passives). Break the frozen army for splinters; 100 make an Emblem, and 2+ different Emblems open a Domain whose Generals drop Timeless Jewels.',
     drops: [
-      { name: 'Timeless Eternal Emblem', how: '5 kinds of Legion splinters (100 each) combine into one' },
+      { name: 'Timeless Eternal Emblem', how: '100 Timeless Eternal Empire Splinters combine into one' },
       { name: 'Glorious Vanity', how: 'Vaal General (Timeless Vaal Emblem domain)' },
       { name: 'Lethal Pride', how: 'Karui General (Timeless Karui Emblem domain)' },
       { name: 'Militant Faith', how: 'Templar General (Timeless Templar Emblem domain)' },
@@ -211,6 +212,7 @@ const POE1: MechanicDef[] = [
   {
     id: 'ritual',
     name: 'Ritual',
+    contentId: 'ritual',
     howTo: 'Ritual altars in maps (Ritual atlas passives). Do every altar, then spend the tribute at the last one; defer rewards to see them again cheaper.',
     drops: [],
     ninja: [{ type: 'Omen', top: 6, how: 'Ritual rewards (buy them with tribute)' }]
@@ -353,6 +355,7 @@ const POE2: MechanicDef[] = [
   {
     id: 'ritual',
     name: 'Ritual',
+    contentId: 'ritual',
     howTo: 'Ritual altars in maps (Ritual atlas passives, Ritual tablets). Spend tribute on the rewards; Omens are the valuable ones.',
     drops: [],
     ninja: [{ type: 'Ritual', top: 6, how: 'Ritual rewards (buy them with tribute)' }]

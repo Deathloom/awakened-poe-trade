@@ -319,3 +319,48 @@ test('item kind: unpriced items guessed from their name', () => {
   const blight = cv.valueRows(b.BLIGHT_CONTENT, [])
   assert.equal(blight.find(r => r.id === 'oil:Golden Oil').kind, 'oil')
 })
+
+// Content value wave 2 (3 Dec 2026): Legion (PoE1) and Ritual (PoE1 + PoE2)
+const lg = await import('./.build/legion.mjs')
+const rt = await import('./.build/ritual.mjs')
+
+test('legion: PoE1 only, emblem = 100 splinters, one jewel per general, incubators from ninja', () => {
+  assert.ok(cv.CONTENT_TABLES.poe1.some(d => d.id === 'legion'))
+  assert.ok(!cv.CONTENT_TABLES.poe2.some(d => d.id === 'legion'))
+  assert.equal(lg.LEGION_FACTIONS.length, 5)
+  assert.equal(new Set(lg.LEGION_FACTIONS.map(f => f[3])).size, 5)
+  const items = [
+    { ns: 'ITEM', name: 'Timeless Karui Splinter', chaos: 0.5, type: 'Fragment', category: 'fragments' },
+    { ns: 'ITEM', name: 'Timeless Karui Emblem', chaos: 60, type: 'Fragment', category: 'fragments' },
+    { ns: 'UNIQUE', name: 'Lethal Pride', chaos: 20, type: 'UniqueJewel', category: 'unique-jewels' },
+    { ns: 'UNIQUE', name: 'Lethal Pride', chaos: 500, variant: 'seed', type: 'UniqueJewel', category: 'unique-jewels' },
+    ...Array.from({ length: 12 }, (_, i) => ({ ns: 'ITEM', name: `Incubator ${i}`, chaos: i + 1, type: 'Incubator', category: 'incubators' }))
+  ]
+  const rows = cv.valueRows(lg.LEGION_CONTENT, items)
+  const karui = rows.find(r => r.id === 'emblem-karui')
+  assert.equal(karui.costValue, 50)
+  assert.equal(karui.profit, 10)
+  assert.equal(rows.find(r => r.id === 'jewel-lethal-pride').rewardValue, 20)
+  const inc = rows.filter(r => r.id.startsWith('Incubator:'))
+  assert.equal(inc.length, 10)
+  assert.equal(inc[0].label, 'Incubator 11')
+})
+
+test('ritual: omens from the live list (PoE1 + PoE2), vessel rows PoE1 only', () => {
+  for (const g of ['poe1', 'poe2']) assert.ok(cv.CONTENT_TABLES[g].some(d => d.id === 'ritual'), g)
+  const items = [
+    { ns: 'ITEM', name: 'Omen of Amelioration', chaos: 300, category: 'omens', type: 'Omen' },
+    { ns: 'ITEM', name: 'Omen of Amelioration', chaos: 400, category: 'omens', type: 'Omen' },
+    { ns: 'ITEM', name: 'Ritual Splinter', chaos: 0.2, category: 'fragments', type: 'Fragment' },
+    { ns: 'ITEM', name: 'Ritual Vessel', chaos: 30, category: 'fragments', type: 'Fragment' },
+    { ns: 'ITEM', name: 'Chaos Orb', chaos: 1, category: 'currency', type: 'Currency' }
+  ]
+  const r1 = cv.valueRows(rt.RITUAL_CONTENT_POE1, items)
+  assert.deepEqual(r1.filter(r => r.id.startsWith('omen-')).map(r => r.label), ['Omen of Amelioration'])
+  assert.equal(r1.find(r => r.id === 'omen-omen-of-amelioration').rewardValue, 300)
+  assert.equal(r1.find(r => r.id === 'vessel-combine').profit, 10)
+  assert.equal(r1.find(r => r.id === 'vessel-combine').kind, 'fragment')
+  const r2 = cv.valueRows(rt.RITUAL_CONTENT_POE2, items)
+  assert.deepEqual(r2.map(r => r.label), ['Omen of Amelioration'])
+  assert.equal(r2[0].kind, 'omen')
+})
