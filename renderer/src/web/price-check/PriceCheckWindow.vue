@@ -52,11 +52,15 @@
             <p>{{ t(item.error.message) }}</p>
           </ui-error-box>
           <pre class="bg-gray-900 rounded m-4 overflow-x-hidden p-2">{{ item.error.rawText }}</pre>
+          <unknown-item-search v-if="item.error.name === 'item.unknown'" :raw-text="item.error.rawText" />
         </template>
         <template v-else-if="!isPoe2 && item?.isOk()">
           <unidentified-resolver :item="item.value" @identify="handleIdentification($event)" />
+          <unid-spread :name="item.value.info.refName" :show="item.value.rarity === 'Unique' && !!item.value.isUnidentified && !!item.value.info.unique" />
           <shopping-flag :names="[item.value.info.refName]" />
           <sold-before :name="item.value.info.refName" />
+          <!-- Deathloom fork (W6 rest): Harvest swap worth it? (PoE1 only) -->
+          <harvest-swap :name="item.value.info.refName" />
           <!-- Deathloom fork (W7): map value for your farming goal + poe.ninja price -->
           <map-value v-if="item.value.category === 'Map'" :raw-text="item.value.rawText" game="poe1" :item="item.value" class="mt-2" />
           <drop-info game="poe1" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
@@ -108,6 +112,9 @@ import DropInfo from './drop-info/DropInfo.vue'
 import MapValue from '@/web/map-check/MapValue.vue'
 import RateLimiterState from './trade/RateLimiterState.vue'
 import UnidentifiedResolver from './unidentified-resolver/UnidentifiedResolver.vue'
+import UnidSpread from './unidentified-resolver/UnidSpread.vue'
+import HarvestSwap from './odd-items/HarvestSwap.vue'
+import UnknownItemSearch from './odd-items/UnknownItemSearch.vue'
 import CheckPositionCircle from './CheckPositionCircle.vue'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import ItemQuickPrice from '@/web/ui/ItemQuickPrice.vue'
@@ -169,6 +176,9 @@ export default defineComponent({
     InstantCard,
     OpenAs,
     UnidentifiedResolver,
+    UnidSpread,
+    HarvestSwap,
+    UnknownItemSearch,
     BackgroundInfo,
     RelatedItems,
     ShoppingFlag,

@@ -40,6 +40,7 @@
       <button v-if="!compact && layout" class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': jewelPanel }"
         title="Jewels: a small map of the whole tree with each jewel's socket numbered, and the list (click one to zoom to it)"
         @click="jewelPanel = !jewelPanel"><i class="fas fa-gem" />{{ treeJewelList.length + clusterSubJewels.length || '' }}</button>
+      <build-card-button v-if="!compact && activePath && alloc" :path="activePath" :layout="layout" />
       <button class="ui-btn ui-btn-quiet" title="Fit the tree in the window" @click="fit"><i class="fas fa-expand" /></button>
       <button class="ui-btn ui-btn-quiet" title="Reload (and fetch the character again, rate-limited)"
         :disabled="loading" @click="request(true)"><i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
@@ -111,6 +112,7 @@ import type { PobTreeAlloc, PobTreeArt, PobTreeJewel, PobTreeMapLayout, PobTreeM
 import { groupDiscs, paintBackdrop, paintGroupDiscs } from '../ui/tree-paint'
 import { currentPlan as plan, planStep, stepPlan as stepPlanStore, jumpPlanToLevel, treeLayout } from './plan-store'
 import TreeStepper from '../ui/TreeStepper.vue'
+import BuildCardButton from './BuildCardButton.vue'
 
 const props = defineProps<{
   // levelling view: colours from the levelling plan (taken / next / later) and

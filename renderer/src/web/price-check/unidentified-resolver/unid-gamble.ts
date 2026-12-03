@@ -55,3 +55,32 @@ export function gambleSummary (rows: readonly GambleRow[]): GambleSummary | null
     average: prices.reduce((a, b) => a + b, 0) / prices.length
   }
 }
+
+// Deathloom fork (W6 rest, 3 Dec): one unique, many prices. Watcher's Eye, Forbidden
+// Flame/Flesh and Timeless jewels are worth very different amounts once identified
+// (which mods, which ascendancy, which seed). poe.ninja lists each kind as its own
+// variant; the spread of those is what identifying the item gambles on.
+export interface IdentifiedSpread {
+  low: number
+  high: number
+  // priced poe.ninja versions of this unique
+  versions: number
+  // the dearest few (variant text as poe.ninja names it)
+  top: Array<{ variant: string, chaos: number }>
+}
+
+export function identifiedSpread (name: string, listings: readonly PriceListing[], topN = 3): IdentifiedSpread | null {
+  const own = listings.filter(l => l.ns === 'UNIQUE' && l.name === name && Number.isFinite(l.chaos) && l.chaos > 0 &&
+    !(l.variant && SKIP_VARIANT.test(l.variant)))
+  if (own.length < 2) return null
+  const prices = own.map(l => l.chaos)
+  const low = Math.min(...prices)
+  const high = Math.max(...prices)
+  // one price, or near enough: nothing to gamble on
+  if (high < low * 1.5) return null
+  const top = [...own]
+    .sort((a, b) => b.chaos - a.chaos)
+    .slice(0, topN)
+    .map(l => ({ variant: l.variant ?? '', chaos: l.chaos }))
+  return { low, high, versions: own.length, top }
+}
