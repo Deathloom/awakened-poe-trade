@@ -51,15 +51,16 @@
           <span v-if="r.missing.length" class="text-gray-500" :title="`No poe.ninja price, not counted: ${r.missing.join(', ')}`">({{ r.missing.length }} unpriced)</span>
           <button class="ui-btn ui-btn-quiet px-1 ml-auto" :title="startTitle(r)" @click="startRun(r)"><i class="fas fa-play mr-1" />Start run</button>
         </div>
+        <!-- atlas trees: always shown, own row so it stands out (Gerhard, beta feedback 3 Dec) -->
+        <div v-if="r.def && (r.def.trees?.length || canMakeTree(r))" class="mt-1 flex flex-wrap items-center gap-1 rounded border border-gray-700 bg-gray-900 px-1.5 py-1">
+          <span class="text-gray-400 mr-1"><i class="fas fa-project-diagram mr-1" />Atlas tree</span>
+          <button v-if="canMakeTree(r)" class="ui-btn ui-btn-primary px-2" :title="makeTitle(r)" @click="makeTree(r)"><i class="fas fa-magic mr-1" />Make tree</button>
+          <button v-for="l of r.def.trees ?? []" :key="l.url" class="rounded-full border border-gray-600 bg-gray-800 hover:bg-gray-700 hover:border-gray-400 px-2 py-0.5 text-gray-200" :title="`${l.label} by ${l.by}, on ${l.site}${l.likes ? ` (${l.likes} likes)` : ''}. Opens in your browser.`" @click="openUrl(l.url)"><i class="fas fa-external-link-alt mr-1 text-gray-500" />{{ l.label }} <span class="text-gray-400">· {{ l.by }}</span></button>
+          <span v-if="treeMsg[r.id]" class="w-full" :class="treeMsg[r.id].startsWith('!') ? 'text-red-400' : 'text-green-300'">{{ treeMsg[r.id].replace(/^!/, '') }}</span>
+        </div>
         <div v-if="open === r.id && r.def" class="mt-1 pl-3 space-y-0.5 text-gray-300">
           <div><span class="text-gray-500">Loot:</span> {{ r.def.loot }}</div>
           <div><span class="text-gray-500">Atlas:</span> {{ r.def.atlas }}</div>
-          <div v-if="r.def.trees?.length || canMakeTree(r)" class="flex flex-wrap items-baseline gap-x-2">
-            <span class="text-gray-500">Atlas trees:</span>
-            <button v-if="canMakeTree(r)" class="ui-btn ui-btn-quiet px-1" :title="makeTitle(r)" @click="makeTree(r)"><i class="fas fa-magic mr-1" />Make tree</button>
-            <a v-for="l of r.def.trees ?? []" :key="l.url" href="#" class="hover:underline text-blue-300" :title="`${l.label} by ${l.by}, on ${l.site}${l.likes ? ` (${l.likes} likes)` : ''}. Opens in your browser.`" @click.prevent="openUrl(l.url)">{{ l.label }} <span class="text-gray-500">({{ l.by }} · {{ l.site }})</span></a>
-            <span v-if="treeMsg[r.id]" class="w-full" :class="treeMsg[r.id].startsWith('!') ? 'text-red-400' : 'text-green-300'">{{ treeMsg[r.id].replace(/^!/, '') }}</span>
-          </div>
           <div><span class="text-gray-500">Per map:</span> {{ itemsText(r.def.perMap) }}</div>
           <div v-if="r.def.startup.length"><span class="text-gray-500">Buy first:</span> {{ itemsText(r.def.startup) }}</div>
           <div v-if="r.def.drops.length"><span class="text-gray-500">Drops/map (estimate):</span> {{ itemsText(r.def.drops) }}</div>
