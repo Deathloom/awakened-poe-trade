@@ -14,6 +14,9 @@ import { HEIST_CONTENT } from './heist'
 import { EXPEDITION_CONTENT_POE1, EXPEDITION_CONTENT_POE2 } from './expedition'
 import { LEGION_CONTENT } from './legion'
 import { RITUAL_CONTENT_POE1, RITUAL_CONTENT_POE2 } from './ritual'
+import { BESTIARY_CONTENT } from './bestiary'
+import { BETRAYAL_CONTENT } from './betrayal'
+import { HARVEST_CONTENT } from './harvest'
 import { ITEM_KINDS, itemKindByName, itemKindOf, type ItemKind } from './item-kind'
 
 export interface ContentItem {
@@ -71,7 +74,8 @@ export interface NinjaRowsSpec {
 }
 
 export const CONTENT_TABLES: Record<Game, ContentDef[]> = {
-  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT, ESSENCE_CONTENT_POE1, DELIRIUM_POE1, LEGION_CONTENT, RITUAL_CONTENT_POE1, HEIST_CONTENT, EXPEDITION_CONTENT_POE1],
+  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT, ESSENCE_CONTENT_POE1, DELIRIUM_POE1, LEGION_CONTENT, RITUAL_CONTENT_POE1, HEIST_CONTENT, EXPEDITION_CONTENT_POE1, BESTIARY_CONTENT, HARVEST_CONTENT, BETRAYAL_CONTENT],
+  // Bestiary, Harvest and Betrayal are PoE1 only (PoE2 has none of them, 3 Dec 2026).
   // PoE2's Trial of Chaos uses Inscribed Ultimatums as a key (no sacrifice / reward
   // trade), so Ultimatum has no PoE2 list.
   // PoE2 has no Legion (its Timeless splinters are "Not in game").

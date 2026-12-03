@@ -414,3 +414,48 @@ test('ritual: omens from the live list (PoE1 + PoE2), vessel rows PoE1 only', ()
   assert.deepEqual(r2.map(r => r.label), ['Omen of Amelioration'])
   assert.equal(r2[0].kind, 'omen')
 })
+
+// Content value wave 2 (3 Dec 2026): Bestiary, Harvest, Betrayal (PoE1 only)
+test('wave 2: Bestiary top beasts, Harvest lifeforce + swaps, Betrayal cards', async () => {
+  const be = await import('./.build/bestiary.mjs')
+  const h = await import('./.build/harvest.mjs')
+  const bt = await import('./.build/betrayal.mjs')
+  for (const id of ['bestiary', 'harvest', 'betrayal']) {
+    assert.ok(cv.CONTENT_TABLES.poe1.some(d => d.id === id), id)
+    assert.ok(!cv.CONTENT_TABLES.poe2.some(d => d.id === id), id)
+  }
+  const I = [
+    { ns: 'CAPTURED_BEAST', name: 'Craicic Chimeral', chaos: 80, type: 'Beast', category: 'beasts' },
+    { ns: 'CAPTURED_BEAST', name: 'Fenumal Plagued Arachnid', chaos: 50, type: 'Beast', category: 'beasts' },
+    { ns: 'ITEM', name: 'Vivid Crystallised Lifeforce', chaos: 0.02, category: 'currency' },
+    { ns: 'ITEM', name: 'Wild Crystallised Lifeforce', chaos: 0.01, category: 'currency' },
+    { ns: 'ITEM', name: 'Primal Crystallised Lifeforce', chaos: 0.01, category: 'currency' },
+    { ns: 'ITEM', name: 'Dense Fossil', chaos: 2, category: 'fossils' },
+    { ns: 'ITEM', name: 'Fractured Fossil', chaos: 40, category: 'fossils' },
+    { ns: 'ITEM', name: 'Pristine Fossil', chaos: 8, category: 'fossils' },
+    { ns: 'ITEM', name: 'Veiled Chaos Orb', chaos: 10, category: 'currency' },
+    { ns: 'DIVINATION_CARD', name: 'The Fool', chaos: 3 }
+  ]
+  const beasts = cv.valueRows(be.BESTIARY_CONTENT, I)
+  assert.deepEqual(beasts.filter(r => r.tier === 'Beast').map(r => r.label), ['Craicic Chimeral', 'Fenumal Plagued Arachnid'])
+  assert.equal(beasts.find(r => r.id === 'craft:split').costValue, 50)
+  assert.equal(beasts.find(r => r.tier === 'Beast').kind, 'beast')
+
+  const hv = cv.valueRows(h.HARVEST_CONTENT, I)
+  const vivid = hv.find(r => r.id === 'lf:Vivid Crystallised Lifeforce')
+  assert.ok(Math.abs(vivid.rewardValue - 20) < 1e-9)
+  const gamble = hv.find(r => r.id === 'craft:card-gamble')
+  assert.ok(Math.abs(gamble.costValue - 40) < 1e-9)
+  assert.equal(gamble.profit, null)
+  const swap = hv.find(r => r.id === 'swap:fossil')
+  assert.equal(swap.label, 'Swap Dense Fossil → random Fossil')
+  assert.ok(Math.abs(swap.profit - (24 - 2)) < 1e-9) // average of 40 and 8, minus 2
+  assert.equal(swap.kind, 'fossil')
+  // fewer than 3 listed → no swap row
+  assert.ok(!hv.some(r => r.id === 'swap:catalyst'))
+
+  const bet = cv.valueRows(bt.BETRAYAL_CONTENT, I)
+  assert.equal(bet.find(r => r.id === 'veiled-chaos').rewardValue, 10)
+  assert.equal(bet.find(r => r.id === 'card:The Fool').kind, 'card')
+  assert.equal(bet.find(r => r.id === 'bench:vorici').profit, null)
+})

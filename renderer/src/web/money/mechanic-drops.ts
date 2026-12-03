@@ -157,6 +157,7 @@ const POE1: MechanicDef[] = [
     id: 'harvest',
     name: 'Harvest',
     mechanic: 'Harvest',
+    contentId: 'harvest',
     howTo: 'Portal to the Sacred Grove (Harvest atlas passives). Grow and kill the seed monsters for Crystallised Lifeforce; Oshabi can appear at the end.',
     drops: [
       { name: 'Sacred Crystallised Lifeforce', how: 'Harvest monsters (rare)' },
@@ -230,6 +231,7 @@ const POE1: MechanicDef[] = [
   {
     id: 'betrayal',
     name: 'Betrayal',
+    contentId: 'betrayal',
     howTo: 'Jun\'s Immortal Syndicate in maps (Betrayal atlas passives). Fight members, build Research safehouses; Catarina\'s Mastermind fight at the end.',
     drops: [{ name: 'Veiled Chaos Orb', how: 'Syndicate members and safehouses' }],
     cards: [
@@ -245,6 +247,7 @@ const POE1: MechanicDef[] = [
   {
     id: 'bestiary',
     name: 'Bestiary',
+    contentId: 'bestiary',
     howTo: 'Einhar in maps (Bestiary atlas passives, Bestiary scarabs). Capture red beasts with nets and sell them as beasts on trade.',
     drops: [],
     ninja: [{ type: 'Beast', top: 6, how: 'captured with Einhar in maps (sold as beasts)' }],
