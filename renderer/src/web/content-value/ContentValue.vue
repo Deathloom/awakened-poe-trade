@@ -51,6 +51,7 @@
               <td colspan="5" class="pl-5 pb-1 text-gray-400">
                 <div>{{ r.howTo }}</div>
                 <div v-if="r.costNote" class="text-gray-500">Sacrifice: {{ r.costNote }}</div>
+                <div v-else-if="r.cost.length" class="text-gray-500">Costs: {{ r.cost.map(c => `${c.name} x${c.qty}`).join(', ') }}</div>
                 <div v-if="r.rewardNote" class="text-gray-500">Reward: {{ r.rewardNote }}</div>
                 <div v-if="r.missing.length" class="text-gray-500">No poe.ninja price: {{ r.missing.join(', ') }}</div>
               </td>
