@@ -19,6 +19,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 - **Clearer sub-tabs and Content value list** (PoE1 and PoE2): sub-tabs everywhere (Profit's Advisor, Content value, Gems…, and the other panels) now look like tabs, each framed, the open one lit in the theme colour. Some windows showed them as plain text because their style only loaded with a menu. Content value picks its content with tabs instead of a drop-down, shows a **Great / Good / Small / Skip** verdict and a profit bar on every row without opening it, sorts by clicking the Reward, Value or Profit header, names the best pick above the list, and keeps the numbers next to the names on a wide window.
 
+### Fixed
+- **Tree over the game** now draws the tree picked in the Build tab (PoE1 and PoE2) and switches as soon as you pick another tree, build or character there. When that tree is one of the build's levelling trees you still step along its levelling order.
+
 ## [1.0.103] - 2026-12-03
 
 ### Added

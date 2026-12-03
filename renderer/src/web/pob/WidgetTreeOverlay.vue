@@ -12,7 +12,7 @@
       <span v-if="error" class="text-red-400">{{ error }}</span>
       <span v-else-if="loading && !layout" class="text-gray-400">Loading the tree from Path of Building…</span>
       <template v-else-if="drawn">
-        <span v-if="phaseTitle" class="text-gray-400" :title="'Levelling tree picked in Levelling → Next steps'">{{ phaseTitle }}</span>
+        <span v-if="treeTitle" class="text-gray-400" title="The tree picked in the Build tab">{{ treeTitle }}</span>
         <span><i class="fas fa-circle text-cyan-300" /> next</span>
         <span><i class="fas fa-circle text-orange-400" /> to take ({{ drawn.todo }})</span>
         <tree-stepper v-if="step" :pos="step.pos" :len="step.len" @step="doStep" />
@@ -119,7 +119,6 @@ const plan = shallowRef<PobPlan | null>(null)
 const rid = (n: number) => (((Date.now() & 0x3ffffff) * 8 + n) | 0)
 let mapReq = 0
 let planReq = 0
-let planRetried = false
 
 const lsMap = Host.onEvent('MAIN->CLIENT::pob-tree-map', (e) => {
   if (e.requestId !== mapReq) return
@@ -130,25 +129,16 @@ const lsMap = Host.onEvent('MAIN->CLIENT::pob-tree-map', (e) => {
   alloc.value = e.alloc
   draw()
 })
-const PHASE_KEY = 'deathloom.plan-phase.v1'
-function phaseFor (build: string | undefined): string | undefined {
-  if (!build) return undefined
-  try { const v = JSON.parse(localStorage.getItem(PHASE_KEY) ?? '{}'); return typeof v?.[build] === 'string' ? v[build] : undefined } catch { return undefined }
-}
-let buildName: string | undefined
+// Deathloom fork (Gerhard 3 Dec 2026): draw the tree picked in the Build tab
+// (the build's loadout), not the levelling tree picked in Next steps. When that
+// tree is one of the build's levelling trees, step along its levelling order.
+let buildsReq = 0
+const treeTitle = ref<string | undefined>(undefined)
 const lsPlan = Host.onEvent('MAIN->CLIENT::pob-plan', (e) => {
   if (e.requestId !== planReq) return
-  if (!e.ok) { plan.value = null; draw(); return }
-  // the levelling tree picked for this build (Next steps): ask again for that one
-  buildName = e.build?.name
-  const want = phaseFor(buildName)
-  if (e.plan && want && e.plan.phases[e.plan.phase - 1]?.title !== want && e.plan.phases.some(p => p.title === want) && !planRetried) {
-    planRetried = true
-    requestPlan()
-    return
-  }
-  planRetried = false
-  plan.value = e.plan ?? null
+  const p = e.ok ? e.plan : undefined
+  // PoB falls back to the first levelling tree when the title isn't one of them
+  plan.value = p && treeTitle.value != null && p.phases[p.phase - 1]?.title === treeTitle.value ? p : null
   draw()
 })
 function requestPlan () {
@@ -156,17 +146,29 @@ function requestPlan () {
   planReq = rid(3)
   Host.sendEvent({
     name: 'CLIENT->MAIN::pob-plan',
-    payload: { requestId: planReq, level: currentChar(levels)?.level ?? 1, questPoints: levels.questPoints ?? 0, phase: phaseFor(buildName) }
+    payload: { requestId: planReq, level: currentChar(levels)?.level ?? 1, questPoints: levels.questPoints ?? 0, phase: treeTitle.value }
   })
 }
 function request () {
   loading.value = true
   mapReq = rid(1)
   Host.sendEvent({ name: 'CLIENT->MAIN::pob-tree-map', payload: { requestId: mapReq, haveVersion: layout.value ? version : undefined } })
-  requestPlan()
+  // which tree the Build tab has picked; the plan follows from the reply
+  buildsReq = rid(5)
+  Host.sendEvent({ name: 'CLIENT->MAIN::pob-builds', payload: { requestId: buildsReq } })
 }
-// another build / loadout picked somewhere: follow it while shown
-const lsBuilds = Host.onEvent('MAIN->CLIENT::pob-builds', (e) => { if (e.ok && shown.value) request() })
+const lsBuilds = Host.onEvent('MAIN->CLIENT::pob-builds', (e) => {
+  if (e.requestId === buildsReq) {
+    const lo = e.ok ? e.loadouts : undefined
+    treeTitle.value = lo?.trees.find(t => t.id === lo.active.spec)?.title
+    requestPlan()
+    return
+  }
+  // another build / loadout picked in this window: follow it while shown
+  if (e.ok && shown.value) request()
+})
+// picked in the desktop window (Build tab) or by the played character: every window hears this
+const lsChar = Host.onEvent('MAIN->CLIENT::pob-character', () => { if (shown.value) request() })
 watch(shown, (v) => { if (v) { request(); nextTick(draw).catch(() => {}) } else stopAlign() })
 watch(game, () => { layout.value = null; plan.value = null; if (shown.value) request() })
 if (shown.value) request()
@@ -192,10 +194,6 @@ function doStep (delta: number) {
   const st = step.value
   if (st) moveStep(st.key, st.pos, delta, st.len)
 }
-const phaseTitle = computed(() => {
-  const p = plan.value
-  return p && p.phases.length > 1 ? p.phases[p.phase - 1]?.title : ''
-})
 const drawn = computed(() => {
   const lay = layout.value
   if (!lay) return null
@@ -359,7 +357,7 @@ function pickAt (v: OverlayView, sx: number, sy: number) {
 }
 
 onUnmounted(() => {
-  lsMap.abort(); lsPlan.abort(); lsBuilds.abort(); lsKey.abort()
+  lsMap.abort(); lsPlan.abort(); lsBuilds.abort(); lsChar.abort(); lsKey.abort()
   if (raf) cancelAnimationFrame(raf)
 })
 </script>
