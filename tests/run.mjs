@@ -131,6 +131,8 @@ const MODULES = {
   'strategy-advisor': 'renderer/src/web/money/strategy-advisor.ts',
   'strategy-table': 'renderer/src/web/money/strategy-table.ts',
   'unid-gamble': 'renderer/src/web/price-check/unidentified-resolver/unid-gamble.ts',
+  'content-value': 'renderer/src/web/content-value/content-value.ts',
+  ultimatum: 'renderer/src/web/content-value/ultimatum.ts',
   'harvest-swap': 'renderer/src/web/price-check/odd-items/harvest-swap.ts',
   'unknown-item': 'renderer/src/web/price-check/odd-items/unknown-item.ts',
   'cluster-picker': 'renderer/src/web/price-check/odd-items/cluster-picker.ts',
