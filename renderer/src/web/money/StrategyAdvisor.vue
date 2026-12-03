@@ -20,6 +20,54 @@
     </div>
   </div>
   <div v-else class="flex-1 min-h-0 flex flex-col text-xs">
+    <!-- Deathloom fork (mechanic drops, 3 Dec 2026): every league mechanic's drops and div cards, by value -->
+    <div class="flex items-center gap-1 px-2 pt-1 shrink-0">
+      <button class="ui-tab" :class="{ 'ui-tab-on': view === 'strategies' }" title="Farming strategies by profit per hour" @click="setView('strategies')">Strategies</button>
+      <button class="ui-tab" :class="{ 'ui-tab-on': view === 'drops' }" title="What each league mechanic drops (key items and divination cards), how to get it and what it's worth today" @click="setView('drops')">Mechanic drops</button>
+    </div>
+    <template v-if="view === 'drops'">
+      <div class="px-2 py-1 text-gray-400 shrink-0">League mechanics by their most valuable drop at today's poe.ninja prices. Click one for its drops{{ game === 'poe1' ? ', the divination cards only it drops' : '' }} and how to get them.</div>
+      <div class="flex-1 min-h-0 overflow-y-auto px-2">
+        <div v-if="!mechRows.length" class="text-gray-500 py-1">No mechanic list for this game yet.</div>
+        <div v-for="m of mechRows" :key="m.def.id" class="border-t border-gray-700 py-1">
+          <button class="w-full flex flex-wrap items-baseline gap-2 text-left" :title="openMech === m.def.id ? 'Hide' : 'Show drops, cards and how to get them'" @click="openMech = openMech === m.def.id ? null : m.def.id">
+            <span class="hover:underline"><i class="fas text-gray-500 mr-1" :class="openMech === m.def.id ? 'fa-caret-down' : 'fa-caret-right'" />{{ m.def.name }}</span>
+            <span v-if="m.best" class="text-gray-400 truncate">best: {{ m.best.name }}<template v-if="m.best.card"> (card)</template></span>
+            <span v-else class="text-gray-500">{{ ninja.initialLoading() ? 'loading prices…' : 'no poe.ninja prices' }}</span>
+            <span v-if="m.cards.length" class="text-gray-500">{{ m.cards.length }} card{{ m.cards.length === 1 ? '' : 's' }}</span>
+            <span class="ml-auto font-mono text-yellow-300">{{ m.best?.value != null ? money(m.best.value) : '–' }}</span>
+          </button>
+          <div v-if="openMech === m.def.id" class="mt-1 pl-3 space-y-1 text-gray-300">
+            <div><span class="text-gray-500">How to get it:</span> {{ m.def.howTo }}</div>
+            <div class="flex flex-wrap items-center gap-1">
+              <button v-if="m.def.contentId && hasContent(m.def.contentId)" class="adv-btn" title="Every reward of this content, priced, with how to farm it (Profit → Content value)" @click="openContent(m.def.contentId)"><i class="fas fa-list mr-1" />Content value</button>
+              <button v-for="r of strategiesOf(m.def)" :key="r.id" class="adv-btn" :title="`Strategy: ${r.name} (${money(r.perHour)}/h)`" @click="showStrategy(r.id)"><i class="fas fa-compass mr-1" />{{ r.name }}</button>
+            </div>
+            <table v-if="m.drops.length" class="w-full">
+              <tr class="text-gray-500"><th class="text-left font-normal">Key drops</th><th class="text-left font-normal pl-2">How to get it</th><th class="text-right font-normal">Value</th></tr>
+              <tr v-for="d of m.drops" :key="d.name" class="align-top">
+                <td class="whitespace-nowrap"><a v-if="d.url" href="#" class="hover:underline" :title="`${d.name} on poe.ninja`" @click.prevent="openUrl(d.url)">{{ d.name }}</a><span v-else>{{ d.name }}</span></td>
+                <td class="pl-2 text-gray-400">{{ d.how }}</td>
+                <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : ''">{{ d.value == null ? '–' : money(d.value) }}</td>
+              </tr>
+            </table>
+            <table v-if="m.cards.length" class="w-full">
+              <tr class="text-gray-500"><th class="text-left font-normal">Divination cards (only from here)</th><th class="text-left font-normal pl-2">Drops from</th><th class="text-right font-normal">Value</th></tr>
+              <tr v-for="d of m.cards" :key="d.name" class="align-top">
+                <td class="whitespace-nowrap"><a v-if="d.url" href="#" class="hover:underline" :title="`${d.name} on poe.ninja`" @click.prevent="openUrl(d.url)">{{ d.name }}</a><span v-else>{{ d.name }}</span></td>
+                <td class="pl-2 text-gray-400">{{ d.how }}</td>
+                <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : 'One card; Profit → Div cards shows the full set vs its reward'">{{ d.value == null ? '–' : money(d.value) }}</td>
+              </tr>
+            </table>
+            <div v-else-if="game === 'poe1'" class="text-gray-500">No divination card drops only from {{ m.def.name }}; it drops the general cards any map drops.</div>
+          </div>
+        </div>
+      </div>
+      <div class="px-2 py-1 text-gray-500 shrink-0">
+        <i class="fas fa-info-circle mr-1" />Prices from poe.ninja.<template v-if="game === 'poe1'"> Card drop sources from the <a href="#" class="hover:underline" @click.prevent="openUrl(WIKI_CARDS)">PoE Wiki</a> ({{ CARDS_UPDATED }}).</template><template v-else> PoE2 has no divination cards.</template> Values are one item at today's price; how often it drops varies.
+      </div>
+    </template>
+    <template v-else>
     <div class="flex flex-wrap items-center gap-2 px-2 py-1 shrink-0">
       <label class="flex items-center gap-1 text-gray-400" title="Hide strategies your build can't run">My build:
         <select v-model="build" class="bg-gray-900 rounded px-1 py-0.5" @change="saveBuild">
@@ -33,7 +81,7 @@
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-2">
       <div v-if="!rows.length" class="text-gray-500 py-1">{{ emptyText }}</div>
-      <div v-for="r of rows" :key="r.id" class="border-t border-gray-700 py-1">
+      <div v-for="r of rows" :key="r.id" :data-strategy="r.id" class="border-t border-gray-700 py-1">
         <div class="flex flex-wrap items-baseline gap-2">
           <button class="text-left hover:underline" :title="open === r.id ? 'Hide details' : 'Show setup and steps'" @click="open = open === r.id ? null : r.id">
             <i class="fas text-gray-500 mr-1" :class="open === r.id ? 'fa-caret-down' : 'fa-caret-right'" />{{ r.name }}</button>
@@ -66,6 +114,7 @@
           <div v-if="r.def.startup.length"><span class="text-gray-500">Buy first:</span> {{ itemsText(r.def.startup) }}</div>
           <div v-if="r.def.drops.length"><span class="text-gray-500">Drops/map (estimate):</span> {{ itemsText(r.def.drops) }}</div>
           <ul class="list-disc pl-4"><li v-for="(p, i) of r.def.prep" :key="i">{{ p }}</li></ul>
+          <div v-if="mechOf(r)"><button class="adv-btn" :title="`What ${mechName(r)} drops (key items and divination cards), how to get it and what it's worth`" @click="showMechanicOf(r)"><i class="fas fa-gem mr-1" />{{ mechName(r) }} drops &amp; cards</button></div>
           <div class="text-gray-500">Sources:
             <a v-for="(s, i) of r.def.sources" :key="s" href="#" class="hover:underline mr-2" @click.prevent="openUrl(s)">{{ hostOf(s) }}{{ i < r.def.sources.length - 1 ? ',' : '' }}</a>
           </div>
@@ -75,11 +124,12 @@
     <div class="px-2 py-1 text-gray-500 shrink-0">
       <i class="fas fa-info-circle mr-1" />Prices from poe.ninja. Drop rates and maps per hour are community estimates from public guides; after {{ OWN_RUNS_MIN }} maps of a strategy in Farming (Start run sets it) your own numbers replace them.
     </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { gameKey } from '../game-storage'
 import { useMarket } from '../market-history/use-market'
@@ -91,10 +141,13 @@ import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '../companion/pla
 import { COUNTER_KEY, counterTotal, loadCounter } from './money'
 import { strategyTable, type StrategyItem } from './strategy-table'
 import { openView } from '../help/help-nav'
+import { CONTENT_TABLES } from '../content-value/content-value'
+import { openContent } from '../content-value/content-nav'
+import { CARDS_UPDATED, WIKI_CARDS, mechanicFor, mechanicRows, mechanicTable, type MechanicDef } from './mechanic-drops'
 import { LABEL_TEXT, OWN_RUNS_MIN, START_MAPS, adviseStrategies, topThree, type AdvisorRow, type BuildLevel } from './strategy-advisor'
 
 const props = defineProps<{ compact?: boolean }>()
-const { money, league, divine, itemPrice, ninja } = useMarket()
+const { money, league, divine, itemPrice, ninja, all } = useMarket()
 ninja.queuePricesFetch()
 
 const game = computed(() => AppConfig().game === 'poe2' ? 'poe2' : 'poe1')
@@ -145,6 +198,34 @@ const rows = computed(() => adviseStrategies({
 }))
 const top = computed(() => topThree(rows.value))
 const open = ref<string | null>(null)
+
+// Deathloom fork (mechanic drops, 3 Dec 2026): Strategies | Mechanic drops
+const VIEW_KEY = 'deathloom.advisor-view.v1'
+const view = ref<'strategies' | 'drops'>((() => {
+  try { return localStorage.getItem(VIEW_KEY) === 'drops' ? 'drops' : 'strategies' } catch { return 'strategies' }
+})())
+function setView (v: 'strategies' | 'drops') {
+  view.value = v
+  try { localStorage.setItem(VIEW_KEY, v) } catch {}
+}
+const mechDefs = computed(() => mechanicTable(game.value))
+const mechRows = computed(() => view.value === 'drops' ? mechanicRows(mechDefs.value, all.value) : [])
+const openMech = ref<string | null>(null)
+function mechOf (r: AdvisorRow) { return r.mechanic ? mechanicFor(mechDefs.value, r.mechanic) : null }
+function strategiesOf (m: MechanicDef) { return rows.value.filter(r => r.def && mechanicFor(mechDefs.value, r.mechanic)?.id === m.id) }
+function hasContent (id: string) { return CONTENT_TABLES[game.value].some(d => d.id === id) }
+function mechName (r: AdvisorRow) { return mechOf(r)?.name ?? '' }
+function showMechanicOf (r: AdvisorRow) {
+  const m = mechOf(r)
+  if (!m) return
+  setView('drops')
+  openMech.value = m.id
+}
+function showStrategy (id: string) {
+  setView('strategies')
+  open.value = id
+  nextTick(() => { document.querySelector(`[data-strategy="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }) }).catch(() => {})
+}
 
 const emptyText = computed(() => table.value.strategies.length
   ? (ninja.initialLoading() ? 'Loading prices from poe.ninja…' : 'No priced strategy for this build yet.')
