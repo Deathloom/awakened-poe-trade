@@ -9,6 +9,8 @@
     <price-trend v-else
       :item="item"
       :filters="itemFilters" />
+    <!-- Deathloom fork (W6 rest): same cluster jewel, another enchant -->
+    <cluster-picker v-if="item.category === 'Cluster Jewel'" :item="item" :stats="itemStats" />
     <filters-block
       ref="filtersComponent"
       :filters="itemFilters"
@@ -68,6 +70,7 @@ import StackValue from './expected-value/StackValue.vue'
 import DustValue from './expected-value/DustValue.vue'
 import FilterName from './filters/FilterName.vue'
 import BuildImpact from './build-impact/BuildImpact.vue'
+import ClusterPicker from './odd-items/ClusterPicker.vue'
 import { CATEGORY_TO_TRADE_ID, createTradeRequest } from './trade/pathofexile-trade'
 import { AppConfig } from '@/web/Config'
 import { FilterPreset } from './filters/interfaces'
@@ -88,7 +91,8 @@ export default defineComponent({
     FilterName,
     StackValue,
     DustValue,
-    BuildImpact
+    BuildImpact,
+    ClusterPicker
   },
   props: {
     item: {
