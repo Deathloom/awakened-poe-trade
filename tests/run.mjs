@@ -140,6 +140,8 @@ const MODULES = {
   blight: 'renderer/src/web/content-value/blight.ts',
   heist: 'renderer/src/web/content-value/heist.ts',
   expedition: 'renderer/src/web/content-value/expedition.ts',
+  legion: 'renderer/src/web/content-value/legion.ts',
+  ritual: 'renderer/src/web/content-value/ritual.ts',
   'harvest-swap': 'renderer/src/web/price-check/odd-items/harvest-swap.ts',
   'unknown-item': 'renderer/src/web/price-check/odd-items/unknown-item.ts',
   'cluster-picker': 'renderer/src/web/price-check/odd-items/cluster-picker.ts',
