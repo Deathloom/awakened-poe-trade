@@ -51,6 +51,7 @@
               <td colspan="5" class="pl-5 pb-1 text-gray-400">
                 <div>{{ r.howTo }}</div>
                 <div v-if="r.costNote" class="text-gray-500">Sacrifice: {{ r.costNote }}</div>
+                <div v-else-if="r.cost.length" class="text-gray-500">Costs: {{ r.cost.map(c => `${c.name} x${c.qty}`).join(', ') }}</div>
                 <div v-if="r.rewardNote" class="text-gray-500">Reward: {{ r.rewardNote }}</div>
                 <div v-if="r.missing.length" class="text-gray-500">No poe.ninja price: {{ r.missing.join(', ') }}</div>
               </td>
@@ -60,9 +61,10 @@
         <div v-if="!shown.length" class="text-gray-500 py-1">Nothing matches.</div>
       </div>
       <div class="px-2 py-1 text-gray-500 shrink-0">
-        <i class="fas fa-info-circle mr-1" />Rewards by tier from public guides ({{ def.updated }}; check each league):
+        <i class="fas fa-info-circle mr-1" />{{ def.note ? 'From' : 'Rewards by tier from' }} public guides ({{ def.updated }}; check each league):
         <template v-for="(s, i) of def.sources" :key="s.url"><a href="#" class="hover:underline" @click.prevent="openUrl(s.url)">{{ s.label }}</a><template v-if="i < def.sources.length - 1">, </template></template>.
-        Priced live with poe.ninja. Click a row for how to get it; price check an inscription for its exact gain.
+        <template v-if="def.note">{{ def.note }} Click a row for how to get it.</template>
+        <template v-else>Priced live with poe.ninja. Click a row for how to get it; price check an inscription for its exact gain.</template>
       </div>
     </template>
   </div>

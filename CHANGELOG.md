@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Added
 - **Inscribed Ultimatum value** (price check, PoE1): price checking an Inscribed Ultimatum shows its reward minus its sacrifice at poe.ninja prices (a "Doubles sacrificed Currency / Divination Cards" reward counts the doubled stack in full; a unique reward is that unique's price), a **Worth it / Skip** verdict, what you lose if you fail, and its encounter modifiers flagged when they're risky for your active build (like the map check). A "mirrored copy" reward says to price your rare. PoE2's Inscribed Ultimatum is the Trial of Chaos key, so nothing to price there.
 - **Content value** (Profit → Content value, PoE1; PoE2 shows a note): what each reward of a content is worth today, sorted by profit, with how to get it (click a row) and **How to farm** steps. Inscribed Ultimatums first: rewards by tier (30% to 200% more Monster Life: doubled Divine Orbs and cards, Mageblood, Headhunter, mirrored rare…) from public guides, priced live. Built as one list per content so Heist, Expedition, Sanctum and others can be added later.
+- **Blight content value** (Profit → Content value, PoE1; PoE2 has no Blight): what each of the 13 oils (plus Tainted and Prismatic) sells for, the 8 most valuable Blighted and Blight-ravaged maps on poe.ninja today, and what 16 popular amulet anoints (Whispers of Doom, Charisma, Sovereignty…) cost in oils, recipes from game data. How to farm: atlas, tight maps, towers, anointing Blighted maps.
 
 ## [1.0.103] - 2026-12-03
 
