@@ -8,6 +8,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- **Error log** (PoE1 and PoE2): errors, warnings and lines a map, waystone or essence scan couldn't read (with everything the scan read from the screen) are also written to `orbhoarder.log` on this PC, for bug review. Capped at about 3 MB (three 1 MB files, the oldest part dropped), sign-in tokens and your home folder taken out. Settings → Tools → Error log shows where it is and opens the folder; Save diagnostics adds it to the .zip.
+
+### Fixed
+- **Map scan** (PoE1 maps and PoE2 waystones): far fewer "not recognized" mods. Mods the game data doesn't mark as map mods (Monsters reflect…, Unaffected by Shock, Players have Point Blank…) are matched too, a long line read in two halves is joined, a mod whose numbers don't fit what was read is skipped for one that does, and the lines of a two-line mod are read as one mod.
+
 ## [1.0.102] - 2026-12-03
 
 **In short:** a big one for PoE1 and PoE2 alike. One **Check** key and one **Scan** key (map/waystone scan and essence scan read the screen, OCR files included), your build's passives drawn **over the game's tree**, drop info, mod tiers, "you need this" and ledger sell advice in the price check, an instant poe.ninja price card for currency and other exchange items, better sorted trade listings, a loot filter editor, Divine re-roll odds, Disenchant and Div cards, Friends → Group and Activity, saved trade searches, a budget plan, layout presets, Recent alerts, a death recap card, and the new **Hoard** look as default. Path of Building moves to the fork's newest version. Details below.

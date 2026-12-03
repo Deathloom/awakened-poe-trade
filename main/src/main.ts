@@ -1,6 +1,6 @@
 'use strict'
 
-import { app, clipboard, net, session } from 'electron'
+import { app, clipboard, net, session, shell } from 'electron'
 import { denyWebviewPermissions, openWebLink } from './safe-open'
 import { uIOhook } from 'uiohook-napi'
 import os from 'node:os'
@@ -12,6 +12,7 @@ import { PriceAlerts } from './PriceAlerts'
 import { HealthWatch } from './HealthWatch'
 import { LootFilter } from './LootFilter'
 import { Logger } from './RemoteLogger'
+import { LogFile } from './log-file'
 import { GameWindow } from './windowing/GameWindow'
 import { OverlayWindow } from './windowing/OverlayWindow'
 import { GameSwitch } from './windowing/GameSwitch'
@@ -65,6 +66,16 @@ app.on('ready', async () => {
   denyWebviewPermissions(session.defaultSession)
   tray = new AppTray(eventPipe)
   const logger = new Logger(eventPipe)
+  // Deathloom fork (error log): errors, warnings and scan misreads also go to a
+  // capped file (3 × 1 MB) in the app's folder; Settings → Tools shows where
+  logger.file = new LogFile(path.join(app.getPath('userData'), 'logs'), { home: os.homedir() })
+  logger.write(`info [app] Orbhoarder ${app.getVersion()} started (${os.type()} ${os.release()})`)
+  // Deathloom fork (error log): lines a scan (map / waystone / essence) couldn't read
+  eventPipe.onEventAnyClient('CLIENT->MAIN::scan-misread', (e) => {
+    const cap = (lines: string[]) => lines.slice(0, 40).map(l => `    ${l.slice(0, 300)}`).join('\n')
+    logger.write(`warn [scan] ${e.target} (${e.game}): ${e.unrecognized.length} of ${e.read.length} lines not recognized` +
+      `\n  not recognized:\n${cap(e.unrecognized)}\n  read from the screen:\n${cap(e.read)}`)
+  })
   const gameLogWatcher = new GameLogWatcher(eventPipe, logger)
   const gameConfig = new GameConfig(eventPipe, logger)
   const poeWindow = new GameWindow()
@@ -140,10 +151,19 @@ app.on('ready', async () => {
         case 'restart': reply({}); setTimeout(() => { app.relaunch(); app.quit() }, 300); break
         case 'backup-save': reply({ backup: await saveBackup(req.text ?? '') }); break
         case 'backup-open': reply({ backup: await openBackup() }); break
+        // Deathloom fork (error log): where the log file is, and open its folder
+        case 'log-info': reply({ logPath: logger.file?.file }); break
+        case 'log-open': {
+          const dir = logger.file?.dir
+          if (dir) await fs.mkdir(dir, { recursive: true }).then(async () => await shell.openPath(dir))
+          reply({ logPath: logger.file?.file })
+          break
+        }
         // Deathloom fork (N4): redacted .zip for bug reports
         case 'diagnostics-save': reply({
           backup: await saveDiagnostics({
             log: () => logger.history,
+            logFile: () => logger.file?.readAll() ?? '',
             health: async () => await healthCheck({
               clientLog: () => gameLogWatcher.actualPath,
               gameConfig: () => gameConfig.actualPath,
