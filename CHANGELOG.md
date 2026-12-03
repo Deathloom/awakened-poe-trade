@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.102] - 2026-12-03
+
+**In short:** a big one for PoE1 and PoE2 alike. One **Check** key and one **Scan** key (map/waystone scan and essence scan read the screen, OCR files included), your build's passives drawn **over the game's tree**, drop info, mod tiers, "you need this" and ledger sell advice in the price check, an instant poe.ninja price card for currency and other exchange items, better sorted trade listings, a loot filter editor, Divine re-roll odds, Disenchant and Div cards, Friends → Group and Activity, saved trade searches, a budget plan, layout presets, Recent alerts, a death recap card, and the new **Hoard** look as default. Path of Building moves to the fork's newest version. Details below.
+
 ### Added
 - **Drop info in the price check** (PoE1 and PoE2): a unique shows where it drops (a boss, a league mechanic, a vendor recipe) or that it no longer drops; a normal, magic or rare item shows the area level its base starts dropping at. Hover for the full text, "wiki" opens the page. From the PoE and PoE2 community wikis (CC BY-NC-SA 3.0); the weekly Data refresh keeps it current.
 - **Tree over the game** (PoE1 and PoE2): your build's passives drawn over the game's own passive tree: still to take in orange with the path lines, the next 5 of your levelling step in cyan and numbered (step with ‹ › as you take them, same step as Next steps and the tree map). Open it from the overlay menu (Shift+Space) or a hotkey you set in Settings → Hotkeys (none by default; it toggles without taking focus from the game). Open the tree in game (P), then **Line up**: drag and turn the wheel until the rings sit on the passives, or **2 points** (click a ring, then the same passive in game, twice). Kept per game and screen size; when you move the game's tree, drag again. Screen only: nothing is read from the game, nothing is clicked for you, no game art. Ascendancy passives are not drawn (the game shows them in their own panel).
