@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- **Content value: Legion and Ritual** (Profit → Content value). Legion (PoE1; PoE2 has none): 100 splinters vs Emblem for each of the 5 factions, the Timeless Jewel each General drops (cheapest seed; good seeds sell for more) and today's top 10 Incubators. Ritual (PoE1 and PoE2): every Omen poe.ninja lists (PoE2: its whole Ritual list), plus PoE1 Ritual Splinters vs Ritual Vessel and Vessel → Blood-filled Vessel. Advisor → Mechanic drops now links Legion and Ritual to them.
+
 ## [1.0.105] - 2026-12-03
 
 ### Changed
