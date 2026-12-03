@@ -161,6 +161,8 @@ test('delirium poe2: emotions, upgrade rows within a family, no verisium', () =>
   assert.equal(rows.find(r => r.label === 'Ancient Diluted Liquid Ire').tier, 'ancient')
   assert.equal(rows.find(r => r.id === 'simulacrum-combine').profit, -10)
   assert.equal(cv.sortContentRows(rows, 'profit')[0].label, 'Potent Liquid Contempt')
+})
+
 test('blight: oils priced, top maps from poe.ninja lists, anoints cost their oils', () => {
   const B = [
     { ns: 'ITEM', name: 'Golden Oil', chaos: 50, type: 'Oil' },
