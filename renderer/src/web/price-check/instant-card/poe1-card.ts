@@ -10,7 +10,7 @@ export function isInstantCandidate (item: ParsedItem): boolean {
   if (item.category === ItemCategory.CapturedBeast) return true
   if (item.rarity === ItemRarity.Unique) return false
   if (item.category === ItemCategory.Gem) return false
-  return item.stackSize != null || item.category === ItemCategory.CapturedBeast
+  return item.stackSize != null
 }
 
 export function poe1CardData (item: ParsedItem): InstantCardData | null {
