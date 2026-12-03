@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.103] - 2026-12-03
+
 ### Added
 - **Switchboard** (Settings → Switchboard, W15, PoE1 and PoE2): turn off whole tools you don't use (Price and map check, Item info keys, Screen scans, Build and levelling, Mapping, Trading, Friends, Loot filter, Chat and search keys, Patch notes check). A tool that is off registers no hotkeys (the key goes to the game) and runs no background checks; its panels stay in the menu. Presets: Everything, Mapper, Levelling, Trader, Price check only.
 - **Give clicks back to the game** (W15, PoE1 and PoE2): a safety key (Ctrl+Alt+Space by default, Settings → Switchboard) and tray menu item. The game gets focus, typing in a panel ends and every panel over the game lets clicks through until you next press the overlay key.
