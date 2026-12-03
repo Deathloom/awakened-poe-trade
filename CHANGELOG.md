@@ -22,6 +22,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 - Check key (Ctrl+D) on maps, waystones and essences: the first press prices the item, pressing again on the same item switches to the map mods (map check / waystone mods) or the essence info, and again back to the price. PoE1 and PoE2. Open as… stays.
+- Check key on essences and PoE2 waystones: the first press opens the full price check (not the small card), and the second press shows the essence info / waystone mods in the same window.
 
 ### Fixed
 - **Map value counts Atlas Drops** (W7 fix, Gerhard's beta feedback): PoE1 maps' Atlas Drops % (3.30's replacement for Item Quantity, the sum of the map's "increased Atlas Drops" mods) is now a tile and counts for every farming goal; More Threads read too. PoE2 waystones' Pack Size was missed (PoE2 calls it "Pack Size"), now shown and counted.
