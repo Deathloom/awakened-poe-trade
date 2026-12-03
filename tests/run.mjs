@@ -26,7 +26,7 @@ const MODULES = {
   diagnostics: 'main/src/diagnostics.ts',
   'remote-key-store': 'main/src/remote-key-store.ts',
   'pob-pin': 'main/src/pob/pob-pin.ts',
-  'pob2-lite': 'main/src/pob/pob2-lite.ts',
+  'pob2-lite': 'main/src/pob/pob2-pin.ts',
   'poe2-sync': 'main/src/pob/poe2-sync.ts',
   'poe2-build-wants': 'renderer/src/web/market-history/poe2-build-wants.ts',
   'poe2-waystone-rules': 'renderer/src/web/map-check/poe2-waystone-rules.ts',
@@ -151,6 +151,8 @@ const MODULES = {
   'desktop-tabs': 'renderer/src/web/desktop/tabs.ts',
   'all-panels': 'renderer/src/web/desktop/all-panels.ts',
   'panel-names': 'renderer/src/web/desktop/panel-names.ts',
+  'panel-defs': 'renderer/src/web/desktop/panel-defs.ts',
+  'panels-where': 'renderer/src/web/desktop/panels.ts',
   'help-index': 'renderer/src/web/help/help-index.ts'
 }
 

@@ -100,6 +100,7 @@
 </template>
 
 <script setup lang="ts">
+import { useNow } from '@/web/ui/use-now'
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { IpcEventPayload, PobSyncState } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
@@ -118,9 +119,8 @@ const status = computed(() => state.value.status)
 const player = ref('')
 const showLines = ref(false)
 const copied = ref(false)
-const now = ref(Date.now())
 // "… ago" ticks only while the window is shown (F4)
-const clock = setInterval(() => { if (document.visibilityState === 'visible') now.value = Date.now() }, 1000)
+const now = useNow(1000)
 
 const listener = Host.onEvent('MAIN->CLIENT::pob-sync-state', (e) => {
   const prevLast = state.value.last?.time
@@ -130,7 +130,7 @@ const listener = Host.onEvent('MAIN->CLIENT::pob-sync-state', (e) => {
     emit('synced')
   }
 })
-onUnmounted(() => { listener.abort(); clearInterval(clock) })
+onUnmounted(() => { listener.abort() })
 
 watch(() => status.value?.settings.player, (p) => { player.value = p ?? '' }, { immediate: true })
 

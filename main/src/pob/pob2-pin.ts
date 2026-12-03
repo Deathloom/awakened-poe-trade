@@ -5,7 +5,8 @@
 // same commit (the installed manifest names it), so a release reaches friends when a
 // PR here moves the pin. Builds and settings stay where PoB-PoE2 always keeps them
 // (Documents\Path of Building (PoE2)), so an existing PoB-PoE2 install shares them.
-// Pure logic only (no Electron), tested in tests/pob2-lite.test.mjs.
+// Pure logic only (no Electron), tested in tests/pob2-lite.test.mjs. Named pob2-pin.ts
+// (audit 3 Dec): pob2-lite.ts clashed with Pob2Lite.ts on case-insensitive disks.
 
 // Deathloom/PathOfBuilding-PoE2 master d03dfa4 ("Release for Orbhoarder: manifest for
 // dev@2b29a3a"): upstream dev 601768b (v0.23.1 + SimpleGraphic 2.5.6 DLLs) + fork PRs #1-#5
