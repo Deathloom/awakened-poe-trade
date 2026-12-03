@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 
 const cv = await import('./.build/content-value.mjs')
 const u = await import('./.build/ultimatum.mjs')
+const d = await import('./.build/delirium.mjs')
 const e = await import('./.build/essence.mjs')
 const b = await import('./.build/blight.mjs')
 const { readFileSync } = await import('node:fs')
@@ -90,6 +91,7 @@ test('content value: rows priced, sorted by profit, unpriced last', () => {
   assert.equal(sorted.at(-1).profit, null)
   assert.ok(cv.filterContentRows(rows, 'divine').every(r => /divine/i.test(r.label + r.howTo)))
   assert.ok(!cv.CONTENT_TABLES.poe2.some(d => d.id === 'ultimatum'))
+  for (const g of ['poe1', 'poe2']) assert.ok(cv.CONTENT_TABLES[g].some(d => d.id === 'delirium'), g)
   assert.ok(cv.CONTENT_TABLES.poe2.some(d => d.id === 'essence'))
   assert.equal(cv.CONTENT_TABLES.poe1[0].id, 'ultimatum')
   for (const r of u.ULTIMATUM_CONTENT.rows) assert.ok(r.howTo.length > 20, r.id)
@@ -160,6 +162,46 @@ test('breach: both games, stone vs splinters and blessing upgrades priced', () =
   assert.equal(cv.sortContentRows(rows, 'profit')[0].id, 'bless-xoph-s-blood')
   const r2 = cv.valueRows(p2, [{ ns: 'ITEM', name: 'Breachstone', chaos: 30 }, { ns: 'ITEM', name: 'Breach Splinter', chaos: 0.2 }])
   assert.equal(r2.find(r => r.id === 'stone').profit, 30 - 60)
+})
+
+test('delirium poe1: one row per listed orb + simulacrum combine', () => {
+  const items = [
+    { ns: 'ITEM', category: 'delirium-orbs', name: "Diviner's Delirium Orb", chaos: 20 },
+    { ns: 'ITEM', category: 'delirium-orbs', name: 'Threaded Delirium Orb', chaos: 5 },
+    { ns: 'ITEM', category: 'delirium-orbs', name: 'Threaded Delirium Orb', chaos: 7 },
+    { ns: 'ITEM', category: 'fragments', name: 'Simulacrum Splinter', chaos: 0.5 },
+    { ns: 'ITEM', category: 'fragments', name: 'Simulacrum', chaos: 180 },
+    { ns: 'ITEM', category: 'currency', name: 'Chaos Orb', chaos: 1 }
+  ]
+  const rows = cv.valueRows(d.DELIRIUM_POE1, items)
+  assert.equal(rows.filter(r => /Delirium Orb$/.test(r.label)).length, 2)
+  assert.equal(rows.find(r => r.id === 'simulacrum-combine').profit, 30)
+  assert.equal(rows.find(r => r.id === 'simulacrum-splinters').rewardValue, 150)
+  assert.equal(cv.sortContentRows(rows, 'profit')[0].id, 'simulacrum-splinters')
+  assert.equal(rows.find(r => r.label === 'Threaded Delirium Orb').rewardValue, 5)
+  for (const r of rows) assert.ok(r.howTo.length > 20, r.id)
+})
+
+test('delirium poe2: emotions, upgrade rows within a family, no verisium', () => {
+  const items = [
+    { ns: 'ITEM', category: 'liquid-emotions', name: 'Diluted Liquid Ire', chaos: 1 },
+    { ns: 'ITEM', category: 'liquid-emotions', name: 'Diluted Liquid Guilt', chaos: 4 },
+    { ns: 'ITEM', category: 'liquid-emotions', name: 'Liquid Paranoia', chaos: 9 },
+    { ns: 'ITEM', category: 'liquid-emotions', name: 'Ancient Diluted Liquid Ire', chaos: 2 },
+    { ns: 'ITEM', category: 'liquid-emotions', name: 'Potent Liquid Contempt', chaos: 50 },
+    { ns: 'ITEM', category: 'liquid-emotions', name: 'Liquid Verisium', chaos: 3 },
+    { ns: 'ITEM', category: 'fragments', name: 'Simulacrum Splinter', chaos: 0.1 },
+    { ns: 'ITEM', category: 'fragments', name: 'Simulacrum', chaos: 20 }
+  ]
+  const rows = cv.valueRows(d.DELIRIUM_POE2, items)
+  const ups = rows.filter(r => r.tier === 'upgrade')
+  // Ire → Guilt only: Greed isn't listed, Ancient Guilt isn't listed
+  assert.deepEqual(ups.map(r => r.label), ['Upgrade 3 Diluted Liquid Ire → Diluted Liquid Guilt'])
+  assert.equal(ups[0].profit, 1)
+  assert.ok(!rows.some(r => /Verisium/.test(r.label)))
+  assert.equal(rows.find(r => r.label === 'Ancient Diluted Liquid Ire').tier, 'ancient')
+  assert.equal(rows.find(r => r.id === 'simulacrum-combine').profit, -10)
+  assert.equal(cv.sortContentRows(rows, 'profit')[0].label, 'Potent Liquid Contempt')
 })
 
 test('blight: oils priced, top maps from poe.ninja lists, anoints cost their oils', () => {

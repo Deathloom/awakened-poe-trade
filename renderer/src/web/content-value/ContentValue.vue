@@ -9,7 +9,7 @@
           <option v-for="d of defs" :key="d.id" :value="d.id">{{ d.name }}</option>
         </select>
         <span v-else class="text-gray-300">{{ def.name }}</span>
-        <input v-model="query" class="flex-1 min-w-0 bg-gray-900 rounded px-1" placeholder="Search a reward or tier (e.g. divine, 200%, Deafening)" spellcheck="false" maxlength="80">
+        <input v-model="query" class="flex-1 min-w-0 bg-gray-900 rounded px-1" placeholder="Search a reward or tier (e.g. divine, Deafening, splinter)" spellcheck="false" maxlength="80">
         <select v-model="sort" class="bg-gray-900 rounded px-1" title="Sort">
           <option value="profit">Most profit</option>
           <option value="reward">Reward value</option>
