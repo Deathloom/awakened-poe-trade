@@ -14,6 +14,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Map value on the map card and price check** (W7, PoE1 + PoE2): pick a farming goal (PoE1: Currency, Maps & Threads, Div cards; PoE2: Currency, Waystones) and the card shows a tile for each number that goal cares about (Quantity, Rarity, Pack size, More currency/maps/scarabs, Waystone drops, Rare monsters…, +0% in grey when the map hasn't got it), a Great / Good / Low verdict, reward lines (Valdo's maps and similar) and, in PoE1, the map's poe.ninja price (base map of that tier, or the unique map). Goal is remembered per game. PoE2 waystones have no poe.ninja list, so no price there.
 - **poe.ninja prices in Path of Building's unique list** (B4, PoE1 + PoE2): whenever Orbhoarder loads poe.ninja prices it writes them next to that game's PoB (`runtime\orbhoarder-unique-prices.txt`, at most every 5 minutes). PoB fork / PoB-PoE2 fork (from their next release) show the price after each unique, a "Sort by poe.ninja price" option and a tooltip line with league and age. PoB never goes online for it.
 
+### Changed
+- Check key (Ctrl+D) on maps, waystones and essences: the first press prices the item, pressing again on the same item switches to the map mods (map check / waystone mods) or the essence info, and again back to the price. PoE1 and PoE2. Open as… stays.
+
 ### Fixed
 - **Map scan** (PoE1 maps and PoE2 waystones): far fewer "not recognized" mods. Mods the game data doesn't mark as map mods (Monsters reflect…, Unaffected by Shock, Players have Point Blank…) are matched too, a long line read in two halves is joined, a mod whose numbers don't fit what was read is skipped for one that does, and the lines of a two-line mod are read as one mod.
 

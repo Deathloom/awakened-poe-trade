@@ -116,7 +116,7 @@ import InstantCard from './instant-card/InstantCard.vue'
 import { cardRect, type InstantCardData, type Rect } from './instant-card/instant-card'
 import { poe1CardData } from './instant-card/poe1-card'
 import OpenAs from '../item-check/OpenAs.vue'
-import { checkRoute } from '@ipc/check-route'
+import { checkView, toggleKind, type CheckView } from '@ipc/check-route'
 
 type ParseError = { name: string; message: string; rawText: ParsedItem['rawText'] }
 
@@ -213,6 +213,8 @@ export default defineComponent({
     // Deathloom fork (hotkey consolidation): what the Open as… switch works on
     const lastClipboard = shallowRef('')
     const lastParsed = shallowRef<ParsedItem | null>(null)
+    // Deathloom fork (Check key toggle): the last map / waystone / essence checked and its view
+    let lastToggle: { text: string, view: CheckView } | null = null
 
     // the price window's side of the screen (the map check sits in the same place)
     function sideArea (position: { x: number, y: number }): Rect {
@@ -265,11 +267,21 @@ export default defineComponent({
               rawText: e.clipboard
             }))
 
-      // Deathloom fork (hotkey consolidation): the Check key sends PoE1 maps, contracts,
-      // blueprints, invitations, charts and logbooks to the map check (price one click away)
-      if (parsed?.isOk() && checkRoute('poe1', {
-        category: parsed.value.category, rarity: parsed.value.rarity, refName: parsed.value.info.refName
-      }, e.openAs) === 'map') {
+      // Deathloom fork (Check key toggle, 3 Dec 2026): the Check key prices first. On maps,
+      // waystones and essences, the key again on the same item switches to the other view
+      // (map mods / essence info) and back. Open as… → Price always prices.
+      const parsedItem = parsed?.isOk() ? parsed.value : null
+      const kind = toggleKind(isPoe2Game ? 'poe2' : 'poe1', e.clipboard, parsedItem && {
+        category: parsedItem.category, rarity: parsedItem.rarity, refName: parsedItem.info.refName
+      })
+      let showing: CheckView | null = null
+      if (kind && lastToggle && lastToggle.text === e.clipboard) {
+        if (lastToggle.view === 'price' && props.config.wmWants === 'show') showing = 'price'
+        else if (lastToggle.view === 'info' && wm.widgets.value.some(w => w.wmType === 'item-check' && w.wmWants === 'show')) showing = 'info'
+      }
+      const view = e.openAs ? 'price' : checkView(kind, showing)
+      lastToggle = kind ? { text: e.clipboard, view } : null
+      if (view === 'info') {
         card.value = null
         wm.hide(props.config.wmId)
         if (Host.isElectron && !e.focusOverlay) trackArea(e.position, sideArea(e.position))

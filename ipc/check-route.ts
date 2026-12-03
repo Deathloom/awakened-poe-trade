@@ -2,7 +2,6 @@
 // Pure helpers shared by the overlay (renderer) and main; no imports so tests can bundle them.
 
 export type CheckGame = 'poe1' | 'poe2'
-export type CheckRoute = 'price' | 'map'
 
 // Item classes the map check reads (the item check widget's isMapLike set).
 // Categories are ItemCategory values (strings), so this file needs no parser import.
@@ -15,16 +14,32 @@ export function isMapLike (category: string | undefined, rarity: string | undefi
   return !(category === 'Map' && rarity === 'Unique')
 }
 
-// Where the Check key (the price check key) sends the hovered item.
-// PoE1 maps and similar: the map check first (prices one click away).
-// PoE2: always the price card (no PoE2 map check yet; waystone warnings are in the price check).
-export function checkRoute (
+// Where the Check key (the price check key) sends the hovered item (3 Dec 2026):
+// always the price check first. On maps (PoE1 maps, contracts, blueprints, invitations,
+// charts, logbooks), PoE2 waystones and essences (both games), pressing the key again on
+// the same item switches to the other view (map mods / waystone mods / essence info),
+// and again back to the price.
+export type CheckView = 'price' | 'info'
+export type ToggleKind = 'map' | 'waystone' | 'essence'
+
+export function toggleKind (
   game: CheckGame,
-  item: { category?: string, rarity?: string, refName?: string } | null,
-  forcePrice = false
-): CheckRoute {
-  if (forcePrice || game === 'poe2' || !item) return 'price'
-  return isMapLike(item.category, item.rarity, item.refName) ? 'map' : 'price'
+  text: string,
+  item: { category?: string, rarity?: string, refName?: string } | null
+): ToggleKind | null {
+  const n = itemNameFromText(text)
+  if (n && /\bEssence of\b/.test(n.name)) return 'essence'
+  if (game === 'poe2') {
+    if (/^Item Class: Waystones?\s*$/m.test(text) || (n && /\bWaystone\b/.test(`${n.name} ${n.base ?? ''}`))) return 'waystone'
+    return null
+  }
+  return item && isMapLike(item.category, item.rarity, item.refName) ? 'map' : null
+}
+
+// showing: which view of this same item is up now (null: none, or another item)
+export function checkView (kind: ToggleKind | null, showing: CheckView | null): CheckView {
+  if (!kind) return 'price'
+  return showing === 'price' ? 'info' : 'price'
 }
 
 // "Open as…" switch on the price card / map check / loot filter card
@@ -47,7 +62,7 @@ const LABELS: Record<OpenAsId, string> = {
 }
 
 export function openAsOptions (game: CheckGame, opts: {
-  current: OpenAsId
+  current: OpenAsId | 'info'
   mapLike: boolean
   // Craft of Exile only takes craftable, uncorrupted PoE1 items
   craftable: boolean
