@@ -132,6 +132,8 @@ const MODULES = {
   'strategy-table': 'renderer/src/web/money/strategy-table.ts',
   'unid-gamble': 'renderer/src/web/price-check/unidentified-resolver/unid-gamble.ts',
   'content-value': 'renderer/src/web/content-value/content-value.ts',
+  'mechanic-drops': 'renderer/src/web/money/mechanic-drops.ts',
+  'item-kind': 'renderer/src/web/content-value/item-kind.ts',
   ultimatum: 'renderer/src/web/content-value/ultimatum.ts',
   delirium: 'renderer/src/web/content-value/delirium.ts',
   essence: 'renderer/src/web/content-value/essence.ts',

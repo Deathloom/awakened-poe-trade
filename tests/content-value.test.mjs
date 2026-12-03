@@ -248,3 +248,74 @@ test('blight: anoint recipes match the game data', () => {
     assert.deepEqual(got, [...oils].sort(), notable)
   }
 })
+
+test('verdictOf: one word per row, in divines', () => {
+  assert.equal(cv.verdictOf({ profit: null }, 200), 'unknown')
+  assert.equal(cv.verdictOf({ profit: 0 }, 200), 'skip')
+  assert.equal(cv.verdictOf({ profit: -5 }, 200), 'skip')
+  assert.equal(cv.verdictOf({ profit: 10 }, 200), 'small')
+  assert.equal(cv.verdictOf({ profit: 40 }, 200), 'good')
+  assert.equal(cv.verdictOf({ profit: 200 }, 200), 'great')
+  // no divine rate yet: 150 chaos stands in for one
+  assert.equal(cv.verdictOf({ profit: 150 }, null), 'great')
+})
+
+test('shared button/tab styles load with every window, not only with menus', () => {
+  const css = readFileSync(new URL('../renderer/src/web/ui-shared.css', import.meta.url), 'utf8')
+  assert.match(css, /\.ui-tab-on/)
+  assert.match(css, /\.ui-btn\s*\{/)
+  const appearance = readFileSync(new URL('../renderer/src/web/appearance.ts', import.meta.url), 'utf8')
+  assert.match(appearance, /import '\.\/ui-shared\.css'/)
+  const menu = readFileSync(new URL('../renderer/src/web/ui/UiMenu.vue', import.meta.url), 'utf8')
+  assert.doesNotMatch(menu, /\.ui-tab\s*\{/)
+})
+
+// Deathloom fork (item type tags, 3 Dec 2026)
+const k = await import('./.build/item-kind.mjs')
+
+test('item kind: from poe.ninja category, then type, then namespace (PoE1 + PoE2)', () => {
+  assert.equal(k.itemKindOf({ ns: 'ITEM', category: 'currency' }), 'currency')
+  assert.equal(k.itemKindOf({ ns: 'ITEM', category: 'oils' }), 'oil')
+  assert.equal(k.itemKindOf({ ns: 'ITEM', category: 'blighted-maps' }), 'map')
+  assert.equal(k.itemKindOf({ ns: 'ITEM', category: 'liquid-emotions' }), 'delirium')
+  assert.equal(k.itemKindOf({ ns: 'ITEM', category: 'breach-catalyst' }), 'catalyst')
+  assert.equal(k.itemKindOf({ ns: 'UNIQUE', category: 'unique-maps' }), 'unique')
+  assert.equal(k.itemKindOf({ ns: 'ITEM', type: 'Fossil' }), 'fossil')
+  assert.equal(k.itemKindOf({ ns: 'DIVINATION_CARD' }), 'card')
+  assert.equal(k.itemKindOf({ ns: 'UNIQUE' }), 'unique')
+  assert.equal(k.itemKindOf({ ns: 'ITEM', category: 'something-new' }), 'other')
+  assert.equal(k.itemKindOf(null), 'other')
+  // every kind has a label and a colour
+  for (const info of Object.values(k.ITEM_KINDS)) assert.match(info.rgb, /^\d+ \d+ \d+$/)
+  assert.deepEqual(k.kindCounts(['unique', 'currency', 'unique']), [{ kind: 'currency', count: 1 }, { kind: 'unique', count: 2 }])
+})
+
+test('content value rows carry an item type and filter by it', () => {
+  const ult = cv.CONTENT_TABLES.poe1.find(d => d.id === 'ultimatum') ?? cv.CONTENT_TABLES.poe1[0]
+  const rows = cv.valueRows(ult, L)
+  const byId = Object.fromEntries(rows.map(r => [r.id, r.kind]))
+  assert.equal(byId.mageblood, 'unique')
+  assert.equal(byId.div8, 'currency')
+  assert.equal(byId.patient, 'card')
+  assert.equal(byId.mirror, 'rare')
+  assert.ok(cv.filterContentRows(rows, '', 'card').every(r => r.kind === 'card'))
+  assert.ok(cv.filterContentRows(rows, 'div card').some(r => r.id === 'patient'))
+  for (const def of [...cv.CONTENT_TABLES.poe1, ...cv.CONTENT_TABLES.poe2]) {
+    for (const r of cv.valueRows(def, L)) assert.ok(k.ITEM_KINDS[r.kind], `${def.id} ${r.id}`)
+  }
+  const anoint = cv.valueRows(b.BLIGHT_CONTENT, L).find(r => r.id.startsWith('anoint:'))
+  assert.equal(anoint.kind, 'anoint')
+})
+
+test('item kind: unpriced items guessed from their name', () => {
+  assert.equal(k.itemKindByName('Sepia Oil'), 'oil')
+  assert.equal(k.itemKindByName('Deafening Essence of Greed'), 'essence')
+  assert.equal(k.itemKindByName('Essence of Hysteria'), 'essence')
+  assert.equal(k.itemKindByName('Splinter of Xoph'), 'fragment')
+  assert.equal(k.itemKindByName("Xoph's Breachstone"), 'fragment')
+  assert.equal(k.itemKindByName('Fine Delirium Orb'), 'delirium')
+  assert.equal(k.itemKindByName('Divine Orb'), 'currency')
+  assert.equal(k.itemKindByName('Headhunter'), 'other')
+  const blight = cv.valueRows(b.BLIGHT_CONTENT, [])
+  assert.equal(blight.find(r => r.id === 'oil:Golden Oil').kind, 'oil')
+})

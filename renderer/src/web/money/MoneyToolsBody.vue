@@ -18,7 +18,7 @@
     <!-- Deathloom fork (Strategy advisor): which farming strategy pays most -->
     <StrategyAdvisor v-else-if="cur === 'advisor'" />
     <!-- Deathloom fork (Content value): Inscribed Ultimatums first, by profit -->
-    <ContentValue v-else-if="cur === 'content'" :items="all" :money="money" />
+    <ContentValue v-else-if="cur === 'content'" :items="all" :money="money" :divine="divine" />
     <MarketGems v-else-if="cur === 'gems'" class="flex-1 min-h-0" />
     <MarketFarming v-else-if="cur === 'farm'" class="flex-1 min-h-0" />
     <!-- Deathloom fork (N3): party loot split (copy a share line for party chat) -->
@@ -67,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { usePoeninja } from '@/web/background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
@@ -77,6 +77,7 @@ import { coreUnitFor } from '../market-history/core-unit'
 import { gameKey } from '../game-storage'
 import { defaultCurrencies, loadCounter, saveCounter, counterTotal, COUNTER_KEY, type CounterState } from './money'
 import { profitTabsFor, type ProfitTab } from './profit-tabs'
+import { contentFocus } from '../content-value/content-nav'
 
 const LootSplit = defineAsyncComponent(async () => await import('./LootSplit.vue'))
 const DivCards = defineAsyncComponent(async () => await import('./DivCards.vue'))
@@ -99,6 +100,8 @@ function setTab (t: ProfitTab) {
   savedTab.value = t
   try { localStorage.setItem(TAB_KEY, t) } catch {}
 }
+// the Advisor's "Content value" button (mechanic drops)
+watch(contentFocus, (id) => { if (id) setTab('content') })
 
 const ninja = usePoeninja()
 const leagues = useLeagues()

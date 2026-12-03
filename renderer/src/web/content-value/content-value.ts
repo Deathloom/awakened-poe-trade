@@ -10,6 +10,7 @@ import { DELIRIUM_POE1, DELIRIUM_POE2 } from './delirium'
 import { BLIGHT_CONTENT } from './blight'
 import { BREACH_CONTENT, BREACH_CONTENT_POE2 } from './breach'
 import { ESSENCE_CONTENT_POE1, ESSENCE_CONTENT_POE2 } from './essence'
+import { ITEM_KINDS, itemKindByName, itemKindOf, type ItemKind } from './item-kind'
 
 export interface ContentItem {
   name: string
@@ -31,6 +32,8 @@ export interface ContentRow {
   rewardNote?: string
   // how to get this row: where it drops, which area level / tier, where the cost item comes from
   howTo: string
+  // item type chip; default: from the first reward's poe.ninja category
+  kind?: ItemKind
 }
 
 export interface ContentDef {
@@ -101,6 +104,7 @@ export interface ValuedRow extends ContentRow {
   // some item in the row has no poe.ninja price
   missing: string[]
   url?: string
+  kind: ItemKind
 }
 
 function sum (list: ContentItem[], items: readonly PriceLookup[], missing: string[]): number | null {
@@ -135,7 +139,7 @@ export function valueRows (def: ContentDef, items: readonly PriceLookup[]): Valu
     const costValue = row.cost.length ? sum(row.cost, items, missing) : 0
     const profit = rewardValue == null || costValue == null ? null : rewardValue - costValue
     const first = row.reward[0] ? priceOf(row.reward[0].name, items) : null
-    return { ...row, rewardValue, costValue, profit, missing, url: first?.url }
+    return { ...row, rewardValue, costValue, profit, missing, url: first?.url, kind: row.kind ?? (first ? itemKindOf(first) : row.reward[0] ? itemKindByName(row.reward[0].name) : 'other') }
   })
 }
 
@@ -155,9 +159,23 @@ export function sortContentRows (rows: ValuedRow[], sort: ContentSort): ValuedRo
   })
 }
 
-export function filterContentRows (rows: ValuedRow[], query: string): ValuedRow[] {
+export function filterContentRows (rows: ValuedRow[], query: string, kind?: ItemKind | null): ValuedRow[] {
+  if (kind) rows = rows.filter(r => r.kind === kind)
   const q = query.trim().toLowerCase()
   if (!q) return rows
-  return rows.filter(r => [r.label, r.tier ?? '', r.howTo, ...r.reward.map(i => i.name), ...r.cost.map(i => i.name)]
+  return rows.filter(r => [r.label, r.tier ?? '', r.howTo, ITEM_KINDS[r.kind].label, ...r.reward.map(i => i.name), ...r.cost.map(i => i.name)]
     .some(s => s.toLowerCase().includes(q)))
+}
+
+// Deathloom fork (3 Dec 2026, look pass): a one-word verdict per row so the list reads
+// at a glance without opening rows. Thresholds in divines (1 div = great, 0.2 = good);
+// with no divine rate yet, 150 chaos stands in for one.
+export type Verdict = 'great' | 'good' | 'small' | 'skip' | 'unknown'
+export function verdictOf (r: Pick<ValuedRow, 'profit'>, divine?: number | null): Verdict {
+  if (r.profit == null) return 'unknown'
+  if (r.profit <= 0) return 'skip'
+  const div = divine && divine > 0 ? divine : 150
+  if (r.profit >= div) return 'great'
+  if (r.profit >= div * 0.2) return 'good'
+  return 'small'
 }

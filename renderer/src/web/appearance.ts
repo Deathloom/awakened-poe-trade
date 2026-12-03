@@ -3,6 +3,7 @@
 // variables (tailwind.config.js); this file sets them for the chosen theme.
 // Gray = surfaces and text, blue = the accent colour.
 import { decorAt, splitLayers } from './theme-decor'
+import './ui-shared.css'
 import './theme-decor.css'
 import './motion.css'
 

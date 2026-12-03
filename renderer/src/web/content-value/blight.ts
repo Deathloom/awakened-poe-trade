@@ -69,6 +69,7 @@ const anointRows: ContentRow[] = ANOINTS.map(([notable, oils]) => ({
   id: `anoint:${notable}`,
   label: `Anoint ${notable}`,
   tier: 'Anoint',
+  kind: 'anoint',
   reward: [],
   cost: countOils(oils),
   rewardNote: `${notable} on your amulet (anoints have no poe.ninja price)`,
