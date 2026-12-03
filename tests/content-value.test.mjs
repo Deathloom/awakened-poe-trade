@@ -248,3 +248,24 @@ test('blight: anoint recipes match the game data', () => {
     assert.deepEqual(got, [...oils].sort(), notable)
   }
 })
+
+test('verdictOf: one word per row, in divines', () => {
+  assert.equal(cv.verdictOf({ profit: null }, 200), 'unknown')
+  assert.equal(cv.verdictOf({ profit: 0 }, 200), 'skip')
+  assert.equal(cv.verdictOf({ profit: -5 }, 200), 'skip')
+  assert.equal(cv.verdictOf({ profit: 10 }, 200), 'small')
+  assert.equal(cv.verdictOf({ profit: 40 }, 200), 'good')
+  assert.equal(cv.verdictOf({ profit: 200 }, 200), 'great')
+  // no divine rate yet: 150 chaos stands in for one
+  assert.equal(cv.verdictOf({ profit: 150 }, null), 'great')
+})
+
+test('shared button/tab styles load with every window, not only with menus', () => {
+  const css = readFileSync(new URL('../renderer/src/web/ui-shared.css', import.meta.url), 'utf8')
+  assert.match(css, /\.ui-tab-on/)
+  assert.match(css, /\.ui-btn\s*\{/)
+  const appearance = readFileSync(new URL('../renderer/src/web/appearance.ts', import.meta.url), 'utf8')
+  assert.match(appearance, /import '\.\/ui-shared\.css'/)
+  const menu = readFileSync(new URL('../renderer/src/web/ui/UiMenu.vue', import.meta.url), 'utf8')
+  assert.doesNotMatch(menu, /\.ui-tab\s*\{/)
+})
