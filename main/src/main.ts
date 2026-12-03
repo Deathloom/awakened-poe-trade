@@ -30,7 +30,8 @@ import { PobImpact } from './pob/PobImpact'
 import { PobSync } from './pob/PobSync'
 import { PobImport } from './pob/PobImport'
 import { PobInstaller, shouldAutoInstall } from './pob/PobInstaller'
-import { Pob2Lite } from './pob/Pob2Lite'
+import { Pob2Lite, pob2Dir } from './pob/Pob2Lite'
+import { PobUniquePrices } from './pob/PobUniquePrices'
 import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
 import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, saveDiagnostics } from './tools'
@@ -196,6 +197,11 @@ app.on('ready', async () => {
   // Deathloom fork (B3): PoB lite for PoE2
   const pob2 = new Pob2Lite(eventPipe, logger)
   tray.openPob2 = () => { void pob2.open() }
+  // Deathloom fork (B4): poe.ninja prices for PoB's unique list (PoE1 PoB and PoB-PoE2)
+  const pobPrices = new PobUniquePrices(
+    (game) => game === 'poe2' ? pob2Dir() : pobImpact.pobDir(),
+    (line) => logger.write(line))
+  eventPipe.onEventAnyClient('CLIENT->MAIN::pob-unique-prices', ({ game, text }) => { pobPrices.write(game, text) })
   // Deathloom fork (PoE2 wave P4): the build tools in PoE2 run on PoB-PoE2
   pobImpact.pob2Prepare = async () => await pob2.prepareForBuildTools()
   pob2.beforeReplace = () => { if (pobImpact.isPoe2()) pobImpact.stop() }
