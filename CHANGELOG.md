@@ -16,6 +16,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Essences in Content value** (PoE1 and PoE2): every essence poe.ninja lists, sorted by profit with how to get it. PoE1: Deafening drops, the 3 Shrieking → 1 Deafening vendor upgrade (profit = Deafening minus 3 Shrieking) and the corrupt-only essences (Misery, Envy, Dread, Scorn, Hysteria, Insanity, Horror, Delirium) with a Remnant of Corruption as their cost. PoE2: Greater, Perfect and corrupted essences (a Vaal Orb as cost). How to farm steps for both.
 - **Content value: Delirium** (PoE1 and PoE2): every Delirium Orb (PoE1) or Liquid Emotion (PoE2) poe.ninja lists today, by value, with where it drops; selling 300 Simulacrum Splinters vs combining them into a Simulacrum; and in PoE2 whether upgrading 3 emotions into the next one pays. PoE2 now has a Content value list too.
 
+### Changed
+- **Clearer sub-tabs and Content value list** (PoE1 and PoE2): sub-tabs everywhere (Profit's Advisor, Content value, Gems…, and the other panels) now look like tabs, each framed, the open one lit in the theme colour. Some windows showed them as plain text because their style only loaded with a menu. Content value picks its content with tabs instead of a drop-down, shows a **Great / Good / Small / Skip** verdict and a profit bar on every row without opening it, sorts by clicking the Reward, Value or Profit header, names the best pick above the list, and keeps the numbers next to the names on a wide window.
+
 ### Fixed
 - **Tree over the game** now draws the tree picked in the Build tab (PoE1 and PoE2) and switches as soon as you pick another tree, build or character there. When that tree is one of the build's levelling trees you still step along its levelling order.
 

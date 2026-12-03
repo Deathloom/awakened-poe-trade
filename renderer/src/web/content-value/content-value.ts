@@ -161,3 +161,16 @@ export function filterContentRows (rows: ValuedRow[], query: string): ValuedRow[
   return rows.filter(r => [r.label, r.tier ?? '', r.howTo, ...r.reward.map(i => i.name), ...r.cost.map(i => i.name)]
     .some(s => s.toLowerCase().includes(q)))
 }
+
+// Deathloom fork (3 Dec 2026, look pass): a one-word verdict per row so the list reads
+// at a glance without opening rows. Thresholds in divines (1 div = great, 0.2 = good);
+// with no divine rate yet, 150 chaos stands in for one.
+export type Verdict = 'great' | 'good' | 'small' | 'skip' | 'unknown'
+export function verdictOf (r: Pick<ValuedRow, 'profit'>, divine?: number | null): Verdict {
+  if (r.profit == null) return 'unknown'
+  if (r.profit <= 0) return 'skip'
+  const div = divine && divine > 0 ? divine : 150
+  if (r.profit >= div) return 'great'
+  if (r.profit >= div * 0.2) return 'good'
+  return 'small'
+}
