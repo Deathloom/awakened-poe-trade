@@ -7,6 +7,7 @@
 import type { Game } from '@ipc/game'
 import { ULTIMATUM_CONTENT } from './ultimatum'
 import { DELIRIUM_POE1, DELIRIUM_POE2 } from './delirium'
+import { BLIGHT_CONTENT } from './blight'
 import { BREACH_CONTENT, BREACH_CONTENT_POE2 } from './breach'
 
 export interface ContentItem {
@@ -47,10 +48,21 @@ export interface ContentDef {
   // rows built from today's poe.ninja list (e.g. one per Delirium Orb), so new or
   // renamed items show up without a code change; appended after the fixed rows
   dynamicRows?: (items: readonly PriceLookup[]) => ContentRow[]
+  // rows made from a whole poe.ninja list (e.g. every Blighted map), top N by value:
+  // for contents with too many items to list by hand (Blight, 3 Dec 2026)
+  ninjaRows?: NinjaRowsSpec[]
+}
+
+export interface NinjaRowsSpec {
+  // poe.ninja overview type (BlightedMap, BlightRavagedMap…)
+  type: string
+  top: number
+  tier?: string
+  howTo: string
 }
 
 export const CONTENT_TABLES: Record<Game, ContentDef[]> = {
-  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, DELIRIUM_POE1],
+  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT, DELIRIUM_POE1],
   // PoE2's Trial of Chaos uses Inscribed Ultimatums as a key (no sacrifice / reward
   // trade), so Ultimatum has no PoE2 list.
   poe2: [BREACH_CONTENT_POE2, DELIRIUM_POE2]
@@ -66,6 +78,8 @@ export interface PriceLookup {
   url?: string
   // poe.ninja category slug (delirium-orbs, liquid-emotions…), for dynamicRows
   category?: string
+  // poe.ninja overview type (only needed for ninjaRows)
+  type?: string
 }
 
 // cheapest poe.ninja line with this name (variants: 6-link, relic… cost more, so the
@@ -99,8 +113,26 @@ function sum (list: ContentItem[], items: readonly PriceLookup[], missing: strin
   return list.length && missing.length === list.length ? null : total
 }
 
+// a ninjaRows spec as rows: each name once, most valuable first, top N
+export function ninjaRowsOf (spec: NinjaRowsSpec, items: readonly PriceLookup[]): ContentRow[] {
+  const best = new Map<string, PriceLookup>()
+  for (const it of items) {
+    if (it.type !== spec.type) continue
+    const prev = best.get(it.name)
+    if (!prev || it.chaos < prev.chaos) best.set(it.name, it)
+  }
+  return [...best.values()]
+    .sort((a, b) => b.chaos - a.chaos)
+    .slice(0, spec.top)
+    .map(it => ({ id: `${spec.type}:${it.name}`, label: it.name, tier: spec.tier, reward: [{ name: it.name, qty: 1 }], cost: [], howTo: spec.howTo }))
+}
+
 export function valueRows (def: ContentDef, items: readonly PriceLookup[]): ValuedRow[] {
-  const rows = def.dynamicRows ? [...def.rows, ...def.dynamicRows(items)] : def.rows
+  const rows = [
+    ...def.rows,
+    ...(def.ninjaRows ?? []).flatMap(spec => ninjaRowsOf(spec, items)),
+    ...(def.dynamicRows?.(items) ?? [])
+  ]
   return rows.map(row => {
     const missing: string[] = []
     const rewardValue = row.reward.length ? sum(row.reward, items, missing) : null

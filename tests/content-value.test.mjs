@@ -5,6 +5,8 @@ import assert from 'node:assert/strict'
 const cv = await import('./.build/content-value.mjs')
 const u = await import('./.build/ultimatum.mjs')
 const d = await import('./.build/delirium.mjs')
+const b = await import('./.build/blight.mjs')
+const { readFileSync } = await import('node:fs')
 
 const L = [
   { ns: 'ITEM', name: 'Divine Orb', chaos: 200 },
@@ -159,4 +161,47 @@ test('delirium poe2: emotions, upgrade rows within a family, no verisium', () =>
   assert.equal(rows.find(r => r.label === 'Ancient Diluted Liquid Ire').tier, 'ancient')
   assert.equal(rows.find(r => r.id === 'simulacrum-combine').profit, -10)
   assert.equal(cv.sortContentRows(rows, 'profit')[0].label, 'Potent Liquid Contempt')
+test('blight: oils priced, top maps from poe.ninja lists, anoints cost their oils', () => {
+  const B = [
+    { ns: 'ITEM', name: 'Golden Oil', chaos: 50, type: 'Oil' },
+    { ns: 'ITEM', name: 'Silver Oil', chaos: 10, type: 'Oil' },
+    { ns: 'ITEM', name: 'Blight-ravaged Toxic Sewer Map', chaos: 30, type: 'BlightRavagedMap' },
+    { ns: 'ITEM', name: 'Blight-ravaged Toxic Sewer Map', chaos: 20, type: 'BlightRavagedMap', variant: 'T16' },
+    { ns: 'ITEM', name: 'Blighted Waste Pool Map', chaos: 3, type: 'BlightedMap' },
+    { ns: 'ITEM', name: 'Blighted Core Map', chaos: 8, type: 'BlightedMap' }
+  ]
+  assert.ok(cv.CONTENT_TABLES.poe1.some(d => d.id === 'blight'))
+  const rows = cv.valueRows(b.BLIGHT_CONTENT, B)
+  assert.equal(rows.find(r => r.id === 'oil:Golden Oil').profit, 50)
+  const ravaged = rows.filter(r => r.tier === 'Ravaged')
+  assert.equal(ravaged.length, 1)
+  assert.equal(ravaged[0].rewardValue, 20)
+  const blighted = rows.filter(r => r.tier === 'Blighted').map(r => r.label)
+  assert.deepEqual(blighted, ['Blighted Core Map', 'Blighted Waste Pool Map'])
+  const whispers = rows.find(r => r.id === 'anoint:Whispers of Doom')
+  assert.equal(whispers.costValue, 150)
+  assert.equal(whispers.profit, null)
+  assert.equal(cv.sortContentRows(rows, 'profit')[0].id, 'oil:Golden Oil')
+  assert.ok(cv.filterContentRows(rows, 'whispers').every(r => r.id === 'anoint:Whispers of Doom'))
+  for (const r of rows) assert.ok(r.howTo.length > 20, r.id)
+})
+
+test('blight: anoint recipes match the game data', () => {
+  const OILS = ['Prismatic Oil', ...b.BLIGHT_OILS]
+  const recipes = new Map()
+  for (const line of readFileSync(new URL('../renderer/public/data/en/stats.ndjson', import.meta.url), 'utf8').split('\n')) {
+    if (!line.includes('"anointments"') || !line.includes('"Allocates ')) continue
+    const s = JSON.parse(line)
+    if (s.anointments.length !== 1) continue
+    recipes.set(s.ref.slice('Allocates '.length), s.anointments[0].oils.split(',').map(Number).sort((x, y) => y - x).map(i => OILS[i]))
+  }
+  const anoints = b.BLIGHT_CONTENT.rows.filter(r => r.tier === 'Anoint')
+  assert.ok(anoints.length >= 10)
+  for (const r of anoints) {
+    const notable = r.label.replace('Anoint ', '')
+    const oils = recipes.get(notable)
+    assert.ok(oils, notable)
+    const got = r.cost.flatMap(c => Array(c.qty).fill(c.name)).sort()
+    assert.deepEqual(got, [...oils].sort(), notable)
+  }
 })
