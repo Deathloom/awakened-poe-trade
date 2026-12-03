@@ -20,6 +20,12 @@ export function getDetailsId (item: ParsedItem) {
   if (item.category === ItemCategory.Gem) {
     return forSkillGem(item)
   }
+  // Deathloom fork: captured beasts are priced by name only. Unique beasts
+  // (Craiceann, Farrul, Fenumus, Saqawal, Black Mórrigan) have no unique base,
+  // so the unique branch below gave them no poe.ninja id and no price.
+  if (item.category === ItemCategory.CapturedBeast) {
+    return { ns: item.info.namespace, name: item.info.refName, variant: undefined }
+  }
   if (item.category === ItemCategory.Map) {
     return {
       ns: item.info.namespace,
