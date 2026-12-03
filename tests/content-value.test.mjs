@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 const cv = await import('./.build/content-value.mjs')
 const u = await import('./.build/ultimatum.mjs')
 const d = await import('./.build/delirium.mjs')
+const e = await import('./.build/essence.mjs')
 const b = await import('./.build/blight.mjs')
 const { readFileSync } = await import('node:fs')
 
@@ -91,8 +92,48 @@ test('content value: rows priced, sorted by profit, unpriced last', () => {
   assert.ok(cv.filterContentRows(rows, 'divine').every(r => /divine/i.test(r.label + r.howTo)))
   assert.ok(!cv.CONTENT_TABLES.poe2.some(d => d.id === 'ultimatum'))
   for (const g of ['poe1', 'poe2']) assert.ok(cv.CONTENT_TABLES[g].some(d => d.id === 'delirium'), g)
+  assert.ok(cv.CONTENT_TABLES.poe2.some(d => d.id === 'essence'))
   assert.equal(cv.CONTENT_TABLES.poe1[0].id, 'ultimatum')
   for (const r of u.ULTIMATUM_CONTENT.rows) assert.ok(r.howTo.length > 20, r.id)
+})
+
+test('essence: PoE1 drops, 3 Shrieking → Deafening upgrade, corrupt-only rows', () => {
+  const E = [
+    { ns: 'ITEM', name: 'Deafening Essence of Greed', chaos: 10 },
+    { ns: 'ITEM', name: 'Shrieking Essence of Greed', chaos: 2 },
+    { ns: 'ITEM', name: 'Deafening Essence of Misery', chaos: 50 },
+    { ns: 'ITEM', name: 'Essence of Hysteria', chaos: 40 },
+    { ns: 'ITEM', name: 'Remnant of Corruption', chaos: 1 },
+    { ns: 'ITEM', name: 'Screaming Essence of Greed', chaos: 1 }
+  ]
+  const def = cv.CONTENT_TABLES.poe1.find(d => d.id === 'essence')
+  const rows = cv.valueRows(def, E)
+  assert.equal(rows.find(r => r.id === 'drop-greed').profit, 10)
+  assert.equal(rows.find(r => r.id === 'up-greed').profit, 4)
+  const misery = rows.find(r => r.id === 'drop-misery')
+  assert.equal(misery.tier, 'corrupt')
+  assert.equal(misery.profit, 49)
+  assert.ok(misery.costNote)
+  assert.equal(rows.find(r => r.id === 'corrupt-hysteria').profit, 39)
+  assert.equal(rows.length, 4)
+  assert.equal(cv.sortContentRows(rows, 'profit')[0].id, 'drop-misery')
+  for (const r of rows) assert.ok(r.howTo.length > 20, r.id)
+})
+
+test('essence: PoE2 Greater / Perfect drops and corrupted essences', () => {
+  const E = [
+    { ns: 'ITEM', name: 'Perfect Essence of Battle', chaos: 5 },
+    { ns: 'ITEM', name: 'Greater Essence of Battle', chaos: 1 },
+    { ns: 'ITEM', name: 'Essence of Battle', chaos: 0.2 },
+    { ns: 'ITEM', name: 'Lesser Essence of Battle', chaos: 0.1 },
+    { ns: 'ITEM', name: 'Essence of Delirium', chaos: 30 },
+    { ns: 'ITEM', name: 'Vaal Orb', chaos: 2 }
+  ]
+  const def = cv.CONTENT_TABLES.poe2.find(d => d.id === 'essence')
+  const rows = cv.valueRows(def, E)
+  assert.deepEqual(rows.map(r => r.id).sort(), ['corrupt-delirium', 'greater-battle', 'perfect-battle'])
+  assert.equal(rows.find(r => r.id === 'corrupt-delirium').profit, 28)
+  assert.equal(e.poe1EssenceRows([]).length, 0)
 })
 
 test('breach: both games, stone vs splinters and blessing upgrades priced', () => {

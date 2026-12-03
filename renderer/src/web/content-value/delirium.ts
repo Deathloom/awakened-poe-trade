@@ -42,6 +42,8 @@ const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
 // ── PoE1 ──────────────────────────────────────────────────────────────────────
 
+const POE1_SPLINTER_HOW = 'Splinters drop from Delirium monsters in maps (Simulacrum Splinter atlas passives raise the stack size).'
+
 const POE1_ORB_HOW = 'Drops from Delirium: Mirror of Delirium encounters in maps and Delirium bosses, more in higher tier maps (3.30). Use: reforge a rare map with a Delirious modifier that adds this orb\'s reward type (same orb stacks to 100%; each 20% = one extra reward).'
 
 export function delirium1Rows (items: readonly PriceLookup[]): ContentRow[] {
@@ -72,11 +74,13 @@ export const DELIRIUM_POE1: ContentDef = {
   ],
   updated: '2026-12-03',
   hint: 'Click a row for how to get it. Delirium Orb rows come from today\'s poe.ninja list.',
-  rows: simulacrumRows('Splinters drop from Delirium monsters in maps (Simulacrum Splinter atlas passives raise the stack size).'),
-  dynamicRows: delirium1Rows
+  rows: simulacrumRows(POE1_SPLINTER_HOW),
+  rowsFor: items => [...simulacrumRows(POE1_SPLINTER_HOW), ...delirium1Rows(items)]
 }
 
 // ── PoE2 ──────────────────────────────────────────────────────────────────────
+
+const POE2_SPLINTER_HOW = 'Splinters drop from Delirium monsters in higher tier waystones.'
 
 // lowest → highest; 3 of one upgrade to 1 of the next at the Reforging Bench
 export const EMOTION_ORDER = ['Ire', 'Guilt', 'Greed', 'Paranoia', 'Envy', 'Disgust', 'Despair', 'Fear', 'Suffering', 'Isolation'] as const
@@ -133,6 +137,6 @@ export const DELIRIUM_POE2: ContentDef = {
   ],
   updated: '2026-12-03',
   hint: 'Click a row for how to get it. Emotion rows come from today\'s poe.ninja list; check the upgrade recipe in game each league.',
-  rows: simulacrumRows('Splinters drop from Delirium monsters in higher tier waystones.'),
-  dynamicRows: delirium2Rows
+  rows: simulacrumRows(POE2_SPLINTER_HOW),
+  rowsFor: items => [...simulacrumRows(POE2_SPLINTER_HOW), ...delirium2Rows(items)]
 }

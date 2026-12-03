@@ -9,6 +9,7 @@ import { ULTIMATUM_CONTENT } from './ultimatum'
 import { DELIRIUM_POE1, DELIRIUM_POE2 } from './delirium'
 import { BLIGHT_CONTENT } from './blight'
 import { BREACH_CONTENT, BREACH_CONTENT_POE2 } from './breach'
+import { ESSENCE_CONTENT_POE1, ESSENCE_CONTENT_POE2 } from './essence'
 
 export interface ContentItem {
   name: string
@@ -45,9 +46,8 @@ export interface ContentDef {
   // footer tip after "Priced live with poe.ninja." (default: click a row)
   hint?: string
   rows: ContentRow[]
-  // rows built from today's poe.ninja list (e.g. one per Delirium Orb), so new or
-  // renamed items show up without a code change; appended after the fixed rows
-  dynamicRows?: (items: readonly PriceLookup[]) => ContentRow[]
+  // rows built from today's poe.ninja lists (e.g. every essence listed); used instead of rows
+  rowsFor?: (items: readonly PriceLookup[]) => ContentRow[]
   // rows made from a whole poe.ninja list (e.g. every Blighted map), top N by value:
   // for contents with too many items to list by hand (Blight, 3 Dec 2026)
   ninjaRows?: NinjaRowsSpec[]
@@ -62,10 +62,10 @@ export interface NinjaRowsSpec {
 }
 
 export const CONTENT_TABLES: Record<Game, ContentDef[]> = {
-  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT, DELIRIUM_POE1],
+  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT, ESSENCE_CONTENT_POE1, DELIRIUM_POE1],
   // PoE2's Trial of Chaos uses Inscribed Ultimatums as a key (no sacrifice / reward
   // trade), so Ultimatum has no PoE2 list.
-  poe2: [BREACH_CONTENT_POE2, DELIRIUM_POE2]
+  poe2: [BREACH_CONTENT_POE2, ESSENCE_CONTENT_POE2, DELIRIUM_POE2]
 }
 
 export const POE2_NOTE = "Inscribed Ultimatum rewards are PoE1 only: in PoE2 an Inscribed Ultimatum is the key to the Trial of Chaos, with no sacrifice or set reward to price. PoE2 content lists come here once they're added."
@@ -76,7 +76,7 @@ export interface PriceLookup {
   chaos: number
   variant?: string
   url?: string
-  // poe.ninja category slug (delirium-orbs, liquid-emotions…), for dynamicRows
+  // poe.ninja category slug (delirium-orbs, liquid-emotions…), for rowsFor
   category?: string
   // poe.ninja overview type (only needed for ninjaRows)
   type?: string
@@ -128,11 +128,7 @@ export function ninjaRowsOf (spec: NinjaRowsSpec, items: readonly PriceLookup[])
 }
 
 export function valueRows (def: ContentDef, items: readonly PriceLookup[]): ValuedRow[] {
-  const rows = [
-    ...def.rows,
-    ...(def.ninjaRows ?? []).flatMap(spec => ninjaRowsOf(spec, items)),
-    ...(def.dynamicRows?.(items) ?? [])
-  ]
+  const rows = [...(def.rowsFor ? def.rowsFor(items) : def.rows), ...(def.ninjaRows ?? []).flatMap(spec => ninjaRowsOf(spec, items))]
   return rows.map(row => {
     const missing: string[] = []
     const rewardValue = row.reward.length ? sum(row.reward, items, missing) : null
