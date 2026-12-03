@@ -39,12 +39,14 @@
         <background-info />
         <!-- Deathloom fork (hotkey consolidation): map check, loot filter, board, wiki, … -->
         <div v-if="lastClipboard" class="flex justify-end px-2 pt-1">
-          <open-as :clipboard="lastClipboard" :item="lastParsed" :position="checkPosition" current="price" @switch="onOpenAs" />
+          <open-as :clipboard="lastClipboard" :item="lastParsed" :position="checkPosition" :current="infoView ? 'info' : 'price'" @switch="onOpenAs" />
         </div>
         <check-position-circle v-if="showCheckPos"
           :position="checkPosition" style="z-index: -1;" />
+        <!-- Deathloom fork (Check key toggle): Ctrl+D again on an essence / waystone -->
+        <check-text-info v-if="infoView" :clipboard="infoView.text" :kind="infoView.kind" class="m-2" />
         <!-- Deathloom fork (A4): PoE2 items go to the PoE2 price check (renderer/src/poe2) -->
-        <poe2-check v-if="isPoe2 && poe2Text !== null"
+        <poe2-check v-else-if="isPoe2 && poe2Text !== null"
           :clipboard="poe2Text" :advanced-check="advancedCheck" :check-id="poe2CheckId" :initial-search="initialSearch" />
         <template v-else-if="!isPoe2 && item?.isErr()">
           <ui-error-box class="m-4">
@@ -123,7 +125,8 @@ import InstantCard from './instant-card/InstantCard.vue'
 import { cardRect, type InstantCardData, type Rect } from './instant-card/instant-card'
 import { poe1CardData } from './instant-card/poe1-card'
 import OpenAs from '../item-check/OpenAs.vue'
-import { checkView, toggleKind, type CheckView } from '@ipc/check-route'
+import { checkView, toggleKind, type CheckView, type ToggleKind } from '@ipc/check-route'
+import CheckTextInfo from '../item-check/CheckTextInfo.vue'
 
 type ParseError = { name: string; message: string; rawText: ParsedItem['rawText'] }
 
@@ -175,6 +178,7 @@ export default defineComponent({
     CheckedItem,
     InstantCard,
     OpenAs,
+    CheckTextInfo,
     UnidentifiedResolver,
     UnidSpread,
     HarvestSwap,
@@ -225,6 +229,8 @@ export default defineComponent({
     const lastParsed = shallowRef<ParsedItem | null>(null)
     // Deathloom fork (Check key toggle): the last map / waystone / essence checked and its view
     let lastToggle: { text: string, view: CheckView } | null = null
+    // the second view of an essence / waystone, shown in this window
+    const infoView = shallowRef<{ text: string, kind: ToggleKind } | null>(null)
 
     // the price window's side of the screen (the map check sits in the same place)
     function sideArea (position: { x: number, y: number }): Rect {
@@ -287,10 +293,26 @@ export default defineComponent({
       let showing: CheckView | null = null
       if (kind && lastToggle && lastToggle.text === e.clipboard) {
         if (lastToggle.view === 'price' && props.config.wmWants === 'show') showing = 'price'
-        else if (lastToggle.view === 'info' && wm.widgets.value.some(w => w.wmType === 'item-check' && w.wmWants === 'show')) showing = 'info'
+        else if (lastToggle.view === 'info' && (kind === 'map'
+          ? wm.widgets.value.some(w => w.wmType === 'item-check' && w.wmWants === 'show')
+          : props.config.wmWants === 'show' && infoView.value !== null)) showing = 'info'
       }
       const view = e.openAs ? 'price' : checkView(kind, showing)
       lastToggle = kind ? { text: e.clipboard, view } : null
+      infoView.value = null
+      // essences / waystones: their info in this same window, in place of the price check
+      if (view === 'info' && kind !== 'map') {
+        card.value = null
+        infoView.value = { text: e.clipboard, kind: kind! }
+        lastClipboard.value = e.clipboard
+        lastParsed.value = parsed?.isOk() ? parsed.value : null
+        checkPosition.value = e.position
+        lastFrom = e.position
+        if (Host.isElectron && !e.focusOverlay) trackArea(e.position, sideArea(e.position))
+        closeBrowser()
+        wm.show(props.config.wmId)
+        return
+      }
       if (view === 'info') {
         card.value = null
         wm.hide(props.config.wmId)
@@ -305,7 +327,8 @@ export default defineComponent({
       const shownCard = (props.config.wmWants === 'show') ? card.value : null
       let nextCard: InstantCardData | null = null
       initialSearch.value = null
-      if (Host.isElectron && !e.focusOverlay && props.config.instantCard) {
+      // maps, waystones and essences get the full price check (Ctrl+D again: their other view)
+      if (Host.isElectron && !e.focusOverlay && props.config.instantCard && !kind) {
         nextCard = cardFor(e.clipboard, parsed?.isOk() ? parsed.value : null)
         if (nextCard && shownCard && shownCard.key === nextCard.key) {
           // the key again on the same item while its card shows: live offers
@@ -483,6 +506,7 @@ export default defineComponent({
       openFull,
       openNinja,
       onOpenAs,
+      infoView,
       lastClipboard,
       lastParsed
     }
