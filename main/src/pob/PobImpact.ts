@@ -28,6 +28,10 @@ import { shouldAnnounce } from './announce'
 import { pob2Dir, pob2BuildsFolder, pob2HelperReady, pob2UserDir } from './Pob2Lite'
 import { poe2SyncPlayer } from './poe2-sync'
 import type { Game } from '../../../ipc/game'
+import type { GggTrees } from './GggTrees'
+import { latestPobTreeVersion, layoutCovers } from './ggg-tree'
+
+const GGG_SUFFIX = '+ggg'
 
 // Deathloom fork (PoE2 wave 5): a folder with a PoB build in it (or one level down)
 function hasXml (dir: string, depth = 0): boolean {
@@ -1381,11 +1385,27 @@ export class PobImpact {
     }
     const live = await this.syncLiveGear(refreshGear)
     if (live.error) liveError = live.error
-    const reply = await this.call('treeMap', haveVersion ? { haveVersion } : {})
+    // Deathloom fork (Gerhard 4 Dec 2026): GGG's own tree export (GggTrees, fetched
+    // at most daily) draws the tree when the build is on the newest tree this PoB
+    // knows and GGG's tree has every node it (and the character) allocate; else
+    // PoB's layout for the build's version, as before. The window's cache key for
+    // GGG's layout is "<version>+ggg".
+    const ggg = await this.gggTreeFor()
+    const pobHave = haveVersion?.endsWith(GGG_SUFFIX) ? undefined : haveVersion
+    let reply = await this.call('treeMap', ggg ? { haveVersion: ggg.version } : (pobHave ? { haveVersion: pobHave } : {}))
+    const useGgg = ggg != null && reply.version === ggg.version &&
+      layoutCovers(ggg.layout, reply.alloc?.ids, reply.live?.ids)
+    if (ggg && !useGgg && !reply.layout && pobHave !== reply.version) {
+      // PoB left its layout out for GGG's version, but GGG's doesn't fit this build
+      reply = await this.call('treeMap', pobHave ? { haveVersion: pobHave } : {})
+    }
+    if (useGgg) {
+      reply.layout = haveVersion === `${reply.version as string}${GGG_SUFFIX}` ? undefined : ggg.layout
+    }
     // PoB's JSON encoder writes empty lists/maps as {}
     const list = (v: unknown) => Array.isArray(v) ? v : []
     const fixAlloc = (a: any): PobTreeAlloc | undefined => a ? { ...a, ids: list(a.ids), masteries: (a.masteries && !Array.isArray(a.masteries)) ? a.masteries : {} } : undefined
-    const layout = reply.layout ? {
+    const layout = useGgg ? reply.layout as PobTreeMapLayout | undefined : reply.layout ? {
       nodes: list(reply.layout.nodes).map((n: any[]) => { const c = [...n]; c[8] = list(n[8]); return c }),
       groups: Array.isArray(reply.layout.groups) ? {} : reply.layout.groups,
       links: list(reply.layout.links),
@@ -1401,13 +1421,28 @@ export class PobImpact {
     }
     return {
       build: reply.build as PobBuildInfo,
-      version: reply.version,
+      version: useGgg ? `${reply.version as string}${GGG_SUFFIX}` : reply.version,
+      source: useGgg ? 'ggg' : 'pob',
       layout,
       art: layout && typeof reply.version === 'string' ? await this.treeArt(reply.version) : undefined,
       alloc,
       live: fixAlloc(reply.live),
       character: reply.character,
       liveError: reply.live ? undefined : (liveError ?? this.passivesError)
+    }
+  }
+
+  // Deathloom fork (Gerhard 4 Dec 2026): GGG's passive tree for the game being
+  // played, tagged with the newest tree version of this PoB (src/GameVersions.lua)
+  gggTrees?: GggTrees
+  private async gggTreeFor (): Promise<{ version: string, layout: PobTreeMapLayout } | undefined> {
+    if (!this.gggTrees || !this.cfg?.pobDir) return undefined
+    try {
+      const version = latestPobTreeVersion(await fs.readFile(path.join(this.cfg.pobDir, 'src', 'GameVersions.lua'), 'utf8'))
+      const tree = await this.gggTrees.passive(this.game === 'poe2' ? 'poe2' : 'poe1')
+      return version && tree ? { version, layout: tree.layout } : undefined
+    } catch {
+      return undefined
     }
   }
 

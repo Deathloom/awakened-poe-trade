@@ -269,6 +269,7 @@ async function makeTree (r: AdvisorRow) {
   const contents = r.def?.atlasTree?.contents
   if (!contents?.length) return
   try {
+    await (await import('../atlas/atlas-latest')).loadLatestAtlas()
     const [{ generateAtlas }, { addBuild }] = await Promise.all([import('../atlas/atlas-generator'), import('../atlas/atlas-store')])
     const res = generateAtlas({ contents, sustain: true, budget: 0 })
     addBuild(`${r.name} (advisor)`, res.code)

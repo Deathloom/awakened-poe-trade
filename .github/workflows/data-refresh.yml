@@ -8,6 +8,9 @@
 #     wikis' Cargo tables, poewiki.net and poe2wiki.net, CC BY-NC-SA 3.0, credited in the
 #     files and the app (tools/gen-wiki-drops.mjs). The app refreshes its own copy daily;
 #     this is the bundled fallback. A wiki that is down only skips that part.
+#   - Mod tiers + spawn weights (price check): RePoE fork export of the game files
+#     (github.com/repoe-fork, MIT), tools/gen-mod-tiers.mjs. The app also refreshes
+#     this by itself (ModTierUpdater); this keeps the bundled copy current.
 # Run by hand on another branch (Actions → Data refresh → branch), it commits the new
 # data to that branch instead of opening a PR.
 # Sources are read as JSON data only; nothing from them is run.
@@ -55,6 +58,18 @@ jobs:
         python3 -I tools/gen-quest-gems.py "$RUNNER_TEMP/src/exile-leveling"
         node tools/gen-wiki-drops.mjs poe1 || echo "::warning::PoE1 wiki drop data not refreshed"
         node tools/gen-wiki-drops.mjs poe2 || echo "::warning::PoE2 wiki drop data not refreshed"
+        (cd main && npm ci --ignore-scripts --no-audit --no-fund) || echo "::warning::main deps not installed"
+        R=https://raw.githubusercontent.com/repoe-fork
+        for g in poe1 poe2; do
+          if [ $g = poe1 ]; then REPO=repoe-fork.github.io; OUT=renderer/public/data/mod-tiers.json
+          else REPO=poe2; OUT=renderer/public/data/poe2/mod-tiers.json; fi
+          D="$RUNNER_TEMP/src/repoe-$g"; mkdir -p "$D"
+          ( V=$(curl -sfL "$R/$REPO/master/version.txt") &&
+            curl -sfL -o "$D/mods.json" "$R/$REPO/master/data/mods.json" &&
+            curl -sfL -o "$D/base_items.json" "$R/$REPO/master/data/base_items.json" &&
+            node tools/gen-mod-tiers.mjs "$D/mods.json" "$D/base_items.json" "$OUT" "$V"
+          ) || { git checkout -- "$OUT"; echo "::warning::$g mod tiers not refreshed"; }
+        done
     - name: Open a PR if anything changed
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -68,13 +83,13 @@ jobs:
         git config user.name "github-actions[bot]"
         git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
         if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF_NAME" != "dev" ]; then
-          git commit -m "Data refresh: atlas tree $ATLAS_TAG, Exile Leveling $EL_SHA, wiki drops"
+          git commit -m "Data refresh: atlas tree $ATLAS_TAG, Exile Leveling $EL_SHA, wiki drops, mod tiers"
           git push origin "HEAD:$GITHUB_REF_NAME"
           exit 0
         fi
         BRANCH="data-refresh/$(date -u +%Y-%m-%d)"
         git checkout -b "$BRANCH"
-        git commit -m "Data refresh: atlas tree $ATLAS_TAG, Exile Leveling $EL_SHA, wiki drops"
+        git commit -m "Data refresh: atlas tree $ATLAS_TAG, Exile Leveling $EL_SHA, wiki drops, mod tiers"
         git push -f origin "$BRANCH"
         if gh pr list --head "$BRANCH" --json number --jq '.[0].number' | grep -q .; then
           echo "PR already open for $BRANCH (updated)."

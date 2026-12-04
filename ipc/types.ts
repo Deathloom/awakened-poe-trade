@@ -599,6 +599,8 @@ export type IpcEvent =
   IpcBoardState |
   IpcAtlasFilesRequest |
   IpcAtlasFilesState |
+  IpcGggTreeRequest |
+  IpcGggTreeResult |
   IpcGroupFilesRequest |
   IpcGroupFilesState |
   IpcBuildNotesRequest |
@@ -1325,6 +1327,22 @@ type IpcAtlasFilesRequest =
 type IpcAtlasFilesState =
   Event<'MAIN->CLIENT::atlas-files', AtlasFilesState>
 
+// Deathloom fork (Gerhard 4 Dec 2026): GGG's newest Atlas tree export, fetched and
+// cached by the app (main/src/pob/GggTrees.ts); layout = renderer atlas-tree.ts AtlasLayout
+type IpcGggTreeRequest =
+  Event<'CLIENT->MAIN::ggg-tree', {
+    requestId: number
+    kind: 'atlas'
+  }>
+type IpcGggTreeResult =
+  Event<'MAIN->CLIENT::ggg-tree', {
+    requestId: number
+    ok: boolean
+    layout?: unknown
+    // when this PC last got it from GGG's export (ms)
+    fetchedAt?: number
+  }>
+
 // Deathloom fork: notes per build, in the player folder so build sync shares them:
 // <player>/Build notes/<build path>.txt (readable text with ## sections)
 export interface BuildNotesData {
@@ -1852,6 +1870,8 @@ type IpcPobTreeMapResult =
     error?: string
     build?: PobBuildInfo
     version?: string
+    // Deathloom fork (4 Dec 2026): who laid the tree out: GGG's tree export or PoB
+    source?: 'ggg' | 'pob'
     layout?: PobTreeMapLayout
     art?: PobTreeArt
     alloc?: PobTreeAlloc

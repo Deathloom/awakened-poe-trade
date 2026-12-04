@@ -10,6 +10,9 @@ export interface TierData {
   // [affix name, 0 prefix / 1 suffix, type index, required level, text]
   mods: Array<[string, number, number, number, string]>
   classes: number[][]
+  // v2: spawn weight of each mod of a class (same order). PoE1 only; PoE2's game
+  // files don't carry real weights.
+  weights?: number[][]
   bases: Record<string, number>
 }
 
@@ -22,6 +25,10 @@ export interface TierRow {
   current: boolean
   // Needs a higher item level than this item has.
   tooHigh: boolean
+  // Spawn weight on this base, and roughly how rare it is: about 1 in `oneIn`
+  // prefix (or suffix) rolls on this base at the item's level. PoE1 only.
+  weight?: number
+  oneIn?: number
 }
 
 export interface TierModInfo {
@@ -42,6 +49,11 @@ export function tierLadder (
   if (cls == null) return null
   const gen = info.generation === 'prefix' ? 0 : 1
   const inClass = data.classes[cls].map(i => data.mods[i])
+  const weights = data.weights?.[cls]
+  const weightOf = new Map<TierData['mods'][number], number>(weights ? inClass.map((m, i) => [m, weights[i]]) : [])
+  // All prefixes (or suffixes) this base can roll at the item's level.
+  const pool = inClass.reduce((sum, m) =>
+    (m[1] === gen && (itemLevel == null || m[3] <= itemLevel)) ? sum + (weightOf.get(m) ?? 0) : sum, 0)
 
   const ladderOf = (type: number) => inClass
     .filter(m => m[1] === gen && m[2] === type)
@@ -71,18 +83,35 @@ export function tierLadder (
     level: m[3],
     text: m[4],
     current: i === at,
-    tooHigh: itemLevel != null && m[3] > itemLevel
+    tooHigh: itemLevel != null && m[3] > itemLevel,
+    ...rarity(weightOf.get(m), pool, itemLevel != null && m[3] > itemLevel)
   }))
+}
+
+function rarity (weight: number | undefined, pool: number, tooHigh: boolean): Pick<TierRow, 'weight' | 'oneIn'> {
+  if (!weight) return {}
+  if (tooHigh || !pool) return { weight }
+  return { weight, oneIn: Math.max(1, Math.round(pool / weight)) }
 }
 
 const loads = new Map<string, Promise<TierData | null>>()
 
+async function getJson (url: string): Promise<TierData> {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error(String(r.status))
+  const data = await r.json() as TierData
+  if (!data || !Array.isArray(data.classes) || typeof data.bases !== 'object') throw new Error('bad data')
+  return data
+}
+
+// The copy the app refreshed after a game patch (ModTierUpdater in the main
+// process, served under /live-data/), else the one bundled with the release.
 export function loadModTiers (game: 'poe1' | 'poe2'): Promise<TierData | null> {
   let job = loads.get(game)
   if (!job) {
     const file = game === 'poe2' ? 'data/poe2/mod-tiers.json' : 'data/mod-tiers.json'
-    const mine: Promise<TierData | null> = fetch(`${import.meta.env.BASE_URL}${file}`)
-      .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<TierData> })
+    const mine: Promise<TierData | null> = getJson(`${import.meta.env.BASE_URL}live-data/mod-tiers-${game}.json`)
+      .catch(() => getJson(`${import.meta.env.BASE_URL}${file}`))
       // A failed read is tried again on the next hover.
       .catch(() => { if (loads.get(game) === mine) loads.delete(game); return null })
     job = mine

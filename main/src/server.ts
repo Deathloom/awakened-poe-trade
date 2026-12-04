@@ -70,7 +70,7 @@ addFileUploadRoutes(server)
 
 if (!process.env.VITE_DEV_SERVER_URL) {
   server.addListener('request', (req, res) => {
-    if (req.url?.startsWith('/config') || req.url?.startsWith('/uploads') || req.url?.startsWith('/proxy') || req.url?.startsWith('/wiki-data/')) return
+    if (req.url?.startsWith('/config') || req.url?.startsWith('/uploads') || req.url?.startsWith('/proxy') || req.url?.startsWith('/live-data/') || req.url?.startsWith('/wiki-data/')) return
 
     // Deathloom fork: ignore the query string (the HUD window loads index.html?hud)
     const urlPath = req.url!.split('?')[0]

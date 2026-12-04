@@ -19,18 +19,36 @@ export interface AtlasLayout {
   points: number | null
 }
 
-export const ATLAS = DATA as unknown as AtlasLayout
-export const ATLAS_BY_ID = new Map<number, AtlasNode>(ATLAS.nodes.map(n => [n[0], n]))
-export const ATLAS_START = new Set(ATLAS.nodes.filter(n => n[3] === 5).map(n => n[0]))
-
+// Deathloom fork (Gerhard 4 Dec 2026): the bundled copy is the fallback; the app
+// fetches GGG's newest export at run time (main/src/pob/GggTrees.ts, at most daily)
+// and atlas-latest.ts swaps it in with useAtlasLayout before the atlas views load.
+// These are live bindings: read them when used, don't copy them at module load.
+export let ATLAS = DATA as unknown as AtlasLayout
+export let ATLAS_BY_ID = new Map<number, AtlasNode>()
+export let ATLAS_START = new Set<number>()
 // neighbours (for "what's connected")
-export const ATLAS_ADJ = (() => {
+export let ATLAS_ADJ = new Map<number, number[]>()
+
+export function useAtlasLayout (layout: AtlasLayout) {
+  ATLAS = layout
+  ATLAS_BY_ID = new Map<number, AtlasNode>(layout.nodes.map(n => [n[0], n]))
+  ATLAS_START = new Set(layout.nodes.filter(n => n[3] === 5).map(n => n[0]))
   const m = new Map<number, number[]>()
   const add = (a: number, b: number) => { (m.get(a) ?? m.set(a, []).get(a)!).push(b) }
-  for (const [a, b] of ATLAS.links) { add(a, b); add(b, a) }
-  for (const [a, b] of ATLAS.arcs) { add(a, b); add(b, a) }
-  return m
-})()
+  for (const [a, b] of layout.links) { add(a, b); add(b, a) }
+  for (const [a, b] of layout.arcs) { add(a, b); add(b, a) }
+  ATLAS_ADJ = m
+}
+useAtlasLayout(ATLAS)
+
+// a fetched layout is only used when it looks like an atlas tree
+export function isAtlasLayout (v: unknown): v is AtlasLayout {
+  const l = v as AtlasLayout
+  return l != null && typeof l === 'object' && typeof l.version === 'string' && Array.isArray(l.nodes) && l.nodes.length > 100 &&
+    Array.isArray(l.links) && Array.isArray(l.arcs) && l.groups != null && typeof l.groups === 'object' &&
+    Array.isArray(l.orbitRadii) && l.variants != null && typeof l.variants === 'object' &&
+    l.nodes.some(n => Array.isArray(n) && n[3] === 5)
+}
 
 export interface AtlasSpec {
   nodes: number[]
