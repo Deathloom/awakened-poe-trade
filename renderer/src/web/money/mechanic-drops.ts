@@ -134,8 +134,9 @@ const POE1: MechanicDef[] = [
   {
     id: 'expedition',
     name: 'Expedition',
+    contentId: 'expedition',
     howTo: 'Expedition remnants and chests on the map (Expedition atlas passives); place explosives, kill the monsters. Logbooks open a boss area; trade artifacts at the Expedition vendors.',
-    drops: [{ name: 'Exotic Coinage', how: 'Expedition chests and monsters (Rog / Gwennen currency)' }],
+    drops: [{ name: 'Exotic Coinage', how: 'Expedition chests and monsters (rerolls Tujen)' }],
     ninja: [{ type: 'Artifact', top: 4, how: 'Expedition chests and monsters (vendor currency)' }],
     cards: [{ name: 'Altered Perception', how: 'Olroth, the Expedition Logbook boss' }]
   },
@@ -156,6 +157,7 @@ const POE1: MechanicDef[] = [
     id: 'harvest',
     name: 'Harvest',
     mechanic: 'Harvest',
+    contentId: 'harvest',
     howTo: 'Portal to the Sacred Grove (Harvest atlas passives). Grow and kill the seed monsters for Crystallised Lifeforce; Oshabi can appear at the end.',
     drops: [
       { name: 'Sacred Crystallised Lifeforce', how: 'Harvest monsters (rare)' },
@@ -168,6 +170,7 @@ const POE1: MechanicDef[] = [
   {
     id: 'heist',
     name: 'Heist',
+    contentId: 'heist',
     howTo: 'Contracts and Blueprints from maps, run from the Rogue Harbour. Reward chests on the way and at the end; Rogue\'s Markers pay for contracts.',
     drops: [{ name: "Rogue's Marker", how: 'Heist monsters and chests (contract currency)' }],
     cards: [
@@ -198,9 +201,10 @@ const POE1: MechanicDef[] = [
     id: 'legion',
     name: 'Legion',
     mechanic: 'Legion',
-    howTo: 'Legion monoliths in maps (Legion atlas passives). Break the frozen army for splinters; 100 make an Emblem that opens a Domain with a General who drops Timeless Jewels.',
+    contentId: 'legion',
+    howTo: 'Legion monoliths in maps (Legion atlas passives). Break the frozen army for splinters; 100 make an Emblem, and 2+ different Emblems open a Domain whose Generals drop Timeless Jewels.',
     drops: [
-      { name: 'Timeless Eternal Emblem', how: '5 kinds of Legion splinters (100 each) combine into one' },
+      { name: 'Timeless Eternal Emblem', how: '100 Timeless Eternal Empire Splinters combine into one' },
       { name: 'Glorious Vanity', how: 'Vaal General (Timeless Vaal Emblem domain)' },
       { name: 'Lethal Pride', how: 'Karui General (Timeless Karui Emblem domain)' },
       { name: 'Militant Faith', how: 'Templar General (Timeless Templar Emblem domain)' },
@@ -211,6 +215,7 @@ const POE1: MechanicDef[] = [
   {
     id: 'ritual',
     name: 'Ritual',
+    contentId: 'ritual',
     howTo: 'Ritual altars in maps (Ritual atlas passives). Do every altar, then spend the tribute at the last one; defer rewards to see them again cheaper.',
     drops: [],
     ninja: [{ type: 'Omen', top: 6, how: 'Ritual rewards (buy them with tribute)' }]
@@ -226,6 +231,7 @@ const POE1: MechanicDef[] = [
   {
     id: 'betrayal',
     name: 'Betrayal',
+    contentId: 'betrayal',
     howTo: 'Jun\'s Immortal Syndicate in maps (Betrayal atlas passives). Fight members, build Research safehouses; Catarina\'s Mastermind fight at the end.',
     drops: [{ name: 'Veiled Chaos Orb', how: 'Syndicate members and safehouses' }],
     cards: [
@@ -241,6 +247,7 @@ const POE1: MechanicDef[] = [
   {
     id: 'bestiary',
     name: 'Bestiary',
+    contentId: 'bestiary',
     howTo: 'Einhar in maps (Bestiary atlas passives, Bestiary scarabs). Capture red beasts with nets and sell them as beasts on trade.',
     drops: [],
     ninja: [{ type: 'Beast', top: 6, how: 'captured with Einhar in maps (sold as beasts)' }],
@@ -346,6 +353,7 @@ const POE2: MechanicDef[] = [
   {
     id: 'expedition',
     name: 'Expedition',
+    contentId: 'expedition',
     howTo: 'Expedition remnants and chests in maps (Expedition tablets). Place explosives, kill the monsters; artifacts and logbooks are traded or run.',
     drops: [],
     ninja: [{ type: 'Expedition', top: 6, how: 'Expedition chests and monsters' }]
@@ -353,6 +361,7 @@ const POE2: MechanicDef[] = [
   {
     id: 'ritual',
     name: 'Ritual',
+    contentId: 'ritual',
     howTo: 'Ritual altars in maps (Ritual atlas passives, Ritual tablets). Spend tribute on the rewards; Omens are the valuable ones.',
     drops: [],
     ninja: [{ type: 'Ritual', top: 6, how: 'Ritual rewards (buy them with tribute)' }]

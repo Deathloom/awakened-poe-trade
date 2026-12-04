@@ -26,7 +26,7 @@ const MODULES = {
   diagnostics: 'main/src/diagnostics.ts',
   'remote-key-store': 'main/src/remote-key-store.ts',
   'pob-pin': 'main/src/pob/pob-pin.ts',
-  'pob2-lite': 'main/src/pob/pob2-lite.ts',
+  'pob2-lite': 'main/src/pob/pob2-pin.ts',
   'poe2-sync': 'main/src/pob/poe2-sync.ts',
   'poe2-build-wants': 'renderer/src/web/market-history/poe2-build-wants.ts',
   'poe2-waystone-rules': 'renderer/src/web/map-check/poe2-waystone-rules.ts',
@@ -138,6 +138,13 @@ const MODULES = {
   delirium: 'renderer/src/web/content-value/delirium.ts',
   essence: 'renderer/src/web/content-value/essence.ts',
   blight: 'renderer/src/web/content-value/blight.ts',
+  heist: 'renderer/src/web/content-value/heist.ts',
+  expedition: 'renderer/src/web/content-value/expedition.ts',
+  legion: 'renderer/src/web/content-value/legion.ts',
+  ritual: 'renderer/src/web/content-value/ritual.ts',
+  bestiary: 'renderer/src/web/content-value/bestiary.ts',
+  betrayal: 'renderer/src/web/content-value/betrayal.ts',
+  harvest: 'renderer/src/web/content-value/harvest.ts',
   'harvest-swap': 'renderer/src/web/price-check/odd-items/harvest-swap.ts',
   'unknown-item': 'renderer/src/web/price-check/odd-items/unknown-item.ts',
   'cluster-picker': 'renderer/src/web/price-check/odd-items/cluster-picker.ts',
@@ -151,6 +158,8 @@ const MODULES = {
   'desktop-tabs': 'renderer/src/web/desktop/tabs.ts',
   'all-panels': 'renderer/src/web/desktop/all-panels.ts',
   'panel-names': 'renderer/src/web/desktop/panel-names.ts',
+  'panel-defs': 'renderer/src/web/desktop/panel-defs.ts',
+  'panels-where': 'renderer/src/web/desktop/panels.ts',
   'help-index': 'renderer/src/web/help/help-index.ts'
 }
 

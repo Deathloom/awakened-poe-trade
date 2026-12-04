@@ -1,4 +1,4 @@
-// Deathloom fork (B3): PoB lite for PoE2 (see pob2-lite.ts). Downloads the pinned
+// Deathloom fork (B3): PoB lite for PoE2 (see pob2-pin.ts). Downloads the pinned
 // PathOfBuilding-PoE2 into %LOCALAPPDATA%\Loot Goblin\PathOfBuilding-PoE2 the first
 // time it's opened (file by file from its manifest, hash-checked, like the PoE1
 // PoB), checks for a pin change once per app start when it's there, and opens the
@@ -15,7 +15,7 @@ import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { syncPob, readLocalManifest, type FetchFn } from './PobDownload'
 import { APP_DOCS_FOLDER } from './defaults'
-import { POB2_PIN, POB2_RAW_BASE, POB2_EXE_NAMES, POB2_VERSION, POB2_HELPER_FILES, pob2HelperUrl, pob2BuildsDir, parsePob2Paste } from './pob2-lite'
+import { POB2_PIN, POB2_RAW_BASE, POB2_EXE_NAMES, POB2_VERSION, POB2_HELPER_FILES, pob2HelperUrl, pob2BuildsDir, parsePob2Paste } from './pob2-pin'
 
 export function pob2Dir (): string {
   const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local')

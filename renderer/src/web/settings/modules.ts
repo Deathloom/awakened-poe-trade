@@ -18,7 +18,7 @@ export const MODULES: readonly ModuleDef[] = [
   { id: 'item', label: 'Item info keys', off: 'wiki, poedb, Craft of Exile, find similar and item info keys' },
   { id: 'scan', label: 'Screen scans', off: 'Scan, map scan, essence scan and Heist gem keys (nothing reads the screen)' },
   { id: 'build', label: 'Build and levelling', off: 'Build, Levelling guide, Tree map, Build progress, Tree over the game and Path of Building keys' },
-  { id: 'mapping', label: 'Mapping', off: 'Atlas tree, This session, delve grid and stopwatch keys' },
+  { id: 'mapping', label: 'Mapping', off: 'Atlas tree, This session and delve grid keys' },
   { id: 'trade', label: 'Trading', off: 'Trade companion, Market, Market overview, Market search, Profit and Cheat sheets keys' },
   { id: 'friends', label: 'Friends', off: "Friends' trade board keys, its check for new matches and group sharing every few minutes" },
   { id: 'filter', label: 'Loot filter', off: 'the loot filter rule key' },
@@ -121,7 +121,6 @@ export function moduleOfAction (a: ShortcutAction['action']): ModuleId | null {
     case 'paste-in-chat': return 'chat'
     case 'trigger-event':
       if (a.target.startsWith('panel:')) return PANEL_MODULE[a.target.slice(6)] ?? null
-      if (a.target.startsWith('stopwatch-')) return 'mapping'
       return EVENT_MODULE[a.target] ?? null
     default: return null
   }

@@ -74,9 +74,7 @@ const gate = computed(() => gateNote(kind.value, count.value))
 
 // prices: the app's shared poe.ninja download (no other requests)
 const ninja = usePoeninja()
-ninja.queuePricesFetch()
-const timer = setInterval(() => { ninja.queuePricesFetch() }, 10 * 60_000)
-onUnmounted(() => clearInterval(timer))
+onUnmounted(ninja.keepPricesFresh())
 const price = computed(() => {
   if (ninja.dbVersion.value < 0) return null
   return ninja.findPriceByQuery({ ns: 'ITEM', name: kind.value.item, variant: undefined })?.chaos ?? null

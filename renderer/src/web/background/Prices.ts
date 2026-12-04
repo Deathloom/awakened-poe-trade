@@ -3,6 +3,7 @@ import { createGlobalState } from '@vueuse/core'
 import { Host } from '@/web/background/IPC'
 import { useLeagues } from './Leagues'
 import { AppConfig } from '@/web/Config'
+import { onPriceTick } from './price-tick'
 import { staleAtOf, oldest, setStaleAt, nextUpdateBase } from './price-staleness'
 import { uniquePriceFile } from './pob-unique-prices'
 import { NINJA_CATEGORIES, ninjaListPath, toDbEntry, coreRate, toListings, exaltedLine, ninjaLeagueSlug, type PriceDbEntry } from '@/poe2/web/background/ninja-poe2'
@@ -53,6 +54,10 @@ export const usePoeninja = createGlobalState(() => {
   let lastUpdateTime = 0
   let downloadController: AbortController | undefined
   let lastInterestTime = 0
+  // Deathloom fork (audit 3 Dec): open panels that show prices hold them fresh
+  // (the 4 min loop below keeps loading while any are held) instead of each
+  // running its own 10 min refresh timer
+  let holders = 0
 
   async function load (force: boolean = false) {
     const league = leagues.selected.value
@@ -63,7 +68,7 @@ export const usePoeninja = createGlobalState(() => {
 
     if (!force && (
       (Date.now() - lastUpdateTime) < UPDATE_INTERVAL_MS ||
-      (Date.now() - lastInterestTime) > INTEREST_SPAN_MS
+      ((Date.now() - lastInterestTime) > INTEREST_SPAN_MS && !holders)
     )) return
     if (downloadController) downloadController.abort()
 
@@ -99,7 +104,7 @@ export const usePoeninja = createGlobalState(() => {
   async function loadPoe2 (leagueId: string, force: boolean) {
     if (!force && (
       (Date.now() - lastUpdateTime) < UPDATE_INTERVAL_MS ||
-      (Date.now() - lastInterestTime) > INTEREST_SPAN_MS
+      ((Date.now() - lastInterestTime) > INTEREST_SPAN_MS && !holders)
     )) return
     if (downloadController) downloadController.abort()
     try {
@@ -187,6 +192,19 @@ export const usePoeninja = createGlobalState(() => {
     })
   }
 
+  // fetch now and keep prices fresh until the returned release is called (on unmount)
+  function keepPricesFresh (): () => void {
+    holders++
+    queuePricesFetch()
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      holders--
+      lastInterestTime = Date.now()
+    }
+  }
+
   function selectedLeagueToUrl (): string {
     const league = leagues.selectedId.value!
     switch (league) {
@@ -252,9 +270,7 @@ export const usePoeninja = createGlobalState(() => {
     return count / (xchgRate.value || 9999)
   }
 
-  setInterval(() => {
-    load()
-  }, RETRY_INTERVAL_MS)
+  onPriceTick(RETRY_INTERVAL_MS, () => { load() })
 
   // Deathloom fork (PoE2 parity P2): a game switch with the same league name
   // (Standard) must not keep the other game's prices
@@ -273,6 +289,7 @@ export const usePoeninja = createGlobalState(() => {
     findPriceByQuery,
     autoCurrency,
     queuePricesFetch,
+    keepPricesFresh,
     allItems,
     dbVersion: readonly(dbVersion),
     isLoading: readonly(isLoading),

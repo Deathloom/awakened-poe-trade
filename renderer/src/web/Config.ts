@@ -571,6 +571,14 @@ function upgradeConfig (_config: Config): Config {
     // configs that already got Ctrl+Shift+F keep it (a Direct shortcut).
     config.pob.hotkeysV5 = true
   }
+  // Deathloom fork (audit 3 Dec 2026): the old "Map scan only" / "Essence scan only" keys
+  // fold into the one Scan key (map scan first, else essence scan). A key moves over when
+  // the Scan key is empty; the Scan key already does what both did.
+  if (config.pob.mapScanKey !== undefined || config.pob.essenceScanKey !== undefined) {
+    config.pob.scanKey = config.pob.scanKey || config.pob.mapScanKey || config.pob.essenceScanKey || null
+    delete config.pob.mapScanKey
+    delete config.pob.essenceScanKey
+  }
   // Deathloom fork (2026-11-14): stash tracker removed (GGG rules: no login cookie in shared apps)
   config.widgets = config.widgets.filter(w => w.wmType !== 'stash-tracker')
   // Deathloom fork (2026-11-16): Stopwatch widget removed (This session has a stopwatch)
@@ -753,28 +761,12 @@ function getConfigForHost (): HostConfig {
       action: { type: 'copy-item', target: 'loot-filter', focusOverlay: true }
     })
   }
-  // Deathloom fork: essence scan (reads the hovered essence monster off the screen)
-  if (config.pob?.essenceScanKey) {
-    actions.push({
-      shortcut: config.pob.essenceScanKey,
-      keepModKeys: true,
-      action: { type: 'ocr-text', target: 'essence-scan' }
-    })
-  }
   // Deathloom fork (hotkey consolidation): one Scan key, map scan first, else essence scan
   if (config.pob?.scanKey) {
     actions.push({
       shortcut: config.pob.scanKey,
       keepModKeys: true,
       action: { type: 'ocr-text', target: 'scan' }
-    })
-  }
-  // Deathloom fork (map scan): read the hovered map / waystone's mods from the screen
-  if (config.pob?.mapScanKey) {
-    actions.push({
-      shortcut: config.pob.mapScanKey,
-      keepModKeys: true,
-      action: { type: 'ocr-text', target: 'map-scan' }
     })
   }
   // Deathloom fork: post the hovered item to the friends' trade board
@@ -827,28 +819,6 @@ function getConfigForHost (): HostConfig {
             action: { type: 'stash-search', text: entry.text }
           })
         }
-      }
-    } else if (widget.wmType === 'timer') {
-      const stopwatch = widget as widget.StopwatchWidget
-      if (stopwatch.toggleKey) {
-        actions.push({
-          shortcut: stopwatch.toggleKey,
-          keepModKeys: true,
-          action: {
-            type: 'trigger-event',
-            target: `stopwatch-start-stop:${widget.wmId}`
-          }
-        })
-      }
-      if (stopwatch.resetKey) {
-        actions.push({
-          shortcut: stopwatch.resetKey,
-          keepModKeys: true,
-          action: {
-            type: 'trigger-event',
-            target: `stopwatch-reset:${widget.wmId}`
-          }
-        })
       }
     } else if (widget.wmType === 'item-search') {
       const itemSearch = widget as ItemSearchWidget

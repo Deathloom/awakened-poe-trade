@@ -100,6 +100,7 @@
 </template>
 
 <script setup lang="ts">
+import { useNow } from '@/web/ui/use-now'
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
 import { AppConfig, saveConfig } from '@/web/Config'
@@ -280,9 +281,7 @@ function removeLedger (id: string) {
 
 function fmt (n: number) { return Math.round(n * 100) / 100 }
 
-const now = ref(Date.now())
-const tick = setInterval(() => { now.value = Date.now() }, 15_000)
-onUnmounted(() => { clearInterval(tick) })
+const now = useNow(15_000)
 function ago (at: number) {
   const s = Math.max(0, Math.round((now.value - at) / 1000))
   if (s < 60) return 'now'

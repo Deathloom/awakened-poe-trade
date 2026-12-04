@@ -319,3 +319,143 @@ test('item kind: unpriced items guessed from their name', () => {
   const blight = cv.valueRows(b.BLIGHT_CONTENT, [])
   assert.equal(blight.find(r => r.id === 'oil:Golden Oil').kind, 'oil')
 })
+
+test('heist: PoE1 only, replicas from the unique lists, experimented bases, no price for blueprints', () => {
+  const h = cv.CONTENT_TABLES.poe1.find(d => d.id === 'heist')
+  assert.ok(h)
+  assert.ok(!cv.CONTENT_TABLES.poe2.some(d => d.id === 'heist'))
+  assert.equal(new Set(h.rows.map(r => r.id)).size, h.rows.length, 'unique row ids')
+  assert.equal(h.rows.filter(r => r.id.startsWith('exp-')).length, 40)
+  assert.ok(h.rows.every(r => r.howTo.length > 20 && (r.reward.length || r.rewardNote)))
+  const prices = [
+    { ns: 'ITEM', name: "Rogue's Marker", chaos: 0.05, type: 'Currency' },
+    { ns: 'ITEM', name: 'Cogwork Ring', chaos: 3, type: 'BaseType' },
+    { ns: 'ITEM', name: 'Cogwork Ring', chaos: 90, variant: '86', type: 'BaseType' },
+    { ns: 'UNIQUE', name: 'Replica Farrul\'s Fur', chaos: 900, type: 'UniqueArmour' },
+    { ns: 'UNIQUE', name: 'Replica Dragonfang\'s Flight', chaos: 400, type: 'UniqueAccessory' },
+    { ns: 'UNIQUE', name: 'Farrul\'s Fur', chaos: 50, type: 'UniqueArmour' }
+  ]
+  const rows = cv.valueRows(h, prices)
+  assert.equal(rows.find(r => r.id === 'exp-cogwork-ring').rewardValue, 3)
+  assert.equal(rows.find(r => r.id === 'exp-cogwork-ring').kind, 'base')
+  const reps = rows.filter(r => r.tier === 'Replica')
+  assert.deepEqual(reps.map(r => r.label), ['Replica Farrul\'s Fur', 'Replica Dragonfang\'s Flight'])
+  assert.ok(reps.every(r => r.kind === 'unique'))
+  assert.equal(rows.find(r => r.id === 'blueprint').profit, null)
+  assert.equal(cv.sortContentRows(rows, 'profit')[0].label, 'Replica Farrul\'s Fur')
+})
+
+test('expedition: both games, artifacts name their vendor, whole-list rows skip named items', () => {
+  const p1 = cv.CONTENT_TABLES.poe1.find(d => d.id === 'expedition')
+  const p2 = cv.CONTENT_TABLES.poe2.find(d => d.id === 'expedition')
+  assert.ok(p1 && p2)
+  for (const d of [p1, p2]) {
+    assert.equal(new Set(d.rows.map(r => r.id)).size, d.rows.length, 'unique row ids')
+    assert.ok(d.rows.every(r => r.howTo.length > 20 && r.reward.length))
+  }
+  assert.equal(p1.rows.filter(r => r.id.startsWith('art-')).length, 16)
+  assert.equal(p1.rows.find(r => r.id === 'art-exceptional-black-scythe-artifact').tier, 'Tujen')
+  assert.match(p1.rows.find(r => r.id === 'refresh-exotic-coinage').howTo, /Tujen/)
+  const prices = [
+    { ns: 'ITEM', name: 'Exotic Coinage', chaos: 4, type: 'Artifact' },
+    { ns: 'ITEM', name: 'Grand Black Scythe Artifact', chaos: 0.1, type: 'Artifact' },
+    { ns: 'ITEM', name: 'Some New Artifact', chaos: 2, type: 'Artifact' }
+  ]
+  const rows = cv.valueRows(p1, prices)
+  assert.equal(rows.filter(r => r.reward[0]?.name === 'Exotic Coinage').length, 1, 'named row only')
+  assert.ok(rows.some(r => r.label === 'Some New Artifact'))
+  assert.equal(cv.sortContentRows(rows, 'profit')[0].label, 'Exotic Coinage')
+  const r2 = cv.valueRows(p2, [{ ns: 'ITEM', name: 'Exotic Coinage', chaos: 1, type: 'Expedition' }, { ns: 'ITEM', name: 'Expedition Logbook', chaos: 5, type: 'Expedition' }])
+  assert.equal(r2.find(r => r.id === 'logbook').rewardValue, 5)
+  assert.equal(r2.length, p2.rows.length)
+})
+
+// Content value wave 2 (3 Dec 2026): Legion (PoE1) and Ritual (PoE1 + PoE2)
+const lg = await import('./.build/legion.mjs')
+const rt = await import('./.build/ritual.mjs')
+
+test('legion: PoE1 only, emblem = 100 splinters, one jewel per general, incubators from ninja', () => {
+  assert.ok(cv.CONTENT_TABLES.poe1.some(d => d.id === 'legion'))
+  assert.ok(!cv.CONTENT_TABLES.poe2.some(d => d.id === 'legion'))
+  assert.equal(lg.LEGION_FACTIONS.length, 5)
+  assert.equal(new Set(lg.LEGION_FACTIONS.map(f => f[3])).size, 5)
+  const items = [
+    { ns: 'ITEM', name: 'Timeless Karui Splinter', chaos: 0.5, type: 'Fragment', category: 'fragments' },
+    { ns: 'ITEM', name: 'Timeless Karui Emblem', chaos: 60, type: 'Fragment', category: 'fragments' },
+    { ns: 'UNIQUE', name: 'Lethal Pride', chaos: 20, type: 'UniqueJewel', category: 'unique-jewels' },
+    { ns: 'UNIQUE', name: 'Lethal Pride', chaos: 500, variant: 'seed', type: 'UniqueJewel', category: 'unique-jewels' },
+    ...Array.from({ length: 12 }, (_, i) => ({ ns: 'ITEM', name: `Incubator ${i}`, chaos: i + 1, type: 'Incubator', category: 'incubators' }))
+  ]
+  const rows = cv.valueRows(lg.LEGION_CONTENT, items)
+  const karui = rows.find(r => r.id === 'emblem-karui')
+  assert.equal(karui.costValue, 50)
+  assert.equal(karui.profit, 10)
+  assert.equal(rows.find(r => r.id === 'jewel-lethal-pride').rewardValue, 20)
+  const inc = rows.filter(r => r.id.startsWith('Incubator:'))
+  assert.equal(inc.length, 10)
+  assert.equal(inc[0].label, 'Incubator 11')
+})
+
+test('ritual: omens from the live list (PoE1 + PoE2), vessel rows PoE1 only', () => {
+  for (const g of ['poe1', 'poe2']) assert.ok(cv.CONTENT_TABLES[g].some(d => d.id === 'ritual'), g)
+  const items = [
+    { ns: 'ITEM', name: 'Omen of Amelioration', chaos: 300, category: 'omens', type: 'Omen' },
+    { ns: 'ITEM', name: 'Omen of Amelioration', chaos: 400, category: 'omens', type: 'Omen' },
+    { ns: 'ITEM', name: 'Ritual Splinter', chaos: 0.2, category: 'fragments', type: 'Fragment' },
+    { ns: 'ITEM', name: 'Ritual Vessel', chaos: 30, category: 'fragments', type: 'Fragment' },
+    { ns: 'ITEM', name: 'Chaos Orb', chaos: 1, category: 'currency', type: 'Currency' }
+  ]
+  const r1 = cv.valueRows(rt.RITUAL_CONTENT_POE1, items)
+  assert.deepEqual(r1.filter(r => r.id.startsWith('omen-')).map(r => r.label), ['Omen of Amelioration'])
+  assert.equal(r1.find(r => r.id === 'omen-omen-of-amelioration').rewardValue, 300)
+  assert.equal(r1.find(r => r.id === 'vessel-combine').profit, 10)
+  assert.equal(r1.find(r => r.id === 'vessel-combine').kind, 'fragment')
+  const r2 = cv.valueRows(rt.RITUAL_CONTENT_POE2, items)
+  assert.deepEqual(r2.map(r => r.label), ['Omen of Amelioration'])
+  assert.equal(r2[0].kind, 'omen')
+})
+
+// Content value wave 2 (3 Dec 2026): Bestiary, Harvest, Betrayal (PoE1 only)
+test('wave 2: Bestiary top beasts, Harvest lifeforce + swaps, Betrayal cards', async () => {
+  const be = await import('./.build/bestiary.mjs')
+  const h = await import('./.build/harvest.mjs')
+  const bt = await import('./.build/betrayal.mjs')
+  for (const id of ['bestiary', 'harvest', 'betrayal']) {
+    assert.ok(cv.CONTENT_TABLES.poe1.some(d => d.id === id), id)
+    assert.ok(!cv.CONTENT_TABLES.poe2.some(d => d.id === id), id)
+  }
+  const I = [
+    { ns: 'CAPTURED_BEAST', name: 'Craicic Chimeral', chaos: 80, type: 'Beast', category: 'beasts' },
+    { ns: 'CAPTURED_BEAST', name: 'Fenumal Plagued Arachnid', chaos: 50, type: 'Beast', category: 'beasts' },
+    { ns: 'ITEM', name: 'Vivid Crystallised Lifeforce', chaos: 0.02, category: 'currency' },
+    { ns: 'ITEM', name: 'Wild Crystallised Lifeforce', chaos: 0.01, category: 'currency' },
+    { ns: 'ITEM', name: 'Primal Crystallised Lifeforce', chaos: 0.01, category: 'currency' },
+    { ns: 'ITEM', name: 'Dense Fossil', chaos: 2, category: 'fossils' },
+    { ns: 'ITEM', name: 'Fractured Fossil', chaos: 40, category: 'fossils' },
+    { ns: 'ITEM', name: 'Pristine Fossil', chaos: 8, category: 'fossils' },
+    { ns: 'ITEM', name: 'Veiled Chaos Orb', chaos: 10, category: 'currency' },
+    { ns: 'DIVINATION_CARD', name: 'The Fool', chaos: 3 }
+  ]
+  const beasts = cv.valueRows(be.BESTIARY_CONTENT, I)
+  assert.deepEqual(beasts.filter(r => r.tier === 'Beast').map(r => r.label), ['Craicic Chimeral', 'Fenumal Plagued Arachnid'])
+  assert.equal(beasts.find(r => r.id === 'craft:split').costValue, 50)
+  assert.equal(beasts.find(r => r.tier === 'Beast').kind, 'beast')
+
+  const hv = cv.valueRows(h.HARVEST_CONTENT, I)
+  const vivid = hv.find(r => r.id === 'lf:Vivid Crystallised Lifeforce')
+  assert.ok(Math.abs(vivid.rewardValue - 20) < 1e-9)
+  const gamble = hv.find(r => r.id === 'craft:card-gamble')
+  assert.ok(Math.abs(gamble.costValue - 40) < 1e-9)
+  assert.equal(gamble.profit, null)
+  const swap = hv.find(r => r.id === 'swap:fossil')
+  assert.equal(swap.label, 'Swap Dense Fossil → random Fossil')
+  assert.ok(Math.abs(swap.profit - (24 - 2)) < 1e-9) // average of 40 and 8, minus 2
+  assert.equal(swap.kind, 'fossil')
+  // fewer than 3 listed → no swap row
+  assert.ok(!hv.some(r => r.id === 'swap:catalyst'))
+
+  const bet = cv.valueRows(bt.BETRAYAL_CONTENT, I)
+  assert.equal(bet.find(r => r.id === 'veiled-chaos').rewardValue, 10)
+  assert.equal(bet.find(r => r.id === 'card:The Fool').kind, 'card')
+  assert.equal(bet.find(r => r.id === 'bench:vorici').profit, null)
+})

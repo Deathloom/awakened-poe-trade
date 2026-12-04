@@ -90,14 +90,6 @@
         <span class="flex-1">{{ t('item.find_in_stash') }}</span>
         <hotkey-input v-model="itemCheck.stashSearchKey" class="w-48" />
       </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Map scan only <span class="text-gray-500 text-sm">(Windows)</span></span>
-        <hotkey-input :modelValue="pob.mapScanKey ?? null" class="w-48" @update:modelValue="v => { pob.mapScanKey = v }" />
-      </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Essence scan only <span class="text-gray-500 text-sm">(Windows)</span></span>
-        <hotkey-input :modelValue="pob.essenceScanKey ?? null" class="w-48" @update:modelValue="v => { pob.essenceScanKey = v }" />
-      </div>
       <div class="text-gray-500 text-sm">Keys you set before the Check key came in are kept here and still work.</div>
     </details>
     <div class="mb-8 flex">
@@ -167,7 +159,7 @@ const extraPanels = computed(() => HOTKEY_EXTRA_PANELS.filter(p => !(poe2.value 
 const directOpen = computed(() => {
   const ic = itemCheck.value
   const p = pob.value
-  return [ic.hotkey, ic.wikiKey, ic.poedbKey, ic.craftOfExileKey, ic.stashSearchKey, p.lootFilterKey, p.boardPostKey, p.mapScanKey, p.essenceScanKey].some(Boolean)
+  return [ic.hotkey, ic.wikiKey, ic.poedbKey, ic.craftOfExileKey, ic.stashSearchKey, p.lootFilterKey, p.boardPostKey].some(Boolean)
 })
 function setPanelKey (panel: HudPanel, key: string | null) {
   pob.value.panelKeys = { ...pob.value.panelKeys, [panel]: key }

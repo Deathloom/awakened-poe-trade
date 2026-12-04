@@ -65,12 +65,6 @@ export interface PriceCheckWidget extends Widget {
   instantCard: boolean
 }
 
-export interface StopwatchWidget extends Widget {
-  anchor: Anchor
-  toggleKey: string | null
-  resetKey: string | null
-}
-
 export interface DelveGridWidget extends Widget {
   toggleKey: string | null
 }

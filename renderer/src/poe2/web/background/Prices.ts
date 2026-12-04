@@ -6,6 +6,7 @@ import { PriceCheckWidget } from "@/web/overlay/widgets";
 import { DropEntry, ITEM_BY_REF, ITEM_DROP as DATA_ITEM_DROP } from "@/poe2/assets/data";
 import { Host } from "@/web/background/IPC";
 import { NINJA_CATEGORIES, ninjaListPath, toDbEntry, coreRate } from "./ninja-poe2";
+import { onPriceTick } from "@/web/background/price-tick";
 import { staleAtOf, oldest, setStaleAt, nextUpdateBase } from "@/web/background/price-staleness";
 
 export type NinjaSchema = NinjaSchemaV1;
@@ -429,9 +430,7 @@ export const usePoeninja = createGlobalState(() => {
     }
   }
 
-  setInterval(() => {
-    load();
-  }, RETRY_INTERVAL_MS);
+  onPriceTick(RETRY_INTERVAL_MS, () => { load(); });
 
   watch(leagues.selectedId, () => {
     xchgRate.value = undefined;
