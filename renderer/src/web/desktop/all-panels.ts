@@ -65,7 +65,7 @@ export interface AllLayout { v: 1, cols: LayoutCol[] }
 export type PresetId = 'levelling' | 'mapping' | 'trader'
 export const PRESETS: ReadonlyArray<{ id: PresetId, label: string, title: string }> = [
   { id: 'levelling', label: 'Levelling', title: 'Guide big, tree map, build progress, pace, Lab and bench recipes, trades and cheat sheets' },
-  { id: 'mapping', label: 'Mapping', title: 'Atlas tree, tree map, This session, Farming, Map mods, Boss readiness, price alerts, cheat sheets and trades' },
+  { id: 'mapping', label: 'Mapping', title: 'Build, atlas tree, tree map, This session, Farming, Map mods, Boss readiness, price alerts, cheat sheets and trades' },
   { id: 'trader', label: 'Trader', title: 'Trade companion, price alerts, Market search, Market and Bulk sell' }
 ]
 
@@ -90,17 +90,19 @@ const LEVELLING: Record<Game, Spec> = {
   ]
 }
 
-// Mapping: atlas tree and the tree map (you still level in maps), the session with
-// Farming and the map mods, boss readiness as the build at a glance, price alerts,
-// cheat sheets and trades. Loot split is one click away (Add panel) for parties.
+// Mapping: Build (gear, gems, tree) on top as in Gerhard's own Mapping layout
+// (17 Nov; dropped by mistake on 1 Dec, back 4 Dec), atlas tree and the tree map
+// (you still level in maps), the session with Farming and the map mods, boss
+// readiness, price alerts, cheat sheets and trades. Loot split is one click away
+// (Add panel) for parties in PoE1.
 const MAPPING: Record<Game, Spec> = {
   poe1: [
-    [0.34, [['atlas', 0.55], ['tree', 0.45]]],
+    [0.34, [['gear', 0.45], ['atlas', 0.3], ['tree', 0.25]]],
     [0.33, [['session', 0.4], ['farm', 0.3], ['mods', 0.3]]],
     [0.33, [['boss', 0.25], ['alerts', 0.15], ['cheats', 0.35], ['trades', 0.25]]]
   ],
   poe2: [
-    [0.34, [['tree', 0.55], ['session', 0.45]]],
+    [0.34, [['gear', 0.45], ['tree', 0.3], ['session', 0.25]]],
     [0.33, [['farm', 0.45], ['boss', 0.25], ['split', 0.3]]],
     [0.33, [['alerts', 0.15], ['cheats', 0.5], ['trades', 0.35]]]
   ]

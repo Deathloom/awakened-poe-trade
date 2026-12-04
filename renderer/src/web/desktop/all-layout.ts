@@ -10,7 +10,7 @@ import {
   type AllPanelId, type AllPanelDef, type AllLayout, type LayoutCol, type LayoutItem, type PresetId
 } from './all-panels'
 import { readWindowKey, windowKey } from '@/web/hud/is-hud'
-import { effectiveMode, phaseForArea, addTreeMapOnce, type LayoutMode, type LayoutPref } from './layout-phase'
+import { effectiveMode, phaseForArea, addTreeMapOnce, addGearOnce, type LayoutMode, type LayoutPref } from './layout-phase'
 import { PLAY_SESSION_KEY, loadPlaySession } from '../companion/play-session'
 import { gameKey } from '../game-storage'
 
@@ -25,6 +25,7 @@ const MAP_KEY = 'deathloom.all-layout.mapping.v1'
 const PREF_KEY = 'deathloom.all-layout.pref.v1'
 const PHASE_KEY = 'deathloom.all-layout.phase.v1'
 const MAP_TREE_KEY = 'deathloom.all-layout.mapping.tree.v1'
+const MAP_GEAR_KEY = 'deathloom.all-layout.mapping.gear.v1'
 
 // app review wave S2: ready-made layouts per game (all-panels.ts)
 const game = (): Game => (AppConfig() as Config | null)?.game === 'poe2' ? 'poe2' : 'poe1'
@@ -74,6 +75,14 @@ function load (mode: LayoutMode): AllLayout {
         try {
           localStorage.setItem(windowKey(MAP_KEY), JSON.stringify(saved))
           localStorage.setItem(windowKey(MAP_TREE_KEY), '1')
+        } catch {}
+      }
+      if (mode === 'mapping' && readStr(MAP_GEAR_KEY) !== '1') {
+        addGearOnce(saved)
+        normalise(saved)
+        try {
+          localStorage.setItem(windowKey(MAP_KEY), JSON.stringify(saved))
+          localStorage.setItem(windowKey(MAP_GEAR_KEY), '1')
         } catch {}
       }
       return saved

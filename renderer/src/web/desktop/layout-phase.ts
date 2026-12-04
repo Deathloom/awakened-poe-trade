@@ -30,3 +30,13 @@ export function addTreeMapOnce<T extends LayoutLike> (l: T): T {
   col.items.splice(gear >= 0 ? gear : col.items.length, 0, { id: 'tree', h: 1 / col.items.length })
   return l
 }
+
+// Mapping layouts saved from the 1 Dec ready-made Mapping layout lost Build (gear,
+// gems, tree): add it once at the top of the first column. Removing it afterwards
+// sticks (caller remembers it ran). Heights are re-normalised by the caller.
+export function addGearOnce<T extends LayoutLike> (l: T): T {
+  if (!l.cols.length || l.cols.some(c => c.items.some(it => it.id === 'gear'))) return l
+  const col = l.cols[0]
+  col.items.unshift({ id: 'gear', h: 1 / col.items.length })
+  return l
+}
