@@ -57,6 +57,7 @@ const MODULES = {
   'zone-sheet': 'renderer/src/web/cheats/zone-sheet.ts',
   'mod-tiers': 'renderer/src/web/price-check/filters/mod-tiers.ts',
   'drop-info': 'renderer/src/web/price-check/drop-info/drop-info.ts',
+  'wiki-content': 'renderer/src/web/price-check/drop-info/wiki-content.ts',
   'build-xml': 'main/src/pob/build-xml.ts',
   'tree-art': 'main/src/pob/tree-art.ts',
   'build-compare': 'renderer/src/web/pob/compare.ts',

@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- **Drop sources from the PoE Wiki, kept current by the app** (PoE1 and PoE2): once a day the app reads the community wiki's drop data (Cargo API, PoE Wiki and PoE2 Wiki) and keeps a local copy, so drop sources follow patches without a new release; offline it uses the copy shipped with the app. Content value → Expedition now lists the Expedition uniques and cards with the boss or encounter that drops them (PoE2: Olroth's uniques); Betrayal lists the safehouse rewards and which member gives them; Harvest counts the wiki's lifeforce cost on the card gamble and the swap crafts. Advisor → Mechanic drops and Content value rows show the wiki's drop source under each item. The price check drop line uses the same daily copy. Wiki text is CC BY-NC-SA 3.0, credited where it shows. Items the wiki doesn't settle keep their "unsure" note.
+
 ## [1.0.107] - 2026-12-04
 
 ### Added

@@ -4,9 +4,10 @@
 #     newest version tag. Published by GGG for tool makers.
 #   - Campaign route + quest gems: Exile Leveling (github.com/HeartofPhos/exile-leveling),
 #     MIT, attribution kept in the generated files.
-#   - Drop levels and drop sources (price check): the community wikis' item tables,
-#     poewiki.net and poe2wiki.net, CC BY-NC-SA 3.0, credited in the files and the app
-#     (tools/gen-wiki-drops.mjs). A wiki that is down only skips that part.
+#   - Drop levels and drop sources (price check, Content value, Advisor): the community
+#     wikis' Cargo tables, poewiki.net and poe2wiki.net, CC BY-NC-SA 3.0, credited in the
+#     files and the app (tools/gen-wiki-drops.mjs). The app refreshes its own copy daily;
+#     this is the bundled fallback. A wiki that is down only skips that part.
 # Run by hand on another branch (Actions → Data refresh → branch), it commits the new
 # data to that branch instead of opening a PR.
 # Sources are read as JSON data only; nothing from them is run.
@@ -49,7 +50,6 @@ jobs:
         echo "EL_SHA=$EL_SHA" >> "$GITHUB_ENV"
     - name: Regenerate
       run: |
-        node tools/wiki-discover.mjs; exit 0
         python3 -I tools/gen-atlas-tree.py "$RUNNER_TEMP/src/atlastree-export/data.json" "$ATLAS_TAG"
         python3 -I tools/gen-campaign-route.py "$RUNNER_TEMP/src/exile-leveling"
         python3 -I tools/gen-quest-gems.py "$RUNNER_TEMP/src/exile-leveling"

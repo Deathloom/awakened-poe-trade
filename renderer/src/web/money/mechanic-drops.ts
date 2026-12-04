@@ -8,10 +8,13 @@
 //           drop_text, read 3 Dec 2026), checked by hand; only cards whose source is
 //           clearly the mechanic are kept. Global cards (drop anywhere) are left out.
 // Values come live from poe.ninja (prices only). PoE2 has no divination cards.
+// Each drop and card also shows the wiki's own drop source when it has one (wiki data
+// refreshed daily by the app, see price-check/drop-info/wiki-content.ts).
 // Pure logic, unit-tested in tests/mechanic-drops.test.mjs.
 import type { Game } from '@ipc/game'
 import { priceOf, type PriceLookup } from '../content-value/content-value'
 import { itemKindByName, itemKindOf, type ItemKind } from '../content-value/item-kind'
+import { wikiSourceOf, type WikiSources } from '../price-check/drop-info/wiki-content'
 
 export interface MechanicDrop { name: string, how: string }
 export interface MechanicNinja { type: string, top: number, how: string }
@@ -386,6 +389,8 @@ export interface PricedDrop {
   card: boolean
   // item type chip (same tags as Content value)
   kind: ItemKind
+  // where it drops, by the community wiki (restricted drops only)
+  wiki?: string
 }
 
 export interface MechanicRow {
@@ -400,10 +405,11 @@ const byValue = (a: PricedDrop, b: PricedDrop) =>
   a.value == null && b.value == null ? a.name.localeCompare(b.name)
     : a.value == null ? 1 : b.value == null ? -1 : b.value - a.value
 
-function priced (list: MechanicDrop[], items: readonly PriceLookup[], card: boolean): PricedDrop[] {
+function priced (list: MechanicDrop[], items: readonly PriceLookup[], card: boolean, wiki: WikiSources | null): PricedDrop[] {
   return list.map(d => {
     const p = priceOf(d.name, items)
-    return { name: d.name, how: d.how, value: p?.chaos ?? null, url: p?.url, card, kind: card ? 'card' : p ? itemKindOf(p) : itemKindByName(d.name) }
+    const w = wikiSourceOf(wiki, d.name)
+    return { name: d.name, how: d.how, value: p?.chaos ?? null, url: p?.url, card, kind: card ? 'card' : p ? itemKindOf(p) : itemKindByName(d.name), ...(w ? { wiki: w } : {}) }
   })
 }
 
@@ -421,23 +427,23 @@ export function ninjaTop (spec: MechanicNinja, items: readonly PriceLookup[]): P
     .map(it => ({ name: it.name, how: spec.how, value: it.chaos, url: it.url, card: false, kind: itemKindOf(it) }))
 }
 
-export function mechanicRow (def: MechanicDef, items: readonly PriceLookup[]): MechanicRow {
+export function mechanicRow (def: MechanicDef, items: readonly PriceLookup[], wiki: WikiSources | null = null): MechanicRow {
   const seen = new Set<string>()
-  const drops = [...priced(def.drops, items, false), ...(def.ninja ?? []).flatMap(s => ninjaTop(s, items))]
+  const drops = [...priced(def.drops, items, false, wiki), ...(def.ninja ?? []).flatMap(s => ninjaTop(s, items))]
     .filter(d => {
       if (seen.has(d.name)) return false
       seen.add(d.name)
       return true
     })
     .sort(byValue)
-  const cards = priced(def.cards ?? [], items, true).sort(byValue)
+  const cards = priced(def.cards ?? [], items, true, wiki).sort(byValue)
   const best = [...drops, ...cards].filter(d => d.value != null).sort(byValue)[0] ?? null
   return { def, drops, cards, best }
 }
 
 // every mechanic, the one with the most valuable drop first (nothing priced: last, by name)
-export function mechanicRows (defs: readonly MechanicDef[], items: readonly PriceLookup[]): MechanicRow[] {
-  return defs.map(d => mechanicRow(d, items)).sort((a, b) => {
+export function mechanicRows (defs: readonly MechanicDef[], items: readonly PriceLookup[], wiki: WikiSources | null = null): MechanicRow[] {
+  return defs.map(d => mechanicRow(d, items, wiki)).sort((a, b) => {
     const va = a.best?.value ?? null
     const vb = b.best?.value ?? null
     if (va == null && vb == null) return a.def.name.localeCompare(b.def.name)

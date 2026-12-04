@@ -26,6 +26,7 @@ import { DesktopWindow } from './windowing/DesktopWindow'
 import { OverlayController } from 'electron-overlay-window'
 import { GameLogWatcher } from './host-files/GameLogWatcher'
 import { HttpProxy } from './proxy'
+import { WikiData } from './WikiData'
 import { PobImpact } from './pob/PobImpact'
 import { PobSync } from './pob/PobSync'
 import { PobImport } from './pob/PobImport'
@@ -102,6 +103,8 @@ app.on('ready', async () => {
   const lootFilter = new LootFilter(eventPipe, logger, fromOtherDevice)
   const _httpProxy = new HttpProxy(server, logger, (target, res) => { priceAlerts.onNinjaDownload(target, res.statusCode, res.body) },
     (target, res) => { problems.onNinja(target, res) })
+  // Deathloom fork: wiki drop data refreshed once a day (falls back to the bundled copy)
+  new WikiData(server, logger)
   const pobImpact = new PobImpact(eventPipe, logger)
   const healthWatch = new HealthWatch(eventPipe, logger)
   pobImpact.onHealth = (s) => { healthWatch.record(s) }

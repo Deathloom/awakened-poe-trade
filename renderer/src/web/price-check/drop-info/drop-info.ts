@@ -1,8 +1,9 @@
 // Deathloom fork (W4): the drop line in the price check. Where a unique comes from (a
 // boss, a league mechanic, no longer drops) or the area level a base starts dropping at.
-// Data: public/data/wiki-drops.json and public/data/poe2/wiki-drops.json, built by
-// tools/gen-wiki-drops.mjs from the community wikis (CC BY-NC-SA 3.0, credited on the
-// line). Pure apart from the fetch in loadWikiDrops (tested in tests/drop-info.test.mjs).
+// Data: the app's daily copy from the wiki (main/src/WikiData.ts), else the bundled
+// public/data/[poe2/]wiki-drops.json built by tools/gen-wiki-drops.mjs, from the
+// community wikis (CC BY-NC-SA 3.0, credited on the line).
+// Pure apart from the fetches (tested in tests/drop-info.test.mjs).
 
 export type Game = 'poe1' | 'poe2'
 
@@ -80,17 +81,28 @@ export function dropLine (
     : { text: `Base drops from area level ${b.l}`, tone: 'plain', wiki }
 }
 
+// The app's own copy, refreshed from the wiki once a day (main/src/WikiData.ts), else
+// the copy bundled with the app. A failed read is tried again next time.
+export async function readWikiFile<T> (game: Game, file: string, valid: (d: Record<string, unknown>) => boolean): Promise<T | null> {
+  const bundled = `${import.meta.env.BASE_URL}data/${game === 'poe2' ? 'poe2/' : ''}${file}`
+  for (const url of [`/wiki-data/${game}/${file}`, bundled]) {
+    try {
+      const r = await fetch(url)
+      if (!r.ok) continue
+      const d = await r.json()
+      if (d && valid(d)) return d as T
+    } catch {}
+  }
+  return null
+}
+
 const loads = new Map<Game, Promise<WikiDrops | null>>()
 
 export function loadWikiDrops (game: Game): Promise<WikiDrops | null> {
   let job = loads.get(game)
   if (!job) {
-    const file = game === 'poe2' ? 'data/poe2/wiki-drops.json' : 'data/wiki-drops.json'
-    const mine: Promise<WikiDrops | null> = fetch(`${import.meta.env.BASE_URL}${file}`)
-      .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<WikiDrops> })
-      .then(d => (d && typeof d.uniques === 'object' && typeof d.bases === 'object') ? d : null)
-      // a failed read is tried again on the next price check
-      .catch(() => { if (loads.get(game) === mine) loads.delete(game); return null })
+    const mine: Promise<WikiDrops | null> = readWikiFile<WikiDrops>(game, 'wiki-drops.json', d => typeof d.uniques === 'object' && typeof d.bases === 'object')
+      .then(d => { if (!d && loads.get(game) === mine) loads.delete(game); return d })
     job = mine
     loads.set(game, job)
   }

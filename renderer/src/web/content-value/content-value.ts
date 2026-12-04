@@ -22,6 +22,7 @@ import { DELVE_CONTENT } from './delve'
 import { INCURSION_CONTENT } from './incursion'
 import { STRONGBOX_CONTENT } from './strongbox'
 import { ITEM_KINDS, itemKindByName, itemKindOf, type ItemKind } from './item-kind'
+import { wikiSourceOf, type WikiSources } from '../price-check/drop-info/wiki-content'
 
 export interface ContentItem {
   name: string
@@ -61,7 +62,8 @@ export interface ContentDef {
   hint?: string
   rows: ContentRow[]
   // rows built from today's poe.ninja lists (e.g. every essence listed); used instead of rows
-  rowsFor?: (items: readonly PriceLookup[]) => ContentRow[]
+  // wiki: drop sources from the community wiki (null while loading or offline)
+  rowsFor?: (items: readonly PriceLookup[], wiki: WikiSources | null) => ContentRow[]
   // rows made from a whole poe.ninja list (e.g. every Blighted map), top N by value:
   // for contents with too many items to list by hand (Blight, 3 Dec 2026)
   ninjaRows?: NinjaRowsSpec[]
@@ -121,6 +123,8 @@ export interface ValuedRow extends ContentRow {
   missing: string[]
   url?: string
   kind: ItemKind
+  // where the reward drops, by the community wiki (shown with its credit)
+  wiki?: string
 }
 
 function sum (list: ContentItem[], items: readonly PriceLookup[], missing: string[]): number | null {
@@ -149,8 +153,8 @@ export function ninjaRowsOf (spec: NinjaRowsSpec, items: readonly PriceLookup[])
     .map(it => ({ id: `${it.type!}:${it.name}`, label: it.name, tier: spec.tier, reward: [{ name: it.name, qty: 1 }], cost: [], howTo: spec.howTo }))
 }
 
-export function valueRows (def: ContentDef, items: readonly PriceLookup[]): ValuedRow[] {
-  const named = def.rowsFor ? def.rowsFor(items) : def.rows
+export function valueRows (def: ContentDef, items: readonly PriceLookup[], wiki: WikiSources | null = null): ValuedRow[] {
+  const named = def.rowsFor ? def.rowsFor(items, wiki) : def.rows
   // a whole-list row for an item the table already names is left out (Expedition, 3 Dec 2026)
   const have = new Set(named.map(r => r.reward[0]?.name))
   const rows = [...named, ...(def.ninjaRows ?? []).flatMap(spec => ninjaRowsOf(spec, items)).filter(r => !have.has(r.reward[0]?.name))]
@@ -160,7 +164,8 @@ export function valueRows (def: ContentDef, items: readonly PriceLookup[]): Valu
     const costValue = row.cost.length ? sum(row.cost, items, missing) : 0
     const profit = rewardValue == null || costValue == null ? null : rewardValue - costValue
     const first = row.reward[0] ? priceOf(row.reward[0].name, items) : null
-    return { ...row, rewardValue, costValue, profit, missing, url: first?.url, kind: row.kind ?? (first ? itemKindOf(first) : row.reward[0] ? itemKindByName(row.reward[0].name) : 'other') }
+    const wikiText = row.reward.length === 1 ? wikiSourceOf(wiki, row.reward[0].name) : null
+    return { ...row, rewardValue, costValue, profit, missing, url: first?.url, kind: row.kind ?? (first ? itemKindOf(first) : row.reward[0] ? itemKindByName(row.reward[0].name) : 'other'), ...(wikiText && !row.howTo.includes(wikiText) ? { wiki: wikiText } : {}) }
   })
 }
 
