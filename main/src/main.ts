@@ -11,6 +11,7 @@ import { startServer, eventPipe, server, otherDevicesConnected, fromOtherDevice,
 import { PriceAlerts } from './PriceAlerts'
 import { HealthWatch } from './HealthWatch'
 import { LootFilter } from './LootFilter'
+import { NeverSinkTiers } from './NeverSinkTiers'
 import { Logger } from './RemoteLogger'
 import { LogFile } from './log-file'
 import { GameWindow } from './windowing/GameWindow'
@@ -101,6 +102,8 @@ app.on('ready', async () => {
   onClientConnected((send) => { priceAlerts.sendStateTo(send) })
   // Deathloom fork (Q10): loot filter add-on next to his filter (this PC only)
   const lootFilter = new LootFilter(eventPipe, logger, fromOtherDevice)
+  // Deathloom fork (NeverSink tiers): item value tiers from NeverSink's filter, refreshed daily
+  const _neverSinkTiers = new NeverSinkTiers(eventPipe, logger)
   const _httpProxy = new HttpProxy(server, logger, (target, res) => { priceAlerts.onNinjaDownload(target, res.statusCode, res.body) },
     (target, res) => { problems.onNinja(target, res) })
   // Deathloom fork: mod tier data follows game patches without a new release
