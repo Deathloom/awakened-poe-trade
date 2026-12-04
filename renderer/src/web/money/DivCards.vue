@@ -26,11 +26,11 @@
         </tr>
         <tr v-for="r of shown" :key="r.name" class="hover:bg-gray-700 align-top">
           <td class="max-w-0 w-full">
-            <div class="truncate">
+            <div class="flex items-center gap-1 min-w-0"><item-icon :name="r.name" ns="DIVINATION_CARD" game="poe1" /><div class="truncate">
               <a v-if="r.url" href="#" class="hover:underline" :title="`${r.name} on poe.ninja`" @click.prevent="open(r.url)">{{ r.name }}</a>
               <span v-else>{{ r.name }}</span>
-            </div>
-            <div class="truncate text-gray-500" :title="r.reward">{{ r.reward }}</div>
+            </div></div>
+            <div class="truncate text-gray-500 pl-6" :title="r.reward">{{ r.reward }}</div>
           </td>
           <td class="text-right pr-2 font-mono text-gray-400">{{ r.stack }}</td>
           <td class="text-right pr-2 font-mono">{{ r.card == null ? '–' : money(r.card) }}</td>
@@ -54,6 +54,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { NinjaListing } from '@/web/background/Prices'
+import ItemIcon from '@/web/ui/ItemIcon.vue'
 import { readCardFile, cardRows, sortRows, filterRows, type CardFile, type CardRow, type CardSort } from './div-cards'
 
 const props = defineProps<{ items: NinjaListing[], money: (chaos: number) => string }>()

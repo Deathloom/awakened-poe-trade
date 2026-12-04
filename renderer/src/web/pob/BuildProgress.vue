@@ -92,9 +92,10 @@
         </div>
         <template v-else-if="found">
           <div v-if="!found.priced.length && !found.unpriced.length" class="text-xs text-gray-500">None of the build's items beats your character's gear.</div>
-          <div v-for="(u, i) of found.priced" :key="u.item.slot" class="flex items-baseline gap-x-2 py-px">
+          <div v-for="(u, i) of found.priced" :key="u.item.slot" class="flex items-center gap-x-2 py-px">
             <span class="w-4 text-right text-xs shrink-0" :class="i === 0 ? 'text-green-400' : 'text-gray-600'" :title="i === 0 ? 'Best gain per ' + unit.word : ''">{{ i + 1 }}</span>
             <span class="w-16 shrink-0 text-xs text-gray-500 truncate">{{ u.item.label }}</span>
+            <item-icon :name="gearIconName(u.item)" :ns="u.item.rarity === 'Unique' ? 'UNIQUE' : 'ITEM'" />
             <span class="truncate min-w-0" :style="{ color: rarityColour(u.item.rarity) }" :title="`${u.item.title || u.item.name} · compared in ${u.impact.slot}`">{{ u.item.title || u.item.name }}</span>
             <span v-if="u.impact.dpsPct" class="text-xs shrink-0" :class="u.impact.dpsPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.dpsPct) }} DPS</span>
             <span v-if="u.impact.ehpPct" class="text-xs shrink-0" :class="u.impact.ehpPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.ehpPct) }} eHP</span>
@@ -105,9 +106,10 @@
             <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="`Copy '${u.item.searchText}': press / in game, then Ctrl+V`" @click="copy(u.item.searchText, u.item.slot)">
               <i class="far" :class="copiedKey === u.item.slot ? 'fa-check' : 'fa-copy'" /></button>
           </div>
-          <div v-for="u of found.unpriced" :key="u.item.slot" class="flex items-baseline gap-x-2 py-px">
+          <div v-for="u of found.unpriced" :key="u.item.slot" class="flex items-center gap-x-2 py-px">
             <span class="w-4 shrink-0" />
             <span class="w-16 shrink-0 text-xs text-gray-500 truncate">{{ u.item.label }}</span>
+            <item-icon :name="gearIconName(u.item)" :ns="u.item.rarity === 'Unique' ? 'UNIQUE' : 'ITEM'" />
             <span class="truncate min-w-0" :style="{ color: rarityColour(u.item.rarity) }" :title="`${u.item.title || u.item.name} · compared in ${u.impact.slot}`">{{ u.item.title || u.item.name }}</span>
             <span v-if="u.impact.dpsPct" class="text-xs shrink-0" :class="u.impact.dpsPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.dpsPct) }} DPS</span>
             <span v-if="u.impact.ehpPct" class="text-xs shrink-0" :class="u.impact.ehpPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.ehpPct) }} eHP</span>
@@ -144,6 +146,7 @@
 </template>
 
 <script setup lang="ts">
+import ItemIcon from '@/web/ui/ItemIcon.vue'
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { PobBuildInfo, PobGearItem, PobImpactResult, PobPlanGem, PobPlanNode } from '@ipc/types'
 import { useMarket } from '../market-history/use-market'
@@ -240,6 +243,8 @@ onUnmounted(() => {
 })
 
 // ---- N1 (extends Q18): upgrade finder, every slot ----
+// icon: uniques by name, other items by their base
+function gearIconName (item: PobGearItem) { return item.rarity === 'Unique' ? item.name : (item.baseName || item.name) }
 const { ninja, unit, divine, itemPrice, money } = useMarket()
 ninja.queuePricesFetch()
 const { copiedKey, copy } = useCopyFeedback()

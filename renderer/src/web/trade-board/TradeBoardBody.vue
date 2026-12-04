@@ -71,7 +71,8 @@
         {{ onlyMine ? 'You have nothing on this tab.' : onlyMatches ? 'No matches on this tab.' : emptyText }}
       </div>
       <div v-for="l of shown" :key="l.number" class="rounded mb-1 p-1" :class="l.mine ? 'bg-gray-800 border-l-2 border-blue-600' : 'bg-gray-900'">
-        <div class="flex items-baseline gap-x-2">
+        <div class="flex items-center gap-x-2">
+          <item-icon :name="iconName(l)" :game="l.game === 'poe2' ? 'poe2' : 'poe1'" />
           <span class="font-semibold truncate" :class="rarityClass(l.rarity)" :title="l.name">{{ l.name }}</span>
           <span v-if="l.base && l.base !== l.name" class="text-gray-400 truncate text-xs" :title="l.base">{{ l.base }}</span>
           <span v-if="l.kind === 'sell' && l.price" class="text-yellow-300 shrink-0">{{ l.price.amount }} {{ l.price.currency }}</span>
@@ -142,6 +143,7 @@ import {
   type BoardKind, type Currency, type Listing, type ListingData
 } from './board'
 import { chatMode, runChat } from '../companion/chat'
+import ItemIcon from '../ui/ItemIcon.vue'
 
 defineProps<{ fill?: boolean }>()
 
@@ -180,6 +182,10 @@ function ago (t: number) {
   if (s < 3600) return `${Math.floor(s / 60)} min ago`
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`
   return `${Math.floor(s / 86400)} d ago`
+}
+// uniques / currency / cards by name, rares and magic items by their base
+function iconName (l: { name: string, base?: string, rarity?: string }) {
+  return (l.rarity === 'Rare' || l.rarity === 'Magic') && l.base ? l.base : l.name
 }
 function rarityClass (r?: string) {
   return r === 'Unique' ? 'text-orange-300' : r === 'Rare' ? 'text-yellow-200' : r === 'Magic' ? 'text-blue-300' : r === 'Gem' ? 'text-teal-300' : r === 'Currency' ? 'text-yellow-100' : ''

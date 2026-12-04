@@ -47,7 +47,7 @@
               <tr class="text-gray-500"><th class="text-left font-normal">Key drops</th><th class="text-left font-normal pl-2">Type</th><th class="text-left font-normal pl-2">How to get it</th><th class="text-right font-normal">Value</th></tr>
               <tr v-for="d of m.drops" :key="d.name" class="align-top">
                 <td class="whitespace-nowrap"><a v-if="d.url" href="#" class="hover:underline" :title="`${d.name} on poe.ninja`" @click.prevent="openUrl(d.url)">{{ d.name }}</a><span v-else>{{ d.name }}</span></td>
-                <td class="pl-2 whitespace-nowrap"><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[d.kind].rgb }">{{ ITEM_KINDS[d.kind].label }}</span></td>
+                <td class="pl-2 whitespace-nowrap"><item-icon :name="d.name" :ns="d.card ? 'DIVINATION_CARD' : undefined" size="w-5 h-5 mr-1" /><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[d.kind].rgb }">{{ ITEM_KINDS[d.kind].label }}</span></td>
                 <td class="pl-2 text-gray-400">{{ d.how }}<div v-if="d.wiki && d.wiki !== d.how" class="text-gray-500"><i class="fas fa-book mr-1" />Wiki: {{ d.wiki }}</div></td>
                 <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : ''">{{ d.value == null ? '–' : money(d.value) }}</td>
               </tr>
@@ -56,7 +56,7 @@
               <tr class="text-gray-500"><th class="text-left font-normal">Divination cards (only from here)</th><th class="text-left font-normal pl-2">Type</th><th class="text-left font-normal pl-2">Drops from</th><th class="text-right font-normal">Value</th></tr>
               <tr v-for="d of m.cards" :key="d.name" class="align-top">
                 <td class="whitespace-nowrap"><a v-if="d.url" href="#" class="hover:underline" :title="`${d.name} on poe.ninja`" @click.prevent="openUrl(d.url)">{{ d.name }}</a><span v-else>{{ d.name }}</span></td>
-                <td class="pl-2 whitespace-nowrap"><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[d.kind].rgb }">{{ ITEM_KINDS[d.kind].label }}</span></td>
+                <td class="pl-2 whitespace-nowrap"><item-icon :name="d.name" :ns="d.card ? 'DIVINATION_CARD' : undefined" size="w-5 h-5 mr-1" /><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[d.kind].rgb }">{{ ITEM_KINDS[d.kind].label }}</span></td>
                 <td class="pl-2 text-gray-400" :title="d.wiki ? `Our note: ${d.how}` : ''">{{ d.wiki ?? d.how }}</td>
                 <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : 'One card; Profit → Div cards shows the full set vs its reward'">{{ d.value == null ? '–' : money(d.value) }}</td>
               </tr>
@@ -87,7 +87,7 @@
       <div v-for="r of rows" :key="r.id" :data-strategy="r.id" class="border-t border-gray-700 py-1">
         <div class="flex flex-wrap items-baseline gap-2">
           <button class="text-left hover:underline" :title="open === r.id ? 'Hide details' : 'Show setup and steps'" @click="open = open === r.id ? null : r.id">
-            <i class="fas text-gray-500 mr-1" :class="open === r.id ? 'fa-caret-down' : 'fa-caret-right'" />{{ r.name }}</button>
+            <i class="fas text-gray-500 mr-1" :class="open === r.id ? 'fa-caret-down' : 'fa-caret-right'" /><item-icon v-if="keyItem(r)" :name="keyItem(r)" size="w-5 h-5 mr-1" :title="`Key drop: ${keyItem(r)}`" />{{ r.name }}</button>
           <span v-if="r.mechanic" class="text-gray-500">{{ r.mechanic }}</span>
           <span v-for="l of r.labels" :key="l" class="rounded px-1 bg-gray-900 text-green-300">{{ LABEL_TEXT[l] }}</span>
           <span class="ml-auto font-mono" :class="r.perHour < 0 ? 'text-red-400' : 'text-yellow-300'" title="Profit per hour: loot minus setup, × maps per hour">{{ money(r.perHour) }}/h</span>
@@ -149,6 +149,7 @@ import { openContent } from '../content-value/content-nav'
 import { CARDS_UPDATED, WIKI_CARDS, mechanicFor, mechanicRows, mechanicTable, type MechanicDef } from './mechanic-drops'
 import { loadWikiSources, WIKI_CREDIT, WIKI_LICENCE_URL, type WikiSources } from '@/web/price-check/drop-info/wiki-content'
 import { ITEM_KINDS } from '../content-value/item-kind'
+import ItemIcon from '@/web/ui/ItemIcon.vue'
 import { LABEL_TEXT, OWN_RUNS_MIN, START_MAPS, adviseStrategies, topThree, type AdvisorRow, type BuildLevel } from './strategy-advisor'
 
 const props = defineProps<{ compact?: boolean }>()
@@ -246,6 +247,17 @@ function basisTitle (r: AdvisorRow) {
   if (r.basis === 'yours') return `Your own ${r.maps} maps of this strategy (Farming, this league)`
   const mine = r.maps ? ` You have ${r.maps} map${r.maps === 1 ? '' : 's'}; ${OWN_RUNS_MIN} replace the estimate.` : ''
   return (r.basis === 'source' ? 'Community estimate from the linked guides.' : 'Rough estimate: the guides gave no numbers.') + mine
+}
+// the strategy's most valuable drop per map at today's prices (first drop if none priced)
+function keyItem (r: AdvisorRow): string | undefined {
+  const drops = r.def?.drops ?? []
+  let best: StrategyItem | undefined
+  let bestValue = -1
+  for (const d of drops) {
+    const v = (itemPrice(d.name) ?? 0) * d.qty
+    if (v > bestValue) { best = d; bestValue = v }
+  }
+  return best?.name
 }
 function itemsText (items: StrategyItem[]) {
   return items.map(i => `${i.qty}× ${i.name}`).join(', ')
