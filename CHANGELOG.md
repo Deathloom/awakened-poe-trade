@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.106] - 2026-12-04
+
 ### Added
 - **One-click fixes for misread map mods** (Scan key over a map or waystone, PoE1 and PoE2): lines the scan couldn't read, or matched with letters changed, are listed under the result with the closest mods; click the right one (or search for it) and the check updates. The fix is remembered on this PC for that game, so the same misread is right next time. **Fix another line** corrects a line that matched the wrong mod, **Undo** drops one fix, **Forget fixes** drops them all.
 - **Abyss, Delve, Incursion and Strongboxes in Content value** (Profit → Content value; the last PoE1 mechanics): Abyss lists its uniques and cards (PoE2: today's Abyssal bones and the Abyss omens, flagged unsure until the 11 Dec league); Delve the top 20 fossils, resonators, Aul's Uprising and the Delve cards; Incursion every Vial upgrade as profit (upgraded unique minus base unique and vial), the cheapest Chronicle of Atzoatl and the Temple cards; Strongboxes the cards only special strongboxes drop. Advisor → Mechanic drops links to all four. Delve, Incursion and Strongboxes are PoE1 only.
