@@ -4,10 +4,12 @@
       <img class="w-20 h-20 logo-float" src="/images/orbhoarder.svg" alt="Orbhoarder">
       <p class="text-base">Orbhoarder</p>
       <p class="text-gray-500">based on <a class="border-b" href="https://github.com/SnosMe/awakened-poe-trade" target="_blank">Awakened PoE Trade</a> by SnosMe (MIT)</p>
-      <p class="text-gray-500 text-sm">item value tiers from <a class="border-b" href="https://github.com/NeverSinkDev/NeverSink-Filter" target="_blank">NeverSink's loot filter</a> (MIT, © NeverSink)</p>
       <p class="">{{ t('app.version', [version]) }}</p>
       <p class="text-gray-500 text-sm text-center max-w-md mt-1">Not affiliated with or endorsed by Grinding Gear Games.
         Path of Exile is a trademark of Grinding Gear Games. Free, for friends; nothing is sold.</p>
+      <!-- Deathloom fork (4 Dec 2026): all credits and licences on one page -->
+      <button class="border-b text-sm mb-1" title="Every source, project and library Orbhoarder uses, with its licence"
+        @click="openCredits">Credits and licences (NeverSink, RePoE, PoE Wiki, Path of Building, Exiled Exchange 2 and more)</button>
       <div class="flex gap-2">
         <a class="border-b" href="https://github.com/Deathloom/awakened-poe-trade/releases" target="_blank">{{ t('app.release_notes') }}</a>
         <a class="border-b" href="https://github.com/Deathloom/awakened-poe-trade/issues" target="_blank">{{ t('app.report_bug') }}</a>
@@ -39,6 +41,7 @@ import { IS_DESKTOP, IS_DESKTOP2 } from '@/web/hud/is-hud'
 import { desktopSetupShown } from '../setup/setup-state'
 import { whatsNewRequested } from '../whats-new/whats-new-state'
 import { tourOpen } from '../onboarding/tour-state'
+import { settingsPageRequest } from '../help/help-nav'
 
 function checkForUpdates () {
   Host.sendEvent({
@@ -111,7 +114,8 @@ export default defineComponent({
       openHelp: () => { Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'help' } }) },
       whatsNew: () => { whatsNewRequested.value++ },
       tour: () => { tourOpen.value = true },
-      setupGuide: () => { desktopSetupShown.value = true }
+      setupGuide: () => { desktopSetupShown.value = true },
+      openCredits: () => { settingsPageRequest.value = 'credits' }
     }
   }
 })

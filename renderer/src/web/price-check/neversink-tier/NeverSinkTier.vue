@@ -37,6 +37,6 @@ const hover = computed(() => {
   return `NeverSink's ${props.game === 'poe2' ? 'PoE2 ' : ''}loot filter puts this in its "${hint.value.tier}" tier.\n` +
     `Filter version ${d.table.version || '?'}, ${when}; updated from NeverSink's GitHub once a day.\n` +
     'A guide for picking up, not a price: rolls, links and corruptions can change the value.\n\n' +
-    'Tiers by NeverSink (NeverSink\'s Indepth Loot Filter, MIT licence, © NeverSink).'
+    'Tiers by NeverSink (NeverSink\'s Indepth Loot Filter, MIT licence, © NeverSink). All credits: Settings → Credits and licences.'
 })
 </script>

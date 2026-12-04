@@ -108,6 +108,8 @@ How this fork is kept up to date:
 
 ## Credits and licence
 
+**All credits and licences are in [CREDITS.md](./CREDITS.md)** (same list as Settings → Credits and licences in the app). Summary:
+
 MIT, same as upstream; see [LICENSE](./LICENSE). The original app is © Alexander Drozdov (SnosMe) and the [Awakened PoE Trade contributors](https://github.com/SnosMe/awakened-poe-trade/graphs/contributors).
 
 PoE2 price check data and code come from [Exiled Exchange 2](https://github.com/Kvan7/exiled-exchange-2) (MIT, © Alexander Drozdov and the Exiled Exchange 2 contributors), kept apart in `renderer/src/poe2/` and `renderer/public/data/poe2/`. Path of Building for PoE2 is the official [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT), downloaded unchanged from its repository at the release pinned in `main/src/pob/pob2-pin.ts`.

@@ -42,6 +42,7 @@ const MODULES = {
   'game-storage': 'renderer/src/web/game-storage.ts',
   'profit-tabs': 'renderer/src/web/money/profit-tabs.ts',
   'settings-search': 'renderer/src/web/settings/settings-search.ts',
+  credits: 'renderer/src/web/settings/credits.ts',
   'layout-presets': 'renderer/src/web/settings/layout-presets.ts',
   modules: 'renderer/src/web/settings/modules.ts',
   'friends-feed': 'renderer/src/web/trade-board/friends-feed.ts',

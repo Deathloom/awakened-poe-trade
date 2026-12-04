@@ -25,7 +25,7 @@ watch(() => props.game, async (game) => {
 
 const line = computed(() => dropLine(data.value, props.game, props))
 const hover = computed(() => {
-  const credit = `From the ${props.game === 'poe2' ? 'PoE2' : 'PoE'} community wiki (CC BY-NC-SA 3.0), shortened. Click "wiki" for the page.`
+  const credit = `From the ${props.game === 'poe2' ? 'PoE2' : 'PoE'} community wiki (CC BY-NC-SA 3.0), shortened. Click "wiki" for the page. All credits: Settings → Credits and licences.`
   return line.value?.detail ? `${line.value.detail}\n\n${credit}` : credit
 })
 </script>
