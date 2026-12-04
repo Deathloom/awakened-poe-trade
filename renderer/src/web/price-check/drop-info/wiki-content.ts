@@ -44,18 +44,25 @@ export function wikiSourceOf (w: WikiSources | null, name: string): string | nul
   return null
 }
 
+// The text a match is looked for in: without the item's own name ("Expedition's End
+// can be obtained in Heist…") and without the atlas "Nightmare of <boss>" fights, which
+// share names with league bosses (Nightmare of Uhtred is a Citadel boss).
+function probe (name: string, text: string): string {
+  return text.split(name).join('').replace(/Nightmare of \w+/g, '')
+}
+
 // names (uniques and other items) whose wiki drop text matches
 export function wikiItemsMatching (w: WikiSources | null, re: RegExp, filter: { uniques?: boolean, classes?: string[] | true } = {}): Array<{ name: string, text: string, unique: boolean }> {
   const out: Array<{ name: string, text: string, unique: boolean }> = []
   if (!w) return out
   if (filter.uniques !== false) {
     for (const [name, u] of Object.entries(w.drops?.uniques ?? {})) {
-      if (u.r && !u.d && u.t && re.test(u.t)) out.push({ name, text: u.t, unique: true })
+      if (u.r && !u.d && u.t && re.test(probe(name, u.t))) out.push({ name, text: u.t, unique: true })
     }
   }
   if (filter.classes) {
     for (const [name, c] of Object.entries(w.content?.drops ?? {})) {
-      if ((filter.classes === true || filter.classes.includes(c.c)) && re.test(c.t)) out.push({ name, text: c.t, unique: false })
+      if ((filter.classes === true || filter.classes.includes(c.c)) && re.test(probe(name, c.t))) out.push({ name, text: c.t, unique: false })
     }
   }
   return out.sort((a, b) => a.name.localeCompare(b.name))

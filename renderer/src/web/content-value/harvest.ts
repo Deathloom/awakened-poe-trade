@@ -58,15 +58,27 @@ const CARD_GAMBLE_GUIDE: ContentRow = {
   howTo: 'Horticrafting station (store crafts from Harvest encounters). Cost is what the lifeforce sells for, so this only pays if your lifeforce is otherwise unsold.'
 }
 
-export function cardGambleRow (wiki: WikiSources | null): ContentRow {
-  const c = harvestCraft(wiki, /divination card/i)
-  const cost = c ? lifeforceCost(c) : []
-  if (!c || !cost.length) return CARD_GAMBLE_GUIDE
-  return {
-    ...CARD_GAMBLE_GUIDE,
-    cost,
-    rewardNote: `A random divination card (no fixed reward). Wiki: "${c.e}" costs ${costText(cost)}.`
+// The wiki's two divination card crafts (when it lists them), else the guide row.
+// The 1,000-each craft guides call the card gamble is, by the wiki, a stack gamble.
+export function cardCraftRows (wiki: WikiSources | null): ContentRow[] {
+  const out: ContentRow[] = []
+  const crafts = [
+    { id: 'craft:card-gamble', label: 'Horticraft: card stack gamble', re: /^Sacrifice .*Divination Card/i, note: 'Gives back 0 to 2 times the cards you put in (no fixed reward).' },
+    { id: 'craft:card-change', label: 'Horticraft: change a card into a random one', re: /^Change a Divination Card/i, note: 'A random other divination card (no fixed reward).' }
+  ]
+  for (const c of crafts) {
+    const h = harvestCraft(wiki, c.re)
+    const cost = h ? lifeforceCost(h) : []
+    if (!h || !cost.length) continue
+    out.push({
+      ...CARD_GAMBLE_GUIDE,
+      id: c.id,
+      label: c.label,
+      cost,
+      rewardNote: `${c.note} Wiki: "${h.e}" costs ${costText(cost)}.`
+    })
   }
+  return out.length ? out : [CARD_GAMBLE_GUIDE]
 }
 
 const SWAPS: Array<{ id: string, label: string, category: string, re: RegExp, craft: RegExp }> = [
@@ -129,5 +141,5 @@ export const HARVEST_CONTENT: ContentDef = {
   updated: '2026-12-03',
   hint: 'Lifeforce rows are per 1,000. Swap rows are built from today\'s poe.ninja lists: the cheapest in, the average of the rest out (≤; lifeforce counted when the wiki lists the craft). Click a row for how to get it.',
   rows: [],
-  rowsFor: (items, wiki) => [...staticRows.slice(0, 4), cardGambleRow(wiki), ...staticRows.slice(4), ...harvestSwapRows(items, wiki)]
+  rowsFor: (items, wiki) => [...staticRows.slice(0, 4), ...cardCraftRows(wiki), ...staticRows.slice(4), ...harvestSwapRows(items, wiki)]
 }

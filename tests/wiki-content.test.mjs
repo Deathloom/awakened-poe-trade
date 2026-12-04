@@ -53,6 +53,7 @@ const WIKI = {
       Nightgrip: { r: 1, t: 'Can drop from Runic monsters in Expeditions or Logbooks. Cannot drop from Expedition bosses.' },
       "Expedition's End": { r: 1, t: 'Can be obtained from Curio Displays in the final reward rooms of any Grand Heist.' },
       'Cloak of Tawm\'r Isley': { r: 1, t: 'Can be obtained randomly from Riker\'s Rank 3 reward room chest in Transportation Syndicate Hideouts.' },
+      Manastorm: { r: 1, t: 'Drops from Nightmare of Uhtred in Citadel Map.' },
       Headhunter: { l: 60 }
     },
     bases: {}
@@ -67,7 +68,8 @@ const WIKI = {
     },
     harvest: [
       { e: 'Change a Fossil into a different Fossil', w: 50 },
-      { e: 'Exchange for a random Divination Card', w: 1000, v: 1000, p: 1000 }
+      { e: 'Change a Divination Card into another random Divination Card', v: 75 },
+      { e: 'Sacrifice up to half a stack of Divination Cards to receive between 0 and twice that amount of the same Card', w: 1000, v: 1000, p: 1000 }
     ]
   }
 }
@@ -88,7 +90,8 @@ test('Expedition: uniques and cards from the wiki, with their boss', () => {
   assert.match(ht.howTo, /Olroth/)
   assert.equal(ht.wiki, undefined, 'text already in the row, not repeated')
   assert.ok(rows.some(r => r.label === 'Altered Perception' && r.kind === 'card'))
-  assert.ok(!rows.some(r => r.label === "Expedition's End"), 'Heist unique left out')
+  assert.ok(!rows.some(r => r.label === "Expedition's End"), 'Heist unique left out (name only)')
+  assert.ok(!rows.some(r => r.label === 'Manastorm'), 'Citadel Nightmare boss left out')
   // no wiki: the guide rows only
   assert.equal(cv.valueRows(ex.EXPEDITION_CONTENT_POE1, [], null).filter(r => r.tier === 'Expedition unique').length, 0)
   assert.ok(!JSON.stringify(ex.EXPEDITION_CONTENT_POE1.sources).includes('poedb'))
@@ -117,8 +120,9 @@ test('Harvest: wiki craft costs counted as lifeforce', () => {
   assert.match(swap.costNote, /50 Wild/)
   const gamble = rows.find(r => r.id === 'craft:card-gamble')
   assert.ok(Math.abs(gamble.costValue - 40) < 1e-9)
-  assert.match(gamble.rewardNote, /Wiki/)
+  assert.match(gamble.rewardNote, /Wiki: "Sacrifice/)
   assert.doesNotMatch(gamble.rewardNote, /Unsure/)
+  assert.ok(Math.abs(rows.find(r => r.id === 'craft:card-change').costValue - 1.5) < 1e-9)
   // no wiki: guide cost, still unsure, lifeforce not counted on swaps
   const plain = cv.valueRows(hv.HARVEST_CONTENT, I, null)
   assert.match(plain.find(r => r.id === 'craft:card-gamble').rewardNote, /Unsure/)
