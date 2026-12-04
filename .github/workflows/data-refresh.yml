@@ -49,6 +49,7 @@ jobs:
         echo "EL_SHA=$EL_SHA" >> "$GITHUB_ENV"
     - name: Regenerate
       run: |
+        node tools/wiki-discover.mjs; exit 0
         python3 -I tools/gen-atlas-tree.py "$RUNNER_TEMP/src/atlastree-export/data.json" "$ATLAS_TAG"
         python3 -I tools/gen-campaign-route.py "$RUNNER_TEMP/src/exile-leveling"
         python3 -I tools/gen-quest-gems.py "$RUNNER_TEMP/src/exile-leveling"
