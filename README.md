@@ -118,6 +118,8 @@ The Divine re-roll odds in Craft and Profit → Div cards and Disenchant are ide
 
 Drop levels and drop sources in the price check come from the item tables of the [PoE community wiki](https://www.poewiki.net/) and the [PoE2 community wiki](https://www.poe2wiki.net/), whose text is [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/): Orbhoarder is free and non-commercial, the text is shortened (markup removed), and `renderer/public/data/wiki-drops.json` and `renderer/public/data/poe2/wiki-drops.json` stay under that licence (`tools/gen-wiki-drops.mjs`, idea from woke-poe-trade's drop data, written fresh).
 
+Item value tiers in the price check ("worth picking up") come from [NeverSink's Indepth Loot Filter](https://github.com/NeverSinkDev/NeverSink-Filter) and its [PoE2 version](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) (MIT, © NeverSink; notice in `renderer/public/data/NEVERSINK-LICENSE.txt`). Only the tier lists are read: the app downloads the filter from NeverSink's GitHub at most once a day per game, and ships a copy (`tools/gen-neversink-tiers.mjs`) for when it is offline.
+
 Also relies on [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [libuiohook](https://github.com/kwhat/libuiohook), [RePoE](https://github.com/brather1ng/RePoE), [poeprices.info](https://www.poeprices.info/) and [poe.ninja](https://poe.ninja/).
 
 Game data and images © Grinding Gear Games.

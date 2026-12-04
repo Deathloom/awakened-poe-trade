@@ -70,6 +70,7 @@
           <!-- Deathloom fork (W7): map value for your farming goal + poe.ninja price -->
           <map-value v-if="item.value.category === 'Map'" :raw-text="item.value.rawText" game="poe1" :item="item.value" class="mt-2" />
           <drop-info game="poe1" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
+          <never-sink-tier game="poe1" :item="item.value" />
           <checked-item v-if="isLeagueSelected"
             :item="item.value" :advanced-check="advancedCheck" :initial-search="initialSearch" />
         </template>
@@ -115,6 +116,7 @@ import RelatedItems from './related-items/RelatedItems.vue'
 import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import SoldBefore from './shopping-flag/SoldBefore.vue'
 import DropInfo from './drop-info/DropInfo.vue'
+import NeverSinkTier from './neversink-tier/NeverSinkTier.vue'
 import MapValue from '@/web/map-check/MapValue.vue'
 import RateLimiterState from './trade/RateLimiterState.vue'
 import UnidentifiedResolver from './unidentified-resolver/UnidentifiedResolver.vue'
@@ -196,6 +198,7 @@ export default defineComponent({
     ShoppingFlag,
     SoldBefore,
     DropInfo,
+    NeverSinkTier,
     MapValue,
     RateLimiterState,
     CheckPositionCircle,
