@@ -127,12 +127,17 @@ test('essence: PoE2 Greater / Perfect drops and corrupted essences', () => {
     { ns: 'ITEM', name: 'Essence of Battle', chaos: 0.2 },
     { ns: 'ITEM', name: 'Lesser Essence of Battle', chaos: 0.1 },
     { ns: 'ITEM', name: 'Essence of Delirium', chaos: 30 },
+    { ns: 'ITEM', name: 'Essence of the Abyss', chaos: 4 },
     { ns: 'ITEM', name: 'Vaal Orb', chaos: 2 }
   ]
   const def = cv.CONTENT_TABLES.poe2.find(d => d.id === 'essence')
   const rows = cv.valueRows(def, E)
-  assert.deepEqual(rows.map(r => r.id).sort(), ['corrupt-delirium', 'greater-battle', 'perfect-battle'])
+  assert.deepEqual(rows.map(r => r.id).sort(), ['abyss', 'corrupt-delirium', 'greater-battle', 'perfect-battle'])
   assert.equal(rows.find(r => r.id === 'corrupt-delirium').profit, 28)
+  // the Abyss essence is not a Vaal Orb corruption: no Vaal cost
+  const abyss = rows.find(r => r.id === 'abyss')
+  assert.equal(abyss.costNote, undefined)
+  assert.equal(abyss.profit, 4)
   assert.equal(e.poe1EssenceRows([]).length, 0)
 })
 

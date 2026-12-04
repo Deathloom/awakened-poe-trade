@@ -15,6 +15,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **League goals for your group** (Friends → Goals, PoE1 and PoE2): set goals for the league with your friends (a tick such as "Reach level 90", or a count such as 50 divines; quick ideas included) and tick off your own progress by hand; nothing is read from the game. Everyone's progress shows under each goal, with how many finished it. Share it with your build-sharing group ("Share my goals with my group", off until you turn it on) or copy a share string into chat: a friend pastes it under Import to get the same goals and see your progress. Each game and league keeps its own board, on this PC.
 - **PoE2 strategies in the Advisor** (Profit → Advisor, PoE2): five farming strategies like PoE1 has (Abyss omens, Ritual omens + deferral, Breach splinters / Genesis Tree, Expedition + logbooks, Delirium travel-map rush) with effort, build, setup, loot and steps, priced at today's poe.ninja prices; tablet costs count as setup. Numbers are from 0.5.5 guides and flagged unsure until checked after 1.0 (11 Dec); your own Farming runs replace them after 10 maps.
 
+### Fixed
+- **PoE2 essence corruption data** (Profit → Content value → Essences, PoE2): checked against current guides. A Vaal Orb on an imprisoned essence monster most often frees it for nothing, rerolls or adds an essence, and only rarely turns a top essence into a corrupted one (the old text said it could only upgrade or break it). The Abyss essence is no longer priced as a Vaal Orb corruption: it comes from essence monsters inside an Abyss. Still flagged unsure: whether corruption needs a Greater or a Perfect essence (guides differ) and the Abyss essence source (0.3 guides). PoE1 essence data unchanged.
+
 ## [1.0.106] - 2026-12-04
 
 ### Added
