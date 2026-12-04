@@ -53,9 +53,7 @@ export default {
           x: 50,
           y: 10
         },
-        images: [
-          { id: 1, url: 'syndicate.jpg' }
-        ]
+        images: []
       }]
     }
   } satisfies WidgetSpec
@@ -80,6 +78,12 @@ const { t } = useI18n()
 
 const wm = inject<WidgetManager>('wm')!
 
+// Deathloom fork: the old built-in Betrayal sheet was third-party art built
+// from GGG icons and is no longer shipped; drop it from saved strips
+if (props.config.images.some(img => img.url === 'syndicate.jpg')) {
+  props.config.images = props.config.images.filter(img => img.url !== 'syndicate.jpg')
+}
+
 if (props.config.wmFlags[0] === 'uninitialized') {
   props.config.wmFlags = ['invisible-on-blur']
   props.config.anchor = {
@@ -87,9 +91,7 @@ if (props.config.wmFlags[0] === 'uninitialized') {
     x: (Math.random() * (60 - 40) + 40),
     y: (Math.random() * (15 - 5) + 5)
   }
-  props.config.images = [{
-    id: 1, url: 'syndicate.jpg'
-  }]
+  props.config.images = []
   nextTick(() => {
     wm.show(props.config.wmId)
   })

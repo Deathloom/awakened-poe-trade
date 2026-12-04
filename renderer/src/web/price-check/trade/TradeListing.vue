@@ -64,7 +64,7 @@
                 <span v-if="bait.has(result.id)" :class="$style.baitTag" title="Far under the listings above it (or a whisper-only listing far under the instant buyouts): likely bait from a price fixer">bait?</span>
                 <span v-if="result.listedTimes > 2" class="rounded px-1 text-gray-800 bg-gray-400 ml-1 -mr-2"><span class="font-sans">×</span> {{ result.listedTimes }}</span>
                 <span v-else-if="!result.hasFee" :class="$style.stashListing">
-                  <img :class="$style.stashIcon" src="/images/stash.png">
+                  <img :class="$style.stashIcon" src="/icons/stash.svg">
                   <i v-if="!result.hasNote" class="fas fa-question" />
                 </span>
               </td>

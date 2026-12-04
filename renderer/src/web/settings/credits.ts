@@ -60,6 +60,20 @@ export const CREDIT_GROUPS: CreditGroup[] = [
     ]
   },
   {
+    title: 'Orbhoarder\'s own art',
+    items: [
+      {
+        name: 'Orbhoarder original art',
+        what: 'The logo and the icon set (mod tags, influences, league mechanics, maps, tabs, badges, empty states) are original art drawn for Orbhoarder, never traced from or based on GGG\'s art. Made by tools/gen-icons.mjs.',
+        licence: 'MIT',
+        url: 'https://github.com/Deathloom/awakened-poe-trade/tree/dev/renderer/public/icons',
+        licenceUrl: MIT,
+        by: 'Orbhoarder',
+        game: 'both'
+      }
+    ]
+  },
+  {
     title: 'Apps Orbhoarder is built on',
     items: [
       {

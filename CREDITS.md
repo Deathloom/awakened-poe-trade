@@ -14,6 +14,12 @@ Orbhoarder's own code is MIT, same as upstream; see [LICENSE](./LICENSE).
 | [GGG tree data exports](https://github.com/grindinggear/skilltree-export) | Passive tree (PoE1 and PoE2) and Atlas tree data, JSON only, no art; fetched at most once a day. | GGG data export |
 | [Official trade site](https://www.pathofexile.com/trade) | Price check searches and the Trade site tab (PoE1 and PoE2). | © Grinding Gear Games |
 
+## Orbhoarder's own art
+
+| Name | Used for | Licence |
+|---|---|---|
+| [Orbhoarder original art](https://github.com/Deathloom/awakened-poe-trade/tree/dev/renderer/public/icons) | The logo and the icon set (mod tags, influences, league mechanics, maps, tabs, badges, empty states) are original art drawn for Orbhoarder, never traced from or based on GGG's art. Made by `tools/gen-icons.mjs`; see `renderer/public/icons/README.md`. No GGG art is bundled or committed. | MIT |
+
 ## Apps Orbhoarder is built on
 
 | Name | Used for | Licence |

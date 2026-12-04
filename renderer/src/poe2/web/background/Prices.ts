@@ -1,6 +1,7 @@
 import { shallowRef, watch, readonly, computed } from "vue";
 import { createGlobalState } from "@vueuse/core";
 import { useLeagues } from "@/web/background/Leagues";
+import { currencyIcon } from "@/web/ui/icons";
 import { AppConfig } from "@/web/Config";
 import { PriceCheckWidget } from "@/web/overlay/widgets";
 import { DropEntry, ITEM_BY_REF, ITEM_DROP as DATA_ITEM_DROP } from "@/poe2/assets/data";
@@ -93,14 +94,14 @@ function getAvailableCoreCurrencies(): CoreCurrency[] {
       abbrev: "ex",
       ref: "Exalted Orb",
       text: "Exalted Orb",
-      icon: "/images/exa.png",
+      icon: currencyIcon("exalted", 2),
     },
     {
       id: "chaos",
       abbrev: "c",
       ref: "Chaos Orb",
       text: "Chaos Orb",
-      icon: "/images/chaos.png",
+      icon: currencyIcon("chaos", 2),
     },
   ];
 }
@@ -109,7 +110,7 @@ export const DivCurrency: CoreCurrency = {
   abbrev: "div",
   ref: "Divine Orb",
   text: "Divine Orb",
-  icon: "/images/divine.png",
+  icon: currencyIcon("divine", 2),
 };
 
 export const usePoeninja = createGlobalState(() => {

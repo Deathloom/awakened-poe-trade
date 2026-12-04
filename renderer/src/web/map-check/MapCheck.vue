@@ -33,7 +33,7 @@
       <MapValue v-if="item.category === ItemCategory.Map" :raw-text="item.rawText" game="poe1" :item="item" :danger="danger" />
       <div v-if="item.mapArea && MEMORY_MAPS.includes(item.mapArea.refName)"
         :class="$style.mavenReminder">
-        <img src="/images/maven-witness.png" class="w-8">
+        <img src="/icons/maven-witness.svg" class="w-8">
         <span>{{ t('map_check.maven_reminder') }}</span>
       </div>
       <div v-if="!mapStats.length" class="px-8">

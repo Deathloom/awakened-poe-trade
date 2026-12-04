@@ -25,7 +25,7 @@
           <template #content>
             <item-quick-price class="text-base"
               :price="{ min: stableOrbCost, max: stableOrbCost, currency: 'chaos' }"
-              item-img="/images/divine.png"
+              :item-img="$cur('divine')"
             />
             <div v-for="i in 9" :key="i">
               <div class="pl-1">{{ i / 10 }} div ⇒ {{ Math.round(stableOrbCost * i / 10) }} c</div>
