@@ -24,7 +24,7 @@
     <!-- PoE2 wave 5: waystone mods bad for your build -->
     <poe2-waystone-warnings v-if="isWaystone" :raw-text="item.value.rawText || clipboard" class="mx-4 mt-4 -mb-2" />
     <!-- Deathloom fork (W7): waystone value for your farming goal -->
-    <map-value v-if="isWaystone" :raw-text="item.value.rawText || clipboard" game="poe2" class="mx-2 mt-4 -mb-2" />
+    <map-value v-if="isWaystone" :raw-text="item.value.rawText || clipboard" game="poe2" :danger="waystoneDanger" class="mx-2 mt-4 -mb-2" />
     <checked-item v-if="isLeagueSelected" :item="item.value" :advanced-check="advancedCheck" :initial-search="initialSearch ?? null" />
   </template>
 </template>
@@ -44,6 +44,7 @@ import UnidSpread from './unidentified-resolver/UnidSpread.vue'
 import BuildImpact from './build-impact/BuildImpact.vue'
 import Poe2WaystoneWarnings from './Poe2WaystoneWarnings.vue'
 import MapValue from '@/web/map-check/MapValue.vue'
+import { useWaystoneDanger } from '@/web/map-check/waystone-danger'
 import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import SoldBefore from './shopping-flag/SoldBefore.vue'
 import DropInfo from './drop-info/DropInfo.vue'
@@ -87,6 +88,8 @@ const isWaystone = computed(() => {
   const v = item.value
   return Boolean(v?.isOk() && (v.value.category === ItemCategory.Waystone || v.value.category === ItemCategory.Map))
 })
+// Deathloom fork (map worth-running score): waystone danger for the score
+const waystoneDanger = useWaystoneDanger(() => item.value?.isOk() ? (item.value.value.rawText || props.clipboard) : '').danger
 
 watch(() => [props.clipboard, props.checkId], async () => {
   try {

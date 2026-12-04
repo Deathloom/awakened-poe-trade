@@ -112,3 +112,76 @@ export function mapTier (rawText: string): number | undefined {
   const m = /^(?:Map|Waystone) Tier: (\d+)/m.exec(rawText)
   return m ? Number(m[1]) : undefined
 }
+
+// Deathloom fork (map worth-running score, 4 Dec 2026): one 0-100 score and a
+// verdict that weigh the reward (the farming goal's weighted total above) against
+// danger for the active build (its "can't run" list, your own deadly / warning
+// marks, and the PoB-stat guesses). Every point is explained in `reasons`.
+export interface MapDanger {
+  // a build was checked (PoB stats or a "can't run" list); false = danger unknown
+  checked: boolean
+  // on the build's "can't run" list, or marked deadly by you
+  cantRun: string[]
+  // dangerous for the build (PoB guess) or marked as a warning by you
+  risky: Array<{ mod: string, reason: string }>
+}
+
+export type WorthVerdict = 'run' | 'care' | 'low' | 'skip'
+
+export interface WorthResult {
+  score: number
+  verdict: WorthVerdict
+  label: string
+  reasons: string[]
+}
+
+export const RISKY_PENALTY = 15
+const RISKY_MAX = 45
+const REWARD_LINE_BONUS = 10
+
+export function worthRunning (numbers: MapNumber[], goal: FarmGoal, danger?: MapDanger | null, rewards: string[] = []): WorthResult {
+  const reasons: string[] = []
+  const g = goalScore(numbers, goal)
+  // the goal's "great" total = 80 points, so a great map with nothing risky lands at 80+
+  const reward = Math.min(100, Math.round(g.score / goal.great * 80))
+  reasons.push(`Reward for ${goal.label}: ${reward} pts (weighted total ${g.score}; good at ${goal.good}, great at ${goal.great})`)
+  const wanted = numbers.filter(n => (n.key in goal.weights || (n.key === 'quantity' && 'atlas' in goal.weights)) && n.value > 0)
+  if (wanted.length) reasons.push(`Counts: ${wanted.map(n => `${n.label} +${n.value}%`).join(', ')}`)
+  let score = reward
+  if (rewards.length) {
+    score += REWARD_LINE_BONUS
+    reasons.push(`+${REWARD_LINE_BONUS} for its reward line`)
+  }
+  const cantRun = danger?.cantRun ?? []
+  const risky = danger?.risky ?? []
+  if (risky.length) {
+    const pen = Math.min(RISKY_MAX, risky.length * RISKY_PENALTY)
+    score -= pen
+    reasons.push(`−${pen} for ${risky.length} risky mod${risky.length > 1 ? 's' : ''}:`)
+    for (const r of risky) reasons.push(`  · ${r.mod} (${r.reason})`)
+  }
+  if (cantRun.length) {
+    reasons.push(`Can't run (score capped at 0): ${cantRun.join('; ')}`)
+    score = 0
+  }
+  if (!danger) reasons.push('Danger for your build not checked here: see the map check')
+  else if (!danger.checked) reasons.push('No build loaded: danger not checked (Build panel → load a PoB build)')
+  score = Math.max(0, Math.min(100, score))
+
+  let verdict: WorthVerdict
+  let label: string
+  if (cantRun.length) {
+    verdict = 'skip'
+    label = 'Skip it'
+  } else if (score >= 60 && !risky.length) {
+    verdict = 'run'
+    label = 'Run it'
+  } else if (score >= 40) {
+    verdict = 'care'
+    label = risky.length ? 'Worth it, play careful' : 'Worth running'
+  } else {
+    verdict = 'low'
+    label = risky.length ? 'Not worth the risk' : 'Low reward'
+  }
+  return { score, verdict, label, reasons }
+}
