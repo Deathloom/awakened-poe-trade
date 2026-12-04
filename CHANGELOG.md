@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- **Ctrl+D next-press hint** (PoE1 and PoE2): on maps, contracts, logbooks, PoE2 waystones and essences, a small line at the top of the price check / map check / essence info says what pressing the Check key again on the same item will show (map check, waystone mods, essence info, or back to the price).
 - **Jump to anything** (Ctrl+K, PoE1 and PoE2): type a few letters of any tab, sub-tab, tool or settings page and press Enter to go there. Works in the Orbhoarder window (also the 🔍 at the top) and over the game, where it opens the window on that place and gives the game its focus back. Recent picks show first; tools switched off in the Switchboard and PoE1-only places in PoE2 are left out. Change or clear the key in Settings → Hotkeys; if another hotkey already has Ctrl+K, that one keeps it and Settings says so.
 
 ## [1.0.106] - 2026-12-04
