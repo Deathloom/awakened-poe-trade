@@ -1,6 +1,12 @@
 <template>
   <!-- Deathloom fork (W7): map / waystone value for your farming goal -->
   <div class="mx-2 px-2 py-1 rounded bg-gray-900 text-sm">
+    <!-- Deathloom fork: one worth-running score (reward vs danger for your build); hover for why -->
+    <div class="flex items-center gap-2 mb-1 cursor-help" :title="worth.reasons.join('\n')">
+      <span class="px-1.5 rounded font-bold tabular-nums" :class="worthClass.badge">{{ worth.score }}</span>
+      <span class="font-semibold" :class="worthClass.text">{{ worth.label }}</span>
+      <span class="ml-auto text-xs text-gray-500">worth running <i class="fas fa-info-circle" /></span>
+    </div>
     <div class="flex items-center gap-1 flex-wrap">
       <span class="text-gray-400">Farming</span>
       <button v-for="g of goals" :key="g.id" class="px-1.5 rounded"
@@ -35,13 +41,15 @@ import { ItemRarity, type ParsedItem } from '@/parser'
 import { usePoeninja, displayRounding } from '@/web/background/Prices'
 import { getDetailsId } from '@/web/price-check/trends/getDetailsId'
 import { gameKey } from '@/web/game-storage'
-import { FARM_GOALS, mapNumbers, goalTiles, goalScore, rewardLines, type MapGame } from './map-value'
+import { FARM_GOALS, mapNumbers, goalTiles, goalScore, rewardLines, worthRunning, type MapGame, type MapDanger } from './map-value'
 
 const props = defineProps<{
   rawText: string
   game: MapGame
   // PoE1 only: the parsed map, for its poe.ninja price
   item?: ParsedItem | null
+  // danger for the active build (omitted: not checked here, e.g. the price check)
+  danger?: MapDanger | null
 }>()
 
 const goals = computed(() => FARM_GOALS[props.game])
@@ -67,6 +75,13 @@ const verdictClass = computed(() => score.value.verdict === 'great'
   ? 'text-green-400'
   : score.value.verdict === 'good' ? 'text-yellow-300' : 'text-gray-500')
 const rewards = computed(() => rewardLines(props.rawText))
+const worth = computed(() => worthRunning(numbers.value, goal.value, props.danger, rewards.value))
+const worthClass = computed(() => ({
+  run: { badge: 'bg-green-700 text-green-50', text: 'text-green-400' },
+  care: { badge: 'bg-yellow-700 text-yellow-50', text: 'text-yellow-300' },
+  low: { badge: 'bg-gray-700 text-gray-200', text: 'text-gray-400' },
+  skip: { badge: 'bg-red-700 text-red-50', text: 'text-red-400' }
+})[worth.value.verdict])
 
 // PoE1: poe.ninja price of this map (unique maps by name, others as the base map
 // of that tier: rolls don't change poe.ninja's map price). PoE2 has no waystone list.

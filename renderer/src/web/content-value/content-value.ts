@@ -17,6 +17,10 @@ import { RITUAL_CONTENT_POE1, RITUAL_CONTENT_POE2 } from './ritual'
 import { BESTIARY_CONTENT } from './bestiary'
 import { BETRAYAL_CONTENT } from './betrayal'
 import { HARVEST_CONTENT } from './harvest'
+import { ABYSS_CONTENT_POE1, ABYSS_CONTENT_POE2 } from './abyss'
+import { DELVE_CONTENT } from './delve'
+import { INCURSION_CONTENT } from './incursion'
+import { STRONGBOX_CONTENT } from './strongbox'
 import { ITEM_KINDS, itemKindByName, itemKindOf, type ItemKind } from './item-kind'
 
 export interface ContentItem {
@@ -74,12 +78,13 @@ export interface NinjaRowsSpec {
 }
 
 export const CONTENT_TABLES: Record<Game, ContentDef[]> = {
-  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT, ESSENCE_CONTENT_POE1, DELIRIUM_POE1, LEGION_CONTENT, RITUAL_CONTENT_POE1, HEIST_CONTENT, EXPEDITION_CONTENT_POE1, BESTIARY_CONTENT, HARVEST_CONTENT, BETRAYAL_CONTENT],
+  poe1: [ULTIMATUM_CONTENT, BREACH_CONTENT, BLIGHT_CONTENT, ESSENCE_CONTENT_POE1, DELIRIUM_POE1, LEGION_CONTENT, RITUAL_CONTENT_POE1, HEIST_CONTENT, EXPEDITION_CONTENT_POE1, BESTIARY_CONTENT, HARVEST_CONTENT, BETRAYAL_CONTENT, ABYSS_CONTENT_POE1, DELVE_CONTENT, INCURSION_CONTENT, STRONGBOX_CONTENT],
+  // Delve and Incursion are PoE1 only; PoE2 strongboxes drop plain items (4 Dec 2026).
   // Bestiary, Harvest and Betrayal are PoE1 only (PoE2 has none of them, 3 Dec 2026).
   // PoE2's Trial of Chaos uses Inscribed Ultimatums as a key (no sacrifice / reward
   // trade), so Ultimatum has no PoE2 list.
   // PoE2 has no Legion (its Timeless splinters are "Not in game").
-  poe2: [BREACH_CONTENT_POE2, ESSENCE_CONTENT_POE2, DELIRIUM_POE2, RITUAL_CONTENT_POE2, EXPEDITION_CONTENT_POE2]
+  poe2: [BREACH_CONTENT_POE2, ESSENCE_CONTENT_POE2, DELIRIUM_POE2, RITUAL_CONTENT_POE2, EXPEDITION_CONTENT_POE2, ABYSS_CONTENT_POE2]
 }
 
 export const POE2_NOTE = "Inscribed Ultimatum rewards are PoE1 only: in PoE2 an Inscribed Ultimatum is the key to the Trial of Chaos, with no sacrifice or set reward to price. PoE2 content lists come here once they're added."
