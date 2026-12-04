@@ -38,6 +38,7 @@ const SPIRIT = 'Spirit Beasts (red beasts with a ghost aura) while the Bestiary 
 const POE1: MechanicDef[] = [
   {
     id: 'abyss',
+    contentId: 'abyss',
     name: 'Abyss',
     howTo: 'Abyss cracks open on the map (Abyss atlas passives, Abyss scarabs). Follow the crack and kill what climbs out; the end can open Abyssal Depths (a side area with a lich boss) or a Stygian Spire.',
     drops: [
@@ -105,6 +106,7 @@ const POE1: MechanicDef[] = [
   },
   {
     id: 'delve',
+    contentId: 'delve',
     name: 'Delve',
     howTo: 'Niko\'s Voltaxic Sulphite on the map (Delve atlas passives) fuels the Azurite Mine. Push depth for fossil and resonator walls, hidden chests and city bosses.',
     drops: [],
@@ -180,6 +182,7 @@ const POE1: MechanicDef[] = [
   },
   {
     id: 'incursion',
+    contentId: 'incursion',
     name: 'Incursion',
     mechanic: 'Incursion',
     howTo: 'Alva in maps (Incursion atlas passives); each Incursion changes rooms in the Temple of Atzoatl. Open the Temple when it is ready and run it for the rooms you built.',
@@ -258,6 +261,7 @@ const POE1: MechanicDef[] = [
   },
   {
     id: 'strongbox',
+    contentId: 'strongbox',
     name: 'Strongboxes',
     howTo: 'Strongboxes in maps (Ambush atlas passives, strongbox scarabs). Open them for their kind of loot; special kinds below drop their own cards.',
     drops: [],
@@ -321,6 +325,7 @@ const POE1: MechanicDef[] = [
 const POE2: MechanicDef[] = [
   {
     id: 'abyss',
+    contentId: 'abyss',
     name: 'Abyss',
     howTo: 'Abyss cracks in maps (Abyss atlas passives, Abyss tablets). Follow the crack and kill what climbs out; Abyssal bones drop for Abyssal crafting.',
     drops: [],
