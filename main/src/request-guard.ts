@@ -121,6 +121,8 @@ export const FROM_OTHER_DEVICES = new Set([
   'CLIENT->MAIN::atlas-files',
   'CLIENT->MAIN::board',
   'CLIENT->MAIN::build-notes',
+  // read-only GGG tree data (fetched at most once a day)
+  'CLIENT->MAIN::ggg-tree',
   'CLIENT->MAIN::pob-builds',
   'CLIENT->MAIN::pob-compare',
   'CLIENT->MAIN::pob-craft',
