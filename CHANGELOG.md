@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.107] - 2026-12-04
+
 ### Added
 - **Problem dot** (PoE1 and PoE2): a small dot on the window's top bar (next to 🔍) and on the overlay bar. It stays dim while all is well and lights up when something is wrong: amber when prices are an old copy because poe.ninja can't be reached, or a map, waystone or essence scan couldn't read some lines; red when prices couldn't be downloaded at all, Path of Building isn't found (PoE2: PoB-PoE2 couldn't be set up) or errors were written to the error log. Hover for what is wrong and what to do; click opens Settings → Tools (Error log). **Mark errors as seen** clears the errors (the log keeps them). Problems about one game only show while you play that game.
 - **Ctrl+D next-press hint** (PoE1 and PoE2): on maps, contracts, logbooks, PoE2 waystones and essences, a small line at the top of the price check / map check / essence info says what pressing the Check key again on the same item will show (map check, waystone mods, essence info, or back to the price).
