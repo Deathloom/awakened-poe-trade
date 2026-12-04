@@ -10,6 +10,7 @@
 <script lang="ts">
 import { computed, defineComponent } from "vue";
 import UiItemImg from "@/poe2/web/ui/UiItemImg.vue";
+import { currencyIcon } from "@/web/ui/icons";
 
 export default defineComponent({
   components: {
@@ -29,11 +30,11 @@ export default defineComponent({
     const icon = computed(() => {
       switch (props.currency.toLowerCase().charAt(0)) {
         case "d":
-          return "/images/divine.png";
+          return currencyIcon("divine", 2);
         case "c":
-          return "/images/chaos.png";
+          return currencyIcon("chaos", 2);
         case "e":
-          return "/images/exa.png";
+          return currencyIcon("exalted", 2);
         case "a":
           return "/images/poe2-missing.svg";
         default:

@@ -121,3 +121,20 @@ export function subTabsFor (view: string, game: Game): SubTabDef[] {
   const shown = all.filter(t => !t.poe1Only)
   return shown.length ? shown : all
 }
+
+// Deathloom fork (4 Dec 2026): tab bar art from Orbhoarder's own icon set
+// (renderer/public/icons, original art); unknown tabs get the plain glyph
+export const TAB_ART: Record<string, string> = {
+  overview: 'stash',
+  levelling: 'levelling',
+  mapping: 'map',
+  build: 'build',
+  craft: 'craft',
+  market: 'market',
+  profit: 'profit',
+  trade: 'trade',
+  friends: 'friends',
+  web: 'web',
+  reference: 'reference',
+  settings: 'settings'
+}

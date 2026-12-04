@@ -66,7 +66,7 @@
                     <span v-else>{{ r.label }}</span>
                   </div>
                 </td>
-                <td class="whitespace-nowrap"><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[r.kind].rgb }">{{ ITEM_KINDS[r.kind].label }}</span></td>
+                <td class="whitespace-nowrap"><item-icon :name="r.reward[0]?.name" size="w-5 h-5 mr-1" /><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[r.kind].rgb }">{{ ITEM_KINDS[r.kind].label }}</span></td>
                 <td class="whitespace-nowrap"><span class="cv-pill" :title="VERDICT_TITLE[verdict(r)]">{{ VERDICT_LABEL[verdict(r)] }}</span></td>
                 <td class="text-right text-gray-400 whitespace-nowrap">{{ r.tier ?? '' }}</td>
                 <td class="text-right font-mono whitespace-nowrap" :title="r.rewardNote ?? missingTitle(r)">{{ r.rewardValue == null ? '–' : money(r.rewardValue) }}</td>
@@ -80,6 +80,7 @@
               <tr v-if="open === r.id" class="cv-detail">
                 <td colspan="7" class="pl-5 pb-1.5 pt-0.5 text-gray-400">
                   <div>{{ r.howTo }}</div>
+                  <div v-if="r.wiki" class="text-gray-500"><i class="fas fa-book mr-1" />Wiki: {{ r.wiki }}</div>
                   <div v-if="r.costNote" class="text-gray-500">Cost: {{ r.costNote }}</div>
                   <div v-else-if="r.cost.length" class="text-gray-500">Costs: {{ r.cost.map(c => `${c.name} x${c.qty}`).join(', ') }}</div>
                   <div v-if="r.rewardNote" class="text-gray-500">Reward: {{ r.rewardNote }}</div>
@@ -95,17 +96,22 @@
         <i class="fas fa-info-circle mr-1" />Rows from public guides ({{ def.updated }}; check each league):
         <template v-for="(s, i) of def.sources" :key="s.url"><a href="#" class="hover:underline" @click.prevent="openUrl(s.url)">{{ s.label }}</a><template v-if="i < def.sources.length - 1">, </template></template>.
         Priced live with poe.ninja. {{ def.hint ?? 'Click a row for how to get it, or a column name to sort.' }}
+        <template v-if="wiki?.drops || wiki?.content">
+          <a href="#" class="hover:underline" :title="WIKI_LICENCE_URL" @click.prevent="openUrl(WIKI_LICENCE_URL)">{{ WIKI_CREDIT }}</a>.
+        </template>
       </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
+import { loadWikiSources, WIKI_CREDIT, WIKI_LICENCE_URL, type WikiSources } from '@/web/price-check/drop-info/wiki-content'
 import type { NinjaListing } from '@/web/background/Prices'
 import { AppConfig } from '@/web/Config'
 import { contentFocus } from './content-nav'
 import { CONTENT_TABLES, POE2_NOTE, valueRows, sortContentRows, filterContentRows, verdictOf, type ContentSort, type ValuedRow, type Verdict } from './content-value'
+import ItemIcon from '@/web/ui/ItemIcon.vue'
 import { ITEM_KINDS, kindCounts, type ItemKind } from './item-kind'
 
 const props = defineProps<{ items: NinjaListing[], money: (chaos: number) => string, divine?: number | null }>()
@@ -128,7 +134,13 @@ const open = ref<string | null>(null)
 
 const kind = ref<ItemKind | null>(null)
 watch(contentId, () => { kind.value = null })
-const allRows = computed(() => def.value ? valueRows(def.value, props.items) : [])
+// Deathloom fork: drop sources from the community wiki (refreshed daily by the app)
+const wiki = shallowRef<WikiSources | null>(null)
+watch(() => AppConfig().game, (g) => {
+  const game = g === 'poe2' ? 'poe2' : 'poe1'
+  loadWikiSources(game).then(w => { if ((AppConfig().game === 'poe2' ? 'poe2' : 'poe1') === game) wiki.value = w })
+}, { immediate: true })
+const allRows = computed(() => def.value ? valueRows(def.value, props.items, wiki.value) : [])
 const kinds = computed(() => kindCounts(allRows.value.map(r => r.kind)))
 const shown = computed(() => sortContentRows(filterContentRows(allRows.value, query.value, kind.value), sort.value))
 const VERDICT_LABEL: Record<Verdict, string> = { great: 'Great', good: 'Good', small: 'Small', skip: 'Skip', unknown: '?' }

@@ -28,7 +28,7 @@
       </div>
       <div v-for="w of items" :key="w.key" class="rounded bg-gray-900 mb-1 p-1">
         <div class="flex items-center gap-x-2">
-          <img v-if="w.icon" :src="w.icon" class="w-6 h-6 object-contain shrink-0" />
+          <item-icon :icon="w.icon" :name="w.name" size="w-6 h-6" />
           <span class="truncate flex-1" :title="w.label">{{ w.label }}</span>
           <span v-if="w.now" class="text-yellow-300 shrink-0">{{ fmt(w.now.chaos) }} {{ unit.short }}</span>
           <span v-else class="text-gray-600 shrink-0 text-xs">no price</span>
@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import ItemIcon from '@/web/ui/ItemIcon.vue'
 import { logNotice } from '../notice-log/notice-log'
 import MarketOverview from './MarketOverview.vue'
 import MarketShopping from './MarketShopping.vue'

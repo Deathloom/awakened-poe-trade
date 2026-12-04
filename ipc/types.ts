@@ -2,6 +2,7 @@ import type { Game, GameMode } from './game'
 import type { PriceAlertInput, PriceAlertState, PriceAlertFired } from './price-alerts'
 import type { LootFilterWants } from './loot-filter'
 import type { LfEdit } from './loot-filter-edit'
+import type { NsTable } from './neversink-tiers'
 import type { HealthKind, HealthKindSummary, HealthHint, HealthSample } from './health-watch'
 
 export interface HostConfig {
@@ -598,6 +599,8 @@ export type IpcEvent =
   IpcBoardState |
   IpcAtlasFilesRequest |
   IpcAtlasFilesState |
+  IpcGggTreeRequest |
+  IpcGggTreeResult |
   IpcGroupFilesRequest |
   IpcGroupFilesState |
   IpcBuildNotesRequest |
@@ -641,7 +644,9 @@ export type IpcEvent =
   IpcToolsRequest |
   IpcToolsResult |
   IpcLootFilterRequest |
-  IpcLootFilterResult
+  IpcLootFilterResult |
+  IpcNeverSinkRequest |
+  IpcNeverSinkResult
 
 export type IpcEventPayload<Name extends IpcEvent['name'], T extends IpcEvent = IpcEvent> =
   T extends { name: Name, payload: infer P } ? P : never
@@ -781,6 +786,22 @@ type IpcLootFilterRequest =
     knownMtime?: number
     // Q11: automatic update (also writes when nothing is left to buy)
     auto?: boolean
+  }>
+
+// Deathloom fork (NeverSink tiers): the tier lists of NeverSink's loot filter for a game
+// (main downloads them at most once a day; null: none yet, the window uses its bundled copy)
+type IpcNeverSinkRequest =
+  Event<'CLIENT->MAIN::neversink-tiers', {
+    requestId: number
+    game: 'poe1' | 'poe2'
+  }>
+
+type IpcNeverSinkResult =
+  Event<'MAIN->CLIENT::neversink-tiers', {
+    requestId: number
+    game: 'poe1' | 'poe2'
+    table: NsTable | null
+    checkedAt?: number
   }>
 
 type IpcLootFilterResult =
@@ -1305,6 +1326,25 @@ type IpcAtlasFilesRequest =
   }>
 type IpcAtlasFilesState =
   Event<'MAIN->CLIENT::atlas-files', AtlasFilesState>
+
+// Deathloom fork (Gerhard 4 Dec 2026): GGG's newest Atlas tree export, fetched and
+// cached by the app (main/src/pob/GggTrees.ts); layout = renderer atlas-tree.ts AtlasLayout
+type IpcGggTreeRequest =
+  Event<'CLIENT->MAIN::ggg-tree', {
+    requestId: number
+    // atlas-art: the atlas export's art sheets (Gerhard 4 Dec 2026, tree views only)
+    kind: 'atlas' | 'atlas-art'
+  }>
+type IpcGggTreeResult =
+  Event<'MAIN->CLIENT::ggg-tree', {
+    requestId: number
+    ok: boolean
+    layout?: unknown
+    // when this PC last got it from GGG's export (ms)
+    fetchedAt?: number
+    // atlas-art: data: URLs of the background and group-art sheets
+    art?: { background?: string, group?: string }
+  }>
 
 // Deathloom fork: notes per build, in the player folder so build sync shares them:
 // <player>/Build notes/<build path>.txt (readable text with ## sections)
@@ -1833,6 +1873,8 @@ type IpcPobTreeMapResult =
     error?: string
     build?: PobBuildInfo
     version?: string
+    // Deathloom fork (4 Dec 2026): who laid the tree out: GGG's tree export or PoB
+    source?: 'ggg' | 'pob'
     layout?: PobTreeMapLayout
     art?: PobTreeArt
     alloc?: PobTreeAlloc

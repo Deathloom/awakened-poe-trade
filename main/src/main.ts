@@ -11,6 +11,7 @@ import { startServer, eventPipe, server, otherDevicesConnected, fromOtherDevice,
 import { PriceAlerts } from './PriceAlerts'
 import { HealthWatch } from './HealthWatch'
 import { LootFilter } from './LootFilter'
+import { NeverSinkTiers } from './NeverSinkTiers'
 import { Logger } from './RemoteLogger'
 import { LogFile } from './log-file'
 import { GameWindow } from './windowing/GameWindow'
@@ -26,7 +27,9 @@ import { DesktopWindow } from './windowing/DesktopWindow'
 import { OverlayController } from 'electron-overlay-window'
 import { GameLogWatcher } from './host-files/GameLogWatcher'
 import { HttpProxy } from './proxy'
+import { WikiData } from './WikiData'
 import { PobImpact } from './pob/PobImpact'
+import { GggTrees } from './pob/GggTrees'
 import { PobSync } from './pob/PobSync'
 import { PobImport } from './pob/PobImport'
 import { PobInstaller, shouldAutoInstall } from './pob/PobInstaller'
@@ -43,6 +46,7 @@ import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
 import { applyStartWithWindows } from './StartWithWindows'
 import { asGame } from '../../ipc/game'
 import { Problems } from './problems'
+import { ModTierUpdater } from './ModTierUpdater'
 import { scrubText } from './report-scrub'
 
 if (!app.requestSingleInstanceLock()) {
@@ -100,9 +104,19 @@ app.on('ready', async () => {
   onClientConnected((send) => { priceAlerts.sendStateTo(send) })
   // Deathloom fork (Q10): loot filter add-on next to his filter (this PC only)
   const lootFilter = new LootFilter(eventPipe, logger, fromOtherDevice)
+  // Deathloom fork (NeverSink tiers): item value tiers from NeverSink's filter, refreshed daily
+  const _neverSinkTiers = new NeverSinkTiers(eventPipe, logger)
   const _httpProxy = new HttpProxy(server, logger, (target, res) => { priceAlerts.onNinjaDownload(target, res.statusCode, res.body) },
     (target, res) => { problems.onNinja(target, res) })
+  // Deathloom fork: wiki drop data refreshed once a day (falls back to the bundled copy)
+  new WikiData(server, logger)
+  // Deathloom fork: mod tier data follows game patches without a new release
+  const modTierUpdater = new ModTierUpdater(logger)
+  modTierUpdater.addRoutes(server)
+  modTierUpdater.start()
   const pobImpact = new PobImpact(eventPipe, logger)
+  // Deathloom fork (4 Dec 2026): GGG's tree data exports, kept up to date on this PC
+  pobImpact.gggTrees = new GggTrees(eventPipe, logger)
   const healthWatch = new HealthWatch(eventPipe, logger)
   pobImpact.onHealth = (s) => { healthWatch.record(s) }
   tray.pobDir = () => pobImpact.pobDir()

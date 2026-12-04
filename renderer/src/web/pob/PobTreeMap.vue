@@ -67,6 +67,8 @@
     <div ref="boxRef" class="relative flex-1 min-h-0 rounded overflow-hidden" :style="{ background: '#1a2232', minHeight: compact ? '12rem' : '20rem' }"
       @wheel.prevent="onWheel" @mousedown="onDown" @mousemove="onMove" @mouseleave="hover = null" @dblclick="fit">
       <canvas ref="canvasRef" class="absolute inset-0" :style="{ cursor: dragging ? 'grabbing' : 'grab' }" />
+      <!-- Deathloom fork (4 Dec 2026): who laid the tree out; GGG's data export needs the notice -->
+      <div v-if="!compact && layout" class="absolute right-2 bottom-1 z-10 pointer-events-none text-[10px] text-gray-500">{{ source === 'ggg' ? "Tree data from GGG's passive tree export. Not affiliated with or endorsed by Grinding Gear Games." : 'Tree layout from Path of Building.' }}</div>
       <div v-if="!layout && loading" class="absolute inset-0 flex items-center justify-center text-gray-500">Loading the tree from Path of Building…</div>
       <!-- Deathloom fork (Gerhard 1 Dec): where the jewels sit, like PoB's jewel tooltip map -->
       <div v-if="showJewels" class="absolute left-2 bottom-2 z-10 flex items-end gap-2" @mousedown.stop @wheel.stop @mousemove.stop @dblclick.stop @mouseenter="hover = null">
@@ -128,6 +130,7 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const layout = shallowRef<PobTreeMapLayout | null>(null)
 const version = ref<string | undefined>(undefined)
+const source = ref<'ggg' | 'pob'>('pob')
 const alloc = shallowRef<PobTreeAlloc | undefined>(undefined)
 const live = shallowRef<PobTreeAlloc | undefined>(undefined)
 const character = ref('Character')
@@ -149,6 +152,7 @@ const listener = Host.onEvent('MAIN->CLIENT::pob-tree-map', (e) => {
     layout.value = e.layout
     treeLayout.value = e.layout
     version.value = e.version
+    source.value = e.source === 'ggg' ? 'ggg' : 'pob'
   }
   alloc.value = e.alloc
   live.value = e.live

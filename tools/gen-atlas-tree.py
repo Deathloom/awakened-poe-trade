@@ -2,6 +2,9 @@
 """Deathloom fork: build renderer/src/web/atlas/atlas-tree.json from GGG's
 official Atlas tree export (https://github.com/grindinggear/atlastree-export).
 
+The app also fetches the newest export at run time (main/src/pob/GggTrees.ts, same
+conversion in main/src/pob/ggg-tree.ts); this file is the bundled fallback.
+
 Usage: python3 tools/gen-atlas-tree.py <path to atlastree-export/data.json> <version, e.g. 3.30.0>
 
 Output (compact, same node tuple as the passive tree map):
