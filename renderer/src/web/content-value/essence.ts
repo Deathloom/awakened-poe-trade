@@ -10,8 +10,13 @@ import type { ContentDef, ContentRow, PriceLookup } from './content-value'
 const POE1_CORRUPT_TYPES = new Set(['Misery', 'Envy', 'Dread', 'Scorn'])
 const POE1_SPECIAL = /^Essence of (Hysteria|Insanity|Horror|Delirium)$/
 const POE1_TIERED = /^(Shrieking|Deafening) Essence of (\w+)$/
-// PoE2: corrupted essences (no tier word)
-const POE2_SPECIAL = /^Essence of (Hysteria|Insanity|Horror|Delirium|the Abyss|Abyss)$/
+// PoE2: corrupted essences (no tier word), only from a Vaal Orb on an imprisoned
+// essence monster. Checked 4 Dec 2026 against the 0.5.4 timesaver guide, mobalytics
+// and the 0.3.0 iggm guide: the Vaal outcomes agree; which tier it needs (Greater or
+// Perfect) does not, so that part stays flagged unsure.
+const POE2_SPECIAL = /^Essence of (Hysteria|Insanity|Horror|Delirium)$/
+// PoE2: the Abyss essence comes from an essence monster in an Abyss, not from a Vaal Orb
+const POE2_ABYSS = /^Essence of (the )?Abyss$/
 const POE2_TIERED = /^(Greater|Perfect) Essence of (.+)$/
 
 const REMNANT = 'Remnant of Corruption'
@@ -85,8 +90,19 @@ export function poe2EssenceRows (items: readonly PriceLookup[]): ContentRow[] {
         tier: 'corrupt',
         reward: [{ name, qty: 1 }],
         cost: [{ name: VAAL, qty: 1 }],
-        costNote: `a ${VAAL} on an essence monster's crystal (random result, it may only upgrade or break the essence)`,
-        howTo: `Corrupted essence: from using a ${VAAL} on an essence encounter's crystal before you free the monster. The result is random.`
+        costNote: `a ${VAAL} on an imprisoned essence monster before you free it (random: most often it frees the monster for nothing, rerolls or adds an essence; only rarely does it turn a top essence into a corrupted one)`,
+        howTo: `Corrupted essence: only from a ${VAAL} on an imprisoned essence monster before you free it, and only when it holds a high tier essence. The chance is small (guides put the upgrade at about 1%). Unsure: guides differ on whether it needs a Greater or a Perfect essence.`
+      })
+      continue
+    }
+    if (POE2_ABYSS.test(name)) {
+      rows.push({
+        id: 'abyss',
+        label: name,
+        tier: 'Abyss',
+        reward: [{ name, qty: 1 }],
+        cost: [],
+        howTo: 'Abyss essence: from an essence monster that sits in an Abyss in maps (where the two overlap), not from a Vaal Orb. Unsure: from 0.3 guides, check in game.'
       })
       continue
     }
@@ -99,7 +115,7 @@ export function poe2EssenceRows (items: readonly PriceLookup[]): ContentRow[] {
       reward: [{ name, qty: 1 }],
       cost: [],
       howTo: m[1] === 'Perfect'
-        ? 'Top tier: rare drop from essence encounters in high tier waystones. Can also come from corrupting an essence encounter.'
+        ? 'Top tier: rare drop from imprisoned essence monsters in maps (the Resonant Lattice atlas passive raises the chance). A Vaal Orb on the monster can rarely raise its essence a tier.'
         : 'Essence encounters (monsters held in a crystal) in maps; higher waystone tiers give more Greater ones.'
     })
   }
@@ -132,20 +148,22 @@ export const ESSENCE_CONTENT_POE2: ContentDef = {
   id: 'essence',
   name: 'Essences',
   game: 'poe2',
-  summary: 'Essence encounters hold monsters in crystals; freeing one drops its essences (Lesser, normal, Greater, Perfect). Perfect and corrupted essences are worth the most.',
+  summary: 'Imprisoned essence monsters wait in crystals in the campaign and maps; freeing and killing one drops its essences (Lesser, normal, Greater, Perfect). Perfect and corrupted essences are worth the most.',
   farm: [
     'Run essence encounters in waystones; higher tiers give more Greater and Perfect essences.',
     'Take the essence passives on the atlas tree.',
-    'A Vaal Orb on the crystal before you free the monster can make a corrupted essence (Hysteria, Delirium, Horror, Insanity): random, it can also just upgrade or break it.',
+    'A Vaal Orb on the monster before you free it is a gamble: it can free the monster for nothing, reroll its essences, add one, or (rarely) raise one a tier, which is how corrupted essences (Hysteria, Delirium, Horror, Insanity) are made. Unsure: guides differ on whether that needs a Greater or a Perfect essence.',
+    'Essence monsters inside an Abyss can drop the Abyss essence (unsure: 0.3 guides).',
     'The Reforging Bench turns 3 of the same essence into 1 random essence (rarely a Greater one): only worth it for cheap essences.',
     'Sell in bulk on the Currency Exchange.'
   ],
   sources: [
     { label: 'Essences guide (mobalytics)', url: 'https://mobalytics.gg/poe-2/guides/essences' },
+    { label: 'Essence guide, 0.5.4 (timesaver)', url: 'https://timesaver.gg/blog/poe2-essence-guide' },
     { label: 'Reforging Bench guide (maxroll)', url: 'https://maxroll.gg/poe2/resources/reforging-bench-guide' }
   ],
-  updated: '2026-12-03',
-  hint: 'Rows are every essence poe.ninja lists. Corrupt rows count one Vaal Orb as the cost, but the result is random (≤). Click a row for how to get it.',
+  updated: '2026-12-04',
+  hint: 'Rows are every essence poe.ninja lists. Corrupt rows count one Vaal Orb as the cost, but it rarely works (≤). Click a row for how to get it.',
   rows: [],
   rowsFor: poe2EssenceRows
 }
