@@ -2,9 +2,11 @@
   <!-- Deathloom fork (N3): party loot split. Copy only: you paste the line in chat yourself. -->
   <div class="flex-1 min-h-0 flex flex-col">
     <div class="flex flex-wrap items-center gap-1 px-2 py-1 shrink-0">
+      <item-icon :name="state.drop" />
       <input v-model="state.drop" class="flex-1 min-w-0 bg-gray-900 rounded px-1" placeholder="What dropped (optional)" spellcheck="false"
         :maxlength="MAX_NAME" @change="save">
       <input v-model.number="amount" type="number" min="0" step="any" class="w-16 bg-gray-900 rounded px-1 text-right" placeholder="0">
+      <item-icon :name="unitSel === 'div' ? 'Divine Orb' : unit.item" ns="ITEM" size="w-4 h-4" />
       <select v-model="unitSel" class="bg-gray-900 rounded px-1">
         <option value="div">div</option>
         <option value="core">{{ unit.short }}</option>
@@ -42,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import ItemIcon from '@/web/ui/ItemIcon.vue'
 import { computed, ref } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { usePoeninja } from '@/web/background/Prices'

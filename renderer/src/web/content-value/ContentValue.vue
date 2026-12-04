@@ -66,7 +66,7 @@
                     <span v-else>{{ r.label }}</span>
                   </div>
                 </td>
-                <td class="whitespace-nowrap"><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[r.kind].rgb }">{{ ITEM_KINDS[r.kind].label }}</span></td>
+                <td class="whitespace-nowrap"><item-icon :name="r.reward[0]?.name" size="w-5 h-5 mr-1" /><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[r.kind].rgb }">{{ ITEM_KINDS[r.kind].label }}</span></td>
                 <td class="whitespace-nowrap"><span class="cv-pill" :title="VERDICT_TITLE[verdict(r)]">{{ VERDICT_LABEL[verdict(r)] }}</span></td>
                 <td class="text-right text-gray-400 whitespace-nowrap">{{ r.tier ?? '' }}</td>
                 <td class="text-right font-mono whitespace-nowrap" :title="r.rewardNote ?? missingTitle(r)">{{ r.rewardValue == null ? '–' : money(r.rewardValue) }}</td>
@@ -111,6 +111,7 @@ import type { NinjaListing } from '@/web/background/Prices'
 import { AppConfig } from '@/web/Config'
 import { contentFocus } from './content-nav'
 import { CONTENT_TABLES, POE2_NOTE, valueRows, sortContentRows, filterContentRows, verdictOf, type ContentSort, type ValuedRow, type Verdict } from './content-value'
+import ItemIcon from '@/web/ui/ItemIcon.vue'
 import { ITEM_KINDS, kindCounts, type ItemKind } from './item-kind'
 
 const props = defineProps<{ items: NinjaListing[], money: (chaos: number) => string, divine?: number | null }>()

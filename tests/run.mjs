@@ -140,6 +140,7 @@ const MODULES = {
   'content-value': 'renderer/src/web/content-value/content-value.ts',
   'mechanic-drops': 'renderer/src/web/money/mechanic-drops.ts',
   'item-kind': 'renderer/src/web/content-value/item-kind.ts',
+  'item-icon': 'renderer/src/web/ui/item-icon-logic.ts',
   ultimatum: 'renderer/src/web/content-value/ultimatum.ts',
   delirium: 'renderer/src/web/content-value/delirium.ts',
   essence: 'renderer/src/web/content-value/essence.ts',
