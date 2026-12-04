@@ -7,7 +7,7 @@
       <button v-for="v of shownViews" :key="v.key" class="shrink-0 px-2 py-1 rounded-md text-sm"
         :class="view === v.key ? 'bg-blue-600/25 text-blue-100 lg-tab-active' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
         :title="v.title" :data-tour="v.key" @click="setView(v.key)">
-        <i class="fas xl:mr-1.5" :class="v.icon" /><span class="hidden xl:inline">{{ v.label }}</span></button>
+        <img :src="$icon(TAB_ART[v.key] ?? 'glyph')" class="inline-block w-5 h-5 -my-1 align-middle xl:mr-1.5" alt="" /><span class="hidden xl:inline">{{ v.label }}</span></button>
       <select v-if="view === 'overview'" class="shrink-0 ml-auto rounded-md bg-transparent text-xs text-gray-400 hover:text-gray-100 px-1 py-1"
         title="Which All tab layout shows. Auto: Mapping from your first atlas map, Levelling again when a new character starts (The Twilight Strand). Each layout is edited on its own."
         :value="layoutPref" @change="setLayoutPref(($event.target as HTMLSelectElement).value as LayoutPref)">
@@ -115,7 +115,7 @@ import { IS_DESKTOP2, readWindowKey, windowKey } from '@/web/hud/is-hud'
 import AllLayout from './AllLayout.vue'
 import { isPoe2, POE1_ONLY_VIEWS } from './panels'
 import ReferenceBody from './ReferenceBody.vue'
-import { VIEWS, type ViewKey } from './tabs'
+import { VIEWS, TAB_ART, type ViewKey } from './tabs'
 import { currentSub, hasSavedSub, resolveView, setSub } from './view-route'
 import { openHelpFor, settingsPageRequest, viewRequest } from '../help/help-nav'
 import CommandPalette from '../palette/CommandPalette.vue'
