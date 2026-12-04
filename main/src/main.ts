@@ -45,6 +45,7 @@ import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
 import { applyStartWithWindows } from './StartWithWindows'
 import { asGame } from '../../ipc/game'
 import { Problems } from './problems'
+import { ModTierUpdater } from './ModTierUpdater'
 import { scrubText } from './report-scrub'
 
 if (!app.requestSingleInstanceLock()) {
@@ -106,6 +107,10 @@ app.on('ready', async () => {
   const _neverSinkTiers = new NeverSinkTiers(eventPipe, logger)
   const _httpProxy = new HttpProxy(server, logger, (target, res) => { priceAlerts.onNinjaDownload(target, res.statusCode, res.body) },
     (target, res) => { problems.onNinja(target, res) })
+  // Deathloom fork: mod tier data follows game patches without a new release
+  const modTierUpdater = new ModTierUpdater(logger)
+  modTierUpdater.addRoutes(server)
+  modTierUpdater.start()
   const pobImpact = new PobImpact(eventPipe, logger)
   // Deathloom fork (4 Dec 2026): GGG's tree data exports, kept up to date on this PC
   pobImpact.gggTrees = new GggTrees(eventPipe, logger)

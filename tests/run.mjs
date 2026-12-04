@@ -56,6 +56,7 @@ const MODULES = {
   sheets: 'renderer/src/web/cheats/sheets.ts',
   'zone-sheet': 'renderer/src/web/cheats/zone-sheet.ts',
   'mod-tiers': 'renderer/src/web/price-check/filters/mod-tiers.ts',
+  'mod-tiers-build': 'main/src/mod-tiers-build.ts',
   'drop-info': 'renderer/src/web/price-check/drop-info/drop-info.ts',
   'build-xml': 'main/src/pob/build-xml.ts',
   'tree-art': 'main/src/pob/tree-art.ts',
