@@ -46,6 +46,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { priceText, totalText, weekChange, fakeCheck, sparkPath, type InstantCardData } from './instant-card'
+import { currencyIcon } from '@/web/ui/icons'
 
 const props = defineProps<{
   data: InstantCardData
@@ -54,7 +55,7 @@ const props = defineProps<{
 }>()
 defineEmits<{ live: [], details: [], ninja: [] }>()
 
-const ICONS = { chaos: '/images/chaos.png', exalted: '/images/exa.png', div: '/images/divine.png' }
+const ICONS = { chaos: currencyIcon('chaos'), exalted: currencyIcon('exalted'), div: currencyIcon('divine') }
 
 const each = computed(() => priceText(props.data.each, props.data.unit, props.data.divRate))
 const eachIcon = computed(() => each.value.main.endsWith('div') ? ICONS.div : ICONS[props.data.unit])

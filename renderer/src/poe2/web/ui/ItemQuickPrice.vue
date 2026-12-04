@@ -39,12 +39,12 @@
     >
       <img
         v-if="price?.currency === 'div'"
-        src="/images/divine.png"
+        :src="$cur('divine', 2)"
         class="max-w-full max-h-full"
       />
       <img
         v-else-if="price?.currency === 'chaos'"
-        src="/images/chaos.png"
+        :src="$cur('chaos', 2)"
         class="max-w-full max-h-full"
       />
       <img
@@ -52,7 +52,7 @@
         src="/images/poe2-missing.svg"
         class="max-w-full max-h-full"
       />
-      <img v-else src="/images/exa.png" class="max-w-full max-h-full" />
+      <img v-else :src="$cur('exalted', 2)" class="max-w-full max-h-full" />
     </div>
   </div>
 </template>
@@ -86,7 +86,7 @@ export default defineComponent({
     },
     itemImg: {
       type: String,
-      default: "/images/wisdom.png",
+      default: "/icons/orb.svg",
     },
     currencyText: {
       type: Boolean,

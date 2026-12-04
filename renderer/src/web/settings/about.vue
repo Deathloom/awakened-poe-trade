@@ -5,6 +5,7 @@
       <p class="text-base">Orbhoarder</p>
       <p class="text-gray-500">based on <a class="border-b" href="https://github.com/SnosMe/awakened-poe-trade" target="_blank">Awakened PoE Trade</a> by SnosMe (MIT)</p>
       <p class="text-gray-500 text-sm">item value tiers from <a class="border-b" href="https://github.com/NeverSinkDev/NeverSink-Filter" target="_blank">NeverSink's loot filter</a> (MIT, © NeverSink)</p>
+      <p class="text-gray-500 text-sm">original art: Orbhoarder's logo and icon set are our own (MIT), not GGG's; item icons load from GGG's site</p>
       <p class="">{{ t('app.version', [version]) }}</p>
       <p class="text-gray-500 text-sm text-center max-w-md mt-1">Not affiliated with or endorsed by Grinding Gear Games.
         Path of Exile is a trademark of Grinding Gear Games. Free, for friends; nothing is sold.</p>

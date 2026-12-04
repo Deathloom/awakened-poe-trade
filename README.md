@@ -122,4 +122,6 @@ Item value tiers in the price check ("worth picking up") come from [NeverSink's 
 
 Also relies on [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [libuiohook](https://github.com/kwhat/libuiohook), [RePoE](https://github.com/brather1ng/RePoE), [poeprices.info](https://www.poeprices.info/) and [poe.ninja](https://poe.ninja/).
 
+**Art.** Orbhoarder's own art (the logo, the icon set in `renderer/public/icons`, made by `tools/gen-icons.mjs`) is original, drawn for Orbhoarder and never traced from or based on Grinding Gear Games' art; it is MIT like the code. No GGG art is bundled in the app or committed to this repository: item and currency icons are loaded at run time from GGG's CDN (web.poecdn.com, as the trade site and poe.ninja hand them out), and the passive tree background comes from your own local Path of Building copy. See `renderer/public/icons/README.md`.
+
 Game data and images © Grinding Gear Games.

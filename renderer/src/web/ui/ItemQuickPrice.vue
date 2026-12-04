@@ -15,8 +15,8 @@
       <span v-else-if="price" :class="{ [$style.golden]: isValuable }">&nbsp;{{ price.currency }}</span>
     </div>
     <div class="w-8 h-8 flex items-center justify-center shrink-0" v-if="!currencyText">
-      <img v-if="isValuable" src="/images/divine.png" class="max-w-full max-h-full">
-      <img v-else src="/images/chaos.png" class="max-w-full max-h-full">
+      <img v-if="isValuable" :src="$cur('divine')" class="max-w-full max-h-full">
+      <img v-else :src="$cur('chaos')" class="max-w-full max-h-full">
     </div>
   </div>
 </template>
@@ -42,7 +42,7 @@ export default defineComponent({
     },
     itemImg: {
       type: String,
-      default: '/images/wisdom.png'
+      default: '/icons/orb.svg'
     },
     currencyText: {
       type: Boolean,
