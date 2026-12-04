@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- **Mod tier rarity and self-updating tier data**: hovering a stat line in a price check now also shows roughly how rare each tier is ("1 in 37" = about one in 37 new prefixes, or suffixes, on this base at the item's level), from the game's spawn weights (PoE1; PoE2's game files don't carry real weights, so PoE2 keeps the tier list without it). The tier data now updates itself after a game patch: once a day the app checks the RePoE fork's version and, only when it changed, downloads and rebuilds it (PoE1 and PoE2), so a new Orbhoarder release isn't needed. The copy in the release is the fallback. Data: RePoE fork (MIT), game data © Grinding Gear Games.
+
 ## [1.0.107] - 2026-12-04
 
 ### Added
