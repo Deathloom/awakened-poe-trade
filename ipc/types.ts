@@ -610,6 +610,8 @@ export type IpcEvent =
   IpcHealthRequest |
   IpcHealthReport |
   IpcHealthWarning |
+  IpcProblemsRequest |
+  IpcProblems |
   IpcHudSize |
   IpcHudDrag |
   IpcHudMoved |
@@ -1906,3 +1908,27 @@ type IpcHealthReport =
 // a crash / PoB timeout / very slow answer just happened (shown over the game)
 type IpcHealthWarning =
   Event<'MAIN->CLIENT::health-warning', { k: HealthKind, text: string, fix: string }>
+
+// Deathloom fork (problem dot, 4 Dec 2026): what is wrong right now (main/src/problems.ts)
+export type ProblemKey = 'prices' | 'scan' | 'pob' | 'errors'
+export interface Problem {
+  key: ProblemKey
+  // only about this game (shown only while it is played); none: both
+  game?: 'poe1' | 'poe2'
+  // when it started (ms)
+  at: number
+  // error: lights the dot red (needs fixing); warn: amber (works, but not fully)
+  level: 'error' | 'warn'
+  text: string
+  // what to do about it
+  fix?: string
+}
+
+type IpcProblemsRequest =
+  Event<'CLIENT->MAIN::problems', {
+    // status: just send the list; seen: the errors were looked at, clear them
+    op: 'status' | 'seen'
+  }>
+
+type IpcProblems =
+  Event<'MAIN->CLIENT::problems', { list: Problem[] }>

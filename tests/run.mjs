@@ -23,6 +23,7 @@ const MODULES = {
   'build-files': 'main/src/pob/BuildFiles.ts',
   'report-scrub': 'main/src/report-scrub.ts',
   'log-file': 'main/src/log-file.ts',
+  problems: 'main/src/problems.ts',
   diagnostics: 'main/src/diagnostics.ts',
   'remote-key-store': 'main/src/remote-key-store.ts',
   'pob-pin': 'main/src/pob/pob-pin.ts',

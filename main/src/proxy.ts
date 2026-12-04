@@ -3,6 +3,7 @@ import { app, net, session } from 'electron'
 import { existsSync, mkdirSync, readFileSync, promises as fsp } from 'fs'
 import { join } from 'path'
 import type { Logger } from './RemoteLogger'
+import type { NinjaResult } from './problems'
 import {
   isCacheableProxyRequest, ResponseCache, LastGoodStore, staleResponse,
   type CachedResponse, type LastGood, type LastGoodBackend
@@ -106,8 +107,13 @@ export class HttpProxy {
     server: Server,
     logger: Logger,
     // Deathloom fork (Q6): told about each fresh poe.ninja price list (price alerts)
-    onNinjaDownload?: (target: string, res: CachedResponse) => void
+    onNinjaDownload?: (target: string, res: CachedResponse) => void,
+    // Deathloom fork (problem dot): how each poe.ninja price list request ended
+    onNinjaResult?: (target: string, res: NinjaResult) => void
   ) {
+    const told = (target: string, res: NinjaResult) => {
+      try { onNinjaResult?.(target, res) } catch {}
+    }
     server.addListener('request', (req, res) => {
       if (!req.url?.startsWith('/proxy/')) return
       const host = req.url.split('/', 3)[2]
@@ -152,12 +158,14 @@ export class HttpProxy {
         }))
           // Deathloom fork (N17): poe.ninja down or erroring: the last good copy, marked as old
           .then((res) => {
-            if (res.statusCode === 200) return res
+            if (res.statusCode === 200) { told(target, { ok: true }); return res }
             const old = lastGood.stale(target)
             if (old) logger.write(`warn [cors-proxy] poe.ninja answered ${res.statusCode}: last good prices used (${host})`)
+            told(target, { ok: false, staleAt: old?.at, error: `poe.ninja answered ${res.statusCode}` })
             return old ? staleResponse(old) : res
           }, (err: Error) => {
             const old = lastGood.stale(target)
+            told(target, { ok: false, staleAt: old?.at, error: err.message })
             if (!old) throw err
             logger.write(`warn [cors-proxy] ${err.message}: last good prices used (${host})`)
             return staleResponse(old)

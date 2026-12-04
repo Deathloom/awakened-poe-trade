@@ -8,12 +8,15 @@ export class Logger {
   history = ''
   // Deathloom fork (error log): everything but debug lines also goes to a capped file
   file?: LogFile
+  // Deathloom fork (problem dot): sees every line (error lines light the dot)
+  onLine?: (message: string) => void
 
   constructor (
     private server: ServerEvents
   ) {}
 
   write (message: string) {
+    try { this.onLine?.(message) } catch {}
     if (this.file && !message.startsWith('debug ')) {
       const d = new Date()
       const pad = (n: number) => String(n).padStart(2, '0')

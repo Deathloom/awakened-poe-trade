@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- **Problem dot** (PoE1 and PoE2): a small dot on the window's top bar (next to 🔍) and on the overlay bar. It stays dim while all is well and lights up when something is wrong: amber when prices are an old copy because poe.ninja can't be reached, or a map, waystone or essence scan couldn't read some lines; red when prices couldn't be downloaded at all, Path of Building isn't found (PoE2: PoB-PoE2 couldn't be set up) or errors were written to the error log. Hover for what is wrong and what to do; click opens Settings → Tools (Error log). **Mark errors as seen** clears the errors (the log keeps them). Problems about one game only show while you play that game.
 - **Jump to anything** (Ctrl+K, PoE1 and PoE2): type a few letters of any tab, sub-tab, tool or settings page and press Enter to go there. Works in the Orbhoarder window (also the 🔍 at the top) and over the game, where it opens the window on that place and gives the game its focus back. Recent picks show first; tools switched off in the Switchboard and PoE1-only places in PoE2 are left out. Change or clear the key in Settings → Hotkeys; if another hotkey already has Ctrl+K, that one keeps it and Settings says so.
 
 ## [1.0.106] - 2026-12-04
