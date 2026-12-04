@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.108] - 2026-12-04
+
 ### Added
 - **Our own icon set** (PoE1 and PoE2): 71 original dark-fantasy icons (gold and ember on charcoal) for mod tags, influences, league mechanics, maps, tabs, league badges and empty states, in one shared style with one registry. The price check's influence, Delve, Veiled, Incursion, Infamous, Essence, rare-only, Volatile/Reflecting and "increased roll" tags, the Maven witness, stash and dust icons now use them. Chaos, Divine, Exalted and the no-icon placeholder now load from GGG's site at run time like every other item icon, with our own stand-in when offline. No GGG art is shipped with the app any more; the built-in Betrayal cheat sheet image (third-party, made from GGG icons) is gone, use Reference → Cheat sheets instead.
 - **Item icons on more screens** (PoE1 and PoE2): the game's item and currency icons now also show in Market (list, Bulk, Sell, watchlist), Profit → Div cards, Content value and Advisor (next to the type chip, and each strategy's key drop), Market → Shopping, the friends' board (Give / Sell / Wanted), Loot split, Disenchant, the Upgrade finder and the Trade companion card (item and price currency). Like the price check, icons are loaded live from GGG's image server (web.poecdn.com) using the links the trade site and poe.ninja give; none are shipped with the app. An item without an icon shows an empty space.
