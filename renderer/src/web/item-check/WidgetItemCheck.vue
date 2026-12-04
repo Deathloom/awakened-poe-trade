@@ -3,7 +3,9 @@
     <!-- Deathloom fork (map scan): mods read from the screen -->
     <MapScan v-if="scan" :lines="scan.lines" :error="scan.error" :ocr-time="scan.ocrTime" :config="config.maps" />
     <template v-else-if="item || mode === 'text'">
-      <div class="flex justify-end mb-1">
+      <div class="flex items-center justify-end gap-2 mb-1">
+        <!-- Deathloom fork (Ctrl+D next-press hint): the Check key goes back to the price -->
+        <CheckNextHint class="min-w-0 flex-1" :kind="hintKind" view="info" />
         <OpenAs :clipboard="clipboard" :item="item" :position="checkPosition"
           :current="mode === 'loot-filter' ? 'loot-filter' : mode === 'text' ? 'info' : (isMapLike ? 'map' : 'price')" />
       </div>
@@ -68,6 +70,7 @@ import LootFilterRule from './LootFilterRule.vue'
 import MapScan from '../map-check/MapScan.vue'
 import OpenAs from './OpenAs.vue'
 import CheckTextInfo from './CheckTextInfo.vue'
+import CheckNextHint from './CheckNextHint.vue'
 import { AppConfig } from '@/web/Config'
 import { toggleKind, type ToggleKind } from '@ipc/check-route'
 
@@ -144,6 +147,13 @@ const anchor = computed(() => {
       ? (poePanelWidth / width) * 100
       : ((width - poePanelWidth) / width) * 100
   }
+})
+
+// Deathloom fork (Ctrl+D next-press hint): the views the Check key toggles back from
+const hintKind = computed<ToggleKind | null>(() => {
+  if (mode.value === 'text') return textKind.value
+  if (mode.value === 'info' && isMapLike.value && AppConfig().game !== 'poe2') return 'map'
+  return null
 })
 
 const isMapLike = computed(() => {
