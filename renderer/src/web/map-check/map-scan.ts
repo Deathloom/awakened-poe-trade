@@ -12,6 +12,17 @@ export interface ScannedLine {
   score: number
   // the second (third…) line of a multi-line mod: same mod as the line before
   continues?: boolean
+  // matched through a fix the user picked earlier (see ScanFixes)
+  fixed?: boolean
+}
+
+// Deathloom fork (scan fixes, 4 Dec 2026): mods the user picked for lines the scan
+// misread. Key: the shape of the line as read (fixKey); value: the game's mod text
+// with # for numbers. Kept per game in local storage (scan-fixes.ts).
+export type ScanFixes = Record<string, string>
+
+export function fixKey (read: string): string {
+  return shapeOf(cleanOcrLine(read))
 }
 
 const NUMBER = /(?<![A-Za-z\d.])[+-]?\d+(?:\.\d+)?(?![A-Za-z\d])/g
@@ -99,11 +110,34 @@ function fillNumbers (template: string, read: string): string | null {
   })
 }
 
+// like fillNumbers, but extra numbers read (OCR noise) are dropped: for mods the user
+// picked, where the template is known to be right
+function fillNumbersLoose (template: string, read: string): string | null {
+  const exact = fillNumbers(template, read)
+  if (exact != null) return exact
+  const nums = read.match(NUMBER) ?? []
+  const holes = template.split('#').length - 1
+  if (nums.length < holes) return null
+  const signed = /[+-]#/.test(template)
+  let i = 0
+  return template.replace(/#/g, () => {
+    const n = nums[i++]
+    return signed ? n.replace(/^[+-]/, '') : n
+  })
+}
+
 interface Match { line: ScannedLine, entry: number }
 
-function matchOne (raw: string, index: ModIndex): Match {
+function matchOne (raw: string, index: ModIndex, fixes?: ScanFixes): Match {
   const read = cleanOcrLine(raw)
   const shape = shapeOf(read)
+  const fix = fixes?.[shape]
+  if (fix) {
+    const text = fillNumbersLoose(fix, read)
+    if (text != null) {
+      return { line: { read, text, score: 1, fixed: true }, entry: index.texts.indexOf(fix) }
+    }
+  }
   if (shape.length < 4) return { line: { read, text: null, score: 0 }, entry: -1 }
   // about one wrong letter in eight is still the same mod
   const limit = Math.max(2, Math.floor(shape.length / 8))
@@ -128,18 +162,18 @@ function matchOne (raw: string, index: ModIndex): Match {
   }
 }
 
-export function matchScannedLine (raw: string, index: ModIndex): ScannedLine {
-  return matchOne(raw, index).line
+export function matchScannedLine (raw: string, index: ModIndex, fixes?: ScanFixes): ScannedLine {
+  return matchOne(raw, index, fixes).line
 }
 
-export function matchScannedLines (lines: string[], index: ModIndex): ScannedLine[] {
+export function matchScannedLines (lines: string[], index: ModIndex, fixes?: ScanFixes): ScannedLine[] {
   const out: ScannedLine[] = []
   let prevEntry = -1
   for (let i = 0; i < lines.length; ++i) {
-    let m = matchOne(lines[i], index)
+    let m = matchOne(lines[i], index, fixes)
     // a long line the tooltip (or the line finder) split in two
     if (m.entry === -1 && i + 1 < lines.length) {
-      const joined = matchOne(`${lines[i]} ${lines[i + 1]}`, index)
+      const joined = matchOne(`${lines[i]} ${lines[i + 1]}`, index, fixes)
       if (joined.entry !== -1) { m = joined; ++i }
     }
     // second line of a multi-line mod: same mod as the line before
@@ -175,4 +209,49 @@ export function keepScannedLine (line: ScannedLine): boolean {
   if (letters.length < 6) return false
   if (/\b(Map|Waystone)\b/i.test(line.read) && !/\d/.test(line.read)) return false
   return true
+}
+
+export interface ModSuggestion {
+  // the game's mod text with # (what a fix remembers)
+  template: string
+  // with the numbers read put in, or the template when they don't fit
+  text: string
+}
+
+// the closest known mods to a line, for the user to pick from (closest first).
+// Looser than the matcher: a line the matcher gave up on still gets suggestions.
+export function suggestMods (raw: string, index: ModIndex, count = 5): ModSuggestion[] {
+  const read = cleanOcrLine(raw)
+  const shape = shapeOf(read)
+  if (shape.length < 3) return []
+  const limit = Math.max(4, Math.floor(shape.length / 2))
+  const scored: Array<{ i: number, d: number }> = []
+  for (let i = 0; i < index.shapes.length; ++i) {
+    const d = distance(shape, index.shapes[i], limit)
+    if (d <= limit) scored.push({ i, d })
+  }
+  scored.sort((a, b) => a.d - b.d || a.i - b.i)
+  return scored.slice(0, count).map(({ i }) => ({
+    template: index.texts[i],
+    text: fillNumbersLoose(index.texts[i], read) ?? index.texts[i]
+  }))
+}
+
+// typed search over the known mods (every word must appear), for when no suggestion fits
+export function searchMods (query: string, index: ModIndex, read: string, count = 8): ModSuggestion[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  const out: ModSuggestion[] = []
+  for (const t of index.texts) {
+    const lower = t.toLowerCase()
+    if (!words.every(w => lower.includes(w))) continue
+    out.push({ template: t, text: fillNumbersLoose(t, cleanOcrLine(read)) ?? t })
+    if (out.length >= count) break
+  }
+  return out
+}
+
+// a line worth offering a fix for: not recognized, or matched with letters changed
+export function needsCheck (line: ScannedLine): boolean {
+  return !line.text || (!line.fixed && line.score < 1)
 }

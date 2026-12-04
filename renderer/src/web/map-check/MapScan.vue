@@ -21,12 +21,14 @@
       <template v-else>
         <Poe2WaystoneWarnings :raw-text="poe2Text" />
         <div v-for="(l, i) of matched" :key="i" class="text-sm">
-          <span v-if="l.text" style="color: #8888ff;">{{ l.text }}</span>
+          <span v-if="l.text" style="color: #8888ff;">{{ l.text }}<i v-if="l.fixed" class="fas fa-wrench text-green-400 text-xs ml-1" title="Fixed by you" /></span>
           <span v-else><span class="text-orange-400">Not recognized &mdash;</span> {{ l.read }}</span>
         </div>
         <div class="text-xs text-gray-500">Waystone warnings come from Build → Notes (mods your build can't run) and the build's PoB-PoE2 stats.</div>
       </template>
     </div>
+    <ScanLineFixes v-if="lines.length && !error" :lines="matched" :index="activeIndex" :fix-count="fixCount"
+      @pick="onPick" @undo="onUndo" @clear="onClear" />
   </div>
 </template>
 
@@ -38,7 +40,9 @@ import { CLIENT_STRINGS as _$, ITEM_BY_REF, STATS_ITERATOR } from '@/assets/data
 import { STATS_ITERATOR as POE2_STATS_ITERATOR } from '@/poe2/assets/data'
 import { loadPoe2Data } from '@/web/price-check/poe2-data'
 import { Host } from '@/web/background/IPC'
-import { buildModIndex, matchScannedLines, keepScannedLine, scanItemText, type ModIndex, type ScannedLine } from './map-scan'
+import { buildModIndex, matchScannedLines, keepScannedLine, scanItemText, fixKey, type ModIndex, type ScannedLine, type ScanFixes } from './map-scan'
+import { loadScanFixes, addScanFix, removeScanFix, clearScanFixes } from './scan-fixes'
+import ScanLineFixes from './ScanLineFixes.vue'
 import type { MapCheckConfig } from './common'
 
 import MapCheck from './MapCheck.vue'
@@ -102,7 +106,31 @@ function logMisreads (lines: string[], unrecognized: string[]) {
   Host.sendEvent({ name: 'CLIENT->MAIN::scan-misread', payload: { target: 'map-scan', game: isPoe2.value ? 'poe2' : 'poe1', read: lines, unrecognized: uniq } })
 }
 
+// Deathloom fork (scan fixes): mods the user picked for misread lines (per game)
+const fixes = shallowRef<ScanFixes>({})
+const fixCount = computed(() => Object.keys(fixes.value).length)
+const activeIndex = shallowRef<ModIndex | null>(null)
+
+function applyMatch (lines: string[], index: ModIndex) {
+  activeIndex.value = index
+  matched.value = matchScannedLines(lines, index, fixes.value).filter(keepScannedLine)
+}
+
+function onPick (read: string, template: string) {
+  fixes.value = addScanFix(fixKey(read), template)
+  if (activeIndex.value) applyMatch(props.lines, activeIndex.value)
+}
+function onUndo (read: string) {
+  fixes.value = removeScanFix(fixKey(read))
+  if (activeIndex.value) applyMatch(props.lines, activeIndex.value)
+}
+function onClear () {
+  fixes.value = clearScanFixes()
+  if (activeIndex.value) applyMatch(props.lines, activeIndex.value)
+}
+
 watch(() => props.lines, async (lines) => {
+  fixes.value = loadScanFixes()
   if (!lines.length) { matched.value = []; return }
   if (!isPoe2.value) {
     // map mods plus the ones you coloured (the default list has some that aren't marked as map mods)
@@ -111,7 +139,7 @@ watch(() => props.lines, async (lines) => {
       ...props.config.selectedStats.map(s => s.matcher),
       ...explicitModTexts(STATS_ITERATOR('"explicit.'))
     ])
-    matched.value = matchScannedLines(lines, poe1Index).filter(keepScannedLine)
+    applyMatch(lines, poe1Index)
     logMisreads(lines, [
       ...matched.value.filter(l => !l.text).map(l => l.read),
       ...(item.value?.unknownModifiers.map(m => m.text) ?? [])
@@ -119,6 +147,7 @@ watch(() => props.lines, async (lines) => {
     return
   }
   poe2Ready.value = false
+  activeIndex.value = null
   try {
     await loadPoe2Data()
     poe2Index ??= buildModIndex([
@@ -126,7 +155,7 @@ watch(() => props.lines, async (lines) => {
       ...explicitModTexts(POE2_STATS_ITERATOR('"explicit.'))
     ])
     if (props.lines !== lines) return
-    matched.value = matchScannedLines(lines, poe2Index).filter(keepScannedLine)
+    applyMatch(lines, poe2Index)
     logMisreads(lines, matched.value.filter(l => !l.text).map(l => l.read))
   } catch {
     // no PoE2 data: show the lines as read
