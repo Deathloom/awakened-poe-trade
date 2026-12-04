@@ -80,3 +80,43 @@ test('coverage and PoB latest tree version', () => {
 test('only data.json from GGG export repos', () => {
   for (const u of Object.values(g.GGG_TREE_URLS)) assert.match(u, /^https:\/\/raw\.githubusercontent\.com\/grindinggear\/[a-z0-9-]+-export\/master\/data\.json$/)
 })
+
+test('atlas tree art: GGG CDN sheets only, group art placed on used groups', () => {
+  const sheet = (file, coords) => ({ 0.2972: { filename: `https://web.poecdn.com/image/passive-skill/${file}-2.webp?a1`, coords }, 0.3835: { filename: `https://web.poecdn.com/image/passive-skill/${file}-3.webp?b2`, coords } })
+  const l = g.atlasLayout({
+    constants: { skillsPerOrbit: [1], orbitRadii: [0] },
+    min_x: -100, max_x: 100, min_y: -300, max_y: 100,
+    groups: { 1: { x: 10, y: 20, background: { image: 'PSGroupBackground1', offsetX: 3, offsetY: -4 } }, 2: { x: 0, y: 0, background: { image: 'Nope' } }, 9: { x: 0, y: 0, background: { image: 'PSGroupBackground1' } } },
+    sprites: {
+      atlasBackground: sheet('atlas-background', { AtlasPassiveBackground: { x: 0, y: 0, w: 50, h: 50 } }),
+      groupBackground: sheet('atlas-group-background', { PSGroupBackground1: { x: 1, y: 2, w: 30, h: 30 } })
+    },
+    nodes: {
+      root: { out: ['1'] },
+      1: { skill: 1, name: 'S', group: 1, orbit: 0, orbitIndex: 0, out: [], stats: [] },
+      2: { skill: 2, name: 'T', group: 2, orbit: 0, orbitIndex: 0, out: [], stats: [] }
+    }
+  }, 'v')
+  assert.equal(l.art.background.url, 'https://web.poecdn.com/image/passive-skill/atlas-background-3.webp?b2')
+  assert.equal(l.art.background.zoom, 0.3835)
+  assert.deepEqual(l.art.background.center, [0, -100])
+  assert.equal(l.art.background.size, 400)
+  assert.deepEqual(l.art.group.coords, { PSGroupBackground1: [1, 2, 30, 30] })
+  assert.deepEqual(l.art.groups, [[13, 16, 'PSGroupBackground1']])
+
+  const bad = g.atlasLayout({
+    constants: { skillsPerOrbit: [1], orbitRadii: [0] },
+    groups: { 1: { x: 0, y: 0 } },
+    sprites: { atlasBackground: { 0.5: { filename: 'https://evil.example/x.webp', coords: { A: { x: 0, y: 0, w: 1, h: 1 } } } } },
+    nodes: { root: { out: [] }, 1: { skill: 1, name: 'S', group: 1, orbit: 0, orbitIndex: 0, out: [], stats: [] } }
+  }, 'v')
+  assert.equal(bad.art, undefined)
+})
+
+test('art bytes must match the picture type', () => {
+  const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50])
+  assert.ok(g.artBytesOk(webp, 'webp'))
+  assert.ok(!g.artBytesOk(webp, 'png'))
+  assert.ok(g.artBytesOk(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]), 'png'))
+  assert.ok(!g.artBytesOk(new TextEncoder().encode('<html>'), 'webp'))
+})

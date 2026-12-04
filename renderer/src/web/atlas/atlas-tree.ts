@@ -17,6 +17,12 @@ export interface AtlasLayout {
   arcs: Array<[number, number, number, number]>
   variants: Record<string, Array<[number, string[]]>>
   points: number | null
+  // GGG's art sheets for the tree (only in the fetched export, see main/src/pob/ggg-tree.ts GggAtlasArt)
+  art?: {
+    background?: { url: string, zoom: number, coords: Record<string, [number, number, number, number]>, center: [number, number], size: number }
+    group?: { url: string, zoom: number, coords: Record<string, [number, number, number, number]> }
+    groups: Array<[number, number, string]>
+  }
 }
 
 // Deathloom fork (Gerhard 4 Dec 2026): the bundled copy is the fallback; the app
