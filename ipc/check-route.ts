@@ -42,6 +42,16 @@ export function checkView (kind: ToggleKind | null, showing: CheckView | null): 
   return showing === 'price' ? 'info' : 'price'
 }
 
+// Deathloom fork (Ctrl+D next-press hint, 4 Dec 2026): what pressing the Check key again on
+// the same item will show, for the small line under a toggling card. null: no toggle.
+export function nextPressHint (kind: ToggleKind | null, view: CheckView): string | null {
+  if (!kind) return null
+  if (view === 'info') return 'back to the price'
+  if (kind === 'map') return 'map check (your mods, build warnings)'
+  if (kind === 'waystone') return 'waystone mods (build warnings)'
+  return 'essence info'
+}
+
 // "Open as…" switch on the price card / map check / loot filter card
 export type OpenAsId = 'price' | 'map' | 'loot-filter' | 'board' | 'wiki' | 'poedb' | 'coe' | 'similar'
 

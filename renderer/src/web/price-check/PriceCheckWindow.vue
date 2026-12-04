@@ -38,7 +38,9 @@
       <div class="grow layout-column min-h-0 bg-gray-800">
         <background-info />
         <!-- Deathloom fork (hotkey consolidation): map check, loot filter, board, wiki, … -->
-        <div v-if="lastClipboard" class="flex justify-end px-2 pt-1">
+        <div v-if="lastClipboard" class="flex items-center justify-end gap-2 px-2 pt-1">
+          <!-- Deathloom fork (Ctrl+D next-press hint): maps, waystones, essences -->
+          <check-next-hint class="min-w-0 flex-1" :kind="infoView ? infoView.kind : priceKind" :view="infoView ? 'info' : 'price'" />
           <open-as :clipboard="lastClipboard" :item="lastParsed" :position="checkPosition" :current="infoView ? 'info' : 'price'" @switch="onOpenAs" />
         </div>
         <check-position-circle v-if="showCheckPos"
@@ -128,6 +130,7 @@ import InstantCard from './instant-card/InstantCard.vue'
 import { cardRect, type InstantCardData, type Rect } from './instant-card/instant-card'
 import { poe1CardData } from './instant-card/poe1-card'
 import OpenAs from '../item-check/OpenAs.vue'
+import CheckNextHint from '../item-check/CheckNextHint.vue'
 import { checkView, toggleKind, type CheckView, type ToggleKind } from '@ipc/check-route'
 import CheckTextInfo from '../item-check/CheckTextInfo.vue'
 
@@ -180,6 +183,7 @@ export default defineComponent({
     AppTitleBar,
     CheckedItem,
     InstantCard,
+    CheckNextHint,
     OpenAs,
     CheckTextInfo,
     UnidentifiedResolver,
@@ -233,6 +237,8 @@ export default defineComponent({
     const lastParsed = shallowRef<ParsedItem | null>(null)
     // Deathloom fork (Check key toggle): the last map / waystone / essence checked and its view
     let lastToggle: { text: string, view: CheckView } | null = null
+    // Deathloom fork (Ctrl+D next-press hint): the toggle kind of the item priced now
+    const priceKind = shallowRef<ToggleKind | null>(null)
     // the second view of an essence / waystone, shown in this window
     const infoView = shallowRef<{ text: string, kind: ToggleKind } | null>(null)
 
@@ -303,6 +309,7 @@ export default defineComponent({
       }
       const view = e.openAs ? 'price' : checkView(kind, showing)
       lastToggle = kind ? { text: e.clipboard, view } : null
+      priceKind.value = view === 'price' ? kind : null
       infoView.value = null
       // essences / waystones: their info in this same window, in place of the price check
       if (view === 'info' && kind !== 'map') {
@@ -511,6 +518,7 @@ export default defineComponent({
       openNinja,
       onOpenAs,
       infoView,
+      priceKind,
       lastClipboard,
       lastParsed
     }

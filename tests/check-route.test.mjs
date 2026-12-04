@@ -34,6 +34,15 @@ test('check key: prices first; maps, waystones and essences toggle to their othe
   assert.equal(r.checkView(null, 'price'), 'price')
 })
 
+test('next-press hint: says what the Check key shows next', () => {
+  assert.equal(r.nextPressHint(null, 'price'), null)
+  assert.equal(r.nextPressHint(null, 'info'), null)
+  assert.match(r.nextPressHint('map', 'price'), /map check/)
+  assert.match(r.nextPressHint('waystone', 'price'), /waystone mods/)
+  assert.match(r.nextPressHint('essence', 'price'), /essence info/)
+  for (const k of ['map', 'waystone', 'essence']) assert.equal(r.nextPressHint(k, 'info'), 'back to the price')
+})
+
 test('open as: PoE1 lists every target except the current card', () => {
   const ids = r.openAsOptions('poe1', { current: 'price', mapLike: true, craftable: true, hasName: true }).map(o => o.id)
   assert.deepEqual(ids, ['map', 'loot-filter', 'board', 'wiki', 'poedb', 'coe', 'similar'])
