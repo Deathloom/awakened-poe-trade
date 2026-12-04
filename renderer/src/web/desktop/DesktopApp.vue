@@ -20,6 +20,8 @@
         title="Add, remove, move and resize the panels on the All tab" @click="editLayout = !editLayout">
         <i class="fas fa-th mr-1" />{{ editLayout ? 'Done' : 'Edit layout' }}</button>
       <span class="shrink-0 text-xs text-gray-500" :class="view === 'overview' ? 'ml-3' : 'ml-auto'" :title="playingHelp">{{ status }}</span>
+      <!-- 4 Dec 2026: lights up when something is wrong (hover: what; click: error log) -->
+      <ProblemDot class="ml-3" @open-log="goTo('settings/tools')" />
       <!-- 4 Dec 2026: Jump to anything (Ctrl+K) -->
       <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         :title="`Jump to any tab, tool or setting (${paletteKey || 'no key: Settings → Hotkeys'})`" @click="paletteOpen = true"><i class="fas fa-search" /></button>
@@ -117,6 +119,7 @@ import { VIEWS, type ViewKey } from './tabs'
 import { currentSub, hasSavedSub, resolveView, setSub } from './view-route'
 import { openHelpFor, settingsPageRequest, viewRequest } from '../help/help-nav'
 import CommandPalette from '../palette/CommandPalette.vue'
+import ProblemDot from '../problems/ProblemDot.vue'
 import { DEFAULT_PALETTE_KEY, keyMatches, routeOf } from '../palette/palette-index'
 import { allSubTabs } from './tabs'
 import { layoutPref, layoutMode, setLayoutPref, useLayoutPhase } from './all-layout'

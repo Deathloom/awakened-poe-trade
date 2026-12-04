@@ -180,7 +180,9 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // Deathloom fork (Q26): this PC's own timings only (a phone's would mix in its network)
   'CLIENT->MAIN::health',
   // Deathloom fork (error log): only this PC's scans write to its log file
-  'CLIENT->MAIN::scan-misread'
+  'CLIENT->MAIN::scan-misread',
+  // Deathloom fork (problem dot): only this PC marks its errors as seen
+  'CLIENT->MAIN::problems'
 ])
 const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-trade-tab', 'open-window-view'])
 const POB_SYNC_FROM_OTHER_DEVICES = new Set(['status', 'pull', 'push', 'syncNow'])
