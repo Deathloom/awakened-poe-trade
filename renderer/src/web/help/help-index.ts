@@ -98,6 +98,7 @@ export interface ToolHelp extends HelpText {
 }
 
 export const TOOL_HELP: ToolHelp[] = [
+  { id: 'jump-to', name: 'Jump to anything', where: 'game', how: 'Ctrl+K over the game or in the Orbhoarder window (the 🔍 at the top); change it in Settings → Hotkeys', text: 'Type a few letters of any tab, sub-tab, tool or setting and press Enter to go there. Over the game it opens the Orbhoarder window on that place. Tools you switched off in the Switchboard are left out.' },
   { id: 'price-check', name: 'Price check', where: 'game', how: 'Check key (Ctrl+D) over an item', text: 'Prices, and what the item does to your Path of Building build ("vs build gear" and "vs character").' },
   { id: 'instant-card', name: 'Instant price card', where: 'game', how: 'price check on a currency, scarab or rune stack', text: 'A small card beside the pointer: price each, your stack, 7-day change and a warning when the poe.ninja price looks fake. Press the hotkey again for the full window. Off in Settings → Price check.' },
   { id: 'listing-quality', name: 'Listing quality', where: 'game', how: 'price check any rare', text: 'Listings sorted by real value, "bait?" on far-too-cheap rows, a Low ≈ High line, a currency chip and same-seller highlight.' },

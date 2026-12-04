@@ -160,7 +160,7 @@ export class DesktopWindow {
   // A panel set to show only in this window: its hotkey opens the window on that tab
   private pendingView?: string
   openView (view: string, broadcast: (view: string) => void) {
-    if (!/^[a-z]+$/.test(view)) return
+    if (!/^[a-z]+(\/[a-z0-9-]+)?$/.test(view)) return
     if (this.win && !this.win.isDestroyed()) {
       this.open({ focus: false })
       broadcast(view)

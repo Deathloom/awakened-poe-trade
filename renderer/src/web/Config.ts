@@ -15,6 +15,7 @@ import { PANEL_WIDGET_TYPES } from './desktop/panel-defs'
 import type { QuickWhisper } from './companion/quick-whispers'
 import { setStorageGame } from './game-storage'
 import { filterActions, moduleOn, type ModuleId } from './settings/modules'
+import { DEFAULT_PALETTE_KEY } from './palette/palette-index'
 
 // Deathloom fork (W15)
 export const DEFAULT_CLICKS_BACK_KEY = 'Ctrl + Alt + Space'
@@ -832,6 +833,12 @@ function getConfigForHost (): HostConfig {
     }
   }
   // Deathloom fork (W15): gives every click back to the game; never switched off
+  // Deathloom fork (4 Dec 2026): jump to anything over the game (the window catches the key itself)
+  const paletteKey = config.pob?.paletteKey === undefined ? DEFAULT_PALETTE_KEY : config.pob.paletteKey
+  // a key another hotkey already has stays with that hotkey (two actions on one key register neither)
+  if (paletteKey && !actions.some(a => a.shortcut === paletteKey)) {
+    actions.push({ shortcut: paletteKey, action: { type: 'trigger-event', target: 'command-palette' }, keepModKeys: true })
+  }
   const clicksBackKey = config.pob?.clicksBackKey === undefined ? DEFAULT_CLICKS_BACK_KEY : config.pob.clicksBackKey
   if (clicksBackKey) {
     actions.push({ shortcut: clicksBackKey, action: { type: 'clicks-back' } })

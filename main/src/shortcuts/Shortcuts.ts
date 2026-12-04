@@ -185,6 +185,13 @@ export class Shortcuts {
             this.openPob?.()
             return
           }
+          // Deathloom fork (4 Dec 2026): Jump to anything needs the overlay focused to type in
+          if (entry.action.target === 'command-palette') {
+            this.server.sendEventTo('broadcast', { name: 'MAIN->CLIENT::widget-action', payload: { target: 'command-palette' } })
+            this.areaTracker.removeListeners()
+            this.overlay.assertOverlayActive()
+            return
+          }
           this.server.sendEventTo('broadcast', {
             name: 'MAIN->CLIENT::widget-action',
             payload: { target: entry.action.target }

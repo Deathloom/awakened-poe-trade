@@ -7,6 +7,8 @@ import { ref } from 'vue'
 export const helpFocus = ref<string | null>(null)
 // 'view' or 'view/sub' to open in the window
 export const viewRequest = ref<string | null>(null)
+// a settings page id (settings-groups.ts) for the window's Settings tab (Jump to anything)
+export const settingsPageRequest = ref<string | null>(null)
 
 export function openHelpFor (key: string) {
   helpFocus.value = key

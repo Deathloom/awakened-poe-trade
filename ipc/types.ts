@@ -129,6 +129,8 @@ export interface PobConfig {
   modulesOff?: string[]
   // W15: hotkey that gives every click back to the game (undefined = Ctrl + Alt + Space, null = none)
   clicksBackKey?: string | null
+  // 4 Dec 2026: Ctrl+K jump to anything (undefined = Ctrl + K, null = none)
+  paletteKey?: string | null
   // Hotkeys that open market search / the friends' trade board in the overlay (none by default)
   marketSearchKey?: string | null
   boardKey?: string | null
