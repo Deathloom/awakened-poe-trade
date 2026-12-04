@@ -47,6 +47,7 @@ const MODULES = {
   'friends-feed': 'renderer/src/web/trade-board/friends-feed.ts',
   'sold-history': 'renderer/src/web/companion/sold-history.ts',
   'group-share': 'renderer/src/web/trade-board/group-share.ts',
+  'goal-board': 'renderer/src/web/trade-board/goal-board.ts',
   'build-sites': 'renderer/src/web/help/build-sites.ts',
   'play-session': 'renderer/src/web/companion/play-session.ts',
   money: 'renderer/src/web/money/money.ts',

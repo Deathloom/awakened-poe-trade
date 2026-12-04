@@ -6,6 +6,7 @@
       <TradeBoardBody v-if="sub === 'board'" fill />
       <FriendsActivity v-else-if="sub === 'activity'" />
       <FriendsGroup v-else-if="sub === 'group'" />
+      <FriendsGoals v-else-if="sub === 'goals'" />
       <div v-else class="h-full min-h-0 overflow-y-auto rounded bg-gray-800 text-sm">
         <div class="max-w-3xl p-3 space-y-2">
           <div class="text-gray-400">Share builds with your friends through a private GitHub repository: sign in once, then builds sync by themselves (deletions too). Nobody sees your builds until you let them. Shared builds show in the Build tab's build list.</div>
@@ -23,6 +24,7 @@ import { FRIENDS_TABS } from './tabs'
 import BuildSync from '../pob/BuildSync.vue'
 import FriendsActivity from '../trade-board/FriendsActivity.vue'
 import FriendsGroup from '../trade-board/FriendsGroup.vue'
+import FriendsGoals from '../trade-board/FriendsGoals.vue'
 import { LazyTradeBoardBody as TradeBoardBody } from '../ui/LazyBodies'
 
 const TABS = FRIENDS_TABS
