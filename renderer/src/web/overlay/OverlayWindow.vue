@@ -20,6 +20,7 @@
     <update-toast />
     <callouts-speaker />
     <WhatsNew :active="overlayActive" />
+    <CommandPalette v-model:open="paletteOpen" over-game @pick="pickPlace" />
     <div v-if="showEditingNotification"
       class="widget-default-style p-6 bg-blue-600 mx-auto text-center text-base mt-6"
       style="min-width: 30rem; z-index: 998; width: fit-content; position: absolute; left: 0; right: 0;">
@@ -45,6 +46,8 @@ import { initGameSwitch } from '@/web/background/game-switch'
 import UpdateToast from './UpdateToast.vue'
 import CalloutsSpeaker from '@/web/callouts/CalloutsSpeaker.vue'
 import WhatsNew from '../whats-new/WhatsNew.vue'
+import CommandPalette from '../palette/CommandPalette.vue'
+import type { PaletteEntry } from '../palette/palette-index'
 // ---
 import { usePoeninja } from '@/web/background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
@@ -57,7 +60,8 @@ export default defineComponent({
     LoadingAnimation,
     UpdateToast,
     CalloutsSpeaker,
-    WhatsNew
+    WhatsNew,
+    CommandPalette
   },
   setup () {
     usePoeninja()
@@ -75,6 +79,18 @@ export default defineComponent({
         showEditingNotification.value = false
       }
     })
+
+    // Deathloom fork (4 Dec 2026): Jump to anything over the game; a pick opens the
+    // Orbhoarder window there and gives the game its focus back
+    const paletteOpen = shallowRef(false)
+    Host.onEvent('MAIN->CLIENT::widget-action', (e) => {
+      if (e.target === 'command-palette') paletteOpen.value = !paletteOpen.value
+    })
+    watch(active, (a) => { if (!a) paletteOpen.value = false })
+    function pickPlace (e: PaletteEntry) {
+      Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: e.go } })
+      Host.sendEvent({ name: 'OVERLAY->MAIN::focus-game', payload: undefined })
+    }
 
     const widgets = computed<Widget[]>({
       get () {
@@ -319,6 +335,8 @@ export default defineComponent({
 
     return {
       t,
+      paletteOpen,
+      pickPlace,
       poePanelWidth,
       overlayBackground,
       widgets: computed(() => AppConfig().widgets),

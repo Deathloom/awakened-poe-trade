@@ -160,7 +160,8 @@ const MODULES = {
   'panel-names': 'renderer/src/web/desktop/panel-names.ts',
   'panel-defs': 'renderer/src/web/desktop/panel-defs.ts',
   'panels-where': 'renderer/src/web/desktop/panels.ts',
-  'help-index': 'renderer/src/web/help/help-index.ts'
+  'help-index': 'renderer/src/web/help/help-index.ts',
+  'palette-index': 'renderer/src/web/palette/palette-index.ts'
 }
 
 // renderer imports the tested code doesn't use at runtime

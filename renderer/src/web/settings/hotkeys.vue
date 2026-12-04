@@ -33,6 +33,13 @@
         <hotkey-input v-model="pob.openPobKey" class="w-48" />
       </div>
       <div class="flex items-center gap-x-2 mb-1">
+        <span class="flex-1">Jump to anything: type to open any tab, tool or setting</span>
+        <hotkey-input :modelValue="paletteKey" class="w-48" @update:modelValue="v => { pob.paletteKey = v }" />
+      </div>
+      <div v-if="paletteClash" class="text-yellow-500 text-sm mb-1 -mt-0.5">
+        {{ paletteKey }} is also set for another hotkey above; that one keeps it and Jump to anything only works in the Orbhoarder window. Pick another key for one of them.
+      </div>
+      <div class="flex items-center gap-x-2 mb-1">
         <span class="flex-1">Market search <span class="text-gray-500 text-sm">(optional)</span></span>
         <hotkey-input :modelValue="pob.marketSearchKey ?? null" class="w-48" @update:modelValue="v => { pob.marketSearchKey = v }" />
       </div>
@@ -54,7 +61,7 @@
       </div>
       <div class="text-gray-500 text-sm mb-1">
         Each hotkey shows or hides its panel. A panel pinned over the game (Settings → Panels) toggles over
-        the game without opening the overlay. Defaults: Ctrl+G, Ctrl+H, Ctrl+B; Ctrl+P opens Path of Building. Keys the game uses by default are marked in orange.
+        the game without opening the overlay. Defaults: Ctrl+G, Ctrl+H, Ctrl+B; Ctrl+P opens Path of Building; Ctrl+K jumps to anything (in the window and over the game). Keys the game uses by default are marked in orange.
         The other panels have no hotkey until you set one (pick keys the game doesn't use).
       </div>
       <div class="text-gray-500 text-sm">Chat command hotkeys are with their commands in Settings → Chat.</div>
@@ -121,6 +128,7 @@ import { HOTKEY_EXTRA_PANELS } from '@/web/desktop/panel-defs'
 import type { HudPanel } from '@ipc/types'
 import { POE1_ONLY_PANELS } from '@ipc/game'
 import { usePobConfig } from './pob-config'
+import { DEFAULT_PALETTE_KEY, hotkeyClash } from '../palette/palette-index'
 import HotkeysGeneric, { HotkeySchema } from '../settings/HotkeysGeneric.vue'
 
 const props = defineProps(configProp())
@@ -153,6 +161,9 @@ const pob = usePobConfig(() => props.config)
 const itemCheck = computed(() => findWidget<ItemCheckWidget>('item-check', props.config)!)
 const delveGrid = computed(() => findWidget<DelveGridWidget>('delve-grid', props.config)!)
 const poe2 = computed(() => props.config.game === 'poe2')
+// Deathloom fork (4 Dec 2026): Jump to anything (undefined = Ctrl + K)
+const paletteKey = computed(() => pob.value.paletteKey === undefined ? DEFAULT_PALETTE_KEY : pob.value.paletteKey)
+const paletteClash = computed(() => hotkeyClash(props.config, paletteKey.value))
 // PoE1-only panels (atlas) have no key row while PoE2 is the active game
 const extraPanels = computed(() => HOTKEY_EXTRA_PANELS.filter(p => !(poe2.value && POE1_ONLY_PANELS.has(p.panel))))
 // open when any direct shortcut is set, so people who set keys see them
