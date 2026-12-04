@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.106] - 2026-12-04
+
 ### Added
 - **Heist and Expedition in Content value** (Profit → Content value; Heist is PoE1 only, Expedition PoE1 and PoE2): Heist prices what Contracts and Blueprints give (Rogue's Markers, the most valuable replica uniques on poe.ninja today, all 40 Experimented base types and the rare curio rewards), with which Blueprint target gives what and how reveals work. Expedition shows every faction artifact with the vendor that takes it (Tujen, Rog, Gwennen, Dannig), the vendor reroll currencies, Logbooks and the Expedition uniques; PoE2 shows its artifacts, Exotic Coinage and Logbooks. Advisor → Mechanic drops links Heist and Expedition to them, and Exotic Coinage now says it rerolls Tujen (it said Rog / Gwennen).
 - **Content value: Legion and Ritual** (Profit → Content value). Legion (PoE1; PoE2 has none): 100 splinters vs Emblem for each of the 5 factions, the Timeless Jewel each General drops (cheapest seed; good seeds sell for more) and today's top 10 Incubators. Ritual (PoE1 and PoE2): every Omen poe.ninja lists (PoE2: its whole Ritual list), plus PoE1 Ritual Splinters vs Ritual Vessel and Vessel → Blood-filled Vessel. Advisor → Mechanic drops now links Legion and Ritual to them.
