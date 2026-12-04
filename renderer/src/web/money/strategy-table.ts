@@ -250,12 +250,18 @@ const POE1: StrategyTable = {
 // Gerhard: PoE2 is playable now; only slight changes expected at 1.0 (11 Dec), so the
 // table is flagged unsure until it's checked against the 1.0 patch notes and guides.
 // Tablets are rare items (not on poe.ninja), so their share per map is costDivPerMap.
-// No Make tree (PoE2 atlas has no generator yet) and no community tree links: the
-// guides name no tree authors we can credit.
+// Community trees (4 Dec 2026): Fubgun's 0.5 page on mobalytics.gg, one variant per
+// strategy (the ?ws-… query opens that variant; if mobalytics renames it, the link
+// still opens the page). No Make tree: GGG's PoE2 export (poe2-skilltree-export) has
+// the passive tree only, no atlas data, so there's nothing to generate from.
 const AOEAH2 = 'https://www.aoeah.com/news/4781--poe-2-055-best-atlas-tree--map-farming-strats-forbidden-rites'
 const AOEAH2_RITUAL = 'https://www.aoeah.com/news/4797--poe-2-055-ritual-farm-atlas-tree-tablets-altar-type--strategy'
 const MMOSO2 = 'https://www.mmoso.com/news/path-of-exile-2-currency-farming-guide'
 const MOBA2 = 'https://mobalytics.gg/poe-2/atlas-trees/all-mechanics-farming-strategy'
+const FUB2 = 'https://mobalytics.gg/poe-2/atlas-trees/fubgun-atlas-tree-strats'
+function fub2 (label: string, variant: string): TreeLink {
+  return { label: `${label} (0.5)`, by: 'Fubgun', site: 'mobalytics.gg', url: `${FUB2}?ws-ngf5-f7d82102-7e77-4a44-ad24-33b67e8ae7bf=activeVariantId%2C${variant}` }
+}
 
 const POE2: StrategyTable = {
   league: '0.5.5 Forbidden Rites',
@@ -278,7 +284,8 @@ const POE2: StrategyTable = {
       atlas: 'Abyss nodes (Vile Treasure, Close to the Surface, Lord of the Pit Proliferation); Amanamu faction; Hilda as Atlas master for extra Rogue Exiles',
       prep: ['Six-mod waystones, Abyss + Overseer + Irradiated Tablet', 'Pull Amanamu rares from the pits first; never skip Lightless Void', 'Skip Survival of the Fittest (caps omens at one per rare)'],
       sources: [AOEAH2, MMOSO2],
-      basis: 'source'
+      basis: 'source',
+      trees: [fub2('Currency Abyss', '1'), fub2('Abyss Rares', '4')]
     },
     {
       id: 'p2-ritual-omens',
@@ -297,7 +304,8 @@ const POE2: StrategyTable = {
       atlas: 'Ritual nodes (Karth quest chain), Patient Devotion, Royal Lenience; skip Man Trap and Survival of the Fittest',
       prep: ['T15+ waystones (area level 79), 20 %+ pack size, six mods', 'Finish all three Rituals per map; defer the big items', 'Guide sample: 30 maps cost ~13 div in tablets and returned ~42 div'],
       sources: [AOEAH2_RITUAL, AOEAH2],
-      basis: 'source'
+      basis: 'source',
+      trees: [fub2('Ritual Belts', 'default-variant')]
     },
     {
       id: 'p2-breach-genesis',
@@ -316,7 +324,8 @@ const POE2: StrategyTable = {
       atlas: 'Breach cluster; four Breach Tablets on a city biome; Jado at the Seal Vault',
       prep: ['T14–T16 waystones with Breach Tablets (splinter quantity)', 'Turn splinters in at the Genesis Tree; sell belts, rings and Wombgifts', 'Nerfed in 0.5.5 (fewer maximum Breaches): check after 1.0'],
       sources: [MMOSO2, AOEAH2],
-      basis: 'source'
+      basis: 'source',
+      trees: [fub2('Breach Rares', '3')]
     },
     {
       id: 'p2-expedition',
@@ -335,7 +344,8 @@ const POE2: StrategyTable = {
       atlas: 'Expedition nodes; Jado as Atlas master (extra missions, remnant rerolls)',
       prep: ['Six-mod quantity waystones, corrupt T16 for ilvl 82', 'Stack remnants on the big chests', 'Run or sell logbooks; needs a build that handles giga-juiced rares'],
       sources: [AOEAH2, MMOSO2],
-      basis: 'guess'
+      basis: 'guess',
+      trees: [fub2('Expedition', '2')]
     },
     {
       id: 'p2-delirium-rush',
@@ -352,7 +362,8 @@ const POE2: StrategyTable = {
       atlas: 'No atlas points needed (off-atlas); Delirium nodes help',
       prep: ['Rush the Delirium boss on travel maps', 'Sell Simulacrum Splinters in bulk or run Simulacrum', 'Strong builds: three Delirium Tablets and 8-mod maps for lineage gems'],
       sources: [AOEAH2, MMOSO2, MOBA2],
-      basis: 'source'
+      basis: 'source',
+      trees: [fub2('Deli Rush', '6')]
     }
   ]
 }
