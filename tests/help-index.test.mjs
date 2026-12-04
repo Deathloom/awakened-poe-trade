@@ -94,6 +94,8 @@ test('ready-made layouts: valid, per game, no PoE1-only panels in PoE2', () => {
   const lev = panels.presetLayout('levelling', 'poe1').cols.flatMap(c => c.items.map(i => i.id))
   assert.ok(!lev.includes('market') && !lev.includes('atlas'))
   assert.ok(lev[0] === 'guide')
+  // Mapping keeps Build (gear, gems, tree) in both games (lost on 1 Dec, back 4 Dec)
+  for (const game of GAMES) assert.ok(panels.presetLayout('mapping', game).cols.some(c => c.items.some(i => i.id === 'gear')), `mapping ${game} has Build`)
   const trader = panels.presetLayout('trader', 'poe2').cols.flatMap(c => c.items.map(i => i.id))
   for (const id of ['trades', 'search', 'market', 'bulk']) assert.ok(trader.includes(id), id)
 })

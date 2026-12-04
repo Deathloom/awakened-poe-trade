@@ -729,6 +729,17 @@ test('Mapping layout: tree map added once to saved layouts, above Build', async 
   assert.deepEqual(lp.addTreeMapOnce(noGear).cols[0].items.map(i => i.id), ['atlas', 'tree'])
 })
 
+test('all layout: Mapping gets Build back once', async () => {
+  const lp = await import('./.build/layout-phase.mjs')
+  const l = { cols: [{ items: [{ id: 'atlas', h: 0.5 }, { id: 'tree', h: 0.5 }] }, { items: [{ id: 'session', h: 1 }] }] }
+  lp.addGearOnce(l)
+  assert.deepEqual(l.cols[0].items.map(i => i.id), ['gear', 'atlas', 'tree'])
+  lp.addGearOnce(l)
+  assert.equal(l.cols.flatMap(c => c.items).filter(i => i.id === 'gear').length, 1)
+  const has = { cols: [{ items: [{ id: 'session', h: 1 }] }, { items: [{ id: 'gear', h: 1 }] }] }
+  assert.deepEqual(lp.addGearOnce(has).cols[0].items.map(i => i.id), ['session'])
+})
+
 test('tree steps: clamp, stable key', async () => {
   const t = await import('./.build/tree-step-logic.mjs')
   assert.equal(t.clampStep(3, 5, 6), 6)
