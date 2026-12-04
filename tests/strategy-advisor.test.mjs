@@ -95,24 +95,38 @@ test('advisor: own runs replace the estimate after 10 maps; own-only strategies 
   assert.equal(rows[1].effort, null)
 })
 
-test('strategy table: PoE1 rows are well formed, PoE2 table ready', () => {
-  const p1 = t.strategyTable('poe1')
-  assert.ok(p1.strategies.length >= 6)
-  const ids = new Set()
-  for (const s of p1.strategies) {
-    assert.ok(!ids.has(s.id), s.id)
-    ids.add(s.id)
-    assert.ok(s.effort >= 1 && s.effort <= 5)
-    assert.ok(s.mapsPerHour > 0)
-    assert.ok(s.drops.length > 0 || s.divPerMap > 0, `${s.id} has loot`)
-    assert.ok(s.sources.length > 0 && s.sources.every(u => u.startsWith('https://')), `${s.id} sources`)
-    assert.ok(/Scarab/.test(JSON.stringify(s)) === false, `${s.id}: 3.30 has no Scarabs`)
+test('strategy table: PoE1 and PoE2 rows are well formed', () => {
+  for (const game of ['poe1', 'poe2']) {
+    const tab = t.strategyTable(game)
+    assert.ok(tab.strategies.length >= (game === 'poe1' ? 6 : 4), game)
+    const ids = new Set()
+    for (const s of tab.strategies) {
+      assert.ok(!ids.has(s.id), s.id)
+      ids.add(s.id)
+      assert.ok(s.effort >= 1 && s.effort <= 5)
+      assert.ok(s.mapsPerHour > 0)
+      assert.ok(s.drops.length > 0 || s.divPerMap > 0, `${s.id} has loot`)
+      assert.ok(s.sources.length > 0 && s.sources.every(u => u.startsWith('https://')), `${s.id} sources`)
+      assert.ok(!s.costDivPerMap || s.costNote, `${s.id}: tablet cost says what it is`)
+      if (game === 'poe1') assert.ok(/Scarab/.test(JSON.stringify(s)) === false, `${s.id}: 3.30 has no Scarabs`)
+      // PoE2 has no Threads or Scarabs
+      else assert.ok(!/Thread|Scarab/.test(JSON.stringify([s.perMap, s.drops, s.startup])), `${s.id}: PoE1 item in PoE2`)
+    }
   }
-  const p2 = t.strategyTable('poe2')
-  assert.ok(Array.isArray(p2.strategies))
+  // PoE2 is flagged unsure until checked after 1.0
+  assert.ok(/unsure/i.test(t.strategyTable('poe2').unsure ?? ''))
   // empty table: own strategies still show
-  const rows = m.adviseStrategies({ strategies: p2.strategies, price, divine: 100, own: [{ name: 'Waystones', maps: 10, perHour: 50, perMap: 5, costPerMap: 1, minutesPerMap: 6 }] })
+  const rows = m.adviseStrategies({ strategies: [], price, divine: 100, own: [{ name: 'Waystones', maps: 10, perHour: 50, perMap: 5, costPerMap: 1, minutesPerMap: 6 }] })
   assert.deepEqual(rows.map(r => r.basis), ['yours'])
+})
+
+test('advisor: unpriced tablet cost in divines counts as setup', () => {
+  const s = def({ perMap: [{ name: 'Orb of Alchemy', qty: 1 }], divPerMap: 1, costDivPerMap: 0.2 })
+  const [r] = m.adviseStrategies({ strategies: [s], price, divine: 100, own: [] })
+  assert.equal(r.cost, 21)
+  assert.equal(r.perMap, 79)
+  const [n] = m.adviseStrategies({ strategies: [def({ drops: [{ name: 'Cheap', qty: 1 }], costDivPerMap: 0.2 })], price, divine: null, own: [] })
+  assert.ok(n.missing.includes('Divine Orb'))
 })
 
 // Deathloom fork (atlas trees, 3 Dec 2026): each strategy's ready-made tree and links

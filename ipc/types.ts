@@ -129,6 +129,8 @@ export interface PobConfig {
   modulesOff?: string[]
   // W15: hotkey that gives every click back to the game (undefined = Ctrl + Alt + Space, null = none)
   clicksBackKey?: string | null
+  // 4 Dec 2026: Ctrl+K jump to anything (undefined = Ctrl + K, null = none)
+  paletteKey?: string | null
   // Hotkeys that open market search / the friends' trade board in the overlay (none by default)
   marketSearchKey?: string | null
   boardKey?: string | null
@@ -608,6 +610,8 @@ export type IpcEvent =
   IpcHealthRequest |
   IpcHealthReport |
   IpcHealthWarning |
+  IpcProblemsRequest |
+  IpcProblems |
   IpcHudSize |
   IpcHudDrag |
   IpcHudMoved |
@@ -1266,11 +1270,11 @@ export interface AtlasFilesState {
   // name the save / rename ended up with
   saved?: string
 }
-// Deathloom fork (N12, N14): group files (league race card, shopping list) in the
+// Deathloom fork (N12, N14): group files (league race card, shopping list, league goals) in the
 // player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
 export interface GroupFile {
   player: string
-  kind: 'race' | 'shopping'
+  kind: 'race' | 'shopping' | 'goals'
   data: Record<string, unknown>
   at: number
   own: boolean
@@ -1285,7 +1289,7 @@ export interface GroupFilesState {
 type IpcGroupFilesRequest =
   Event<'CLIENT->MAIN::group-files', {
     op: 'list' | 'write' | 'remove'
-    kind?: 'race' | 'shopping'
+    kind?: 'race' | 'shopping' | 'goals'
     data?: Record<string, unknown>
   }>
 type IpcGroupFilesState =
@@ -1904,3 +1908,27 @@ type IpcHealthReport =
 // a crash / PoB timeout / very slow answer just happened (shown over the game)
 type IpcHealthWarning =
   Event<'MAIN->CLIENT::health-warning', { k: HealthKind, text: string, fix: string }>
+
+// Deathloom fork (problem dot, 4 Dec 2026): what is wrong right now (main/src/problems.ts)
+export type ProblemKey = 'prices' | 'scan' | 'pob' | 'errors'
+export interface Problem {
+  key: ProblemKey
+  // only about this game (shown only while it is played); none: both
+  game?: 'poe1' | 'poe2'
+  // when it started (ms)
+  at: number
+  // error: lights the dot red (needs fixing); warn: amber (works, but not fully)
+  level: 'error' | 'warn'
+  text: string
+  // what to do about it
+  fix?: string
+}
+
+type IpcProblemsRequest =
+  Event<'CLIENT->MAIN::problems', {
+    // status: just send the list; seen: the errors were looked at, clear them
+    op: 'status' | 'seen'
+  }>
+
+type IpcProblems =
+  Event<'MAIN->CLIENT::problems', { list: Problem[] }>

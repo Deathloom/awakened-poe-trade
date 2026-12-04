@@ -81,6 +81,7 @@
       <span class="text-gray-400" title="From Profit → Currency counter. Cheapest to start prefers what you can afford.">Budget: <span class="text-gray-300">{{ budget > 0 ? money(budget) : 'not set' }}</span></span>
       <span class="ml-auto text-gray-500" :title="`Strategy table: ${table.league}, updated ${table.updated}`">{{ table.league }}</span>
     </div>
+    <div v-if="table.unsure" class="px-2 pb-1 text-yellow-500 shrink-0"><i class="fas fa-exclamation-triangle mr-1" />{{ table.unsure }}</div>
     <div class="flex-1 min-h-0 overflow-y-auto px-2">
       <div v-if="!rows.length" class="text-gray-500 py-1">{{ emptyText }}</div>
       <div v-for="r of rows" :key="r.id" :data-strategy="r.id" class="border-t border-gray-700 py-1">
@@ -94,7 +95,7 @@
         <div class="flex flex-wrap items-baseline gap-x-3 text-gray-400">
           <span :title="r.effort == null ? 'Your own strategy: effort unknown' : 'Effort: prep, build needs, attention, selling'">{{ r.effort == null ? 'effort –' : '★'.repeat(r.effort) + '☆'.repeat(5 - r.effort) }}</span>
           <span title="Profit per map">{{ money(r.perMap) }}/map</span>
-          <span title="Setup per map (Threads, orbs…) at today's prices">cost {{ money(r.cost) }}/map</span>
+          <span title="Setup per map (Threads, tablets, orbs…) at today's prices">cost {{ money(r.cost) }}/map</span>
           <span :title="`Maps per hour (${r.basis === 'yours' ? 'your average' : 'guide estimate'})`">{{ r.mapsPerHour.toFixed(0) }} maps/h</span>
           <span :class="r.affordable === false ? 'text-red-400' : ''" :title="`One-off buys + ${START_MAPS} maps of setup`">start {{ money(r.start) }}</span>
           <span :class="r.basis === 'yours' ? 'text-green-300' : 'text-gray-500'" :title="basisTitle(r)">{{ basisText(r) }}</span>
@@ -112,11 +113,11 @@
         <div v-if="open === r.id && r.def" class="mt-1 pl-3 space-y-0.5 text-gray-300">
           <div><span class="text-gray-500">Loot:</span> {{ r.def.loot }}</div>
           <div><span class="text-gray-500">Atlas:</span> {{ r.def.atlas }}</div>
-          <div><span class="text-gray-500">Per map:</span> {{ itemsText(r.def.perMap) }}</div>
+          <div><span class="text-gray-500">Per map:</span> {{ [itemsText(r.def.perMap), r.def.costNote ? `${r.def.costNote} ≈ ${r.def.costDivPerMap} div` : ''].filter(Boolean).join(', ') || 'nothing' }}</div>
           <div v-if="r.def.startup.length"><span class="text-gray-500">Buy first:</span> {{ itemsText(r.def.startup) }}</div>
           <div v-if="r.def.drops.length"><span class="text-gray-500">Drops/map (estimate):</span> {{ itemsText(r.def.drops) }}</div>
           <ul class="list-disc pl-4"><li v-for="(p, i) of r.def.prep" :key="i">{{ p }}</li></ul>
-          <div v-if="mechOf(r)"><button class="adv-btn" :title="`What ${mechName(r)} drops (key items and divination cards), how to get it and what it's worth`" @click="showMechanicOf(r)"><i class="fas fa-gem mr-1" />{{ mechName(r) }} drops &amp; cards</button></div>
+          <div v-if="mechOf(r)"><button class="adv-btn" :title="`What ${mechName(r)} drops (key items and divination cards), how to get it and what it's worth`" @click="showMechanicOf(r)"><i class="fas fa-gem mr-1" />{{ mechName(r) }} drops{{ game === 'poe1' ? ' & cards' : '' }}</button></div>
           <div class="text-gray-500">Sources:
             <a v-for="(s, i) of r.def.sources" :key="s" href="#" class="hover:underline mr-2" @click.prevent="openUrl(s)">{{ hostOf(s) }}{{ i < r.def.sources.length - 1 ? ',' : '' }}</a>
           </div>

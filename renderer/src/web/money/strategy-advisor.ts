@@ -1,6 +1,7 @@
 // Deathloom fork (Strategy advisor, 3 Dec 2026): which farming strategy makes the
 // most currency for this player. Pure logic (tests/strategy-advisor.test.mjs).
 //   estimate = (drops × poe.ninja price + divPerMap × divine − cost per map) × maps/hour
+//   cost per map = perMap items + costDivPerMap × divine (PoE2 tablets, 4 Dec 2026)
 //   yours    = the player's own Farming runs of that strategy, once it has 10+ maps
 // Three labels instead of one score: Highest profit, Easiest good option (within
 // 70 % of the best, lowest effort), Cheapest to start (startup + 10 maps of setup).
@@ -83,7 +84,10 @@ export function adviseStrategies (input: AdvisorInput): AdvisorRow[] {
     const startup = itemsCost(def.startup, price)
     // a lump in divines needs the divine price; without it the row has no value yet
     const lump = def.divPerMap ? (divine && divine > 0 ? def.divPerMap * divine : null) : 0
-    const missing = [...new Set([...setup.missing, ...drops.missing, ...startup.missing, ...(lump == null ? ['Divine Orb'] : [])])]
+    // unpriced setup (PoE2 tablets) given in divines per map
+    const extra = def.costDivPerMap ? (divine && divine > 0 ? def.costDivPerMap * divine : null) : 0
+    if (extra) setup.chaos += extra
+    const missing = [...new Set([...setup.missing, ...drops.missing, ...startup.missing, ...(lump == null || extra == null ? ['Divine Orb'] : [])])]
     const priced = def.drops.length - drops.missing.length > 0 || (lump ?? 0) > 0
     const mine = ownBy.get(norm(def.name))
     if (mine) used.add(norm(def.name))

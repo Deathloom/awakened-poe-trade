@@ -20,6 +20,11 @@
         title="Add, remove, move and resize the panels on the All tab" @click="editLayout = !editLayout">
         <i class="fas fa-th mr-1" />{{ editLayout ? 'Done' : 'Edit layout' }}</button>
       <span class="shrink-0 text-xs text-gray-500" :class="view === 'overview' ? 'ml-3' : 'ml-auto'" :title="playingHelp">{{ status }}</span>
+      <!-- 4 Dec 2026: lights up when something is wrong (hover: what; click: error log) -->
+      <ProblemDot class="ml-3" @open-log="goTo('settings/tools')" />
+      <!-- 4 Dec 2026: Jump to anything (Ctrl+K) -->
+      <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
+        :title="`Jump to any tab, tool or setting (${paletteKey || 'no key: Settings → Hotkeys'})`" @click="paletteOpen = true"><i class="fas fa-search" /></button>
       <!-- wave S1: this tab's part of Help -->
       <button v-if="!(view === 'reference' && currentSub('reference') === 'help')" class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         :title="`Help for ${VIEWS.find(v => v.key === view)?.label}`" data-tour="help" @click="helpHere"><i class="fas fa-question-circle" /></button>
@@ -82,6 +87,7 @@
     <!-- Deathloom fork (Q27): first-run tour (own chunk, loaded when it opens) -->
     <OnboardingTour v-if="tourOpen && !IS_DESKTOP2" @view="viewFromHotkey" />
     <FeedbackDialog v-if="feedback" :initial="feedback" @close="feedback = null" />
+    <CommandPalette v-model:open="paletteOpen" @pick="e => goTo(e.go)" />
   </div>
 </template>
 
@@ -111,7 +117,10 @@ import { isPoe2, POE1_ONLY_VIEWS } from './panels'
 import ReferenceBody from './ReferenceBody.vue'
 import { VIEWS, type ViewKey } from './tabs'
 import { currentSub, hasSavedSub, resolveView, setSub } from './view-route'
-import { openHelpFor, viewRequest } from '../help/help-nav'
+import { openHelpFor, settingsPageRequest, viewRequest } from '../help/help-nav'
+import CommandPalette from '../palette/CommandPalette.vue'
+import ProblemDot from '../problems/ProblemDot.vue'
+import { DEFAULT_PALETTE_KEY, keyMatches, routeOf } from '../palette/palette-index'
 import { allSubTabs } from './tabs'
 import { layoutPref, layoutMode, setLayoutPref, useLayoutPhase } from './all-layout'
 import type { LayoutPref } from './layout-phase'
@@ -160,6 +169,8 @@ const feedback = ref<'bug' | 'idea' | null>(null)
 // a panel's hotkey asked for its tab (panel not shown in the overlay)
 function isView (v: string) { return VIEWS.some(x => x.key === v) }
 function viewFromHotkey (v: string) {
+  // Jump to anything from over the game: 'view/sub', 'settings/<page>', 'tool/<id>'
+  if (v.includes('/')) { goTo(v); return }
   const r = resolveView(v, isView)
   if (!r) return
   if (r.sub) setSub(r.view, r.sub)
@@ -171,6 +182,29 @@ function helpHere () {
   const known = sub && allSubTabs(view.value).some(t => t.id === sub)
   openHelpFor(known ? `${view.value}/${sub}` : view.value)
 }
+// 4 Dec 2026: Jump to anything (palette-index.ts); its key works while this window has focus
+const paletteOpen = ref(false)
+const paletteKey = computed(() => {
+  const k = AppConfig().pob?.paletteKey
+  return k === undefined ? DEFAULT_PALETTE_KEY : k
+})
+function goTo (go: string) {
+  const r = routeOf(go)
+  if (!r) return
+  if (r.helpKey) { openHelpFor(r.helpKey); return }
+  if (r.settingsPage) settingsPageRequest.value = r.settingsPage
+  if (r.sub) setSub(r.view, r.sub)
+  setView(r.view as View)
+}
+function onPaletteKey (e: KeyboardEvent) {
+  if (e.repeat || !keyMatches(paletteKey.value, e)) return
+  // recording a hotkey in Settings: that field gets the key
+  if ((e.target as HTMLElement | null)?.classList?.contains('hk-input')) return
+  e.preventDefault()
+  paletteOpen.value = !paletteOpen.value
+}
+window.addEventListener('keydown', onPaletteKey)
+onUnmounted(() => { window.removeEventListener('keydown', onPaletteKey) })
 watch(viewRequest, (v) => {
   if (!v) return
   viewRequest.value = null

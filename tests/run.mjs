@@ -23,6 +23,7 @@ const MODULES = {
   'build-files': 'main/src/pob/BuildFiles.ts',
   'report-scrub': 'main/src/report-scrub.ts',
   'log-file': 'main/src/log-file.ts',
+  problems: 'main/src/problems.ts',
   diagnostics: 'main/src/diagnostics.ts',
   'remote-key-store': 'main/src/remote-key-store.ts',
   'pob-pin': 'main/src/pob/pob-pin.ts',
@@ -46,6 +47,7 @@ const MODULES = {
   'friends-feed': 'renderer/src/web/trade-board/friends-feed.ts',
   'sold-history': 'renderer/src/web/companion/sold-history.ts',
   'group-share': 'renderer/src/web/trade-board/group-share.ts',
+  'goal-board': 'renderer/src/web/trade-board/goal-board.ts',
   'build-sites': 'renderer/src/web/help/build-sites.ts',
   'play-session': 'renderer/src/web/companion/play-session.ts',
   money: 'renderer/src/web/money/money.ts',
@@ -145,6 +147,10 @@ const MODULES = {
   bestiary: 'renderer/src/web/content-value/bestiary.ts',
   betrayal: 'renderer/src/web/content-value/betrayal.ts',
   harvest: 'renderer/src/web/content-value/harvest.ts',
+  abyss: 'renderer/src/web/content-value/abyss.ts',
+  delve: 'renderer/src/web/content-value/delve.ts',
+  incursion: 'renderer/src/web/content-value/incursion.ts',
+  strongbox: 'renderer/src/web/content-value/strongbox.ts',
   'harvest-swap': 'renderer/src/web/price-check/odd-items/harvest-swap.ts',
   'unknown-item': 'renderer/src/web/price-check/odd-items/unknown-item.ts',
   'cluster-picker': 'renderer/src/web/price-check/odd-items/cluster-picker.ts',
@@ -160,7 +166,8 @@ const MODULES = {
   'panel-names': 'renderer/src/web/desktop/panel-names.ts',
   'panel-defs': 'renderer/src/web/desktop/panel-defs.ts',
   'panels-where': 'renderer/src/web/desktop/panels.ts',
-  'help-index': 'renderer/src/web/help/help-index.ts'
+  'help-index': 'renderer/src/web/help/help-index.ts',
+  'palette-index': 'renderer/src/web/palette/palette-index.ts'
 }
 
 // renderer imports the tested code doesn't use at runtime

@@ -102,3 +102,37 @@ test('map value: reward lines', () => {
   assert.deepEqual(m.rewardLines(POE1), ["Reward: Foil Unique Kaom's Heart"])
   assert.deepEqual(m.rewardLines(POE2), [])
 })
+
+// Deathloom fork: worth-running score (reward vs danger for the build)
+test('worth running: great reward, nothing risky = Run it', () => {
+  const goal = m.FARM_GOALS.poe1[0]
+  const w = m.worthRunning(m.mapNumbers(POE1), goal, { checked: true, cantRun: [], risky: [] }, m.rewardLines(POE1))
+  assert.equal(w.verdict, 'run')
+  assert.equal(w.score, 70) // 186 of 250 → 60, +10 reward line
+  assert.ok(w.reasons.some(r => r.includes('reward line')))
+})
+
+test('worth running: risky mods cost points and change the verdict', () => {
+  const goal = m.FARM_GOALS.poe1[0]
+  const clean = m.worthRunning(m.mapNumbers(POE1), goal, { checked: true, cantRun: [], risky: [] })
+  const risky = m.worthRunning(m.mapNumbers(POE1), goal, { checked: true, cantRun: [], risky: [{ mod: 'Monsters reflect 18% of Elemental Damage', reason: 'elemental hits' }] })
+  assert.equal(risky.score, clean.score - m.RISKY_PENALTY)
+  assert.equal(risky.verdict, 'care')
+  assert.ok(risky.reasons.some(r => r.includes('reflect')))
+})
+
+test('worth running: a can\'t-run mod means Skip at 0', () => {
+  const w = m.worthRunning(m.mapNumbers(POE1), m.FARM_GOALS.poe1[0], { checked: true, cantRun: ['Monsters reflect 18% of Elemental Damage'], risky: [] })
+  assert.equal(w.verdict, 'skip')
+  assert.equal(w.score, 0)
+})
+
+test('worth running: PoE2 waystone, no build and empty maps', () => {
+  const w = m.worthRunning(m.mapNumbers(POE2), m.FARM_GOALS.poe2[0], { checked: false, cantRun: [], risky: [] })
+  assert.ok(w.score > 0)
+  assert.ok(w.reasons.some(r => r.includes('No build loaded')))
+  const empty = m.worthRunning([], m.FARM_GOALS.poe2[0], null)
+  assert.equal(empty.verdict, 'low')
+  assert.equal(empty.score, 0)
+  assert.ok(empty.reasons.some(r => r.includes('not checked here')))
+})

@@ -127,12 +127,17 @@ test('essence: PoE2 Greater / Perfect drops and corrupted essences', () => {
     { ns: 'ITEM', name: 'Essence of Battle', chaos: 0.2 },
     { ns: 'ITEM', name: 'Lesser Essence of Battle', chaos: 0.1 },
     { ns: 'ITEM', name: 'Essence of Delirium', chaos: 30 },
+    { ns: 'ITEM', name: 'Essence of the Abyss', chaos: 4 },
     { ns: 'ITEM', name: 'Vaal Orb', chaos: 2 }
   ]
   const def = cv.CONTENT_TABLES.poe2.find(d => d.id === 'essence')
   const rows = cv.valueRows(def, E)
-  assert.deepEqual(rows.map(r => r.id).sort(), ['corrupt-delirium', 'greater-battle', 'perfect-battle'])
+  assert.deepEqual(rows.map(r => r.id).sort(), ['abyss', 'corrupt-delirium', 'greater-battle', 'perfect-battle'])
   assert.equal(rows.find(r => r.id === 'corrupt-delirium').profit, 28)
+  // the Abyss essence is not a Vaal Orb corruption: no Vaal cost
+  const abyss = rows.find(r => r.id === 'abyss')
+  assert.equal(abyss.costNote, undefined)
+  assert.equal(abyss.profit, 4)
   assert.equal(e.poe1EssenceRows([]).length, 0)
 })
 
@@ -458,4 +463,60 @@ test('wave 2: Bestiary top beasts, Harvest lifeforce + swaps, Betrayal cards', a
   assert.equal(bet.find(r => r.id === 'veiled-chaos').rewardValue, 10)
   assert.equal(bet.find(r => r.id === 'card:The Fool').kind, 'card')
   assert.equal(bet.find(r => r.id === 'bench:vorici').profit, null)
+})
+
+// Content value wave 3 (4 Dec 2026): Abyss (PoE1 + PoE2), Delve, Incursion, Strongboxes (PoE1)
+test('wave 3: Abyss both games, Delve fossils, Incursion vial upgrades, Strongbox cards', async () => {
+  const ab = await import('./.build/abyss.mjs')
+  const dv = await import('./.build/delve.mjs')
+  const inc = await import('./.build/incursion.mjs')
+  const sb = await import('./.build/strongbox.mjs')
+  for (const id of ['abyss', 'delve', 'incursion', 'strongbox']) assert.ok(cv.CONTENT_TABLES.poe1.some(d => d.id === id), id)
+  assert.ok(cv.CONTENT_TABLES.poe2.some(d => d.id === 'abyss'))
+  for (const id of ['delve', 'incursion', 'strongbox']) assert.ok(!cv.CONTENT_TABLES.poe2.some(d => d.id === id), id)
+  for (const def of [ab.ABYSS_CONTENT_POE1, ab.ABYSS_CONTENT_POE2, dv.DELVE_CONTENT, inc.INCURSION_CONTENT, sb.STRONGBOX_CONTENT]) {
+    assert.equal(new Set(def.rows.map(r => r.id)).size, def.rows.length, `${def.id} unique row ids`)
+    assert.ok(def.rows.every(r => r.howTo.length > 20 && (r.reward.length || r.rewardNote)), def.id)
+  }
+  const I = [
+    { ns: 'UNIQUE', name: 'Lightpoacher', chaos: 90, type: 'UniqueArmour', category: 'unique-armours' },
+    { ns: 'ITEM', name: 'Gnawed Jawbone', chaos: 1, type: 'Abyss', category: 'abyssal-bones' },
+    { ns: 'ITEM', name: 'Ancient Collarbone', chaos: 40, type: 'Abyss', category: 'abyssal-bones' },
+    ...Array.from({ length: 25 }, (_, i) => ({ ns: 'ITEM', name: `Fossil ${i}`, chaos: i + 1, type: 'Fossil', category: 'fossils' })),
+    { ns: 'ITEM', name: 'Primitive Chaotic Resonator', chaos: 2, type: 'Resonator', category: 'resonators' },
+    { ns: 'UNIQUE', name: 'Soul Catcher', chaos: 5, type: 'UniqueFlask', category: 'unique-flasks' },
+    { ns: 'UNIQUE', name: 'Soul Ripper', chaos: 60, type: 'UniqueFlask', category: 'unique-flasks' },
+    { ns: 'ITEM', name: 'Vial of Sacrifice', chaos: 15, type: 'Vial', category: 'vials' },
+    { ns: 'TEMPLE', name: 'Chronicle of Atzoatl', chaos: 30, type: 'IncursionTemple', category: 'temples' },
+    { ns: 'TEMPLE', name: 'Chronicle of Atzoatl', chaos: 900, variant: 'Locus of Corruption (Tier 3)', type: 'IncursionTemple', category: 'temples' },
+    { ns: 'DIVINATION_CARD', name: 'The Risk', chaos: 4 }
+  ]
+  const a1 = cv.valueRows(ab.ABYSS_CONTENT_POE1, I)
+  assert.equal(a1.find(r => r.id === 'unique:Lightpoacher').kind, 'unique')
+  assert.equal(a1.find(r => r.id === 'abyss-jewel').profit, null)
+  const a2 = cv.valueRows(ab.ABYSS_CONTENT_POE2, I)
+  const bones = a2.filter(r => r.tier === 'Bone')
+  assert.deepEqual(bones.map(r => r.label), ['Ancient Collarbone', 'Gnawed Jawbone'])
+  assert.equal(bones[0].kind, 'currency')
+
+  const d = cv.valueRows(dv.DELVE_CONTENT, I)
+  const fossils = d.filter(r => r.tier === 'Fossil')
+  assert.equal(fossils.length, 20)
+  assert.equal(fossils[0].label, 'Fossil 24')
+  assert.equal(fossils[0].kind, 'fossil')
+  assert.equal(d.filter(r => r.tier === 'Resonator').length, 1)
+
+  assert.equal(inc.VIAL_UPGRADES.length, 11)
+  assert.equal(new Set(inc.VIAL_UPGRADES.map(v => v[0])).size, 9, '9 vials')
+  const ir = cv.valueRows(inc.INCURSION_CONTENT, I)
+  const ripper = ir.find(r => r.id === 'vial-soul-ripper')
+  assert.equal(ripper.costValue, 20)
+  assert.equal(ripper.profit, 40)
+  const temple = ir.find(r => r.tier === 'Temple')
+  assert.equal(temple.rewardValue, 30)
+  assert.equal(temple.kind, 'map')
+
+  const s = cv.valueRows(sb.STRONGBOX_CONTENT, I)
+  assert.equal(s.find(r => r.id === 'card:The Risk').rewardValue, 4)
+  assert.equal(s.find(r => r.id === 'box:unique').profit, null)
 })

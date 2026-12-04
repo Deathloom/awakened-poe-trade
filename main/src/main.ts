@@ -42,6 +42,8 @@ import { TradeBoard } from './pob/TradeBoard'
 import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
 import { applyStartWithWindows } from './StartWithWindows'
 import { asGame } from '../../ipc/game'
+import { Problems } from './problems'
+import { scrubText } from './report-scrub'
 
 if (!app.requestSingleInstanceLock()) {
   app.exit()
@@ -71,8 +73,20 @@ app.on('ready', async () => {
   // capped file (3 × 1 MB) in the app's folder; Settings → Tools shows where
   logger.file = new LogFile(path.join(app.getPath('userData'), 'logs'), { home: os.homedir() })
   logger.write(`info [app] Orbhoarder ${app.getVersion()} started (${os.type()} ${os.release()})`)
+  // Deathloom fork (problem dot, 4 Dec 2026): what is wrong right now, for the dot on
+  // the window's top bar and the overlay bar (errors, old prices, scans, PoB)
+  const problems = new Problems((list) => {
+    eventPipe.sendEventTo('broadcast', { name: 'MAIN->CLIENT::problems', payload: { list } })
+  }, Date.now, (t) => scrubText(t, os.homedir()))
+  logger.onLine = (m) => { problems.onLogLine(m) }
+  onClientConnected((send) => { send({ name: 'MAIN->CLIENT::problems', payload: { list: problems.list() } }) })
+  eventPipe.onEventAnyClient('CLIENT->MAIN::problems', ({ op }) => {
+    if (op === 'seen') { problems.errorsSeen(); return }
+    eventPipe.replyTo()({ name: 'MAIN->CLIENT::problems', payload: { list: problems.list() } })
+  })
   // Deathloom fork (error log): lines a scan (map / waystone / essence) couldn't read
   eventPipe.onEventAnyClient('CLIENT->MAIN::scan-misread', (e) => {
+    problems.onScanMisread(e.target, e.game, e.unrecognized.length, e.read.length)
     const cap = (lines: string[]) => lines.slice(0, 40).map(l => `    ${l.slice(0, 300)}`).join('\n')
     logger.write(`warn [scan] ${e.target} (${e.game}): ${e.unrecognized.length} of ${e.read.length} lines not recognized` +
       `\n  not recognized:\n${cap(e.unrecognized)}\n  read from the screen:\n${cap(e.read)}`)
@@ -86,7 +100,8 @@ app.on('ready', async () => {
   onClientConnected((send) => { priceAlerts.sendStateTo(send) })
   // Deathloom fork (Q10): loot filter add-on next to his filter (this PC only)
   const lootFilter = new LootFilter(eventPipe, logger, fromOtherDevice)
-  const _httpProxy = new HttpProxy(server, logger, (target, res) => { priceAlerts.onNinjaDownload(target, res.statusCode, res.body) })
+  const _httpProxy = new HttpProxy(server, logger, (target, res) => { priceAlerts.onNinjaDownload(target, res.statusCode, res.body) },
+    (target, res) => { problems.onNinja(target, res) })
   const pobImpact = new PobImpact(eventPipe, logger)
   const healthWatch = new HealthWatch(eventPipe, logger)
   pobImpact.onHealth = (s) => { healthWatch.record(s) }
@@ -210,6 +225,24 @@ app.on('ready', async () => {
   pobImpact.installStatus = () => pobImpact.pobDir() ? null : pobInstaller.statusText()
   tray.pobStatus = () => pobImpact.pobDir() ? null : pobInstaller.statusText()
   pobInstaller.beforeReplace = () => { pobImpact.stop() }
+  // Deathloom fork (problem dot): Path of Building can't be found / couldn't be set up
+  // (PoE1: own folder or Orbhoarder's copy; PoE2: PoB-PoE2, downloaded on first use).
+  // Also re-checks the expiry of scan and price problems.
+  const checkPob = () => {
+    const s = pobInstaller.state.state
+    const busy = s === 'installing' || s === 'checking' || s === 'updating'
+    const dir = pobImpact.pobDir()
+    let p1: { level: 'error', text: string, fix?: string } | null = null
+    if (!busy && !dir) p1 = { level: 'error', text: pobInstaller.statusText() ?? 'Path of Building isn\'t downloaded yet' }
+    else if (!busy && dir && !existsSync(dir)) p1 = { level: 'error', text: 'Path of Building not found in its folder', fix: 'Settings → Path of Building: check the folder, or clear it to use Orbhoarder\'s own PoB.' }
+    problems.set('pob', p1, 'poe1')
+    const s2 = pob2.state
+    problems.set('pob', s2.state === 'error'
+      ? { level: 'error' as const, text: `Path of Building (PoE2) couldn't be set up: ${s2.error ?? 'unknown error'}`, fix: 'Open PoB-PoE2 again (Build tab) to retry.' }
+      : null, 'poe2')
+  }
+  setTimeout(checkPob, 15_000)
+  setInterval(checkPob, 30_000)
   pobInstaller.onChanged = () => {
     pobImpact.refreshPob()
     pobSync.configure()

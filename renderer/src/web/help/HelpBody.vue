@@ -144,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+import { DEFAULT_PALETTE_KEY } from '../palette/palette-index'
 import { computed, nextTick, ref, watch } from 'vue'
 import { EXTRA_PANELS } from '@/web/desktop/panel-defs'
 import { POE1_ONLY_PANELS } from '@ipc/game'
@@ -185,6 +186,7 @@ const keys = computed(() => {
     { key: pob?.guideKey, label: 'Campaign guide' },
     { key: pob?.tradesKey, label: 'Trade companion' },
     { key: pob?.openPobKey, label: 'Open Path of Building' },
+    { key: pob?.paletteKey === undefined ? DEFAULT_PALETTE_KEY : (pob.paletteKey ?? ''), label: 'Jump to anything: type a tab, tool or setting (in the Orbhoarder window too)' },
     // panels added in 1.0.63: no hotkey until the player sets one
     ...EXTRA_PANELS.filter(p => !p.ownHotkey && !(poe2.value && POE1_ONLY_PANELS.has(p.panel))).map(p => ({ key: pob?.panelKeys?.[p.panel] ?? '', label: p.label }))
   ]

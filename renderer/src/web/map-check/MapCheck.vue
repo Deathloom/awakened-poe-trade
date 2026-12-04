@@ -30,7 +30,7 @@
         <div v-for="w of buildWarnings" :key="w.mod" class="text-sm">· {{ w.mod }}</div>
       </div>
       <!-- Deathloom fork (W7): value for your farming goal + poe.ninja price -->
-      <MapValue v-if="item.category === ItemCategory.Map" :raw-text="item.rawText" game="poe1" :item="item" />
+      <MapValue v-if="item.category === ItemCategory.Map" :raw-text="item.rawText" game="poe1" :item="item" :danger="danger" />
       <div v-if="item.mapArea && MEMORY_MAPS.includes(item.mapArea.refName)"
         :class="$style.mavenReminder">
         <img src="/images/maven-witness.png" class="w-8">
@@ -62,6 +62,7 @@ import { prepareMapStat, type PreparedStat } from './prepare-map-stats'
 import { saveMapCheckNote } from '../companion/death-recap'
 import { buildTraits as toTraits, checkMapMod, describeTraits, type BuildModFlag } from './build-map-rules'
 import { type MapCheckConfig, isOutdated } from './common.js'
+import type { MapDanger } from './map-value'
 
 import MapStatButton from './MapStatButton.vue'
 import MapValue from './MapValue.vue'
@@ -163,6 +164,28 @@ watch(() => props.item, () => {
     ]
   })
 }, { immediate: true })
+
+// Deathloom fork (map worth-running score): can't-run list + your deadly marks,
+// PoB-guess dangers + your warning marks
+const danger = computed<MapDanger>(() => {
+  const idx = props.config.profile - 1
+  const mark = (st: PreparedStat) => props.config.selectedStats.find(e => e.matcher === st.matcher)?.decision[idx]
+  const text = (st: PreparedStat) => st.matcher.replace('#', String(st.roll ?? '#'))
+  const cantRun = buildWarnings.value.map(w => w.mod)
+  const risky: MapDanger['risky'] = []
+  for (const st of mapStats.value) {
+    const m = mark(st)
+    if (m === 'd') { cantRun.push(`${text(st)} (you marked it deadly)`); continue }
+    const f = buildFlagOf(st)
+    if (f?.danger === true) risky.push({ mod: text(st), reason: f.reason })
+    else if (m === 'w') risky.push({ mod: text(st), reason: 'you marked it as a warning' })
+  }
+  return {
+    checked: buildTraits.value != null || (notesState.value?.data.mapMods ?? []).length > 0,
+    cantRun,
+    risky
+  }
+})
 
 const unknownModifiers = computed(() => props.item.unknownModifiers
   .filter(mod => mod.type === ModifierType.Explicit))
