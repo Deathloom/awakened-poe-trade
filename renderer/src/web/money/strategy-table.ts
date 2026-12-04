@@ -33,6 +33,11 @@ export interface StrategyDef {
   drops: StrategyItem[]
   // loot a guide only gives as a total, in divines per map
   divPerMap?: number
+  // setup with no poe.ninja price (PoE2 rare tablets), in divines per map: the
+  // tablet price ÷ its uses, as the guide gives it
+  costDivPerMap?: number
+  // what the setup in costDivPerMap is, shown next to "Per map"
+  costNote?: string
   loot: string
   atlas: string
   prep: string[]
@@ -48,6 +53,8 @@ export interface StrategyDef {
 export interface StrategyTable {
   league: string
   updated: string
+  // the whole table may be out of date (shown as an "unsure" note in the advisor)
+  unsure?: string
   strategies: StrategyDef[]
 }
 
@@ -239,12 +246,115 @@ const POE1: StrategyTable = {
   ]
 }
 
-// PoE2: filled after the 11 Dec league start when poe.ninja has prices. Until then the
-// advisor shows the player's own strategies (10+ maps) only.
+// PoE2 (4 Dec 2026): 0.5.5 Forbidden Rites guides, priced live from poe.ninja (exalted).
+// Gerhard: PoE2 is playable now; only slight changes expected at 1.0 (11 Dec), so the
+// table is flagged unsure until it's checked against the 1.0 patch notes and guides.
+// Tablets are rare items (not on poe.ninja), so their share per map is costDivPerMap.
+// No Make tree (PoE2 atlas has no generator yet) and no community tree links: the
+// guides name no tree authors we can credit.
+const AOEAH2 = 'https://www.aoeah.com/news/4781--poe-2-055-best-atlas-tree--map-farming-strats-forbidden-rites'
+const AOEAH2_RITUAL = 'https://www.aoeah.com/news/4797--poe-2-055-ritual-farm-atlas-tree-tablets-altar-type--strategy'
+const MMOSO2 = 'https://www.mmoso.com/news/path-of-exile-2-currency-farming-guide'
+const MOBA2 = 'https://mobalytics.gg/poe-2/atlas-trees/all-mechanics-farming-strategy'
+
 const POE2: StrategyTable = {
-  league: 'PoE2 (from 11 Dec)',
-  updated: '2026-12-03',
-  strategies: []
+  league: '0.5.5 Forbidden Rites',
+  updated: '2026-12-04',
+  unsure: 'Unsure: PoE2 rows are from 0.5.5 guides (Sep 2026). 1.0 (11 Dec) may change tablets, nodes and drop rates; your own runs replace them after 10 maps.',
+  strategies: [
+    {
+      id: 'p2-abyss-omens',
+      name: 'Abyss omens (Amanamu)',
+      mechanic: 'Abyss',
+      effort: 3,
+      build: 'mid',
+      mapsPerHour: 10,
+      perMap: [{ name: 'Orb of Alchemy', qty: 1 }, { name: 'Exalted Orb', qty: 3 }],
+      startup: [],
+      drops: [{ name: 'Omen of Light', qty: 1 }],
+      costDivPerMap: 0.05,
+      costNote: 'Abyss + Overseer + Irradiated Tablet (10–20 ex each, 10 uses)',
+      loot: 'Omen of Light (1–2 per juiced map), Omen of Abyssal Echoes, Kulemak\'s Invitation and Ancient Abyssal Bones from the Lightless Void, ilvl 82 rare jewellery',
+      atlas: 'Abyss nodes (Vile Treasure, Close to the Surface, Lord of the Pit Proliferation); Amanamu faction; Hilda as Atlas master for extra Rogue Exiles',
+      prep: ['Six-mod waystones, Abyss + Overseer + Irradiated Tablet', 'Pull Amanamu rares from the pits first; never skip Lightless Void', 'Skip Survival of the Fittest (caps omens at one per rare)'],
+      sources: [AOEAH2, MMOSO2],
+      basis: 'source'
+    },
+    {
+      id: 'p2-ritual-omens',
+      name: 'Ritual omens + deferral',
+      mechanic: 'Ritual',
+      effort: 3,
+      build: 'mid',
+      mapsPerHour: 8,
+      perMap: [{ name: 'Orb of Alchemy', qty: 1 }, { name: 'Exalted Orb', qty: 3 }],
+      startup: [],
+      drops: [],
+      divPerMap: 1.4,
+      costDivPerMap: 0.43,
+      costNote: '2 rare Ritual Tablets (omen chance) + Freedom of Faith + Head of the King share',
+      loot: 'Omens (Omen of Sinistral Erasure and other purple omens), deferred Mageblood / Headhunter, Sacred Blossoms',
+      atlas: 'Ritual nodes (Karth quest chain), Patient Devotion, Royal Lenience; skip Man Trap and Survival of the Fittest',
+      prep: ['T15+ waystones (area level 79), 20 %+ pack size, six mods', 'Finish all three Rituals per map; defer the big items', 'Guide sample: 30 maps cost ~13 div in tablets and returned ~42 div'],
+      sources: [AOEAH2_RITUAL, AOEAH2],
+      basis: 'source'
+    },
+    {
+      id: 'p2-breach-genesis',
+      name: 'Breach splinters (Genesis Tree)',
+      mechanic: 'Breach',
+      effort: 2,
+      build: 'any',
+      mapsPerHour: 12,
+      perMap: [{ name: 'Orb of Alchemy', qty: 1 }],
+      startup: [],
+      drops: [],
+      divPerMap: 1.8,
+      costDivPerMap: 0.1,
+      costNote: 'Breach Tablets (splinter quantity, 15–40 ex each)',
+      loot: 'Breach Splinters, Wombgifts (Lavish ones sell best), Genesis Tree belts and rings, catalysts',
+      atlas: 'Breach cluster; four Breach Tablets on a city biome; Jado at the Seal Vault',
+      prep: ['T14–T16 waystones with Breach Tablets (splinter quantity)', 'Turn splinters in at the Genesis Tree; sell belts, rings and Wombgifts', 'Nerfed in 0.5.5 (fewer maximum Breaches): check after 1.0'],
+      sources: [MMOSO2, AOEAH2],
+      basis: 'source'
+    },
+    {
+      id: 'p2-expedition',
+      name: 'Expedition + logbooks',
+      mechanic: 'Expedition',
+      effort: 4,
+      build: 'strong',
+      mapsPerHour: 8,
+      perMap: [{ name: 'Orb of Alchemy', qty: 1 }, { name: 'Exalted Orb', qty: 3 }, { name: 'Chaos Orb', qty: 1 }],
+      startup: [],
+      drops: [],
+      divPerMap: 2,
+      costDivPerMap: 0.13,
+      costNote: 'Irradiated tablets (rarity, rare monsters), ~1.3 div per 10 maps',
+      loot: 'Currency chests (2+ div each), Verisium, remnant runes, logbooks (Olroth\'s Conviction sells for ~38 div)',
+      atlas: 'Expedition nodes; Jado as Atlas master (extra missions, remnant rerolls)',
+      prep: ['Six-mod quantity waystones, corrupt T16 for ilvl 82', 'Stack remnants on the big chests', 'Run or sell logbooks; needs a build that handles giga-juiced rares'],
+      sources: [AOEAH2, MMOSO2],
+      basis: 'guess'
+    },
+    {
+      id: 'p2-delirium-rush',
+      name: 'Delirium travel-map rush',
+      mechanic: 'Delirium',
+      effort: 2,
+      build: 'mid',
+      mapsPerHour: 15,
+      perMap: [],
+      startup: [],
+      drops: [],
+      divPerMap: 0.33,
+      loot: 'Simulacrum Splinters, distilled emotions, Citadel fragments',
+      atlas: 'No atlas points needed (off-atlas); Delirium nodes help',
+      prep: ['Rush the Delirium boss on travel maps', 'Sell Simulacrum Splinters in bulk or run Simulacrum', 'Strong builds: three Delirium Tablets and 8-mod maps for lineage gems'],
+      sources: [AOEAH2, MMOSO2, MOBA2],
+      basis: 'source'
+    }
+  ]
 }
 
 export function strategyTable (game: Game): StrategyTable {
