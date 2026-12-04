@@ -111,7 +111,7 @@
       <button v-if="spec" class="ml-1 ui-btn" @click="setAtlasStep(true); trackOpen = false">I have this whole build</button>
       <button class="ml-1 ui-btn" @click="setAtlasStep(false); trackOpen = false">I have nothing (respecced / new league)</button>
     </div>
-    <div v-if="spec?.unknown" class="px-2 pb-1 text-xs text-gray-500">{{ spec.unknown }} passives in this code aren't on the {{ ATLAS.version }} atlas tree (older or newer tree).</div>
+    <div v-if="spec?.unknown" class="px-2 pb-1 text-xs text-gray-500">{{ spec.unknown }} passives in this code aren't on this version of the atlas tree ({{ ATLAS.version }}) (older or newer tree).</div>
     <div v-if="!store.builds.length && !importOpen && !genOpen" class="px-2 pb-1 text-xs text-gray-500">
       No atlas build yet: <button class="ui-btn ui-btn-primary" @click="importOpen = true; genOpen = false">Add from a link</button> or <button class="ui-btn" @click="genOpen = true; importOpen = false">Ready-made tree</button> (also in the ⋯ menu). Atlas guides (Help tab) link their trees; or start empty with a link to your own tree from pathofexile.com.
     </div>
@@ -120,6 +120,8 @@
     <div ref="boxRef" class="relative flex-1 min-w-0 min-h-0 rounded overflow-hidden" :style="{ background: '#1a2232', minHeight: compact ? '12rem' : '20rem' }"
       @wheel.prevent="onWheel" @mousedown="onDown" @mousemove="onMove" @mouseleave="hover = null" @dblclick="fit">
       <canvas ref="canvasRef" class="absolute inset-0" :style="{ cursor: dragging ? 'grabbing' : editMode ? 'pointer' : 'grab' }" />
+      <!-- Deathloom fork (4 Dec 2026): GGG's tree data export; required notice -->
+      <div v-if="!compact" class="absolute right-2 bottom-1 z-10 pointer-events-none text-[10px] text-gray-500" :title="ATLAS.version">Tree data from GGG's atlastree-export. Not affiliated with or endorsed by Grinding Gear Games.</div>
       <div v-if="hover" class="absolute pointer-events-none z-10 max-w-xs px-2 py-1 rounded bg-gray-800 border border-gray-600 text-xs shadow" :style="tipStyle">
         <div class="text-gray-100 font-bold">{{ hover.name }}</div>
         <div v-for="(line, i) of hover.stats" :key="i" class="text-blue-300">{{ line }}</div>
@@ -165,7 +167,7 @@ import { groupDiscs, paintBackdrop, paintGroupDiscs } from '../ui/tree-paint'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { store, activeBuild, activeSpec as storeSpec, addBuild, setActive, renameBuild, deleteBuild, updateCode, synced, lastError, copyToMine, type AtlasBuild } from './atlas-store'
 import { sumStats, cleanStat } from './atlas-stats'
-import { CONTENTS, CONTENT_NOTABLES, SUSTAIN, generateAtlas, type GenResult } from './atlas-generator'
+import { CONTENTS, contentNotables, SUSTAIN, generateAtlas, type GenResult } from './atlas-generator'
 import { contentValues, NINJA_ATLAS_URL } from './atlas-value'
 import { usePoeninja } from '@/web/background/Prices'
 
@@ -266,7 +268,7 @@ function price (chaos: number) {
 }
 function contentTitle (id: string) {
   const v = values.value[id]
-  const head = `${CONTENT_NOTABLES[id]} notables`
+  const head = `${contentNotables()[id]} notables`
   if (!v) return `${head}\nNo poe.ninja prices for this content's drops.`
   return `${head}\nDearest drops now (poe.ninja):\n` + v.top.map(it => `${it.name}${it.variant ? ` (${it.variant})` : ''}: ${price(it.chaos)}`).join('\n')
 }

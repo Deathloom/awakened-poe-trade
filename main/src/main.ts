@@ -27,6 +27,7 @@ import { OverlayController } from 'electron-overlay-window'
 import { GameLogWatcher } from './host-files/GameLogWatcher'
 import { HttpProxy } from './proxy'
 import { PobImpact } from './pob/PobImpact'
+import { GggTrees } from './pob/GggTrees'
 import { PobSync } from './pob/PobSync'
 import { PobImport } from './pob/PobImport'
 import { PobInstaller, shouldAutoInstall } from './pob/PobInstaller'
@@ -103,6 +104,8 @@ app.on('ready', async () => {
   const _httpProxy = new HttpProxy(server, logger, (target, res) => { priceAlerts.onNinjaDownload(target, res.statusCode, res.body) },
     (target, res) => { problems.onNinja(target, res) })
   const pobImpact = new PobImpact(eventPipe, logger)
+  // Deathloom fork (4 Dec 2026): GGG's tree data exports, kept up to date on this PC
+  pobImpact.gggTrees = new GggTrees(eventPipe, logger)
   const healthWatch = new HealthWatch(eventPipe, logger)
   pobImpact.onHealth = (s) => { healthWatch.record(s) }
   tray.pobDir = () => pobImpact.pobDir()

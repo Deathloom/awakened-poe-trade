@@ -209,9 +209,16 @@ export function generateAtlas (opts: GenOptions): GenResult {
   }
 }
 
-// how many notables each content has (to show next to the choice)
-export const CONTENT_NOTABLES: Record<string, number> = Object.fromEntries(CONTENTS.map(c => [c.id,
-  ATLAS.nodes.filter(n => n[3] === 1 && (isTypePicker(n) ? variantFor(n, c.re) != null : (c.re.test(textOf(n)) || variantFor(n, c.re) != null))).length]))
+// how many notables each content has (to show next to the choice); worked out
+// for the atlas tree in use (it can be swapped for GGG's newest export)
+let notablesFor: [unknown, Record<string, number>] | null = null
+export function contentNotables (): Record<string, number> {
+  if (notablesFor?.[0] !== ATLAS) {
+    notablesFor = [ATLAS, Object.fromEntries(CONTENTS.map(c => [c.id,
+      ATLAS.nodes.filter(n => n[3] === 1 && (isTypePicker(n) ? variantFor(n, c.re) != null : (c.re.test(textOf(n)) || variantFor(n, c.re) != null))).length]))]
+  }
+  return notablesFor[1]
+}
 
 // Deathloom fork (Q3): atlas notables that help one kind of Thread (Cheat sheets →
 // Thread planner). Same rules as the ready-made tree: a "more likely to be of type"

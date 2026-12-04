@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+- **Tree data straight from GGG, updated by itself** (PoE1 and PoE2): the app now gets GGG's official tree data exports (passive tree for PoE1 and PoE2, Atlas tree for PoE1; GGG publishes no PoE2 atlas data) at most once a day and keeps a copy on this PC, so a new patch's tree shows up without a new Orbhoarder release. The Atlas tree and **Make tree** use the newest atlas tree (the copy that came with the app when offline). The build tree map uses GGG's passive tree when the build is on the newest tree your Path of Building knows and GGG's tree has all its passives; otherwise Path of Building's layout, as before. Only the data is used, never GGG's art (the tree background still comes from your own PoB). The tree maps say where the data came from. Not affiliated with or endorsed by Grinding Gear Games.
+
 ## [1.0.107] - 2026-12-04
 
 ### Added
