@@ -27,6 +27,7 @@ import { DesktopWindow } from './windowing/DesktopWindow'
 import { OverlayController } from 'electron-overlay-window'
 import { GameLogWatcher } from './host-files/GameLogWatcher'
 import { HttpProxy } from './proxy'
+import { WikiData } from './WikiData'
 import { PobImpact } from './pob/PobImpact'
 import { GggTrees } from './pob/GggTrees'
 import { PobSync } from './pob/PobSync'
@@ -107,6 +108,8 @@ app.on('ready', async () => {
   const _neverSinkTiers = new NeverSinkTiers(eventPipe, logger)
   const _httpProxy = new HttpProxy(server, logger, (target, res) => { priceAlerts.onNinjaDownload(target, res.statusCode, res.body) },
     (target, res) => { problems.onNinja(target, res) })
+  // Deathloom fork: wiki drop data refreshed once a day (falls back to the bundled copy)
+  new WikiData(server, logger)
   // Deathloom fork: mod tier data follows game patches without a new release
   const modTierUpdater = new ModTierUpdater(logger)
   modTierUpdater.addRoutes(server)

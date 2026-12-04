@@ -1,16 +1,18 @@
 // Deathloom fork (Content value wave 2, 3 Dec 2026): Expedition, PoE1 and PoE2.
 // PoE1: the four factions' artifacts (Lesser → Exceptional), the vendor-refresh currencies,
 // Logbooks and the Expedition uniques. Which vendor takes which artifact / refresh
-// currency: Maxroll Expedition league + logbook guides; unique list: poedb Expedition
-// Logbook sidebar (which boss drops which unique is not on those pages, so rows don't say).
+// currency: Maxroll Expedition league + logbook guides. Uniques and divination cards, and
+// which boss drops them: the community wiki's drop sources (rowsFor, refreshed daily).
 // PoE2: the artifacts, Exotic Coinage and Logbooks (Maxroll PoE2 Expedition guide).
 // Anything else poe.ninja lists for Expedition is added from its whole list.
 // Pure data, checked in tests/content-value.test.mjs.
 import type { ContentDef, ContentRow } from './content-value'
+import { wikiItemsMatching, type WikiSources } from '../price-check/drop-info/wiki-content'
 
 const MAXROLL_LEAGUE = 'https://maxroll.gg/poe/leagues/expedition-league-guide'
 const MAXROLL_LOGBOOK = 'https://maxroll.gg/poe/currency/logbook-farming-guide'
-const POEDB_LOGBOOK = 'https://poedb.tw/us/Expedition_Logbook'
+const WIKI_EXPEDITION = 'https://www.poewiki.net/wiki/Expedition'
+const WIKI_EXPEDITION_POE2 = 'https://www.poe2wiki.net/wiki/Expedition'
 const MAXROLL_POE2 = 'https://maxroll.gg/poe2/resources/expedition'
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')
@@ -47,11 +49,20 @@ const refreshRow = (f: Faction): ContentRow => ({
   howTo: `Rerolls ${f.vendor}'s stock. Drops from Expedition chests and Logbook bosses. ${f.vendor === 'Tujen' ? 'The one most players want: sell spares in bulk.' : 'Sell spares on trade.'}`
 })
 
-// poedb Expedition Logbook sidebar (Expedition league uniques)
-const UNIQUES = [
-  "Cadigan's Crown", 'Elixir of the Unbroken Circle', 'Faithguard', "Medved's Challenge", 'Nightgrip',
-  "Olroth's Charge", "Olroth's Resolve", 'Starlight Chalice', "Vorana's March", "Vorana's Preparation"
-]
+// Uniques and cards whose wiki drop source is Expedition (encounters, Runic monsters,
+// Logbooks, the four bosses and Olroth). Empty until the wiki data has loaded.
+const EXPEDITION_RE = /Expedition|Logbook|Runic|Olroth|Medved|Vorana|Uhtred/
+export function expeditionWikiRows (wiki: WikiSources | null): ContentRow[] {
+  return wikiItemsMatching(wiki, EXPEDITION_RE, { classes: ['DivinationCard'] }).map(({ name, text, unique }): ContentRow => ({
+    id: `${unique ? 'uniq' : 'card'}-${slug(name)}`,
+    label: name,
+    tier: unique ? 'Expedition unique' : 'Card',
+    reward: [{ name, qty: 1 }],
+    cost: [],
+    kind: unique ? 'unique' : 'card',
+    howTo: `Wiki: ${text}`
+  }))
+}
 
 export const EXPEDITION_CONTENT_POE1: ContentDef = {
   id: 'expedition',
@@ -68,10 +79,10 @@ export const EXPEDITION_CONTENT_POE1: ContentDef = {
   sources: [
     { label: 'Expedition league guide (Maxroll)', url: MAXROLL_LEAGUE },
     { label: 'Logbook farming guide (Maxroll)', url: MAXROLL_LOGBOOK },
-    { label: 'Expedition Logbook (poedb)', url: POEDB_LOGBOOK }
+    { label: 'Expedition (PoE Wiki)', url: WIKI_EXPEDITION }
   ],
   updated: '2026-12-03',
-  hint: 'Each artifact row names the vendor that takes it. Click a row for how to get it, or a column name to sort.',
+  hint: 'Each artifact row names the vendor that takes it; unique and card rows say which boss or encounter drops them (PoE Wiki). Click a row for how to get it, or a column name to sort.',
   rows: [
     {
       id: 'logbook',
@@ -83,17 +94,9 @@ export const EXPEDITION_CONTENT_POE1: ContentDef = {
       howTo: 'Drops from Expedition monsters and chests (Dannig sometimes sells one). Craft it like a map and open it at Dannig in your hideout; the boss (Medved, Vorana, Uhtred or Olroth by faction) drops uniques, reroll currency and lots of artifacts. Price varies by faction and item level: check trade.'
     },
     ...FACTIONS.map(refreshRow),
-    ...FACTIONS.flatMap(f => TIERS.map(t => artifactRow(f, t))),
-    ...UNIQUES.map((name): ContentRow => ({
-      id: `uniq-${slug(name)}`,
-      label: name,
-      tier: 'Expedition unique',
-      reward: [{ name, qty: 1 }],
-      cost: [],
-      kind: 'unique',
-      howTo: 'Expedition unique (poedb lists it with Expedition): drops from Expedition encounters and Logbook bosses. Which boss drops it is not confirmed here.'
-    }))
+    ...FACTIONS.flatMap(f => TIERS.map(t => artifactRow(f, t)))
   ],
+  rowsFor: (_items, wiki) => [...EXPEDITION_CONTENT_POE1.rows, ...expeditionWikiRows(wiki)],
   ninjaRows: [
     { type: 'Artifact', top: 30, tier: 'Expedition', howTo: 'Expedition item listed on poe.ninja (Artifact list): drops from Expedition encounters and Logbooks.' }
   ]
@@ -114,7 +117,8 @@ export const EXPEDITION_CONTENT_POE2: ContentDef = {
     'Sell artifacts you don\'t spend on the Currency Exchange.'
   ],
   sources: [
-    { label: 'Expedition (Maxroll, PoE2)', url: MAXROLL_POE2 }
+    { label: 'Expedition (Maxroll, PoE2)', url: MAXROLL_POE2 },
+    { label: 'Expedition (PoE2 Wiki)', url: WIKI_EXPEDITION_POE2 }
   ],
   updated: '2026-12-03',
   rows: [
@@ -148,6 +152,7 @@ export const EXPEDITION_CONTENT_POE2: ContentDef = {
         : 'Drops from Expedition encounters. Spent at the Expedition vendors (Rog, Gwennen, Tujen) for their crafts; sell spares on the Currency Exchange.'
     }))
   ],
+  rowsFor: (_items, wiki) => [...EXPEDITION_CONTENT_POE2.rows, ...expeditionWikiRows(wiki)],
   ninjaRows: [
     { type: 'Expedition', top: 20, tier: 'Expedition', howTo: 'Expedition item listed on poe.ninja: drops from Expedition encounters and Logbooks.' }
   ]

@@ -4,9 +4,10 @@
 #     newest version tag. Published by GGG for tool makers.
 #   - Campaign route + quest gems: Exile Leveling (github.com/HeartofPhos/exile-leveling),
 #     MIT, attribution kept in the generated files.
-#   - Drop levels and drop sources (price check): the community wikis' item tables,
-#     poewiki.net and poe2wiki.net, CC BY-NC-SA 3.0, credited in the files and the app
-#     (tools/gen-wiki-drops.mjs). A wiki that is down only skips that part.
+#   - Drop levels and drop sources (price check, Content value, Advisor): the community
+#     wikis' Cargo tables, poewiki.net and poe2wiki.net, CC BY-NC-SA 3.0, credited in the
+#     files and the app (tools/gen-wiki-drops.mjs). The app refreshes its own copy daily;
+#     this is the bundled fallback. A wiki that is down only skips that part.
 #   - Mod tiers + spawn weights (price check): RePoE fork export of the game files
 #     (github.com/repoe-fork, MIT), tools/gen-mod-tiers.mjs. The app also refreshes
 #     this by itself (ModTierUpdater); this keeps the bundled copy current.

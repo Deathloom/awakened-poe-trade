@@ -57,6 +57,7 @@ Status: ✅ done · ⚠️ accepted / open (reason given) · Last full review: 2
 | 5.1 | HTTPS only for every remote call | ✅ |
 | 5.2 | GGG requests rate-limited and send `User-Agent: Orbhoarder/<version>` | ✅ |
 | 5.3 | poe.ninja: economy endpoints only, cached, via our own published JSON (their terms) | ⚠️ in progress (atlas "what pays", step 3) |
+| 5.4 | Community wikis (poewiki.net, poe2wiki.net): Cargo API JSON only (no page scraping), at most once a day, one request at a time 0.5 s apart, size-capped, parsed as data only; served to the windows from `userData/wiki-data` by exact file name | ✅ `WikiData.ts`, `tools/wiki-data.mjs` |
 
 ## 6. Updates and releases
 
