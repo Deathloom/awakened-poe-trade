@@ -27,9 +27,12 @@
           <span class="ml-auto text-gray-500 text-xs shrink-0">{{ ago(t.at) }}</span>
           <button class="ui-btn ui-btn-quiet shrink-0" title="Remove" @click="dismiss(t.id)"><i class="fas fa-times" /></button>
         </div>
-        <div class="truncate" :title="t.item">{{ t.item }}</div>
-        <div class="flex gap-x-2 text-xs text-gray-400">
-          <span class="text-yellow-300">{{ t.price }}</span>
+        <div class="flex items-center gap-x-1.5 min-w-0">
+          <item-icon :name="t.item" whisper size="w-6 h-6" />
+          <div class="truncate" :title="t.item">{{ t.item }}</div>
+        </div>
+        <div class="flex items-center gap-x-2 text-xs text-gray-400">
+          <span class="text-yellow-300 inline-flex items-center gap-x-0.5"><item-icon :name="currencyItemName(parsePrice(t.price)?.currency)" ns="ITEM" size="w-4 h-4" />{{ t.price }}</span>
           <span v-if="t.tab">tab "{{ t.tab.name }}" · left {{ t.tab.left }}, top {{ t.tab.top }}</span>
         </div>
         <div v-if="t.message" class="text-xs text-gray-500 truncate" :title="t.message">"{{ t.message }}"</div>
@@ -100,6 +103,9 @@
 </template>
 
 <script setup lang="ts">
+import ItemIcon from '@/web/ui/ItemIcon.vue'
+import { currencyItemName } from '@/web/ui/item-icon'
+import { parsePrice } from './sold-history'
 import { useNow } from '@/web/ui/use-now'
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { Host } from '@/web/background/IPC'

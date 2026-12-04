@@ -50,8 +50,13 @@
         <tbody class="lg-stagger">
           <tr v-for="r of rows" :key="r.key" class="border-t border-gray-800 hover:bg-gray-900">
             <td class="py-0.5 pr-1 max-w-0 w-full">
-              <div class="truncate" :title="r.label">{{ r.label }}</div>
-              <div class="text-gray-600 truncate">{{ categoryLabel(r.item.category) }}</div>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <item-icon :name="r.item.name" :ns="asIconNs(r.item.ns)" size="w-6 h-6" />
+                <div class="min-w-0">
+                  <div class="truncate" :title="r.label">{{ r.label }}</div>
+                  <div class="text-gray-600 truncate">{{ categoryLabel(r.item.category) }}</div>
+                </div>
+              </div>
             </td>
             <td class="text-right text-yellow-300 whitespace-nowrap pr-1">{{ price(r.item.chaos) }}</td>
             <td class="text-right whitespace-nowrap pr-1" :class="pctClass(r.trend?.change)">{{ pct(r.trend?.change) }}</td>
@@ -78,6 +83,8 @@
 </template>
 
 <script setup lang="ts">
+import ItemIcon from '@/web/ui/ItemIcon.vue'
+import { asIconNs } from '@/web/ui/item-icon'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { usePoeninja, type NinjaListing } from '@/web/background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
