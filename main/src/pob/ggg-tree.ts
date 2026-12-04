@@ -1,9 +1,10 @@
 // Deathloom fork (Gerhard 4 Dec 2026): GGG's official tree data exports
 // (pathofexile.com/developer/docs/data): skilltree-export (PoE1 passive tree),
 // poe2-skilltree-export (PoE2 passive tree) and atlastree-export (PoE1 Atlas
-// tree; GGG publishes no PoE2 atlas data). Only data.json is read: never the
-// art in those repos. Pure: turns data.json into the layouts the tree views
-// draw (unit-tested in tests/ggg-tree.test.mjs). Tree data (c) Grinding Gear
+// tree; GGG publishes no PoE2 atlas data). Pure: turns data.json into the
+// layouts the tree views draw (unit-tested in tests/ggg-tree.test.mjs). Atlas
+// art (Gerhard 4 Dec 2026, tree views only): data.json names GGG's own sprite
+// sheets on web.poecdn.com; GggTrees downloads them at run time, never bundled. Tree data (c) Grinding Gear
 // Games; Orbhoarder isn't affiliated with or endorsed by Grinding Gear Games.
 
 import type { PobTreeMapLayout, PobTreeMapNode } from '../../../ipc/types'
@@ -121,6 +122,68 @@ export interface GggAtlasLayout {
   arcs: Array<[number, number, number, number]>
   variants: Record<string, Array<[number, string[]]>>
   points: number | null
+  art?: GggAtlasArt
+}
+
+// Sheet coords: [x, y, w, h] in sheet pixels; zoom = GGG's imageZoomLevels
+// entry (1 sheet pixel = 1 / zoom tree units)
+export interface GggArtSheet { url: string, zoom: number, coords: Record<string, [number, number, number, number]> }
+export interface GggAtlasArt {
+  // one picture behind the whole tree: centre and side (tree units)
+  background?: GggArtSheet & { center: [number, number], size: number }
+  group?: GggArtSheet
+  // group art: [x, y, sprite name]
+  groups: Array<[number, number, string]>
+}
+
+// only GGG's own CDN, only passive-skill sheets
+export const GGG_ART_URL = /^https:\/\/web\.poecdn\.com\/image\/passive-skill\/[\w.-]+\.(webp|png|jpg)(\?[\w-]+)?$/
+
+// the file starts like the picture type its name says
+export function artBytesOk (buf: Uint8Array, ext: string): boolean {
+  const at = (i: number, ...b: number[]) => b.every((v, j) => buf[i + j] === v)
+  if (ext === 'png') return at(0, 0x89, 0x50, 0x4e, 0x47)
+  if (ext === 'jpg') return at(0, 0xff, 0xd8, 0xff)
+  if (ext === 'webp') return at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)
+  return false
+}
+
+// the sheet at the zoom level closest to 0.3835 (sharp enough, a few MB at most)
+function artSheet (sprite: unknown, names?: string[]): GggArtSheet | undefined {
+  if (!sprite || typeof sprite !== 'object') return undefined
+  const levels = Object.keys(sprite as Raw).filter(k => Number(k) > 0)
+  levels.sort((a, b) => Math.abs(Number(a) - 0.3835) - Math.abs(Number(b) - 0.3835))
+  const s = (sprite as Raw)[levels[0]] as Raw | undefined
+  if (!s || typeof s.filename !== 'string' || !GGG_ART_URL.test(s.filename) || !s.coords || typeof s.coords !== 'object') return undefined
+  const coords: GggArtSheet['coords'] = {}
+  for (const [k, c] of Object.entries(s.coords as Record<string, Raw>)) {
+    if (names && !names.includes(k)) continue
+    if ([c?.x, c?.y, c?.w, c?.h].every(v => typeof v === 'number' && v >= 0) && c.w > 0 && c.h > 0) coords[k] = [c.x, c.y, c.w, c.h]
+  }
+  return Object.keys(coords).length ? { url: s.filename, zoom: Number(levels[0]), coords } : undefined
+}
+
+function atlasArt (d: Raw, used: Set<string>): GggAtlasArt | undefined {
+  const sp = d.sprites as Raw | undefined
+  if (!sp) return undefined
+  const art: GggAtlasArt = { groups: [] }
+  const bg = artSheet(sp.atlasBackground)
+  const nums = [d.min_x, d.max_x, d.min_y, d.max_y]
+  if (bg && nums.every(v => typeof v === 'number')) {
+    // GGG's sheet is square; fit it over the whole tree
+    art.background = { ...bg, center: [Math.round((d.min_x + d.max_x) / 2), Math.round((d.min_y + d.max_y) / 2)], size: Math.round(Math.max(d.max_x - d.min_x, d.max_y - d.min_y)) }
+  }
+  art.group = artSheet(sp.groupBackground)
+  if (art.group) {
+    for (const k of used) {
+      const g = d.groups[k] as Raw | undefined
+      const img = g?.background?.image
+      if (typeof img !== 'string' || !art.group.coords[img] || typeof g?.x !== 'number' || typeof g?.y !== 'number') continue
+      const ox = Number(g.background.offsetX ?? 0); const oy = Number(g.background.offsetY ?? 0)
+      art.groups.push([Math.round(g.x + (Number.isFinite(ox) ? ox : 0)), Math.round(g.y + (Number.isFinite(oy) ? oy : 0)), img])
+    }
+  }
+  return art.background || art.groups.length ? art : undefined
 }
 
 // The Atlas tree, same output as tools/gen-atlas-tree.py (renderer/src/web/atlas/atlas-tree.json)
@@ -176,7 +239,8 @@ export function atlasLayout (data: unknown, version: string): GggAtlasLayout {
     if (g) groups[k] = [Math.round(g.x), Math.round(g.y)]
   }
   const points = d.points?.totalPoints
-  return { version, nodes, groups, orbitRadii: radii, links, arcs, variants, points: typeof points === 'number' ? points : null }
+  const art = atlasArt(d, used)
+  return { version, nodes, groups, orbitRadii: radii, links, arcs, variants, points: typeof points === 'number' ? points : null, ...(art ? { art } : {}) }
 }
 
 // Use GGG's passive tree layout only when it has every node the build (and the

@@ -1332,7 +1332,8 @@ type IpcAtlasFilesState =
 type IpcGggTreeRequest =
   Event<'CLIENT->MAIN::ggg-tree', {
     requestId: number
-    kind: 'atlas'
+    // atlas-art: the atlas export's art sheets (Gerhard 4 Dec 2026, tree views only)
+    kind: 'atlas' | 'atlas-art'
   }>
 type IpcGggTreeResult =
   Event<'MAIN->CLIENT::ggg-tree', {
@@ -1341,6 +1342,8 @@ type IpcGggTreeResult =
     layout?: unknown
     // when this PC last got it from GGG's export (ms)
     fetchedAt?: number
+    // atlas-art: data: URLs of the background and group-art sheets
+    art?: { background?: string, group?: string }
   }>
 
 // Deathloom fork: notes per build, in the player folder so build sync shares them:

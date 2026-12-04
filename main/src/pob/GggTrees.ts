@@ -5,6 +5,9 @@
 // with the ETag so an unchanged file isn't downloaded again. The converted
 // layout is cached in apt-data/ggg-trees; without it (offline, first start) the
 // tree views use PoB's layout (passive trees) or the bundled copy (Atlas tree).
+// Atlas tree art (Gerhard 4 Dec 2026, tree views only): the two sprite sheets the
+// atlas export names on GGG's own CDN (web.poecdn.com), downloaded when the atlas
+// tree is first shown and kept in apt-data/ggg-trees/art. Never bundled.
 
 import path from 'path'
 import { promises as fs } from 'fs'
@@ -12,14 +15,21 @@ import { app, net } from 'electron'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import type { PobTreeMapLayout } from '../../../ipc/types'
-import { GGG_TREE_URLS, atlasLayout, passiveLayout, type GggTreeKind } from './ggg-tree'
+import { GGG_ART_URL, artBytesOk, GGG_TREE_URLS, atlasLayout, passiveLayout, type GggAtlasLayout, type GggTreeKind } from './ggg-tree'
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 const MAX_BYTES = 40 * 1024 * 1024
 const TIMEOUT = 60_000
+const MAX_ART_BYTES = 12 * 1024 * 1024
+// bump when the converted layout changes shape: older caches are converted again
+const FORMAT = 2
 
-interface Cached { etag?: string, fetchedAt: number, checkedAt: number, layout: unknown }
+interface Cached { format?: number, etag?: string, fetchedAt: number, checkedAt: number, layout: unknown }
+
+export interface GggAtlasArtImages { background?: string, group?: string }
+
+const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }
 
 export class GggTrees {
   private cache = new Map<GggTreeKind, Cached | null>()
@@ -30,8 +40,14 @@ export class GggTrees {
 
   constructor (private server: ServerEvents, private logger: Logger) {
     this.server.onEventAnyClient('CLIENT->MAIN::ggg-tree', ({ requestId, kind }) => {
-      if (kind !== 'atlas') return
       const send = this.server.replyTo()
+      if (kind === 'atlas-art') {
+        void this.atlasArt().then((art) => {
+          send({ name: 'MAIN->CLIENT::ggg-tree', payload: { requestId, ok: art != null, art } })
+        })
+        return
+      }
+      if (kind !== 'atlas') return
       void this.get('atlas', true).then((c) => {
         send({ name: 'MAIN->CLIENT::ggg-tree', payload: { requestId, ok: c != null, layout: c?.layout, fetchedAt: c?.fetchedAt } })
       })
@@ -56,12 +72,85 @@ export class GggTrees {
     return this.cache.get(kind) ?? undefined
   }
 
+  // the atlas export's background and group-art sheets as data: URLs (cached on
+  // disk; a failed download is tried again after an hour)
+  async atlasArt (): Promise<GggAtlasArtImages | undefined> {
+    const art = ((await this.get('atlas', true))?.layout as GggAtlasLayout | undefined)?.art
+    if (!art) return undefined
+    const [background, group] = await Promise.all([this.image(art.background?.url), this.image(art.group?.url)])
+    void this.pruneArt([art.background?.url, art.group?.url])
+    return background || group ? { background, group } : undefined
+  }
+
+  private images = new Map<string, Promise<string | undefined>>()
+  private imageFailedAt = new Map<string, number>()
+  private image (url?: string): Promise<string | undefined> {
+    if (!url || !GGG_ART_URL.test(url)) return Promise.resolve(undefined)
+    if (Date.now() - (this.imageFailedAt.get(url) ?? 0) < HOUR) return Promise.resolve(undefined)
+    let p = this.images.get(url)
+    if (!p) {
+      p = this.loadImage(url).then((v) => {
+        if (!v) { this.images.delete(url); this.imageFailedAt.set(url, Date.now()) }
+        return v
+      })
+      this.images.set(url, p)
+    }
+    return p
+  }
+
+  private artName (url: string): { name: string, ext: string } {
+    const m = /\/([\w.-]+)\.(webp|png|jpg)(?:\?([\w-]+))?$/.exec(url)!
+    return { name: `${m[1]}${m[3] ? `-${m[3]}` : ''}.${m[2]}`, ext: m[2] }
+  }
+
+  private async loadImage (url: string): Promise<string | undefined> {
+    const { name, ext } = this.artName(url)
+    const file = path.join(this.dir, 'art', name)
+    let buf: Buffer | undefined
+    try { buf = await fs.readFile(file) } catch {}
+    if (!buf || !artBytesOk(buf, ext)) {
+      const ctl = new AbortController()
+      const timer = setTimeout(() => { ctl.abort() }, TIMEOUT)
+      try {
+        const res = await net.fetch(url, { signal: ctl.signal, redirect: 'error' })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        if (Number(res.headers.get('content-length') ?? 0) > MAX_ART_BYTES) throw new Error('too big')
+        buf = Buffer.from(await res.arrayBuffer())
+        if (buf.length > MAX_ART_BYTES) throw new Error('too big')
+        if (!artBytesOk(buf, ext)) throw new Error('not a picture')
+        await fs.mkdir(path.dirname(file), { recursive: true })
+        await fs.writeFile(file, buf)
+        this.logger.write(`info [GGG trees] atlas art ${name}: ${buf.length} bytes`)
+      } catch (e) {
+        this.logger.write(`warn [GGG trees] atlas art ${name}: ${(e as Error).message}`)
+        return undefined
+      } finally {
+        clearTimeout(timer)
+      }
+    }
+    return `data:${MIME[ext]};base64,${buf.toString('base64')}`
+  }
+
+  // old league sheets go once the new ones are in use
+  private async pruneArt (urls: Array<string | undefined>) {
+    const keep = new Set(urls.filter((u): u is string => !!u && GGG_ART_URL.test(u)).map(u => this.artName(u).name))
+    if (!keep.size) return
+    try {
+      const dir = path.join(this.dir, 'art')
+      for (const f of await fs.readdir(dir)) {
+        if (!keep.has(f) && /^[\w.-]+\.(webp|png|jpg)$/.test(f)) await fs.unlink(path.join(dir, f)).catch(() => {})
+      }
+    } catch {}
+  }
+
   private file (kind: GggTreeKind) { return path.join(this.dir, `${kind}.json`) }
 
   private async readDisk (kind: GggTreeKind): Promise<Cached | null> {
     try {
       const c = JSON.parse(await fs.readFile(this.file(kind), 'utf8')) as Cached
-      return c && typeof c.fetchedAt === 'number' && typeof c.checkedAt === 'number' && c.layout ? c : null
+      if (!(c && typeof c.fetchedAt === 'number' && typeof c.checkedAt === 'number' && c.layout)) return null
+      // made by an older version: use it, but download and convert again now
+      return c.format === FORMAT ? c : { ...c, etag: undefined, checkedAt: 0 }
     } catch {
       return null
     }
@@ -97,7 +186,7 @@ export class GggTrees {
           ? atlasLayout(data, `GGG export ${new Date(now).toISOString().slice(0, 10)}`)
           : passiveLayout(data, kind)
         if (layout.nodes.length < 100) throw new Error('too few nodes')
-        next = { etag: res.headers.get('etag') ?? undefined, fetchedAt: now, checkedAt: now, layout }
+        next = { format: FORMAT, etag: res.headers.get('etag') ?? undefined, fetchedAt: now, checkedAt: now, layout }
         this.logger.write(`info [GGG trees] ${kind}: ${layout.nodes.length} nodes`)
       } else {
         throw new Error(`HTTP ${res.status}`)
