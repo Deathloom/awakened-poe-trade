@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- **Worth picking up? (NeverSink tiers)** (price check, PoE1 and PoE2): a line under the drop info says how NeverSink's loot filter tiers the item (top, high, mid, low or lowest tier) and whether it is worth picking up, also when poe.ninja has no price. Uniques by their base (unidentified ones too, with "some uniques on this base are valuable" for NeverSink's mixed tiers), crafting bases by item level, currency, fragments and divination cards. The tiers update by themselves: the app checks NeverSink's GitHub at most once a day per game and keeps the last copy, with a copy built in for when it is offline. Credit: NeverSink's Indepth Loot Filter (MIT, © NeverSink), also in Settings → About.
+
 ## [1.0.107] - 2026-12-04
 
 ### Added
