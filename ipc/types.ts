@@ -1268,11 +1268,11 @@ export interface AtlasFilesState {
   // name the save / rename ended up with
   saved?: string
 }
-// Deathloom fork (N12, N14): group files (league race card, shopping list) in the
+// Deathloom fork (N12, N14): group files (league race card, shopping list, league goals) in the
 // player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
 export interface GroupFile {
   player: string
-  kind: 'race' | 'shopping'
+  kind: 'race' | 'shopping' | 'goals'
   data: Record<string, unknown>
   at: number
   own: boolean
@@ -1287,7 +1287,7 @@ export interface GroupFilesState {
 type IpcGroupFilesRequest =
   Event<'CLIENT->MAIN::group-files', {
     op: 'list' | 'write' | 'remove'
-    kind?: 'race' | 'shopping'
+    kind?: 'race' | 'shopping' | 'goals'
     data?: Record<string, unknown>
   }>
 type IpcGroupFilesState =

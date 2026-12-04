@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 - **Jump to anything** (Ctrl+K, PoE1 and PoE2): type a few letters of any tab, sub-tab, tool or settings page and press Enter to go there. Works in the Orbhoarder window (also the 🔍 at the top) and over the game, where it opens the window on that place and gives the game its focus back. Recent picks show first; tools switched off in the Switchboard and PoE1-only places in PoE2 are left out. Change or clear the key in Settings → Hotkeys; if another hotkey already has Ctrl+K, that one keeps it and Settings says so.
+- **League goals for your group** (Friends → Goals, PoE1 and PoE2): set goals for the league with your friends (a tick such as "Reach level 90", or a count such as 50 divines; quick ideas included) and tick off your own progress by hand; nothing is read from the game. Everyone's progress shows under each goal, with how many finished it. Share it with your build-sharing group ("Share my goals with my group", off until you turn it on) or copy a share string into chat: a friend pastes it under Import to get the same goals and see your progress. Each game and league keeps its own board, on this PC.
 
 ## [1.0.106] - 2026-12-04
 
