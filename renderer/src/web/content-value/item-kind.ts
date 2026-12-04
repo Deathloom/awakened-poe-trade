@@ -69,7 +69,10 @@ const BY_CATEGORY: Record<string, ItemKind> = {
   'breach-catalyst': 'catalyst',
   'cluster-jewels': 'jewel',
   'base-types': 'base',
-  'beasts': 'beast'
+  'beasts': 'beast',
+  'vials': 'currency',
+  'temples': 'map',
+  'abyssal-bones': 'currency'
 }
 
 // poe.ninja overview type → kind, when a listing has no category
@@ -103,7 +106,10 @@ const BY_TYPE: Record<string, ItemKind> = {
   Breach: 'catalyst',
   ClusterJewel: 'jewel',
   BaseType: 'base',
-  Beast: 'beast'
+  Beast: 'beast',
+  Vial: 'currency',
+  IncursionTemple: 'map',
+  Abyss: 'currency'
 }
 
 export function itemKindOf (p: { ns?: string, category?: string, type?: string } | null | undefined): ItemKind {
