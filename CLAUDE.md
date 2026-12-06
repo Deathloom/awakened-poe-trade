@@ -29,6 +29,12 @@ Read ONLY the Notion page "Orbhoarder handoff — start here (living page)" (htt
 ## Safety
 - Ask before anything destructive. No secrets anywhere (they live in Vaultwarden).
 
+## Tools (plugins)
+- Every PR: review with code-review and Claude Security before merging.
+- Before adding an npm dependency: run dependency-evaluator.
+- UI or look work: use frontend-design. Attach Playwright screenshots of changed renderer screens to the PR.
+- Use typescript-lsp / lua-lsp to trace definitions and callers instead of whole-repo greps.
+
 ## This repo (awakened-poe-trade, the Orbhoarder app)
 - Branch from origin/dev, PR base = dev, fill in .github/pull_request_template.md. CHANGELOG.md line at the END of [Unreleased] with (#PR); skip for docs-only PRs.
 - Local checks (only for touched code): `node tests/run.mjs` (after npm ci in main), main `npx tsc --noEmit -p .`, renderer `npx eslint <files>`, `npx vue-tsc --noEmit -p .`, `npx vite build`. New pure logic gets a tests/*.test.mjs.
