@@ -29,3 +29,10 @@ test('a list taller than the window scrolls inside itself, on the roomier side',
   assert.ok(p.top >= 0)
   assert.equal(p.maxHeight, 400 - 4 - 4)
 })
+
+test('a menu wider than a narrow window is capped to the window', () => {
+  const p = placeMenu(btn(100, 100), { width: 192, height: 50 }, { width: 180, height: 600 }, true)
+  assert.equal(p.left, 4)
+  assert.equal(p.maxWidth, 172)
+  assert.ok(p.left + Math.min(192, p.maxWidth) <= 176)
+})

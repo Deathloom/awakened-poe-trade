@@ -5,7 +5,7 @@
 
 export interface Rect { top: number, bottom: number, left: number, right: number }
 export interface Size { width: number, height: number }
-export interface MenuPlace { top: number, left: number, maxHeight: number }
+export interface MenuPlace { top: number, left: number, maxHeight: number, maxWidth: number }
 
 const GAP = 4
 const EDGE = 4
@@ -17,8 +17,11 @@ export function placeMenu (btn: Rect, menu: Size, view: Size, alignRight: boolea
   const room = Math.max(0, up ? above : below)
   const h = Math.min(menu.height, room)
   const top = up ? btn.top - GAP - h : btn.bottom + GAP
-  let left = alignRight ? btn.right - menu.width : btn.left
-  left = Math.min(left, view.width - EDGE - menu.width)
+  // never wider than the window (a narrow panel window)
+  const maxWidth = Math.max(0, view.width - 2 * EDGE)
+  const w = Math.min(menu.width, maxWidth)
+  let left = alignRight ? btn.right - w : btn.left
+  left = Math.min(left, view.width - EDGE - w)
   left = Math.max(EDGE, left)
-  return { top: Math.round(top), left: Math.round(left), maxHeight: Math.floor(room) }
+  return { top: Math.round(top), left: Math.round(left), maxHeight: Math.floor(room), maxWidth: Math.floor(maxWidth) }
 }
