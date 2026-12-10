@@ -15,6 +15,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 - **PoE2 1.0 names** (PoE2): Essence and Delirium tips say Forgemaster's Bench (GGG renamed the Reforging Bench in 1.0.0); the PoE2 strategy table's unsure note lists the 1.0 changes that affect it (new core Atlas tree, Amanamu omens now a chance drop, Chaotic Ritual omens removed). (#494)
 - **Path of Building updated in both forks** (PoE1 + PoE2): the sign-in with your Path of Exile account now uses secure random numbers, and Ctrl+click on a link in a notes field opens only web links (a shared build can no longer start a file or program that way). (#495)
+- **New ready-made Mapping layout on the All tab** (PoE1 + PoE2): left Build and Tree map; middle This session with Map mods and Farming (PoE2: Farming and Boss readiness, as PoE2 has no Map mods panel); right Atlas tree (PoE1) and Cheat sheets. Only the default changes: a Mapping layout you already saved stays as it is (Edit layout → Layout → Mapping puts the new one in). (#496)
+- **"⋯" menus no longer cut off** (PoE1 + PoE2): a menu opened near the bottom of a panel (Market → Watched, Shopping, Sell list…) now opens above the button when there is no room below and always stays fully inside the window, instead of being clipped by the panel. (#496)
 
 ## [1.0.108] - 2026-12-04
 

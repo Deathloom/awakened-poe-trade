@@ -171,6 +171,7 @@ const MODULES = {
   'notice-log': 'renderer/src/web/notice-log/notice-log.ts',
   'desktop-tabs': 'renderer/src/web/desktop/tabs.ts',
   'all-panels': 'renderer/src/web/desktop/all-panels.ts',
+  'menu-place': 'renderer/src/web/ui/menu-place.ts',
   'panel-names': 'renderer/src/web/desktop/panel-names.ts',
   'panel-defs': 'renderer/src/web/desktop/panel-defs.ts',
   'panels-where': 'renderer/src/web/desktop/panels.ts',
