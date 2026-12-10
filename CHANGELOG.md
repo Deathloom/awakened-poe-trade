@@ -11,6 +11,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Fixed
 - **Mapping layout has Build again** (PoE1 and PoE2): the ready-made Mapping layout on the All tab lost the Build panel (gear, gems, tree) in 1.0.108; it is back at the top of the first column. A Mapping layout you saved without it gets Build added once; your sizes and other panels stay, and removing it again sticks.
 
+### Changed
+- **PoE2 1.0 names** (PoE2): Essence and Delirium tips say Forgemaster's Bench (GGG renamed the Reforging Bench in 1.0.0); the PoE2 strategy table's unsure note lists the 1.0 changes that affect it (new core Atlas tree, Amanamu omens now a chance drop, Chaotic Ritual omens removed). (#PR)
+
 ## [1.0.108] - 2026-12-04
 
 ### Added
