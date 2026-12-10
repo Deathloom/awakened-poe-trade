@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 - **PoE2 1.0 names** (PoE2): Essence and Delirium tips say Forgemaster's Bench (GGG renamed the Reforging Bench in 1.0.0); the PoE2 strategy table's unsure note lists the 1.0 changes that affect it (new core Atlas tree, Amanamu omens now a chance drop, Chaotic Ritual omens removed). (#494)
+- **Path of Building updated in both forks** (PoE1 + PoE2): the sign-in with your Path of Exile account now uses secure random numbers, and Ctrl+click on a link in a notes field opens only web links (a shared build can no longer start a file or program that way). (#495)
 
 ## [1.0.108] - 2026-12-04
 
