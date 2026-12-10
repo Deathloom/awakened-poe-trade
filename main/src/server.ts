@@ -82,6 +82,8 @@ if (!process.env.VITE_DEV_SERVER_URL) {
         // (no inline or injected scripts, no plugins), no <base> tricks, the page
         // can't be framed by other sites and forms only post back to the app
         res.setHeader('content-security-policy', APP_CSP)
+        // the phone link's key must not leak in a Referer to anything the page loads
+        res.setHeader('referrer-policy', 'no-referrer')
         break;
       case '.js': res.setHeader('content-type', 'text/javascript'); break;
       case '.json': res.setHeader('content-type', 'application/json'); break;

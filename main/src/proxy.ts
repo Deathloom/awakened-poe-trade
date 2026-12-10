@@ -8,6 +8,7 @@ import {
   isCacheableProxyRequest, ResponseCache, LastGoodStore, staleResponse,
   type CachedResponse, type LastGood, type LastGoodBackend
 } from './proxy-cache'
+import { forwardedRequestHeaders } from './proxy-headers'
 
 // Deathloom fork: identify the tool on every request it forwards (GGG asks third-party
 // tools to say who they are). Keeps Electron's browser string so nothing breaks.
@@ -132,7 +133,8 @@ export class HttpProxy {
         url: 'https://' + target,
         method: req.method,
         headers: {
-          ...req.headers,
+          // allow-list: never the remote-access key's cookie, referer or authorization
+          ...forwardedRequestHeaders(req.headers),
           // Deathloom fork (17 Nov 2026): GGG's sites get exactly the same browser
           // string as the "Browser" window. Cloudflare ties its check (cf_clearance)
           // to that string: a different one meant passing the check in the Browser

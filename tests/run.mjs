@@ -16,6 +16,8 @@ mkdirSync(out, { recursive: true })
 const MODULES = {
   'request-guard': 'main/src/request-guard.ts',
   'proxy-cache': 'main/src/proxy-cache.ts',
+  'proxy-headers': 'main/src/proxy-headers.ts',
+  'strip-key': 'renderer/src/web/strip-key.ts',
   'ninja-poe2': 'renderer/src/poe2/web/background/ninja-poe2.ts',
   'trade-cache': 'renderer/src/web/price-check/trade/Cache.ts',
   'listing-quality': 'renderer/src/web/price-check/trade/listing-quality.ts',
