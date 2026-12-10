@@ -65,7 +65,7 @@ export interface AllLayout { v: 1, cols: LayoutCol[] }
 export type PresetId = 'levelling' | 'mapping' | 'trader'
 export const PRESETS: ReadonlyArray<{ id: PresetId, label: string, title: string }> = [
   { id: 'levelling', label: 'Levelling', title: 'Guide big, tree map, build progress, pace, Lab and bench recipes, trades and cheat sheets' },
-  { id: 'mapping', label: 'Mapping', title: 'Build, atlas tree, tree map, This session, Farming, Map mods, Boss readiness, price alerts, cheat sheets and trades' },
+  { id: 'mapping', label: 'Mapping', title: 'Build and tree map; This session, Map mods and Farming (PoE2: Farming and Boss readiness); atlas tree and cheat sheets' },
   { id: 'trader', label: 'Trader', title: 'Trade companion, price alerts, Market search, Market and Bulk sell' }
 ]
 
@@ -90,21 +90,23 @@ const LEVELLING: Record<Game, Spec> = {
   ]
 }
 
-// Mapping: Build (gear, gems, tree) on top as in Gerhard's own Mapping layout
-// (17 Nov; dropped by mistake on 1 Dec, back 4 Dec), atlas tree and the tree map
-// (you still level in maps), the session with Farming and the map mods, boss
-// readiness, price alerts, cheat sheets and trades. Loot split is one click away
-// (Add panel) for parties in PoE1.
+// Mapping (Gerhard, 10 Dec 2026): Build and the tree map on the left, This
+// session in the middle with the two panels used on every map, the atlas tree
+// and cheat sheets on the right. Middle picks: Map mods (is this map safe for my
+// build) and Farming (profit per map, what this strategy makes) in PoE1; PoE2 has
+// no Map mods or atlas tree panel yet, so Farming and Boss readiness (is the
+// build ready for this tier's bosses). Trades, alerts and Loot split are one
+// click away (Add panel). Saved Mapping layouts are not touched.
 const MAPPING: Record<Game, Spec> = {
   poe1: [
-    [0.34, [['gear', 0.45], ['atlas', 0.3], ['tree', 0.25]]],
-    [0.33, [['session', 0.4], ['farm', 0.3], ['mods', 0.3]]],
-    [0.33, [['boss', 0.25], ['alerts', 0.15], ['cheats', 0.35], ['trades', 0.25]]]
+    [0.34, [['gear', 0.55], ['tree', 0.45]]],
+    [0.33, [['session', 0.4], ['mods', 0.3], ['farm', 0.3]]],
+    [0.33, [['atlas', 0.5], ['cheats', 0.5]]]
   ],
   poe2: [
-    [0.34, [['gear', 0.45], ['tree', 0.3], ['session', 0.25]]],
-    [0.33, [['farm', 0.45], ['boss', 0.25], ['split', 0.3]]],
-    [0.33, [['alerts', 0.15], ['cheats', 0.5], ['trades', 0.35]]]
+    [0.34, [['gear', 0.55], ['tree', 0.45]]],
+    [0.33, [['session', 0.4], ['farm', 0.35], ['boss', 0.25]]],
+    [0.33, [['cheats', 1]]]
   ]
 }
 

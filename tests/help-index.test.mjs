@@ -96,6 +96,14 @@ test('ready-made layouts: valid, per game, no PoE1-only panels in PoE2', () => {
   assert.ok(lev[0] === 'guide')
   // Mapping keeps Build (gear, gems, tree) in both games (lost on 1 Dec, back 4 Dec)
   for (const game of GAMES) assert.ok(panels.presetLayout('mapping', game).cols.some(c => c.items.some(i => i.id === 'gear')), `mapping ${game} has Build`)
+  // Mapping (Gerhard 10 Dec): left Build + tree map, middle This session + 2, right atlas tree (PoE1) + cheat sheets
+  for (const game of GAMES) {
+    const cols = panels.presetLayout('mapping', game).cols.map(c => c.items.map(i => i.id))
+    assert.deepEqual(cols[0], ['gear', 'tree'], `mapping ${game} left`)
+    assert.equal(cols[1][0], 'session', `mapping ${game} middle`)
+    assert.equal(cols[1].length, 3, `mapping ${game} middle has two more`)
+    assert.deepEqual(cols[2], game === 'poe1' ? ['atlas', 'cheats'] : ['cheats'], `mapping ${game} right`)
+  }
   const trader = panels.presetLayout('trader', 'poe2').cols.flatMap(c => c.items.map(i => i.id))
   for (const id of ['trades', 'search', 'market', 'bulk']) assert.ok(trader.includes(id), id)
 })
