@@ -8,9 +8,10 @@
 // Pure logic only (no Electron), tested in tests/pob2-lite.test.mjs. Named pob2-pin.ts
 // (audit 3 Dec): pob2-lite.ts clashed with Pob2Lite.ts on case-insensitive disks.
 
-// Deathloom/PathOfBuilding-PoE2 master d03dfa4 ("Release for Orbhoarder: manifest for
-// dev@2b29a3a"): upstream dev 601768b (v0.23.1 + SimpleGraphic 2.5.6 DLLs) + fork PRs #1-#5
-export const POB2_PIN = 'd03dfa43e7e9e2ec2b343eb96fdca9ac51d01ebf'
+// Deathloom/PathOfBuilding-PoE2 master ae7a86a ("Release for Orbhoarder: manifest for
+// dev@8767d1c"): d03dfa4 + fork PRs #6-#8 (security fixes: secure PKCE random, Ctrl+click http(s) only).
+// The helper files below are byte-identical to the ones at d03dfa4 (hashes unchanged).
+export const POB2_PIN = 'ae7a86a3ddf41ef83f6b92e957548501c7cf97c2'
 export const POB2_VERSION = '0.23.1'
 export const POB2_RAW_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/'
 // as named in PoB-PoE2's manifest (its own installer renames it with real spaces)
