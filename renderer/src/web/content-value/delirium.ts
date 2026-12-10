@@ -82,7 +82,7 @@ export const DELIRIUM_POE1: ContentDef = {
 
 const POE2_SPLINTER_HOW = 'Splinters drop from Delirium monsters in higher tier waystones.'
 
-// lowest → highest; 3 of one upgrade to 1 of the next at the Reforging Bench
+// lowest → highest; 3 of one upgrade to 1 of the next at the Forgemaster's Bench
 export const EMOTION_ORDER = ['Ire', 'Guilt', 'Greed', 'Paranoia', 'Envy', 'Disgust', 'Despair', 'Fear', 'Suffering', 'Isolation'] as const
 const EMOTION_RE = /\bLiquid (?!Verisium)(\w+)$/
 
@@ -112,7 +112,7 @@ export function delirium2Rows (items: readonly PriceLookup[]): ContentRow[] {
         tier: 'upgrade',
         reward: [{ name: to.name, qty: 1 }],
         cost: [{ name: from.name, qty: 3 }],
-        howTo: `Reforging Bench: 3 ${from.name} make 1 ${to.name}. Worth it when the profit is positive; otherwise sell the 3.`
+        howTo: `Forgemaster's Bench: 3 ${from.name} make 1 ${to.name}. Worth it when the profit is positive; otherwise sell the 3.`
       })
     }
   }
@@ -128,7 +128,7 @@ export const DELIRIUM_POE2: ContentDef = {
     'Take the Delirium atlas nodes, then run waystones with a Delirium Mirror, or put a Delirium Precursor Tablet in a Tower to guarantee one.',
     'Kill as much as you can in the fog: the reward bar sets how many emotions drop.',
     'Simulacrum Splinters drop from Delirium monsters in higher tier waystones; sell them or combine 300 into a Simulacrum (compare the two rows below).',
-    'Upgrade emotions at the Reforging Bench (3 → 1 of the next) only when the upgrade row shows a profit.',
+    'Upgrade emotions at the Forgemaster\'s Bench (3 → 1 of the next) only when the upgrade row shows a profit.',
     'Ancient emotions (Time-Lost jewel instills) need the Delirium atlas tree nodes.'
   ],
   sources: [

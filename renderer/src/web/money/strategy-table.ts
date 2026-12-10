@@ -266,7 +266,7 @@ function fub2 (label: string, variant: string): TreeLink {
 const POE2: StrategyTable = {
   league: '0.5.5 Forbidden Rites',
   updated: '2026-12-04',
-  unsure: 'Unsure: PoE2 rows are from 0.5.5 guides (Sep 2026). 1.0 (11 Dec) may change tablets, nodes and drop rates; your own runs replace them after 10 maps.',
+  unsure: 'Unsure: PoE2 rows are from 0.5.5 guides (Sep 2026). 1.0 (11 Dec) rebuilt the core Atlas tree (75 points), so node names here are from 0.5; Amanamu void omens are now a chance drop and the Chaotic Ritual omens are gone. Your own runs replace these rows after 10 maps.',
   strategies: [
     {
       id: 'p2-abyss-omens',
