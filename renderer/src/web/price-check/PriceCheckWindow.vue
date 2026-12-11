@@ -131,6 +131,8 @@ import { PriceCheckWidget, WidgetManager, WidgetSpec } from '../overlay/interfac
 import InstantCard from './instant-card/InstantCard.vue'
 import { cardRect, type InstantCardData, type Rect } from './instant-card/instant-card'
 import { poe1CardData } from './instant-card/poe1-card'
+import { cheapFind } from '../market-history/vendor-trash'
+import { noteCheap } from '../market-history/loot-filter-store'
 import OpenAs from '../item-check/OpenAs.vue'
 import CheckNextHint from '../item-check/CheckNextHint.vue'
 import { checkView, toggleKind, type CheckView, type ToggleKind } from '@ipc/check-route'
@@ -353,6 +355,14 @@ export default defineComponent({
       }
       card.value = nextCard
       lastFrom = e.position
+      // backlog #31: cheap finds are offered for hiding in the loot filter
+      if (nextCard) {
+        const pi = parsed?.isOk() ? parsed.value : null
+        const find = cheapFind(pi ? pi.info.refName : nextCard.name, nextCard.each, nextCard.unit,
+          // (captured beasts: a filter doesn't name them by the beast)
+          pi ? (pi.rarity === ItemRarity.Unique || pi.category === ItemCategory.CapturedBeast) : /^Rarity: Unique$/m.test(e.clipboard))
+        if (find) noteCheap(find)
+      }
 
       if (nextCard) {
         const fs = AppConfig().fontSize

@@ -30,6 +30,7 @@ const MODULES = {
   'respec': 'renderer/src/web/pob/respec.ts',
   'best-mods': 'renderer/src/web/pob/best-mods.ts',
   'league-compare': 'renderer/src/web/market-history/league-compare.ts',
+  'vendor-trash': 'renderer/src/web/market-history/vendor-trash.ts',
   'instant-card': 'renderer/src/web/price-check/instant-card/instant-card.ts',
   'build-files': 'main/src/pob/BuildFiles.ts',
   'report-scrub': 'main/src/report-scrub.ts',
