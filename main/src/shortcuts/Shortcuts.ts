@@ -27,6 +27,10 @@ export class Shortcuts {
   private actions: ShortcutAction[] = []
   private stashScroll = false
   private logKeys = false
+  // Deathloom fork (backlog #8): for the health check
+  private hotkeysTaken: string[] = []
+  private hotkeysReserved: string[] = []
+  private hotkeysTried = false
   private areaTracker: WidgetAreaTracker
   private clipboard: HostClipboard
   // Deathloom fork: set by main once the HUD window exists
@@ -135,8 +139,10 @@ export class Shortcuts {
       'ArrowUp', 'ArrowRight', 'ArrowLeft'
     ])
 
+    this.hotkeysReserved = []
     for (const action of actions) {
       if (allShortcuts.has(action.shortcut) && action.action.type !== 'test-only') {
+        this.hotkeysReserved.push(action.shortcut)
         this.logger.write(`error [Shortcuts] Hotkey "${action.shortcut}" reserved by the game will not be registered.`)
       }
     }
@@ -156,7 +162,18 @@ export class Shortcuts {
       action.action.type === 'toggle-overlay')
   }
 
+  // Deathloom fork (backlog #8): hotkeys for the health check
+  hotkeyState () {
+    return { taken: [...this.hotkeysTaken], reserved: [...this.hotkeysReserved], tried: this.hotkeysTried }
+  }
+
+  async ocrReady (): Promise<boolean> {
+    return await this.ocrWorker.isReady()
+  }
+
   private register () {
+    this.hotkeysTried = true
+    this.hotkeysTaken = []
     for (const entry of this.actions) {
       const isOk = globalShortcut.register(shortcutToElectron(entry.shortcut), () => {
         if (this.logKeys) {
@@ -275,6 +292,7 @@ export class Shortcuts {
       })
 
       if (!isOk) {
+        if (entry.action.type !== 'test-only') this.hotkeysTaken.push(entry.shortcut)
         this.logger.write(`error [Shortcuts] Failed to register a shortcut "${entry.shortcut}". It is already registered by another application.`)
       }
 
