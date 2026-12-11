@@ -35,6 +35,7 @@ const MODULES = {
   'poe2-waystone-rules': 'renderer/src/web/map-check/poe2-waystone-rules.ts',
   'map-scan': 'renderer/src/web/map-check/map-scan.ts',
   'map-value': 'renderer/src/web/map-check/map-value.ts',
+  'map-profit': 'renderer/src/web/map-check/map-profit.ts',
   'pob-unique-prices': 'renderer/src/web/background/pob-unique-prices.ts',
   'pob-unique-prices-main': 'main/src/pob/PobUniquePrices.ts',
   'check-route': 'ipc/check-route.ts',
