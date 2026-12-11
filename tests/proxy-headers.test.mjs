@@ -3,7 +3,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { forwardedRequestHeaders } = await import('./.build/proxy-headers.mjs')
+const mod = await import('./.build/proxy-headers.mjs')
+const { forwardedRequestHeaders } = mod
 const { urlWithoutKey } = await import('./.build/strip-key.mjs')
 
 test('proxy drops cookie, referer and authorization, keeps what the trade site needs', () => {
@@ -31,4 +32,14 @@ test('page URL loses the key but keeps other parameters and the hash', () => {
 
 test('page URL with only the key becomes the bare path', () => {
   assert.equal(urlWithoutKey('http://192.168.0.5:47284/?key=abc'), '/')
+})
+
+test('shared poe.ninja lists are asked for in full: no conditional headers (no bodiless 304)', () => {
+  const { sharedListRequestHeaders } = mod
+  assert.deepEqual(sharedListRequestHeaders({
+    accept: 'application/json',
+    'if-none-match': 'W/"abc"',
+    'If-Modified-Since': 'Thu, 10 Dec 2026 15:31:00 GMT',
+    cookie: 'orbhoarder_key=SECRET'
+  }), { accept: 'application/json' })
 })

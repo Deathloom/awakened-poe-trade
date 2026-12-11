@@ -28,3 +28,18 @@ export function forwardedRequestHeaders (
   }
   return out
 }
+
+// Deathloom fork (11 Dec 2026): the shared poe.ninja price lists (proxy-cache.ts)
+// are fetched by main for every window, so they must be asked for in full. A window's
+// own browser cache adds If-None-Match / If-Modified-Since; poe.ninja then answers
+// 304 with no body whenever the list hasn't changed (an unindexed league such as
+// PoE2 Standard before 1.0 never changes), which main took for "poe.ninja is down".
+const CONDITIONAL_REQUEST_HEADERS = new Set(['if-none-match', 'if-modified-since'])
+
+export function sharedListRequestHeaders (
+  incoming: Record<string, string | string[] | undefined>
+): Record<string, string | string[]> {
+  const out = forwardedRequestHeaders(incoming)
+  for (const key of CONDITIONAL_REQUEST_HEADERS) delete out[key]
+  return out
+}

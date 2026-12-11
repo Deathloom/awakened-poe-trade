@@ -535,7 +535,8 @@ export class PobImpact {
     if (this.proc) {
       this.proc.kill()
     }
-    this.cleanup(new Error('Path of Building stopped'))
+    // on purpose (a PoB update, a settings change): not counted as a failed answer
+    this.cleanup(Object.assign(new Error('Path of Building stopped'), { pobStopped: true }))
   }
 
   private cleanup (err: Error) {
@@ -640,8 +641,11 @@ export class PobImpact {
             if (reply.ok) p.resolve(reply)
             else {
               const msg = String(reply.error ?? 'Unknown error')
-              if (isCodeError(msg)) this.onCodeError(msg)
-              p.reject(new Error(msg))
+              const codeError = isCodeError(msg)
+              if (codeError) this.onCodeError(msg)
+              // Deathloom fork (11 Dec 2026): PoB answered, just not with a result (no
+              // build, an item it can't use): that's not a failed answer in Speed and crashes
+              p.reject(Object.assign(new Error(msg), { pobAnswered: !codeError }))
             }
           }
         }
@@ -667,7 +671,11 @@ export class PobImpact {
       }, timeout)
       this.pending.set(id, {
         resolve: (r) => { took(true); resolve(r) },
-        reject: (e) => { took(false); reject(e) },
+        reject: (e) => {
+          const why = e as Error & { pobAnswered?: boolean, pobStopped?: boolean }
+          if (!why.pobStopped) took(why.pobAnswered === true)
+          reject(e)
+        },
         timer
       })
       proc.stdin.write(JSON.stringify({ id, cmd, ...params }) + '\n')
