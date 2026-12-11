@@ -26,7 +26,8 @@ const PREF_KEY = 'deathloom.all-layout.pref.v1'
 const PHASE_KEY = 'deathloom.all-layout.phase.v1'
 const MAP_TREE_KEY = 'deathloom.all-layout.mapping.tree.v1'
 const MAP_GEAR_KEY = 'deathloom.all-layout.mapping.gear.v1'
-const MAP_DEC10_KEY = 'deathloom.all-layout.mapping.dec10.v1'
+// 11 Dec: new key so layouts moved to the 10 Dec default move on once more
+const MAP_DEC10_KEY = 'deathloom.all-layout.mapping.dec11.v1'
 
 // app review wave S2: ready-made layouts per game (all-panels.ts)
 const game = (): Game => (AppConfig() as Config | null)?.game === 'poe2' ? 'poe2' : 'poe1'

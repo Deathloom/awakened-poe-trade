@@ -42,13 +42,16 @@ export function addGearOnce<T extends LayoutLike> (l: T): T {
 }
 
 // Mapping layouts still exactly as an old ready-made Mapping layout left them
-// (1 Dec / 4 Dec, PoE1 or PoE2; panel order only, sizes may differ) were never
-// arranged by the player: they move once to the 10 Dec default (Gerhard: left
+// (1 Dec / 4 Dec / 10 Dec, PoE1 or PoE2; panel order only, sizes may differ) were
+// never arranged by the player: they move once to the current default (Gerhard: left
 // Build + Tree map, middle This session + 2, right Atlas tree + Cheat sheets).
 // Any other saved layout is the player's own and is kept.
 const OLD_MAPPING_DEFAULTS: string[][][] = [
   [['gear', 'atlas', 'tree'], ['session', 'farm', 'mods'], ['boss', 'alerts', 'cheats', 'trades']],
-  [['gear', 'tree', 'session'], ['farm', 'boss', 'split'], ['alerts', 'cheats', 'trades']]
+  [['gear', 'tree', 'session'], ['farm', 'boss', 'split'], ['alerts', 'cheats', 'trades']],
+  // 10 Dec (1.0.109-beta.3/4), before the 11 Dec sizes and Price alerts strip
+  [['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats']],
+  [['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats']]
 ]
 export function isOldMappingDefault (l: LayoutLike): boolean {
   const ids = l.cols.map(c => c.items.map(it => it.id))

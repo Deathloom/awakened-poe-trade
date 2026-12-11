@@ -18,6 +18,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **New ready-made Mapping layout on the All tab** (PoE1 + PoE2): left Build and Tree map; middle This session with Map mods and Farming (PoE2: Farming and Boss readiness, as PoE2 has no Map mods panel); right Atlas tree (PoE1) and Cheat sheets. Only the default changes: a Mapping layout you already saved stays as it is (Edit layout → Layout → Mapping puts the new one in). (#496)
 - **"⋯" menus no longer cut off** (PoE1 + PoE2): a menu opened near the bottom of a panel (Market → Watched, Shopping, Sell list…) now opens above the button when there is no room below and always stays fully inside the window, instead of being clipped by the panel. (#496)
 - **New Mapping layout now reaches you** (PoE1 + PoE2): a saved Mapping layout that is still the old ready-made one (you only resized panels, never moved, added or removed one) switches once to the new layout from #496. A Mapping layout you arranged yourself is kept. (#499)
+- **Mapping layout tweaks** (PoE1 + PoE2): taller Tree map and Atlas tree, shorter Map mods, and a thin Price alerts strip under the Cheat sheets. A Mapping layout that is still a ready-made one (also the one from the last test build) moves to it once; your own arrangement is kept. (#500)
+- **Build panel pickers fold away** (PoE1 + PoE2): once a build is showing, the Player / Build / Loadout / Character pickers are hidden so gear and the tree get the room; the Build button or a click on the build's name opens them (remembered). With no build they stay open. (#500)
 
 ## [1.0.108] - 2026-12-04
 
