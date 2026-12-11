@@ -5,6 +5,8 @@
 // already has (Client.txt trade whispers, price alerts, a map you price check,
 // the crash and slowness watch).
 
+import { readAlertSound, type AlertSound } from './alert-sounds'
+
 export type CalloutKind = 'whisper' | 'priceAlert' | 'map' | 'health'
 
 export interface CalloutSettings {
@@ -16,6 +18,8 @@ export interface CalloutSettings {
   // 0 – 1
   volume: number
   kinds: Record<CalloutKind, boolean>
+  // backlog #50: a sound per alert type, also when the voice is off ('none' = muted)
+  sounds: Record<CalloutKind, AlertSound>
 }
 
 export const CALLOUT_KINDS: Array<{ k: CalloutKind, label: string, help: string }> = [
@@ -33,7 +37,7 @@ export const ANY_GAP_MS = 3_000
 export const MAX_CALLOUT_CHARS = 120
 
 export function defaultCalloutSettings (): CalloutSettings {
-  return { on: false, voice: '', rate: 1, volume: 0.8, kinds: { whisper: true, priceAlert: true, map: true, health: true } }
+  return { on: false, voice: '', rate: 1, volume: 0.8, kinds: { whisper: true, priceAlert: true, map: true, health: true }, sounds: { whisper: 'none', priceAlert: 'none', map: 'none', health: 'none' } }
 }
 
 function clamp (n: unknown, lo: number, hi: number, dflt: number): number {
@@ -46,6 +50,7 @@ export function readCalloutSettings (raw: unknown): CalloutSettings {
   if (raw == null || typeof raw !== 'object') return d
   const r = raw as Record<string, unknown>
   const kinds = (r.kinds != null && typeof r.kinds === 'object') ? r.kinds as Record<string, unknown> : {}
+  const sounds = (r.sounds != null && typeof r.sounds === 'object') ? r.sounds as Record<string, unknown> : {}
   return {
     on: r.on === true,
     voice: typeof r.voice === 'string' ? r.voice.slice(0, 200) : '',
@@ -56,6 +61,12 @@ export function readCalloutSettings (raw: unknown): CalloutSettings {
       priceAlert: kinds.priceAlert !== false,
       map: kinds.map !== false,
       health: kinds.health !== false
+    },
+    sounds: {
+      whisper: readAlertSound(sounds.whisper),
+      priceAlert: readAlertSound(sounds.priceAlert),
+      map: readAlertSound(sounds.map),
+      health: readAlertSound(sounds.health)
     }
   }
 }

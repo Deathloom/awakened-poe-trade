@@ -62,7 +62,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Alerts and chat',
     pages: [
       { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro' },
-      { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken voice text to speech tts sound alert' }
+      { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken voice text to speech tts sound alert chime bell beep mute' }
     ]
   },
   {
