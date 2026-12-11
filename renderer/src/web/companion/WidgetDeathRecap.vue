@@ -66,7 +66,7 @@ import { currentChar, loadCharLevels } from './char-level'
 import { isMapArea, loadPlaySession } from './play-session'
 import { deathRecap, deathRecapOn, loadMapCheckNote, fmtMinutes, DEATH_RECAP_ON_KEY, type DeathRecap } from './death-recap'
 import { deathFixes } from './death-fixes'
-import { buildLabel, loadNotes, notesState } from '../pob/build-notes'
+import { buildLabel, fetchBuildProfile } from '../pob/build-notes'
 import Widget from '../overlay/Widget.vue'
 import type { WidgetManager } from '../overlay/interfaces'
 
@@ -102,8 +102,10 @@ function hide () {
 
 function showRecap () {
   if (!deathRecapOn()) return
-  // the active build's saved stats, for the fix list (asked again: the build may have changed)
-  loadNotes()
+  // the active build's saved stats, for the fix list (asked each time: the build may have changed)
+  profile.value = null
+  const ask = ++profileAsk
+  fetchBuildProfile().then((p) => { if (ask === profileAsk) profile.value = p })
   // the session recorder handles the same lines; give it a moment to save
   clearTimeout(buildTimer)
   buildTimer = setTimeout(() => {
@@ -115,10 +117,14 @@ function showRecap () {
 }
 
 const game = () => AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
-const fixes = computed(() => recap.value
-  ? deathFixes(notesState.value?.profile?.stats, game(), recap.value.checked?.risky.map(r => r.text) ?? [], recap.value.inMap)
+// only your own build (not a friend's you are looking at), only in maps (a saved
+// endgame build says little about a campaign character)
+const profile = ref<Awaited<ReturnType<typeof fetchBuildProfile>>>(null)
+let profileAsk = 0
+const fixes = computed(() => recap.value?.inMap && profile.value?.own
+  ? deathFixes(profile.value.profile?.stats, game(), recap.value.checked?.risky.map(r => r.text) ?? [], true)
   : [])
-const buildName = computed(() => notesState.value ? buildLabel(notesState.value.build) : '')
+const buildName = computed(() => profile.value ? buildLabel(profile.value.build) : '')
 const sub = Host.onEvent('MAIN->CLIENT::game-log', (e) => {
   const me = currentChar(loadCharLevels())?.name ?? ''
   for (const line of e.lines) {

@@ -47,3 +47,22 @@ test('at most three, odd values ignored', () => {
   assert.equal(r.length, 3)
   assert.deepEqual(m.deathFixes({ FireResist: NaN, ChaosResist: 'x' }, 'poe1', [], true), [])
 })
+
+test('map mods: only damage you take counts', () => {
+  const t = (s) => [...m.mapTypes([s])].sort()
+  assert.deepEqual(t('Monsters deal 90% extra Physical Damage as Fire'), ['Fire'])
+  assert.deepEqual(t('Monsters cannot be Shocked'), [])
+  assert.deepEqual(t('Monsters have +40% Elemental Resistances'), [])
+  assert.deepEqual(t('Monsters reflect 18% of Elemental Damage'), [])
+  assert.deepEqual(t('Players have -10% to all maximum Resistances'), ['Elemental'])
+  assert.deepEqual(t('Monsters Poison on Hit'), ['Chaos'])
+  assert.deepEqual(t('Monsters inflict Bleeding on Hit'), ['Physical'])
+  const r = m.deathFixes({ ...good, LightningResist: 70 }, 'poe1', ['Monsters cannot be Shocked'], true)
+  assert.equal(r[0].fromMap, false)
+})
+
+test('values just under a bar never read as the bar', () => {
+  assert.equal(m.deathFixes({ ...good, FireResist: 74.6 }, 'poe1', [], true)[0].gap, 'Fire resistance 74%')
+  assert.equal(m.deathFixes({ ...good, ChaosResist: -0.4 }, 'poe1', [], true)[0].gap, 'Chaos resistance -1%')
+  assert.equal(m.deathFixes({ ...good, ColdMaximumHitTaken: 4990 }, 'poe1', [], true)[0].gap, 'Biggest cold hit you survive: 4.9k')
+})

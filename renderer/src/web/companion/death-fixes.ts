@@ -27,23 +27,31 @@ export const MAP_MAX_HIT: Record<Game, number> = { poe1: 5000, poe2: 4000 }
 
 const num = (v: unknown): number | undefined => typeof v === 'number' && Number.isFinite(v) ? v : undefined
 
-// which damage a map mod's text is about (checked maps: 'Monsters deal 90% extra Physical Damage as Fire')
-function mapTypes (risky: readonly string[]): Set<Hit | 'Elemental'> {
+// which damage a map mod makes you take ('Monsters deal 90% extra Physical Damage
+// as Fire' is fire). Mods about monsters' own defences or ailment immunity
+// ('cannot be Shocked', '+40% Elemental Resistances', reflect) aren't damage you take.
+const NOT_TAKEN = /cannot be|immune|avoid|reflect|monsters have .*resist|damage reduction|monsters take/i
+export function mapTypes (risky: readonly string[]): Set<Hit | 'Elemental'> {
   const out = new Set<Hit | 'Elemental'>()
   for (const t of risky) {
     const s = t.toLowerCase()
-    if (/\bfire\b|burning|ignite/.test(s)) out.add('Fire')
-    if (/\bcold\b|freez|chill/.test(s)) out.add('Cold')
-    if (/lightning|shock/.test(s)) out.add('Lightning')
-    if (/elemental|maximum (all )?resist|resistances/.test(s)) out.add('Elemental')
-    if (/\bchaos\b|poison|wither/.test(s)) out.add('Chaos')
-    if (/physical|bleed/.test(s)) out.add('Physical')
+    if (/players have .*maximum (all )?(elemental )?resistances|players have .*less (all )?resistances/.test(s)) out.add('Elemental')
+    if (NOT_TAKEN.test(s)) continue
+    const as = /\bas (fire|cold|lightning|chaos)\b/.exec(s)
+    if (as) { out.add((as[1][0].toUpperCase() + as[1].slice(1)) as Hit); continue }
+    if (/\bfire damage|burning|ignite/.test(s)) out.add('Fire')
+    if (/\bcold damage|freeze/.test(s)) out.add('Cold')
+    if (/lightning damage|shock/.test(s)) out.add('Lightning')
+    if (/elemental damage/.test(s)) out.add('Elemental')
+    if (/\bchaos damage|poison|wither/.test(s)) out.add('Chaos')
+    if (/physical damage|bleed/.test(s)) out.add('Physical')
   }
   return out
 }
 
+// rounded down: a value under a bar never reads as the bar itself
 function fmtHit (n: number): string {
-  return n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(Math.round(n))
+  return n >= 1000 ? `${Math.floor(n / 100) / 10}k` : String(Math.floor(n))
 }
 
 interface Ranked extends DeathFix { score: number }
@@ -63,7 +71,7 @@ export function deathFixes (stats: Record<string, number | undefined> | null | u
     const need = Math.ceil(RES_CAP - v)
     const flask = game === 'poe2' ? `a ${e.toLowerCase()} resistance charm` : `a ${e === 'Fire' ? 'Ruby' : e === 'Cold' ? 'Sapphire' : 'Topaz'} Flask`
     out.push({
-      gap: `${e} resistance ${Math.round(v)}%`,
+      gap: `${e} resistance ${Math.floor(v)}%`,
       fix: `+${need}% to reach ${RES_CAP}%: ${game === 'poe2' ? 'a cheap rare or a rune' : 'bench craft on a free suffix or a cheap rare'}; ${flask} meanwhile.`,
       fromMap,
       // a resistance under the cap is the cheapest fix: always near the top
@@ -75,7 +83,7 @@ export function deathFixes (stats: Record<string, number | undefined> | null | u
   if (chaos != null && chaos < 0) {
     const fromMap = types.has('Chaos')
     out.push({
-      gap: `Chaos resistance ${Math.round(chaos)}%`,
+      gap: `Chaos resistance ${Math.min(-1, Math.floor(chaos))}%`,
       fix: `+${Math.ceil(-chaos)}% to reach 0%: ${game === 'poe2' ? 'a ring, amulet, belt or rune with it' : 'jewellery or a belt (bench craft), or an Amethyst Flask'}.`,
       fromMap,
       score: 60 + Math.min(60, -chaos) + (fromMap ? 200 : 0)
