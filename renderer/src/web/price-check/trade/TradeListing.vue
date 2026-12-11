@@ -18,6 +18,7 @@
         <span class="text-gray-500 ml-1">≈</span> {{ spread.mid }}
         <span class="text-gray-500 ml-1">High</span> {{ spread.high }}
       </span>
+      <span v-if="liquid" :class="[$style.liquid, $style['liquid-' + liquid.level]]" :title="liquid.title">{{ liquid.label }}</span>
       <div class="flex-1"></div>
       <trade-links v-if="list"
         :get-link="makeTradeLink" />
@@ -117,7 +118,7 @@ import OnlineFilter from './OnlineFilter.vue'
 import TradeLinks from './TradeLinks.vue'
 import { usePoeninja } from '@/web/background/Prices'
 import { ITEMS_ITERATOR } from '@/assets/data'
-import { ageTone, sortByValue, findBait, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
+import { ageTone, liquidity, sortByValue, findBait, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
 
 const slowdown = artificialSlowdown(900)
 
@@ -328,6 +329,10 @@ export default defineComponent({
         : 'No poe.ninja divine rate yet, so the trade site\'s order is kept'),
       bait,
       spread,
+      // Deathloom fork (backlog #28): liquidity chip from the search total and loaded listings
+      liquid: computed(() => searchResult.value && slowdown.isReady.value
+        ? liquidity({ total: searchResult.value.total, inexact: searchResult.value.inexact, offline: props.filters.trade.offline, items: listed.value, now: now.value })
+        : null),
       spreadTitle: computed(() => spread.value
         ? `From the ${spread.value.count} cheapest loaded listings, likely bait left out: cheapest, middle, dearest. No extra trade search.`
         : ''),
@@ -405,6 +410,14 @@ export default defineComponent({
   align-self: center;
   &:hover { @apply bg-gray-600 text-gray-200; }
 }
+
+.liquid {
+  @apply rounded px-1 ml-2 whitespace-nowrap font-sans text-xs border;
+  align-self: center;
+  cursor: help;
+}
+.liquid-thin { @apply border-red-700 text-red-400; }
+.liquid-few, .liquid-stale { @apply border-yellow-700 text-yellow-500; }
 
 .bait > td { opacity: 0.55; }
 
