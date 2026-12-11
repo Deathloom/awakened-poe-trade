@@ -9,6 +9,7 @@ import {
   type LootFilterSettings, type LootFilterStatus, type LootFilterWants
 } from '@ipc/loot-filter'
 import { LF_EDITS_KEY, MAX_EDITS, parseLfEdits, sameTarget, type LfEdit } from '@ipc/loot-filter-edit'
+import { dropCheap, parseCheap, pushCheap, type CheapFind } from './vendor-trash'
 
 // Deathloom fork (PoE2 parity P3): per game (PoE2 has its own filter folder and
 // Shopping list): PoE1 keeps the old keys, PoE2 uses "<key>.poe2" (game-storage.ts)
@@ -20,6 +21,9 @@ export const lfStatus = shallowRef<LootFilterStatus | null>(parseLfStatus(get(LF
 export const lfLastWants = shallowRef(parseLfWants(get(LF_WANTS_KEY)))
 // W8 loot filter editor: hide / re-tier edits, oldest first (every add-on write includes them)
 export const lfEdits = shallowRef<LfEdit[]>(parseLfEdits(get(LF_EDITS_KEY)))
+// backlog #31: cheap items the instant price card showed (offered for hiding)
+const LF_CHEAP_KEY = 'lf-cheap'
+export const lfCheap = shallowRef<CheapFind[]>(parseCheap(get(LF_CHEAP_KEY)))
 
 // another window wrote it, or the game switched (game-storage pokes the new key)
 window.addEventListener('storage', (e) => {
@@ -27,6 +31,7 @@ window.addEventListener('storage', (e) => {
   if (e.key === gameKey(LF_STATUS_KEY)) lfStatus.value = parseLfStatus(get(LF_STATUS_KEY))
   if (e.key === gameKey(LF_WANTS_KEY)) lfLastWants.value = parseLfWants(get(LF_WANTS_KEY))
   if (e.key === gameKey(LF_EDITS_KEY)) lfEdits.value = parseLfEdits(get(LF_EDITS_KEY))
+  if (e.key === gameKey(LF_CHEAP_KEY)) lfCheap.value = parseCheap(get(LF_CHEAP_KEY))
 })
 
 export function setLfSettings (s: Partial<LootFilterSettings>) {
@@ -88,4 +93,21 @@ export function undoLfEdit (target?: Pick<LfEdit, 'base' | 'rarity'>) {
   for (let i = list.length - 1; i >= 0; i--) {
     if (!target || sameTarget(list[i], target)) { setEdits(list.filter((_, j) => j !== i)); return }
   }
+}
+
+// ---- backlog #31: vendor-trash filter ----
+function setCheap (list: CheapFind[]) {
+  lfCheap.value = list
+  put(LF_CHEAP_KEY, list)
+}
+export function noteCheap (find: CheapFind) {
+  setCheap(pushCheap(parseCheap(get(LF_CHEAP_KEY)), find))
+}
+export function forgetCheap (base: string) {
+  setCheap(dropCheap(lfCheap.value, base))
+}
+// hide it in the loot filter (like the editor's Hide, for the whole base) and take it off the list
+export function hideCheap (base: string) {
+  addLfEdit({ base, show: false, style: ['DisableDropSound'], label: 'Hide (cheap)' })
+  forgetCheap(base)
 }
