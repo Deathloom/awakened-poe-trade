@@ -167,6 +167,7 @@ const MODULES = {
   'essence-scan': 'renderer/src/web/essence-scan/essence-scan.ts',
   'death-recap': 'renderer/src/web/companion/death-recap.ts',
   'death-fixes': 'renderer/src/web/companion/death-fixes.ts',
+  'level-ping': 'renderer/src/web/companion/level-ping.ts',
   'shopping-flag': 'renderer/src/web/price-check/shopping-flag/shopping-flag.ts',
   'price-staleness': 'renderer/src/web/background/price-staleness.ts',
   'notice-log': 'renderer/src/web/notice-log/notice-log.ts',
