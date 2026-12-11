@@ -1182,8 +1182,10 @@ export interface Pob2State {
 type IpcPob2Request =
   Event<'CLIENT->MAIN::pob2', {
     // status: just send the state; open: open the window (downloads it first if needed);
-    // import: open it with a pasted build link (or put a PoB code on the clipboard)
-    op: 'status' | 'open' | 'import'
+    // import: open it with a pasted build link (or put a PoB code on the clipboard);
+    // importFile: main asks for an in-game Build Planner file (.build / Mobalytics .zip),
+    // saves it as a PoB-PoE2 build and opens it (the path never comes from the page)
+    op: 'status' | 'open' | 'import' | 'importFile'
     text?: string
   }>
 

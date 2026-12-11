@@ -250,6 +250,7 @@ app.on('ready', async () => {
   eventPipe.onEventAnyClient('CLIENT->MAIN::pob-unique-prices', ({ game, text }) => { pobPrices.write(game, text) })
   // Deathloom fork (PoE2 wave P4): the build tools in PoE2 run on PoB-PoE2
   pobImpact.pob2Prepare = async () => await pob2.prepareForBuildTools()
+  pob2.convertBuildPlanner = async (files) => await pobImpact.buildPlanner(files)
   pob2.beforeReplace = () => { if (pobImpact.isPoe2()) pobImpact.stop() }
   pob2.onReady = () => { if (pobImpact.isPoe2()) pobImpact.refreshDefaults() }
   let currentGame = asGame(undefined)

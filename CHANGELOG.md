@@ -46,6 +46,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Patch notes per game** (PoE1 + PoE2): in PoE2 the Patch notes link, dot and title follow GGG's PoE2 patch notes forum instead of showing PoE1's version. (#517)
 - Fix (PoE1 + PoE2): prices stuck on an old copy with "poe.ninja can't be reached" when a poe.ninja list hadn't changed (e.g. PoE2 Standard before 1.0): the shared price lists are now always downloaded in full. Speed and crashes no longer counts PoB being stopped for its own update, or a PoB answer like "no build yet", as a failed answer (#519).
 - Settings → Loot filter → Cheap items you checked (PoE1 + PoE2): stackables the instant price card showed under 1 chaos / exalted each are listed with a Hide button (an edit like the loot filter editor's Hide; uniques and beasts never), and the editor says when you checked an item as cheap (backlog #31) (#524).
+- Build import (PoE1 + PoE2): pasting a Maxroll guide or planner page now says where its build link is (right-click "Open in PoB" → Copy link address), a Mobalytics PoE2 guide says to use its "Download Build File", and a page for the other game says so, instead of "Unknown build site" (#522).
+- **Open Build Planner file…** (PoE2; PoE1 has no in-game Build Planner): the PoE2 Build tab can open a game Build Planner `.build` file or a Mobalytics "Download Build File" `.zip`. It becomes a Path of Building (PoE2) build in your builds' `Imported` folder, one tree/skills/items loadout per file with levelling loadouts first, and opens in PoB. Passives and gems carry over; items are notes on each slot; anything PoB doesn't know yet is listed in the build's notes. Needs the PoB-PoE2 fork release with this importer (#522).
 
 ## [1.0.108] - 2026-12-04
 
