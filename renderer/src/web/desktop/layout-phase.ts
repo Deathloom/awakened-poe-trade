@@ -1,6 +1,7 @@
 // Deathloom fork (16 Nov 2026): All tab has a Levelling and a Mapping layout.
 // Auto mode follows the game: the first atlas map switches to Mapping; a new
-// character (The Twilight Strand, act 1's first zone) switches back.
+// character (act 1 outside town) switches back. 11 Dec 2026: per game; PoE2's
+// act 1 areas are "G1_1".."G1_15" (town "G1_town"), maps "MapBluff" etc.
 // Pure logic (unit tested in tests/logic.test.mjs).
 
 export type LayoutMode = 'levelling' | 'mapping'
@@ -10,7 +11,8 @@ export type LayoutPref = 'auto' | LayoutMode
 export function phaseForArea (code: string | undefined | null): LayoutMode | null {
   if (!code) return null
   if (/^Map/i.test(code) && !/Hideout/i.test(code)) return 'mapping'
-  if (code === '1_1_1') return 'levelling'
+  // act 1 outside town: PoE1 "1_1_1".."1_1_9", PoE2 "G1_1".."G1_15"
+  if (/^(?:1_1_|G1_)\d+$/.test(code)) return 'levelling'
   return null
 }
 
@@ -53,7 +55,9 @@ const OLD_MAPPING_DEFAULTS: string[][][] = [
   [['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats']],
   [['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats']],
   // 11 Dec PoE2 (1.0.109-beta.5 to beta.9), before PoE2 got its own layout
-  [['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats', 'alerts']]
+  [['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats', 'alerts']],
+  // 11 Dec PoE2 (#517, beta.10 to beta.15), before it matched PoE1's
+  [['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats', 'progress', 'alerts']]
 ]
 export function isOldMappingDefault (l: LayoutLike): boolean {
   const ids = l.cols.map(c => c.items.map(it => it.id))

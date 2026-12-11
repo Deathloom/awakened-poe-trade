@@ -102,7 +102,20 @@ test('ready-made layouts: valid, per game, no PoE1-only panels in PoE2', () => {
     assert.deepEqual(cols[0], ['gear', 'tree'], `mapping ${game} left`)
     assert.equal(cols[1][0], 'session', `mapping ${game} middle`)
     assert.equal(cols[1].length, 3, `mapping ${game} middle has two more`)
-    assert.deepEqual(cols[2], game === 'poe1' ? ['atlas', 'cheats', 'alerts'] : ['cheats', 'progress', 'alerts'], `mapping ${game} right`)
+    assert.deepEqual(cols[2], game === 'poe1' ? ['atlas', 'cheats', 'alerts'] : ['progress', 'cheats', 'alerts'], `mapping ${game} right`)
+  }
+  // PoE2 Mapping matches PoE1's (Gerhard 11 Dec): same columns, sizes and order;
+  // only the PoE1-only panels swap (Map mods -> Boss readiness, Atlas tree -> Build progress)
+  const swap = { mods: 'boss', atlas: 'progress' }
+  const p1 = panels.presetLayout('mapping', 'poe1')
+  const p2 = panels.presetLayout('mapping', 'poe2')
+  assert.deepEqual(p2.cols.map(c => c.w), p1.cols.map(c => c.w), 'mapping widths match')
+  assert.deepEqual(p2.cols.map(c => c.items.map(i => i.h)), p1.cols.map(c => c.items.map(i => i.h)), 'mapping heights match')
+  assert.deepEqual(p2.cols.map(c => c.items.map(i => i.id)), p1.cols.map(c => c.items.map(i => swap[i.id] ?? i.id)), 'mapping panels match')
+  for (const game of GAMES) {
+    for (const c of panels.presetLayout('mapping', game).cols) {
+      for (const i of c.items) assert.ok(panels.panelForGame(i.id, game), `mapping ${game}: ${i.id} shown`)
+    }
   }
   const trader = panels.presetLayout('trader', 'poe2').cols.flatMap(c => c.items.map(i => i.id))
   for (const id of ['trades', 'search', 'market', 'bulk']) assert.ok(trader.includes(id), id)
