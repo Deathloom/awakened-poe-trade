@@ -61,3 +61,29 @@ export function filterLink (filter: string): string | null {
     return null
   }
 }
+
+// Deathloom fork (backlog #17): the active build's saved stats for a one-off read
+// (death recap). Its own request ids and listener, so it never replaces notesState,
+// a Notes draft being typed or the reply to a save in flight. null: failed, timed
+// out, or not answered.
+const PROFILE_ID_BASE = 1_000_000_000
+let profileSeq = 0
+export function fetchBuildProfile (timeoutMs = 8000): Promise<{ build: string, own: boolean, profile?: BuildMapProfile } | null> {
+  profileSeq += 1
+  const requestId = PROFILE_ID_BASE + profileSeq
+  return new Promise((resolve) => {
+    const stop = (v: { build: string, own: boolean, profile?: BuildMapProfile } | null) => {
+      clearTimeout(timer)
+      sub.abort()
+      resolve(v)
+    }
+    const sub = Host.onEvent('MAIN->CLIENT::build-notes', (e) => {
+      if (e.requestId !== requestId) return
+      stop(e.ok ? { build: e.build ?? '', own: Boolean(e.own), profile: e.profile } : null)
+    })
+    const timer = setTimeout(() => { stop(null) }, timeoutMs)
+    try {
+      Host.sendEvent({ name: 'CLIENT->MAIN::build-notes', payload: { requestId, op: 'get' } })
+    } catch { stop(null) }
+  })
+}
