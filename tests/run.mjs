@@ -170,6 +170,7 @@ const MODULES = {
   'price-staleness': 'renderer/src/web/background/price-staleness.ts',
   'notice-log': 'renderer/src/web/notice-log/notice-log.ts',
   'desktop-tabs': 'renderer/src/web/desktop/tabs.ts',
+  'usage-stats': 'renderer/src/web/usage/usage-stats.ts',
   'all-panels': 'renderer/src/web/desktop/all-panels.ts',
   'menu-place': 'renderer/src/web/ui/menu-place.ts',
   'panel-names': 'renderer/src/web/desktop/panel-names.ts',

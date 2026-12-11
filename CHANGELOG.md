@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- **Your tab use** (PoE1 + PoE2, new in Settings → Tools and about): counts how often you open each tab and sub-tab of the Orbhoarder window, per game, and lists the ones you never opened, so we can see which tools get used. Counted on this PC only: never sent anywhere and not in diagnostics, bug reports or a settings backup. Copy as text shares it if you want to; a tick switches counting off and Clear counts empties it. (#501)
+
 ### Fixed
 - **Mapping layout has Build again** (PoE1 and PoE2): the ready-made Mapping layout on the All tab lost the Build panel (gear, gems, tree) in 1.0.108; it is back at the top of the first column. A Mapping layout you saved without it gets Build added once; your sizes and other panels stay, and removing it again sticks.
 - **Phone link key no longer sent to price sites** (PoE1 and PoE2): the internal proxy that fetches poe.ninja, pathofexile.com and poeprices.info passed on every header of the request. A phone's request carries its link key in a cookie, so the key could reach those sites. Now only a short list of harmless headers is forwarded, the page drops `?key=` from its address once the phone is paired, and app pages send `Referrer-Policy: no-referrer`. (#493)

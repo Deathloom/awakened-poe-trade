@@ -125,6 +125,7 @@ import { allSubTabs } from './tabs'
 import { layoutPref, layoutMode, setLayoutPref, useLayoutPhase } from './all-layout'
 import type { LayoutPref } from './layout-phase'
 import PriceAlertBanner from '../market-history/PriceAlertBanner.vue'
+import { trackTabUse } from '../usage/usage-track'
 
 // Deathloom fork: moving backgrounds pause while you play (the window is drawn without
 // the GPU, so a constantly moving background under glass panels costs CPU the game wants)
@@ -231,6 +232,8 @@ watch(() => isPoe2(), (poe2) => {
     if (saved !== 'overview') view.value = saved
   }
 }, { immediate: true })
+// backlog #43: local-only counts of the tabs you open (Settings → Your tab use)
+onUnmounted(trackTabUse(() => view.value, currentSub, () => isPoe2() ? 'poe2' : 'poe1'))
 watch(view, (v) => {
   const label = VIEWS.find(x => x.key === v)?.label
   const name = IS_DESKTOP2 ? 'Orbhoarder (2)' : 'Orbhoarder'
