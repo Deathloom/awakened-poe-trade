@@ -7,6 +7,13 @@
       <span class="font-semibold" :class="worthClass.text">{{ worth.label }}</span>
       <span class="ml-auto text-xs text-gray-500">worth running <i class="fas fa-info-circle" /></span>
     </div>
+    <!-- backlog #24: what this map should earn you, from your own Farming log -->
+    <div v-if="profit" class="flex items-baseline gap-1 flex-wrap mb-1 cursor-help" :title="profitTitle">
+      <span class="text-gray-400">Your log:</span>
+      <span class="font-semibold tabular-nums" :class="profit.perHour < 0 ? 'text-red-400' : 'text-yellow-300'">{{ fmt(profit.perHour) }}/h</span>
+      <span class="text-gray-300 tabular-nums">{{ fmt(profit.perMap) }} a map, {{ Math.round(profit.minutesPerMap) }} min</span>
+      <span class="ml-auto text-xs text-gray-500">{{ profitBasis }}</span>
+    </div>
     <div class="flex items-center gap-1 flex-wrap">
       <span class="text-gray-400">Farming</span>
       <button v-for="g of goals" :key="g.id" class="px-1.5 rounded"
@@ -36,11 +43,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { ItemRarity, type ParsedItem } from '@/parser'
 import { usePoeninja, displayRounding } from '@/web/background/Prices'
 import { getDetailsId } from '@/web/price-check/trends/getDetailsId'
 import { gameKey } from '@/web/game-storage'
+import { FARM_RUNS_KEY, FARM_STRATEGY_KEY, loadFarmRuns, loadSetups, loadStrategy, mergeRuns, runsFromSession } from '@/web/market-history/market-tools'
+import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '@/web/companion/play-session'
+import { useLeagues } from '@/web/background/Leagues'
+import { mapNameOf, predictMapProfit } from './map-profit'
 import { FARM_GOALS, mapNumbers, goalTiles, goalScore, rewardLines, worthRunning, type MapGame, type MapDanger } from './map-value'
 
 const props = defineProps<{
@@ -82,6 +93,43 @@ const worthClass = computed(() => ({
   low: { badge: 'bg-gray-700 text-gray-200', text: 'text-gray-400' },
   skip: { badge: 'bg-red-700 text-red-50', text: 'text-red-400' }
 })[worth.value.verdict])
+
+// backlog #24: your Farming log's profit for this map (or your strategy / recent maps)
+// the Farming log as the Farming panel counts it: saved runs plus this session's
+// maps, this league only; read again when they change in another window
+const leagues = useLeagues()
+const logTick = ref(0)
+const onLog = (e: StorageEvent) => {
+  if (e.key == null || [FARM_RUNS_KEY, FARM_STRATEGY_KEY, PLAY_SESSION_KEY].some(k => e.key!.startsWith(k))) logTick.value++
+}
+window.addEventListener('storage', onLog)
+onUnmounted(() => { window.removeEventListener('storage', onLog) })
+const profit = computed(() => {
+  if (logTick.value < 0) return null // read again when the log changes
+  const league = leagues.selectedId.value ?? undefined
+  const runs = mergeRuns(loadFarmRuns(), runsFromSession(loadPlaySession().maps, loadMapCost(), league, loadSetups()))
+  const name = props.game === 'poe1' ? mapNameOf(props.item?.info.refName, props.rawText, props.item?.rarity === ItemRarity.Unique) : null
+  return predictMapProfit(runs, name, loadStrategy(), Date.now(), league)
+})
+const unit = computed(() => props.game === 'poe2' ? ' ex' : 'c')
+function fmt (v: number): string {
+  const a = Math.abs(v)
+  return `${a >= 100 ? Math.round(v) : +v.toFixed(1)}${unit.value}`
+}
+const profitBasis = computed(() => {
+  const p = profit.value
+  if (!p) return ''
+  const runs = `${p.maps} run${p.maps === 1 ? '' : 's'}`
+  return p.basis === 'map' ? `${runs} of ${p.label}` : p.basis === 'strategy' ? `${runs} of "${p.label}"` : `${runs}, last 14 days`
+})
+const profitTitle = computed(() => {
+  const p = profit.value
+  if (!p) return ''
+  const from = p.basis === 'map'
+    ? `your last ${p.maps} runs of ${p.label} (30 days)`
+    : p.basis === 'strategy' ? `your last ${p.maps} maps with the farming strategy "${p.label}" (30 days${props.game === 'poe1' ? '; fewer than 3 runs of this map' : ''})` : `your ${p.maps} maps of the last 14 days`
+  return `Profit (loot minus setup cost) from ${from}, as added in This session. A guess from your own history: this map's mods aren't counted in.`
+})
 
 // PoE1: poe.ninja price of this map (unique maps by name, others as the base map
 // of that tier: rolls don't change poe.ninja's map price). PoE2 has no waystone list.
