@@ -380,7 +380,10 @@ app.on('ready', async () => {
               if (full.startsWith(root + path.sep) && existsSync(full)) file = full
             } catch {}
           }
-          void tray.openPob(file)
+          // Deathloom fork: a PoE2 build (root <PathOfBuilding2>) must open in PoB-PoE2;
+          // PoE1's PoB fails on it with "'PathOfBuilding' root element missing"
+          if (pobImpact.isPoe2()) void pob2.openBuild(file)
+          else void tray.openPob(file)
           return
         }
         if (e.action === 'open-window-view') {
