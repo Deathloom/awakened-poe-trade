@@ -8,7 +8,7 @@
       <template v-if="fromOn">
         <span><i class="fas fa-circle text-green-500" /> keep ({{ counts.both }})</span>
         <span><i class="fas fa-circle text-orange-400" /> to take ({{ counts.build }})</span>
-        <button class="text-red-400 hover:text-red-200" title="Passives of the build you switch from that this one doesn't have. Refund them in game (one Orb of Regret each, or refund points), outermost first. Click for the list."
+        <button class="text-red-400 hover:text-red-200" :title="`Passives of the build you switch from that this one doesn't have. ${respec.title} Click for the list.`"
           @click="refundListOpen = !refundListOpen"><i class="fas fa-circle" /> to remove ({{ refundIds.length }})</button>
       </template>
       <template v-else-if="levellingOn && levelPlan">
@@ -49,12 +49,12 @@
     <div v-if="error" class="px-2 text-gray-400">{{ error }}</div>
     <div v-else-if="liveError && !levelPlan && !fromOn" class="px-2 pb-1 text-xs text-gray-500">{{ liveError }}</div>
     <div v-if="!compact && alloc && otherBuilds.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-1 text-xs shrink-0">
-      <span class="text-gray-400" title="Moving on from another build? Pick it: passives only in that one turn red (refund them: one Orb of Regret each), the ones in both stay green. Fills in by itself when you switch your active build.">Switching from</span>
+      <span class="text-gray-400" title="Moving on from another build? Pick it: passives only in that one turn red (refund them), the ones in both stay green. Fills in by itself when you switch your active build.">Switching from</span>
       <select class="rounded bg-gray-800 px-1 max-w-[16rem]" :value="fromPath ?? ''" @change="setFrom(($event.target as HTMLSelectElement).value || null)">
         <option value="">nothing</option>
         <option v-for="b of otherBuilds" :key="b" :value="b">{{ b.replace(/\.xml$/i, '').replace(/\\/g, '/') }}</option>
       </select>
-      <span v-if="fromOn" class="text-gray-500">{{ refundIds.length }} to remove ({{ refundIds.length }} Orb{{ refundIds.length === 1 ? '' : 's' }} of Regret), {{ counts.build }} to take</span>
+      <span v-if="fromOn" class="text-gray-500" :title="respec.title">{{ refundIds.length }} to remove ({{ respec.text }}), {{ counts.build }} to take</span>
       <span v-else-if="fromError" class="text-red-400">{{ fromError }}</span>
     </div>
     <div v-if="fromOn && refundListOpen && refundIds.length" class="px-2 pb-1 text-xs shrink-0 max-h-24 overflow-y-auto">
@@ -115,6 +115,9 @@ import { groupDiscs, paintBackdrop, paintGroupDiscs } from '../ui/tree-paint'
 import { currentPlan as plan, planStep, stepPlan as stepPlanStore, jumpPlanToLevel, treeLayout } from './plan-store'
 import TreeStepper from '../ui/TreeStepper.vue'
 import BuildCardButton from './BuildCardButton.vue'
+import { AppConfig } from '@/web/Config'
+import { usePoeninja } from '@/web/background/Prices'
+import { respecCost } from './respec'
 
 const props = defineProps<{
   // levelling view: colours from the levelling plan (taken / next / later) and
@@ -124,6 +127,13 @@ const props = defineProps<{
   compact?: boolean
 }>()
 const levellingOn = computed(() => props.levelling === true)
+// Deathloom fork (backlog #20): what the refunds cost (Orbs of Regret priced in PoE1, gold in PoE2)
+const ninja = usePoeninja()
+const respec = computed(() => {
+  const poe2 = AppConfig().game === 'poe2'
+  const regret = poe2 || ninja.dbVersion.value < 0 ? null : ninja.findPriceByQuery({ ns: 'ITEM', name: 'Orb of Regret', variant: undefined })?.chaos
+  return respecCost({ game: poe2 ? 'poe2' : 'poe1', refunds: refundIds.value.length, regretChaos: regret, divineChaos: ninja.xchgRate.value })
+})
 import { Host } from '@/web/background/IPC'
 
 const loading = ref(false)
