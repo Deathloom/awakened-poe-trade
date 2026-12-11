@@ -131,6 +131,7 @@ import {
   currentMapMs, topZones, sessionAfkMs, emptySession, loadPlaySession, PLAY_SESSION_KEY, savePlaySession, sessionHints, type PlaySession,
   addMapLoot, addDrop, mapProfit, loadMapCost, saveMapCost, MAP_COST_KEY, loadLastSession, keepLastSession, LAST_SESSION_KEY
 } from './play-session'
+import { keepStorage, offerUndo } from '../undo/undo'
 import { usePoeninja } from '@/web/background/Prices'
 import { useMarket } from '@/web/market-history/use-market'
 import { AppConfig } from '@/web/Config'
@@ -217,6 +218,13 @@ const menuItems = computed<UiMenuItem[]>(() => [
 ])
 
 function reset () {
+  // backlog #9: Undo puts this session (and the summary of the one before) back
+  const restore = keepStorage([gameKey(PLAY_SESSION_KEY), gameKey(LAST_SESSION_KEY)])
+  offerUndo('New session started', () => {
+    restore()
+    s.value = loadPlaySession()
+    last.value = loadLastSession()
+  })
   keepLastSession(loadPlaySession())
   last.value = loadLastSession()
   s.value = emptySession()
