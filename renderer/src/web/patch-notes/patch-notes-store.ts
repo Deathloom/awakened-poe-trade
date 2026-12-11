@@ -44,9 +44,13 @@ export function markPatchNotesSeen () {
   save(g, markSeen(read(g)))
 }
 
+// one read per game at a time (game switch + timer together: one notification)
+const busy = new Set<PatchGame>()
 async function check () {
   if (!patchNotesOn()) return
   const g = patchGame()
+  if (busy.has(g)) return
+  busy.add(g)
   try {
     const res = await Host.proxy(forumProxyPath(g))
     if (!res.ok) return
@@ -66,6 +70,8 @@ async function check () {
     }
   } catch {
     // offline, Cloudflare check, site down: try again next time
+  } finally {
+    busy.delete(g)
   }
 }
 

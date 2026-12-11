@@ -79,7 +79,7 @@ function sharedOwnLayout (mode: LayoutMode): AllLayout | null {
   try {
     const shared = JSON.parse(readWindowKey(mode === 'mapping' ? MAP_KEY : KEY) ?? 'null')
     if (!valid(shared)) return null
-    if (ids(shared) === ids(presetLayout(mode, 'poe1'))) return null
+    if (ids(shared) === ids(presetLayout(mode, 'poe1')) || ids(shared) === ids(presetLayout(mode, 'poe2'))) return null
     if (mode === 'mapping' && isOldMappingDefault(shared)) return null
     return shared
   } catch { return null }
@@ -97,7 +97,13 @@ function load (mode: LayoutMode): AllLayout {
     let saved = JSON.parse(readWindowKey(key) ?? 'null')
     if (!valid(saved)) {
       saved = sharedOwnLayout(mode)
-      if (saved) store(saved)
+      if (saved) {
+        store(saved)
+        // the one-time steps already ran on it (a panel removed since stays removed)
+        for (const f of [MAP_TREE_KEY, MAP_GEAR_KEY, MAP_DEC10_KEY]) {
+          if (readStr(f) === '1') try { localStorage.setItem(windowKey(gk(f)), '1') } catch {}
+        }
+      }
     }
     if (valid(saved)) {
       normalise(saved)
