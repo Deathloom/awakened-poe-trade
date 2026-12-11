@@ -17,6 +17,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Path of Building updated in both forks** (PoE1 + PoE2): the sign-in with your Path of Exile account now uses secure random numbers, and Ctrl+click on a link in a notes field opens only web links (a shared build can no longer start a file or program that way). (#495)
 - **New ready-made Mapping layout on the All tab** (PoE1 + PoE2): left Build and Tree map; middle This session with Map mods and Farming (PoE2: Farming and Boss readiness, as PoE2 has no Map mods panel); right Atlas tree (PoE1) and Cheat sheets. Only the default changes: a Mapping layout you already saved stays as it is (Edit layout → Layout → Mapping puts the new one in). (#496)
 - **"⋯" menus no longer cut off** (PoE1 + PoE2): a menu opened near the bottom of a panel (Market → Watched, Shopping, Sell list…) now opens above the button when there is no room below and always stays fully inside the window, instead of being clipped by the panel. (#496)
+- **New Mapping layout now reaches you** (PoE1 + PoE2): a saved Mapping layout that is still the old ready-made one (you only resized panels, never moved, added or removed one) switches once to the new layout from #496. A Mapping layout you arranged yourself is kept. (#499)
 
 ## [1.0.108] - 2026-12-04
 
