@@ -701,6 +701,17 @@ test('All tab layout: auto switches to Mapping on maps, Levelling on a new chara
   assert.equal(lp.phaseForArea('1_2_1'), null)
   assert.equal(lp.phaseForArea('2_6_town'), null)
   assert.equal(lp.phaseForArea(undefined), null)
+  // only act 1's first zone (going back to act 1 while mapping doesn't flip it)
+  assert.equal(lp.phaseForArea('1_1_2'), null)
+  assert.equal(lp.phaseForArea('1_1_town'), null)
+  assert.equal(lp.phaseForArea('1_1_7_1'), null)
+  // PoE2: maps, act 1 ("G1_1" The Riverbank), towns and hideouts
+  assert.equal(lp.phaseForArea('MapBluff'), 'mapping')
+  assert.equal(lp.phaseForArea('MapHideoutFelled'), null)
+  assert.equal(lp.phaseForArea('G1_1'), 'levelling')
+  assert.equal(lp.phaseForArea('G1_15'), null)
+  assert.equal(lp.phaseForArea('G1_town'), null)
+  assert.equal(lp.phaseForArea('G2_1'), null)
   assert.equal(lp.effectiveMode('auto', 'mapping'), 'mapping')
   assert.equal(lp.effectiveMode('levelling', 'mapping'), 'levelling')
 })
@@ -751,6 +762,10 @@ test('Mapping layout: untouched old default moves to the 10 Dec one, own layouts
   assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats']])))
   assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats', 'alerts']])))
   assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats', 'alerts']])))
+  // PoE2 #517 layout moves to the PoE1-shaped one; the new defaults stay
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats', 'progress', 'alerts']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'boss', 'farm'], ['progress', 'cheats', 'alerts']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats', 'alerts']])))
 })
 
 test('tree steps: clamp, stable key', async () => {
