@@ -170,3 +170,17 @@ test('PoE2 gear trade (N1): similar keeps the price check defaults (no forced mi
   const on = (q) => (JSON.stringify(q.query.query.stats).match(/"disabled":false/g) ?? []).length
   assert.ok(on(sim) <= on(exact))
 })
+
+// PoE2 1.0 (11 Dec 2026): EE2's 1.0 data + tools/poe2-additions, stat groups, new item classes
+test('PoE2 data: 1.0 classes, renamed uniques and stat groups', () => {
+  assert.equal(poe2.ITEM_BY_REF('ITEM', 'Hardwood Targe')?.[0].craftable.category, 'Targe')
+  assert.equal(poe2.ITEM_BY_REF('ITEM', 'Blacksteel Crest Shield')?.[0].craftable.category, 'CrestShield')
+  assert.equal(poe2.ITEM_BY_REF('ITEM', 'Clay Trap')?.[0].craftable.category, 'Trap')
+  for (const u of ['The Biting Gale', 'Molten Tenet', 'Vow of Naoma', 'Pledge of Absolution']) {
+    assert.ok(poe2.ITEM_BY_REF('UNIQUE', u)?.length, u)
+  }
+  assert.ok(poe2.ITEM_BY_REF('ITEM', 'Rune of Liberation')?.length)
+  assert.ok(poe2.ITEM_BY_REF('GEM', 'Projected Mirage')?.length)
+  // a stat that only exists inside a group line still resolves by text
+  assert.ok(poe2.STAT_BY_MATCH_STR('# to Spirit'))
+})

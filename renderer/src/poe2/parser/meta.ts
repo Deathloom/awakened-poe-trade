@@ -65,6 +65,10 @@ export enum ItemCategory {
   Talisman = "Talisman",
   Augment = "Augment",
   Wombgift = "BrequelFruit",
+  Trap = "Trap",
+  TowerShield = "Tower Shield",
+  Targe = "Targe",
+  CrestShield = "CrestShield", // same spelling as the data files (EE2 enum says "Crest Shield", which never matches)
 }
 
 export const WEAPON_ONE_HANDED_MELEE = new Set([
@@ -81,6 +85,7 @@ export const WEAPON_ONE_HANDED_MELEE = new Set([
 export const WEAPON_ONE_HANDED = new Set([
   ItemCategory.Sceptre,
   ItemCategory.Wand,
+  ItemCategory.Trap,
   ...WEAPON_ONE_HANDED_MELEE,
 ]);
 
@@ -114,6 +119,9 @@ export const ARMOUR = new Set([
   ItemCategory.Shield,
   ItemCategory.Focus,
   ItemCategory.Buckler,
+  ItemCategory.TowerShield,
+  ItemCategory.Targe,
+  ItemCategory.CrestShield,
 ]);
 
 export const ACCESSORY = new Set([
