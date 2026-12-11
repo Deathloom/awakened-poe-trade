@@ -64,6 +64,7 @@ import {
   CHALLENGE_TICKS_KEY, type ChallengeFilter, canTickChallenges, challengeLeague, challengeLeagueKey, challengesMissing, doneCount, filterChallenges,
   loadChallengeTicks, saveChallengeTicks, stepId, stepsDone, stepsNeeded, toggleTick
 } from './challenges'
+import { offerUndo } from '../undo/undo'
 
 const emit = defineEmits<{ (e: 'open-tab', id: string): void }>()
 
@@ -116,6 +117,12 @@ const tabLabel = (id: string) => [...SHEETS, ...OWN_TABS].find(t => t.id === id)
 const confirmClear = ref(false)
 function clearLeague () {
   confirmClear.value = false
+  const was = new Set(ticks.value)
+  const lg = league.value
+  offerUndo('Challenge ticks cleared', () => {
+    saveChallengeTicks(lg, was)
+    if (league.value === lg) ticks.value = loadChallengeTicks(lg)
+  })
   ticks.value = new Set()
   saveChallengeTicks(league.value, ticks.value)
 }

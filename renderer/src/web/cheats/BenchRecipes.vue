@@ -50,6 +50,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { BANDIT_KEY, CAMPAIGN_STEP_KEY, OPTIONAL_KEY, STEPS, loadCampaignStep, loadRoute, onlyActive, routeLoaded } from '../companion/campaign-route'
+import { offerUndo } from '../undo/undo'
 import { BENCH_KEY, actLabel, benchRecipeSpots, loadBenchTicks, nextUnfound, passedUnfound, saveBenchTicks, spotsByAct, toggleBenchTick, type BenchRecipeSpot } from '../companion/bench-recipes'
 
 // same steps as the guide shows (optional quests / bandit choice switches)
@@ -93,6 +94,8 @@ function setHideDone (v: boolean) {
 const helpOpen = ref(false)
 const confirmClear = ref(false)
 function clearAll () {
+  const was = new Set(ticks.value)
+  offerUndo('Bench recipe ticks cleared', () => { saveBenchTicks(was); ticks.value = loadBenchTicks() })
   saveBenchTicks(new Set())
   ticks.value = loadBenchTicks()
   confirmClear.value = false

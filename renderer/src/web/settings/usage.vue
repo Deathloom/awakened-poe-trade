@@ -66,6 +66,7 @@ import { VIEWS, subTabsFor } from '../desktop/tabs'
 import { isPoe2, POE1_ONLY_VIEWS } from '../desktop/panels'
 import { USAGE_KEY, agoText, summarize, usageText } from '../usage/usage-stats'
 import { loadUsage, resetUsage, setUsageOff, usageOff } from '../usage/usage-track'
+import { keepStorage, offerUndo } from '../undo/undo'
 
 export default defineComponent({
   name: 'Your tab use',
@@ -102,6 +103,8 @@ export default defineComponent({
     }
     const confirmReset = ref(false)
     function clear () {
+      const restore = keepStorage([USAGE_KEY])
+      offerUndo('Tab counts cleared', () => { restore(); stats.value = loadUsage() })
       resetUsage()
       stats.value = loadUsage()
       confirmReset.value = false

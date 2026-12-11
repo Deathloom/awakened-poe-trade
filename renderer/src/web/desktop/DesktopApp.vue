@@ -88,6 +88,7 @@
     <OnboardingTour v-if="tourOpen && !IS_DESKTOP2" @view="viewFromHotkey" />
     <FeedbackDialog v-if="feedback" :initial="feedback" @close="feedback = null" />
     <CommandPalette v-model:open="paletteOpen" @pick="e => goTo(e.go)" />
+    <UndoToast />
   </div>
 </template>
 
@@ -119,6 +120,7 @@ import { VIEWS, TAB_ART, type ViewKey } from './tabs'
 import { currentSub, hasSavedSub, resolveView, setSub } from './view-route'
 import { openHelpFor, settingsPageRequest, viewRequest } from '../help/help-nav'
 import CommandPalette from '../palette/CommandPalette.vue'
+import UndoToast from '../undo/UndoToast.vue'
 import ProblemDot from '../problems/ProblemDot.vue'
 import { DEFAULT_PALETTE_KEY, keyMatches, routeOf } from '../palette/palette-index'
 import { allSubTabs } from './tabs'
