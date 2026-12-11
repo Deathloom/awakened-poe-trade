@@ -14,7 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Fixed
 - **Mapping layout has Build again** (PoE1 and PoE2): the ready-made Mapping layout on the All tab lost the Build panel (gear, gems, tree) in 1.0.108; it is back at the top of the first column. A Mapping layout you saved without it gets Build added once; your sizes and other panels stay, and removing it again sticks.
 - **Phone link key no longer sent to price sites** (PoE1 and PoE2): the internal proxy that fetches poe.ninja, pathofexile.com and poeprices.info passed on every header of the request. A phone's request carries its link key in a cookie, so the key could reach those sites. Now only a short list of harmless headers is forwarded, the page drops `?key=` from its address once the phone is paired, and app pages send `Referrer-Policy: no-referrer`. (#493)
-- **Div cards: The Hook and Terrible Secret of Space say "Twice Corrupted"** (PoE1 data, matches 3.30.0f; PoE2 has no div cards).
+- **Div cards: The Hook and Terrible Secret of Space say "Twice Corrupted"** (PoE1 data, matches 3.30.0f; PoE2 has no div cards). (#518)
 
 ### Changed
 - **PoE2 1.0 names** (PoE2): Essence and Delirium tips say Forgemaster's Bench (GGG renamed the Reforging Bench in 1.0.0); the PoE2 strategy table's unsure note lists the 1.0 changes that affect it (new core Atlas tree, Amanamu omens now a chance drop, Chaotic Ritual omens removed). (#494)
