@@ -120,6 +120,7 @@ app.on('ready', async () => {
   modTierUpdater.addRoutes(server)
   modTierUpdater.start()
   const pobImpact = new PobImpact(eventPipe, logger)
+  pobImpact.gameRunning = () => poeWindow.attachedTitle !== undefined
   // Deathloom fork (4 Dec 2026): GGG's tree data exports, kept up to date on this PC
   pobImpact.gggTrees = new GggTrees(eventPipe, logger)
   const healthWatch = new HealthWatch(eventPipe, logger)
