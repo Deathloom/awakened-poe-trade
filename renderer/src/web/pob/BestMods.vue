@@ -60,7 +60,9 @@ const error = ref('')
 const showAll = ref(false)
 const results = shallowRef<{ slot: string, gains: ModGain[] } | null>(null)
 const ranked = computed(() => results.value && results.value.slot === slot.value ? rankModGains(results.value.gains) : null)
-watch(() => props.resetKey, () => { results.value = null; error.value = '' })
+// a build or loadout change ends a run that is still going (its gains are the old item's)
+let run = 0
+watch(() => props.resetKey, () => { run++; results.value = null; error.value = '' })
 watch(slot, () => { error.value = ''; showAll.value = false })
 
 function pct (v: number) { return `${v > 0 ? '+' : ''}${Math.abs(v) >= 10 ? Math.round(v) : v.toFixed(1)}%` }
@@ -94,6 +96,7 @@ const clean = (msg: string | undefined) => (msg ?? 'Unknown error').replace(/^.*
 async function rank () {
   const item = current.value
   if (busy.value || !item) return
+  const myRun = ++run
   busy.value = true
   done.value = 0
   total.value = 0
@@ -101,7 +104,8 @@ async function rank () {
   showAll.value = false
   try {
     const p = await poolOf(item.baseName, item.itemLevel || 84)
-    if (!p.ok || !p.pool) { error.value = clean(p.error) || 'Path of Building has no mod list for this base.'; return }
+    if (myRun !== run) return
+    if (!p.ok || !p.pool) { error.value = p.error ? clean(p.error) : 'Path of Building has no mod list for this base.'; return }
     const explicit = item.mods.filter(m => m.kind === 'explicit')
     const cands = modCandidates(p.pool.mods, explicit.map(m => m.text))
     total.value = cands.length
@@ -109,8 +113,9 @@ async function rank () {
     const last = explicit[explicit.length - 1]?.text
     const gains: ModGain[] = []
     for (const c of cands) {
-      if (stopped) return
+      if (stopped || myRun !== run) return
       const e = await impactOf(withMod(item.text, last, c.lines))
+      if (myRun !== run) return
       done.value++
       if (!e.ok) {
         // a price check started meanwhile (PoB does one item at a time): skip this mod
