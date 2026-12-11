@@ -43,7 +43,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **PoE2 Mapping layout redone** (PoE2): PoE2 now keeps its own All tab layouts instead of sharing PoE1's (which left empty space where PoE1-only panels were hidden). Ready-made PoE2 Mapping: Build and Tree map; This session, Farming and Boss readiness; Cheat sheets, Build progress and Price alerts. A layout you arranged yourself carries over. Panels also always fill their column when one is hidden. (#517)
 - **Patch notes per game** (PoE1 + PoE2): in PoE2 the Patch notes link, dot and title follow GGG's PoE2 patch notes forum instead of showing PoE1's version. (#517)
 - Fix (PoE1 + PoE2): prices stuck on an old copy with "poe.ninja can't be reached" when a poe.ninja list hadn't changed (e.g. PoE2 Standard before 1.0): the shared price lists are now always downloaded in full. Speed and crashes no longer counts PoB being stopped for its own update, or a PoB answer like "no build yet", as a failed answer (#519).
-- Build import (PoE1 + PoE2): pasting a Maxroll guide or planner page now says where its build link is (right-click "Open in PoB" → Copy link address) instead of "Unknown build site" (#522).
+- Build import (PoE1 + PoE2): pasting a Maxroll guide or planner page now says where its build link is (right-click "Open in PoB" → Copy link address), a Mobalytics PoE2 guide says it has no PoB code and how to load its Build File in the game, and a page for the other game says so, instead of "Unknown build site" (#522).
 
 ## [1.0.108] - 2026-12-04
 

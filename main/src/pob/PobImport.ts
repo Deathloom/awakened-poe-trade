@@ -165,7 +165,7 @@ export class PobImport {
       }
       xml = decodeCode(code)
     } else if (/^https?:\/\//i.test(text)) {
-      throw new Error(guidePageHint(text) ?? 'Unknown build site. Supported: pobb.in, pastebin.com, poe.ninja, maxroll.gg, pob.codes, rentry.co, poedb.tw — or paste the PoB code itself.')
+      throw new Error(guidePageHint(text, 'poe1') ?? 'Unknown build site. Supported: pobb.in, pastebin.com, poe.ninja, maxroll.gg, pob.codes, rentry.co, poedb.tw — or paste the PoB code itself.')
     } else {
       xml = decodeCode(text)
     }

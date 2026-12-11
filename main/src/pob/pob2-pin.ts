@@ -88,7 +88,7 @@ export function parsePob2Paste (raw: string): Pob2Paste {
       const m = site.re.exec(text)
       if (m) return { kind: 'link', uri: `pob2://${site.id}/${m[1]}`, site: site.id }
     }
-    return { kind: 'bad', reason: guidePageHint(text) ?? `Unknown build site. Supported: ${POB2_SITES_TEXT}, or paste the PoB code itself.` }
+    return { kind: 'bad', reason: guidePageHint(text, 'poe2') ?? `Unknown build site. Supported: ${POB2_SITES_TEXT}, or paste the PoB code itself.` }
   }
   const code = text.replace(/\s+/g, '')
   if (code.length >= 50 && /^[A-Za-z0-9_\-+/=]+$/.test(code)) return { kind: 'code', code }
