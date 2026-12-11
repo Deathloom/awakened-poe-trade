@@ -115,7 +115,15 @@ export function publishNow () {
   if (s.race) send('race', currentRaceCard())
   if (s.shopping) send('shopping', currentShopping())
   if (s.goals) send('goals', currentGoalShare())
-  if (s.week) send('week', currentWeek())
+  if (s.week) {
+    const w = currentWeek()
+    // no maps in the last 7 days: take the old totals down
+    if (w) send('week', w)
+    else if (lastSent.get('week') !== 'none') {
+      lastSent.set('week', 'none')
+      Host.sendEvent({ name: 'CLIENT->MAIN::group-files', payload: { op: 'remove', kind: 'week' } })
+    }
+  }
 }
 
 export function setGroupShare (patch: Partial<GroupShareSettings>) {
