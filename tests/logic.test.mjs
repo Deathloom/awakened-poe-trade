@@ -740,6 +740,16 @@ test('all layout: Mapping gets Build back once', async () => {
   assert.deepEqual(lp.addGearOnce(has).cols[0].items.map(i => i.id), ['session'])
 })
 
+test('Mapping layout: untouched old default moves to the 10 Dec one, own layouts stay', async () => {
+  const lp = await import('./.build/layout-phase.mjs')
+  const mk = cols => ({ cols: cols.map(ids => ({ items: ids.map(id => ({ id, h: 0.3 })) })) })
+  // Gerhard's beta.3 screenshot: 4 Dec PoE1 default, resized
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'atlas', 'tree'], ['session', 'farm', 'mods'], ['boss', 'alerts', 'cheats', 'trades']])))
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree', 'session'], ['farm', 'boss', 'split'], ['alerts', 'cheats', 'trades']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'atlas', 'tree'], ['session', 'farm'], ['boss', 'alerts', 'cheats', 'trades']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats']])))
+})
+
 test('tree steps: clamp, stable key', async () => {
   const t = await import('./.build/tree-step-logic.mjs')
   assert.equal(t.clampStep(3, 5, 6), 6)
