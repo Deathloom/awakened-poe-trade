@@ -170,3 +170,43 @@ test('PoE2 gear trade (N1): similar keeps the price check defaults (no forced mi
   const on = (q) => (JSON.stringify(q.query.query.stats).match(/"disabled":false/g) ?? []).length
   assert.ok(on(sim) <= on(exact))
 })
+
+// PoE2 1.0 (11 Dec 2026): EE2's 1.0 data + tools/poe2-additions, stat groups, new item classes
+test('PoE2 data: 1.0 classes, renamed uniques and stat groups', () => {
+  assert.equal(poe2.ITEM_BY_REF('ITEM', 'Hardwood Targe')?.[0].craftable.category, 'Targe')
+  assert.equal(poe2.ITEM_BY_REF('ITEM', 'Blacksteel Crest Shield')?.[0].craftable.category, 'CrestShield')
+  assert.equal(poe2.ITEM_BY_REF('ITEM', 'Clay Trap')?.[0].craftable.category, 'Trap')
+  for (const u of ['The Biting Gale', 'Molten Tenet', 'Vow of Naoma', 'Pledge of Absolution']) {
+    assert.ok(poe2.ITEM_BY_REF('UNIQUE', u)?.length, u)
+  }
+  assert.ok(poe2.ITEM_BY_REF('ITEM', 'Rune of Liberation')?.length)
+  assert.ok(poe2.ITEM_BY_REF('GEM', 'Projected Mirage')?.length)
+  // a stat that only exists inside a group line still resolves by text
+  assert.ok(poe2.STAT_BY_MATCH_STR('# to Spirit'))
+})
+
+test('PoE2 stat groups: resolver picks the right member', () => {
+  const { _resolveTranslation } = poe2.statTranslations
+  const m = (ref, ids) => ({ ref, matchers: [{ string: '#% increased Armour' }], trade: { ids } })
+  const shield = m('shield', { explicit: ['s'] })
+  const other = m('other', { explicit: ['o'] })
+  const select = { resolve: { strat: 'select', test: ['Shield', null] }, stats: [shield, other] }
+  const base = { matchStr: '#% increased Armour', modType: 'explicit', roll: 1 }
+  // 1.0 shield classes count as "Shield"
+  assert.equal(_resolveTranslation(select, { ...base, itemCategory: 'Targe' }), shield)
+  assert.equal(_resolveTranslation(select, { ...base, itemCategory: 'CrestShield' }), shield)
+  assert.equal(_resolveTranslation(select, { ...base, itemCategory: 'Buckler' }), other)
+  // "Overseer Tablet" in the data means the Tablet category
+  const tablet = { resolve: { strat: 'select', test: ['Overseer Tablet', null] }, stats: [shield, other] }
+  assert.equal(_resolveTranslation(tablet, { ...base, itemCategory: 'TowerAugment' }), shield)
+  // socketed runes ("added-rune") resolve against rune trade ids
+  const r1 = m('r1', { rune: ['r1'] })
+  const r2 = m('r2', { rune: ['r2'] })
+  const runes = { resolve: { strat: 'only-type', test: [{ rune: 'Body Armour' }, null] }, stats: [r1, r2] }
+  assert.equal(_resolveTranslation(runes, { ...base, modType: 'added-rune', itemCategory: 'Body Armour' }), r1)
+  assert.equal(_resolveTranslation(runes, { ...base, modType: 'added-rune', itemCategory: 'Gloves' }), r2)
+  // a single on-trade member with different wording is not picked
+  const wrong = { ref: 'w', matchers: [{ string: '# to Armour' }], trade: { ids: { explicit: ['w'] } } }
+  const one = { resolve: { strat: 'select', test: [null, null] }, stats: [wrong, m('n', {})] }
+  assert.equal(_resolveTranslation(one, base), undefined)
+})
