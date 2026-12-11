@@ -9,10 +9,10 @@
           :class="tab === t.key ? 'bg-gray-700 text-gray-100' : 'text-gray-500 hover:text-gray-200'"
           @click="setTab(t.key)">{{ t.label }}</button>
       </div>
-      <span v-if="build" class="text-gray-400 truncate text-sm" :title="buildTitle">{{ buildTitle }}</span>
+      <button v-if="build" type="button" class="text-gray-400 hover:text-gray-200 truncate text-sm text-left min-w-0" :title="`${buildTitle} (click: pick build and loadout)`" @click="togglePicker">{{ buildTitle }}</button>
       <!-- Deathloom fork (19 Nov, calmer UI): one labelled button + one menu instead of 8 loose icons -->
       <div class="ml-auto flex items-center gap-x-1 shrink-0">
-        <button class="ui-btn" :class="{ 'ui-btn-on': showPicker }" title="Pick the build and loadout" @click="showPicker = !showPicker">
+        <button class="ui-btn" :class="{ 'ui-btn-on': showPicker }" title="Pick the build and loadout" @click="togglePicker">
           <i class="fas fa-exchange-alt" />Build</button>
         <!-- wave R4: import / get a build, always one click away -->
         <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showImport }" title="Import a build or get one from a build site" @click="showImport = !showImport">
@@ -185,7 +185,17 @@ const TABS: Array<{ key: Tab, label: string }> = [{ key: 'gear', label: 'Gear' }
 // the whole tree drawn: only in the desktop window (room for it)
 const tabs = computed(() => props.desktop ? [...TABS, { key: 'map' as Tab, label: 'Tree map' }, NOTES_TAB] : [...TABS, NOTES_TAB])
 const tab = ref<Tab>('gear')
-const showPicker = ref(true)
+// Gerhard 11 Dec: the build / loadout / tree / character pickers fold away once
+// a build is showing (more room for gear and the tree); open while there is none.
+// The Build button (or the build name) opens them; your last choice is kept.
+// With no build showing they are always open (Pick a build…).
+const PICKER_KEY = 'deathloom.gear-picker-open.v1'
+const pickerPref = ref<boolean | null>((() => { try { const v = localStorage.getItem(PICKER_KEY); return v === null ? null : v === '1' } catch { return null } })())
+const showPicker = computed(() => !build.value || (pickerPref.value ?? false))
+function togglePicker () {
+  pickerPref.value = !showPicker.value
+  try { localStorage.setItem(PICKER_KEY, pickerPref.value ? '1' : '0') } catch {}
+}
 const showManage = ref(false)
 const showCompare = ref(false)
 const showSteps = ref(false)

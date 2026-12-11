@@ -102,7 +102,7 @@ test('ready-made layouts: valid, per game, no PoE1-only panels in PoE2', () => {
     assert.deepEqual(cols[0], ['gear', 'tree'], `mapping ${game} left`)
     assert.equal(cols[1][0], 'session', `mapping ${game} middle`)
     assert.equal(cols[1].length, 3, `mapping ${game} middle has two more`)
-    assert.deepEqual(cols[2], game === 'poe1' ? ['atlas', 'cheats'] : ['cheats'], `mapping ${game} right`)
+    assert.deepEqual(cols[2], game === 'poe1' ? ['atlas', 'cheats', 'alerts'] : ['cheats', 'alerts'], `mapping ${game} right`)
   }
   const trader = panels.presetLayout('trader', 'poe2').cols.flatMap(c => c.items.map(i => i.id))
   for (const id of ['trades', 'search', 'market', 'bulk']) assert.ok(trader.includes(id), id)

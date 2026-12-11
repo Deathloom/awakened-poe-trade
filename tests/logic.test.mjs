@@ -747,7 +747,9 @@ test('Mapping layout: untouched old default moves to the 10 Dec one, own layouts
   assert.ok(lp.isOldMappingDefault(mk([['gear', 'atlas', 'tree'], ['session', 'farm', 'mods'], ['boss', 'alerts', 'cheats', 'trades']])))
   assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree', 'session'], ['farm', 'boss', 'split'], ['alerts', 'cheats', 'trades']])))
   assert.ok(!lp.isOldMappingDefault(mk([['gear', 'atlas', 'tree'], ['session', 'farm'], ['boss', 'alerts', 'cheats', 'trades']])))
-  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats']])))
+  // beta.3/4's 10 Dec default moves on to the 11 Dec one
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats', 'alerts']])))
 })
 
 test('tree steps: clamp, stable key', async () => {
