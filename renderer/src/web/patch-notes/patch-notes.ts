@@ -8,6 +8,15 @@ export const PATCH_NOTES_FORUM = 'https://www.pathofexile.com/forum/view-forum/p
 // path for Host.proxy (no scheme)
 export const PATCH_NOTES_PROXY_PATH = 'www.pathofexile.com/forum/view-forum/patch-notes'
 export const STORAGE_KEY = 'deathloom.patch-notes.v1'
+// Deathloom fork (11 Dec 2026): PoE2 has its own PC patch notes forum (2212);
+// each game keeps its own state (PoE2 under STORAGE_KEY + '.poe2')
+export type PatchGame = 'poe1' | 'poe2'
+const FORUMS: Record<PatchGame, string> = {
+  poe1: PATCH_NOTES_PROXY_PATH,
+  poe2: 'www.pathofexile.com/forum/view-forum/2212'
+}
+export function forumProxyPath (game: PatchGame): string { return FORUMS[game] }
+export function forumUrl (game: PatchGame): string { return `https://${FORUMS[game]}` }
 export const CHECK_EVERY_MS = 30 * 60_000
 export const FIRST_CHECK_AFTER_MS = 60_000
 
@@ -79,8 +88,8 @@ export function markSeen (state: PatchNotesState): PatchNotesState {
 }
 
 // where the link goes: the newest thread when known, else the forum
-export function linkUrl (state: PatchNotesState): string {
-  return state.known ? threadUrl(state.known.id) : PATCH_NOTES_FORUM
+export function linkUrl (state: PatchNotesState, game: PatchGame = 'poe1'): string {
+  return state.known ? threadUrl(state.known.id) : game === 'poe2' ? forumUrl('poe2') : PATCH_NOTES_FORUM
 }
 
 export function loadState (raw: string | null): PatchNotesState {

@@ -1,62 +1,77 @@
 // Deathloom fork: patch notes state shared by every window (localStorage +
 // storage events), and the watcher the overlay window runs (main.ts). One
 // request to GGG's public Patch Notes forum page every 30 minutes, only while
-// Orbhoarder runs, never in PoE2 mode, off with Settings → General.
-import { shallowRef } from 'vue'
+// Orbhoarder runs, off with Settings → General. 11 Dec 2026: per game (PoE2
+// reads GGG's PoE2 patch notes forum and keeps its own state).
+import { computed, shallowRef, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
-import { AppConfig, moduleEnabled } from '@/web/Config'
+import { AppConfig, moduleEnabled, type Config } from '@/web/Config'
 import { logNotice } from '../notice-log/notice-log'
 import {
-  STORAGE_KEY, PATCH_NOTES_PROXY_PATH, CHECK_EVERY_MS, FIRST_CHECK_AFTER_MS,
-  loadState, afterCheck, parseForumThreads, newestThread, markSeen, threadUrl,
-  type PatchNotesState
+  STORAGE_KEY, CHECK_EVERY_MS, FIRST_CHECK_AFTER_MS,
+  loadState, afterCheck, parseForumThreads, newestThread, markSeen, threadUrl, forumProxyPath,
+  type PatchNotesState, type PatchGame
 } from './patch-notes'
 
-function read (): PatchNotesState {
-  try { return loadState(localStorage.getItem(STORAGE_KEY)) } catch { return {} }
+const GAMES: PatchGame[] = ['poe1', 'poe2']
+export const patchGame = (): PatchGame => (AppConfig() as Config | null)?.game === 'poe2' ? 'poe2' : 'poe1'
+const keyOf = (g: PatchGame) => g === 'poe2' ? `${STORAGE_KEY}.poe2` : STORAGE_KEY
+
+function read (g: PatchGame): PatchNotesState {
+  try { return loadState(localStorage.getItem(keyOf(g))) } catch { return {} }
 }
 
-export const patchNotes = shallowRef<PatchNotesState>(read())
+const states = { poe1: shallowRef<PatchNotesState>(read('poe1')), poe2: shallowRef<PatchNotesState>(read('poe2')) }
+// the active game's notes (the link, the dot and the title show these)
+export const patchNotes = computed(() => states[patchGame()].value)
 
-function save (s: PatchNotesState) {
-  patchNotes.value = s
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)) } catch {}
+function save (g: PatchGame, s: PatchNotesState) {
+  states[g].value = s
+  try { localStorage.setItem(keyOf(g), JSON.stringify(s)) } catch {}
 }
 
 window.addEventListener('storage', (e) => {
-  if (e.key === STORAGE_KEY) patchNotes.value = read()
+  for (const g of GAMES) if (e.key === keyOf(g)) states[g].value = read(g)
 })
 
 export function patchNotesOn (): boolean {
-  return AppConfig().pob?.patchNotesAlert !== false && AppConfig().game !== 'poe2'
+  return AppConfig().pob?.patchNotesAlert !== false
 }
 
-// the player opened the newest notes
+// the player opened the newest notes (of the game being played)
 export function markPatchNotesSeen () {
-  save(markSeen(read()))
+  const g = patchGame()
+  save(g, markSeen(read(g)))
 }
 
+// one read per game at a time (game switch + timer together: one notification)
+const busy = new Set<PatchGame>()
 async function check () {
   if (!patchNotesOn()) return
+  const g = patchGame()
+  if (busy.has(g)) return
+  busy.add(g)
   try {
-    const res = await Host.proxy(PATCH_NOTES_PROXY_PATH)
+    const res = await Host.proxy(forumProxyPath(g))
     if (!res.ok) return
     const html = await res.text()
-    const { state, notify } = afterCheck(read(), newestThread(parseForumThreads(html)), Date.now())
-    save(state)
+    const { state, notify } = afterCheck(read(g), newestThread(parseForumThreads(html)), Date.now())
+    save(g, state)
     if (notify) {
       // Deathloom fork (N18): Recent alerts
-      logNotice('patch', `New patch notes: ${notify.title}`)
+      logNotice('patch', `New ${g === 'poe2' ? 'PoE2 ' : ''}patch notes: ${notify.title}`)
       try {
-        const n = new Notification('New Path of Exile patch notes', { body: `${notify.title}\nClick to read them on pathofexile.com.`, silent: false })
+        const n = new Notification(g === 'poe2' ? 'New Path of Exile 2 patch notes' : 'New Path of Exile patch notes', { body: `${notify.title}\nClick to read them on pathofexile.com.`, silent: false })
         n.onclick = () => {
           window.open(threadUrl(notify.id), '_blank')
-          markPatchNotesSeen()
+          save(g, markSeen(read(g)))
         }
       } catch {}
     }
   } catch {
     // offline, Cloudflare check, site down: try again next time
+  } finally {
+    busy.delete(g)
   }
 }
 
@@ -64,7 +79,7 @@ let started = false
 export function startPatchNotesWatch () {
   if (started) return
   started = true
-  const since = Date.now() - (read().checkedAt ?? 0)
+  const since = Date.now() - (read(patchGame()).checkedAt ?? 0)
   const first = Math.max(FIRST_CHECK_AFTER_MS, CHECK_EVERY_MS - since)
   setTimeout(() => {
     // W15: not while Patch notes check is switched off in Settings → Switchboard
@@ -72,4 +87,8 @@ export function startPatchNotesWatch () {
     timed()
     setInterval(timed, CHECK_EVERY_MS)
   }, first)
+  // switched game: read that game's forum if it wasn't read in the last 30 minutes
+  watch(patchGame, (g) => {
+    if (moduleEnabled('patch') && Date.now() - (read(g).checkedAt ?? 0) > CHECK_EVERY_MS) check().catch(() => {})
+  })
 }
