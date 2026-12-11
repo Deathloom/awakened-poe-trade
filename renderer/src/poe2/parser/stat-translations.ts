@@ -1,13 +1,20 @@
 import {
   CLIENT_STRINGS as _$,
   CLIENT_STRINGS_REF as _$REF,
-  STAT_BY_MATCH_STR,
+  STAT_BY_MATCH_STR_V2,
   StatBetter,
   TRADE_STAT_BY_MATCH_STR,
 } from "@/poe2/assets/data";
-import type { StatMatcher, Stat, BaseType } from "@/poe2/assets/data";
+import type { StatMatcher, Stat, BaseType, StatGroup } from "@/poe2/assets/data";
 import { ModifierType } from "./modifiers";
-import { ItemCategory } from "./meta";
+import { ARMOUR, ItemCategory, WEAPON } from "./meta";
+
+const SHIELD = new Set<ItemCategory>([
+  ItemCategory.Shield,
+  ItemCategory.Targe,
+  ItemCategory.CrestShield,
+]);
+import { ItemRarity } from "./ParsedItem";
 
 // This file is a little messy and scary,
 // but that's how stats translations are parsed :-D
@@ -111,8 +118,9 @@ function* _statPlaceholderGenerator(stat: string) {
     bounds?: { min: number; max: number };
   }> = [];
   const withPlaceholders = stat
-    .replace(/\(\)/gm, "") // when GGG didn't provide advanced desc, like in "Passives in Radius of Wicked Ward() can be Allocated"
-    .replace(
+    .replaceAll("()", "") // when GGG didn't provide advanced desc, like in "Passives in Radius of Wicked Ward() can be Allocated"
+    .replaceAll("(...)", "") // remove stat value ranges which are described textually
+    .replaceAll(
       /(?<value>(?<!\d|\))[+-]?\d+(?:\.\d+)?)(?:\((?<min>.[^)-]*)(?:-(?<max>[^)]+))?\))?/gm,
       (_, roll: string, min?: string, max?: string) => {
         if (min != null && max == null) {
@@ -171,7 +179,11 @@ function* _statPlaceholderGenerator(stat: string) {
 export function tryParseTranslation(
   stat: StatString,
   modType: ModifierType,
-  itemCategory: ItemCategory | undefined,
+  resolveHelpers: {
+    itemCategory?: ItemCategory;
+    itemRarity?: ItemRarity;
+    refName?: string;
+  } = {},
 ): ParsedStat | undefined {
   let backupParsedStat: ParsedStat | undefined;
   let backupParsedCombination;
@@ -180,7 +192,7 @@ export function tryParseTranslation(
     const found = findAndResolveTranslation({
       matchStr: combination.stat,
       modType: modType,
-      itemCategory: itemCategory,
+      ...resolveHelpers,
       roll:
         combination.values.length === 1
           ? combination.values[0].roll
@@ -361,7 +373,9 @@ function trySecondaryParseTranslation(stat: string): ParsedStat | undefined {
 interface FindResolveParams {
   matchStr: string;
   modType: ModifierType;
-  itemCategory: ItemCategory | undefined;
+  itemCategory?: ItemCategory;
+  itemRarity?: ItemRarity;
+  refName?: string;
   roll: number | undefined;
 }
 
@@ -369,12 +383,184 @@ function findAndResolveTranslation(
   params: FindResolveParams,
 ): { matcher: StatMatcher; stat: Stat } | undefined {
   const { matchStr } = params;
-  const statOrGroup = STAT_BY_MATCH_STR(matchStr);
+  const statOrGroup = STAT_BY_MATCH_STR_V2(matchStr);
+  if (!statOrGroup) return undefined;
 
-  return statOrGroup;
+  let stat: Stat | undefined;
+  if (!("stats" in statOrGroup)) {
+    stat = statOrGroup;
+  } else {
+    stat = _resolveTranslation(statOrGroup, params);
+  }
+
+  if (stat) {
+    const matcher = stat.matchers.find(
+      (m) => m.string === matchStr || m.advanced === matchStr,
+    );
+    if (!matcher) return undefined;
+    return { stat, matcher };
+  }
+  return undefined;
+}
+
+export function _resolveTranslation(
+  statGroup: StatGroup,
+  params: FindResolveParams,
+): Stat | undefined {
+  const { resolve, stats } = statGroup;
+  const { matchStr, itemCategory, itemRarity, refName } = params;
+  // Deathloom fork: socketed runes parse as "added-rune" but trade ids use "rune"
+  const modType =
+    params.modType === ModifierType.AddedAugment
+      ? ModifierType.Augment
+      : params.modType;
+
+  // see if some exist (on trade for this mod type, and worded like this line)
+  const mapping = stats.map(
+    (stat) =>
+      modType in stat.trade.ids &&
+      (!matchStr.length ||
+        stat.matchers.some(
+          (m) => m.string === matchStr || m.advanced === matchStr,
+        )),
+  );
+  const onTradeStats = stats.filter((_, index) => mapping[index]);
+  if (onTradeStats.length === 1) {
+    return onTradeStats[0];
+  }
+
+  if (resolve.strat === "select") {
+    const test = resolve.test.filter((_, index) => mapping[index]);
+    // give priority to exact match
+    let idx = test.findIndex(
+      (expected) =>
+        expected !== null && testItemCategory(itemCategory ?? null, expected),
+    );
+    // fallback to rarity
+    if (idx === -1) {
+      idx = test.findIndex(
+        (expected) => expected !== null && itemRarity === expected,
+      );
+    }
+    // fallback to any match (if it exists at all)
+    if (idx === -1) {
+      idx = test.indexOf(null);
+    }
+    return idx !== -1 ? onTradeStats[idx] : undefined;
+  }
+
+  if (resolve.strat === "filter") {
+    const test = resolve.test.filter((_, index) => mapping[index]);
+    // give priority to exact match
+    let list = test.map(
+      (expected) =>
+        expected !== null && testItemCategory(itemCategory ?? null, expected),
+    );
+    // fallback to any match (if it exists at all)
+    if (!list.some(Boolean)) {
+      list = test.map((expected) => expected === null);
+    }
+
+    // for each index where true, test matchStr, return if found
+    for (let i = 0; i < list.length; i++) {
+      if (list[i]) {
+        const stat = onTradeStats[i];
+        if (
+          stat.matchers.some(
+            (m) => m.string === matchStr || m.advanced === matchStr,
+          )
+        ) {
+          return stat;
+        }
+      }
+    }
+  }
+
+  if (resolve.strat === "only-type") {
+    const test = resolve.test.filter((_, index) => mapping[index]);
+    // give priority to exact match
+    let idx = test.findIndex(
+      (expected) =>
+        expected !== null &&
+        modType in expected &&
+        testItemCategory(itemCategory ?? null, expected[modType]),
+    );
+    // fallback to any match (if it exists at all)
+    if (idx === -1) {
+      idx = test.indexOf(null);
+    }
+    return idx !== -1 ? onTradeStats[idx] : undefined;
+  }
+
+  if (resolve.strat === "with-ref") {
+    const test = resolve.test.filter((_, index) => mapping[index]);
+    // give priority to exact match
+    let idx = test.findIndex(
+      (expected) => expected !== null && refName === expected,
+    );
+    // fallback to any match (if it exists at all)
+    if (idx === -1) {
+      idx = test.indexOf(null);
+    }
+    return idx !== -1 ? onTradeStats[idx] : undefined;
+  }
+
+  if (resolve.strat === "trivial-merge") {
+    const withMatchStr = matchStr.length
+      ? onTradeStats.filter((stat) =>
+          stat.matchers.some(
+            (m) => m.string === matchStr || m.advanced === matchStr,
+          ),
+        )
+      : onTradeStats;
+    if (!withMatchStr.length) return undefined;
+    const merged = withMatchStr[0];
+    for (const stat of withMatchStr) {
+      if (merged === stat) continue;
+      _mergeTradeIdsInto(merged, stat);
+    }
+    return merged;
+  }
+}
+
+function _mergeTradeIdsInto(dest: Stat, source: Stat, prefix?: string) {
+  for (const modType in source.trade.ids) {
+    let tradeId = source.trade.ids[modType][0];
+    if (prefix) tradeId = prefix + tradeId;
+    if (modType in dest.trade.ids) {
+      if (!dest.trade.ids[modType].includes(tradeId)) {
+        dest.trade.ids[modType].push(tradeId);
+      }
+    } else {
+      dest.trade.ids[modType] = [tradeId];
+    }
+  }
+}
+
+function testItemCategory(
+  actual: ItemCategory | null,
+  expected: string,
+): boolean {
+  if (actual === null) return false;
+
+  switch (expected) {
+    case "WEAPON":
+      return WEAPON.has(actual);
+    case "ARMOUR":
+      return ARMOUR.has(actual);
+    // Deathloom fork: 1.0 split shields into Shield, Targe and Crest Shield classes
+    case "Shield":
+      return SHIELD.has(actual);
+    // Deathloom fork: the data says "Overseer Tablet", the enum says "TowerAugment"
+    case "Overseer Tablet":
+      return actual === ItemCategory.Tablet;
+    default:
+      return expected === actual;
+  }
 }
 
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export const __testExports = {
   tryParseTranslation,
+  _resolveTranslation,
 };
