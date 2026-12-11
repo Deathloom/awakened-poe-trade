@@ -32,6 +32,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Hold a key you pick (Settings → Hotkeys, Off by default) for a card over the game with every hotkey you set (backlog #6) (#508).
 - Settings → Spoken callouts: pick a sound (chime, bell, coin, low knock) or none for each alert type: trade whispers, price alerts, map warnings and PoB problems. It plays even with the voice off (backlog #50) (#509).
 - Session panel: Copy for Discord (⋯ menu, and on Last session) copies maps, profit, deaths, levels, best map and drops as text (backlog #42) (#510).
+- Friends → Group: set a status (Ready, Need a trade, AFK) with a short note; friends see it with build sharing, and old ones fade (backlog #39) (#PR).
 
 ## [1.0.108] - 2026-12-04
 

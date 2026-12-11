@@ -11,7 +11,8 @@ import type { Logger } from '../RemoteLogger'
 import type { GroupFile, GroupFilesState } from '../../../ipc/types'
 
 export const GROUP_DIR = 'Orbhoarder'
-export const GROUP_KINDS = ['race', 'shopping', 'goals'] as const
+// backlog #39: 'status' = Ready / Need a trade / AFK chip
+export const GROUP_KINDS = ['race', 'shopping', 'goals', 'status'] as const
 export type GroupKind = typeof GROUP_KINDS[number]
 export const MAX_GROUP_BYTES = 32 * 1024
 const MAX_PLAYERS = 50

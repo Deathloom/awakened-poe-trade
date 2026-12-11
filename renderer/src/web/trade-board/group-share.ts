@@ -74,6 +74,34 @@ export function groupWants (lists: Array<SharedShopping & { player: string, own:
   return [...byName.values()].sort((a, b) => Number(b.youSell) - Number(a.youSell) || b.players.length - a.players.length || a.name.localeCompare(b.name))
 }
 
+// backlog #39 (11 Dec 2026): a status chip next to your name in Friends → Group,
+// set by hand (nothing read from the game). Shared like the race card, so it
+// reaches friends with the next Push / Pull; old ones fade out.
+export type GroupStatus = 'ready' | 'trade' | 'afk'
+export const GROUP_STATUSES: Array<{ id: GroupStatus, label: string, icon: string, hint: string }> = [
+  { id: 'ready', label: 'Ready', icon: 'fa-check-circle', hint: 'Up for a group map, a carry or a trade now' },
+  { id: 'trade', label: 'Need a trade', icon: 'fa-exchange-alt', hint: 'Looking to buy or sell with someone in the group' },
+  { id: 'afk', label: 'AFK', icon: 'fa-moon', hint: 'Away for a while' }
+]
+// a status older than this is shown faded ("may be old"); older than STATUS_DROP_MS it is left out
+export const STATUS_STALE_MS = 3 * 60 * 60_000
+export const STATUS_DROP_MS = 24 * 60 * 60_000
+export interface SharedStatus { game: 'poe1' | 'poe2', status: GroupStatus, note: string, at: number }
+
+export function readStatus (d: Record<string, unknown>): SharedStatus | null {
+  const status = GROUP_STATUSES.find(s => s.id === d.status)?.id
+  if (!status) return null
+  return { game: game(d.game), status, note: str(d.note, 60), at: num(d.at) }
+}
+
+export interface StatusRow extends SharedStatus { player: string, own: boolean, stale: boolean }
+// this game, newest first; very old ones left out
+export function statusList (rows: Array<SharedStatus & { player: string, own: boolean }>, g: 'poe1' | 'poe2', now: number): StatusRow[] {
+  return rows.filter(r => r.game === g && now - r.at < STATUS_DROP_MS)
+    .map(r => ({ ...r, stale: now - r.at > STATUS_STALE_MS }))
+    .sort((a, b) => Number(b.own) - Number(a.own) || b.at - a.at)
+}
+
 export function hms (ms: number): string {
   if (!(ms > 0)) return '–'
   const m = Math.floor(ms / 60_000)

@@ -4,7 +4,7 @@
   <div class="h-full min-h-0 overflow-y-auto rounded bg-gray-800 text-sm">
     <div class="max-w-3xl p-3 space-y-3">
       <div class="text-gray-400">
-        Share a little with your build-sharing group: your league race card (character, level, campaign time, deaths,
+        Share a little with your build-sharing group: a status (Ready, Need a trade, AFK), your league race card (character, level, campaign time, deaths,
         from the game's log) and your Shopping list. Off until you turn it on; it goes only to the people who can see
         your builds, with the next Push. Turning it off removes the file again.
       </div>
@@ -16,6 +16,27 @@
         <button class="ui-btn ui-btn-quiet ml-auto" title="Read the group's files again (Pull in Build sharing gets new ones)" @click="listGroupFiles"><i class="fas fa-redo mr-1" />Refresh</button>
       </div>
       <div v-if="files.error" class="text-red-400 text-xs">{{ files.error }}</div>
+
+      <!-- backlog #39: Ready / Need a trade / AFK, set by hand -->
+      <div class="rounded bg-gray-900 p-2">
+        <div class="lg-head mb-1"><i class="fas fa-signal mr-1 text-gray-500" />Status</div>
+        <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+          <span class="text-gray-400 text-xs mr-1">Yours:</span>
+          <button v-for="o of STATUSES" :key="o.id" class="status-chip" :class="[`status-${o.id}`, { 'status-on': own?.status === o.id }]"
+            :disabled="!files.available" :title="o.hint" :aria-pressed="own?.status === o.id" @click="pick(o.id)">
+            <i class="fas mr-1" :class="o.icon" />{{ o.label }}</button>
+          <input v-model="note" class="flex-1 min-w-[8rem] px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-xs" maxlength="60"
+            :disabled="!files.available" placeholder="Note, e.g. selling 3 Divine Orbs" @keydown.enter="own && pick(own.status)">
+          <button v-if="own" class="ui-btn ui-btn-quiet text-xs" title="Stop sharing a status" @click="setOwnStatus(null)">Clear</button>
+        </div>
+        <div v-if="!statuses.length" class="text-gray-500 text-xs">Nobody has set a status for this game yet. Set yours above: friends see it after your next Push.</div>
+        <div v-for="r of statuses" :key="r.player" class="flex items-baseline gap-2 text-xs py-0.5 border-t border-gray-800" :class="{ 'opacity-50': r.stale }">
+          <span class="w-28 truncate" :class="{ 'text-yellow-300': r.own }">{{ r.own ? 'You' : r.player }}</span>
+          <span class="status-chip status-on" :class="`status-${r.status}`"><i class="fas mr-1" :class="iconOf(r.status)" />{{ labelOf(r.status) }}</span>
+          <span class="flex-1 min-w-0 truncate text-gray-300">{{ r.note }}</span>
+          <span class="text-gray-500" :title="r.stale ? 'Set over 3 hours ago: may be old' : ''">{{ agoText(r.at, now) }}</span>
+        </div>
+      </div>
 
       <div class="rounded bg-gray-900 p-2">
         <div class="lg-head mb-1"><i class="fas fa-flag-checkered mr-1 text-gray-500" />League race<span class="text-gray-500 text-xs font-normal ml-2">{{ league || 'any league' }}</span></div>
@@ -48,11 +69,11 @@
 
 <script setup lang="ts">
 import { useNow } from '@/web/ui/use-now'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { loadSellList } from '../market-history/market-tools'
-import { groupFiles, groupShare, listGroupFiles, setGroupShare } from './group-share-store'
-import { readRace, readShopping, raceTable, groupWants, hms, type RaceRow } from './group-share'
+import { groupFiles, groupShare, listGroupFiles, setGroupShare, ownStatus, setOwnStatus } from './group-share-store'
+import { readRace, readShopping, raceTable, groupWants, hms, readStatus, statusList, GROUP_STATUSES, type RaceRow, type GroupStatus } from './group-share'
 import { agoText } from './friends-feed'
 
 listGroupFiles()
@@ -67,9 +88,30 @@ const race = computed(() => raceTable(files.value.files.flatMap((f): RaceRow[] =
   const r = readRace(f.data)
   return r ? [{ ...r, player: f.player, own: f.own }] : []
 }), game.value, league.value))
+// backlog #39: status chips
+const STATUSES = GROUP_STATUSES
+const own = ownStatus
+const note = ref(ownStatus.value?.note ?? '')
+function pick (s: GroupStatus) { setOwnStatus(s, note.value) }
+const iconOf = (s: GroupStatus) => GROUP_STATUSES.find(o => o.id === s)?.icon ?? ''
+const labelOf = (s: GroupStatus) => GROUP_STATUSES.find(o => o.id === s)?.label ?? s
+const statuses = computed(() => statusList(files.value.files.flatMap(f => {
+  if (f.kind !== 'status') return []
+  const st = readStatus(f.data)
+  return st ? [{ ...st, player: f.player, own: f.own }] : []
+}), game.value, now.value))
 const wants = computed(() => groupWants(files.value.files.flatMap(f => {
   if (f.kind !== 'shopping') return []
   const s = readShopping(f.data)
   return s ? [{ ...s, player: f.player, own: f.own }] : []
 }), game.value, loadSellList().map(e => e.name)))
 </script>
+
+<style>
+.status-chip { display: inline-flex; align-items: center; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid rgb(var(--g-700)); color: rgb(var(--g-400)); font-size: 0.75rem; white-space: nowrap; }
+.status-chip:disabled { opacity: 0.5; }
+button.status-chip:not(:disabled):hover { border-color: rgb(var(--g-500)); color: rgb(var(--g-200)); }
+.status-ready.status-on { color: rgb(var(--gn-300)); border-color: rgb(var(--gn-600)); background: rgb(var(--gn-900) / 0.6); }
+.status-trade.status-on { color: rgb(var(--accent)); border-color: rgb(var(--accent) / 0.7); background: rgb(var(--accent) / 0.12); }
+.status-afk.status-on { color: rgb(var(--g-300)); border-color: rgb(var(--g-600)); background: rgb(var(--g-700) / 0.5); }
+</style>

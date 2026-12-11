@@ -8,7 +8,7 @@ import { AppConfig, moduleEnabled } from '@/web/Config'
 import { gameKey } from '../game-storage'
 import { loadCharLevels, currentChar, progressOf, campaignMs, CHAR_LEVELS_KEY } from '../companion/char-level'
 import { parseWants, BOARD_WANTS_KEY } from './matching'
-import type { RaceCard, SharedShopping } from './group-share'
+import type { GroupStatus, RaceCard, SharedShopping, SharedStatus } from './group-share'
 import { currentGoalShare, GOAL_BOARD_KEY } from './goal-board-store'
 import type { GoalShare } from './goal-board'
 
@@ -29,7 +29,10 @@ function listen () {
   if (listening) return
   listening = true
   Host.onEvent('MAIN->CLIENT::group-files', (s) => { groupFiles.value = s })
-  window.addEventListener('storage', (e) => { if (e.key === GROUP_SHARE_KEY) groupShare.value = readSettings() })
+  window.addEventListener('storage', (e) => {
+    if (e.key === GROUP_SHARE_KEY) groupShare.value = readSettings()
+    if (e.key === gameKey(GROUP_STATUS_KEY)) ownStatus.value = readOwnStatus()
+  })
 }
 export function listGroupFiles () {
   listen()
@@ -63,11 +66,36 @@ export function currentShopping (now = Date.now()): SharedShopping {
   return { game: gameOf(), league: leagueOf(), names: names.slice(0, 100), at: now }
 }
 
+// backlog #39: your own status chip (this PC, per game); null = none shared
+export const GROUP_STATUS_KEY = 'deathloom.group-status.v1'
+function readOwnStatus (): { status: GroupStatus, note: string, at: number } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(gameKey(GROUP_STATUS_KEY)) ?? 'null')
+    return v && ['ready', 'trade', 'afk'].includes(v.status) ? { status: v.status, note: typeof v.note === 'string' ? v.note.slice(0, 60) : '', at: Number(v.at) || 0 } : null
+  } catch { return null }
+}
+export const ownStatus = shallowRef(readOwnStatus())
+export function setOwnStatus (status: GroupStatus | null, note = '') {
+  const v = status ? { status, note: note.trim().slice(0, 60), at: Date.now() } : null
+  ownStatus.value = v
+  try {
+    if (v) localStorage.setItem(gameKey(GROUP_STATUS_KEY), JSON.stringify(v))
+    else localStorage.removeItem(gameKey(GROUP_STATUS_KEY))
+  } catch {}
+  if (v) {
+    send('status', { game: gameOf(), ...v })
+  } else {
+    lastSent.delete('status')
+    Host.sendEvent({ name: 'CLIENT->MAIN::group-files', payload: { op: 'remove', kind: 'status' } })
+  }
+}
+
 // sends a file only when its content (not the time) changed since the last send
 const lastSent = new Map<string, string>()
-function send (kind: 'race' | 'shopping' | 'goals', data: (RaceCard | SharedShopping | GoalShare) | null) {
+function send (kind: 'race' | 'shopping' | 'goals' | 'status', data: (RaceCard | SharedShopping | GoalShare | SharedStatus) | null) {
   if (!data) return
-  const sig = JSON.stringify({ ...data, at: 0 })
+  // a status set again counts as new (its time is what friends see)
+  const sig = JSON.stringify(kind === 'status' ? data : { ...data, at: 0 })
   if (lastSent.get(kind) === sig) return
   lastSent.set(kind, sig)
   Host.sendEvent({ name: 'CLIENT->MAIN::group-files', payload: { op: 'write', kind, data: data as unknown as Record<string, unknown> } })
