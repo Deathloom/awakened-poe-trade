@@ -30,7 +30,7 @@
         <SplitGutter v-if="n > 0" dir="x" reset-label="even out"
           @drag="d => resizeCols(visCols[n - 1], c, d)" @end="saveLayout" @reset="evenCols" />
         <div :ref="el => setColEl(c, el)" class="relative min-w-0 min-h-0 flex flex-col"
-          :style="{ flex: `${cols[c].w} 1 0` }">
+          :style="{ flex: `${colGrow(c)} 1 0` }">
           <!-- new column drop zones (edit mode) -->
           <template v-if="editing && dragId">
             <div class="drop-edge left-0" :class="{ 'drop-on': over === `e${c}` }"
@@ -41,7 +41,7 @@
           <template v-for="(r, m) of visItems(c)" :key="cols[c].items[r].id">
             <SplitGutter v-if="m > 0" dir="y" reset-label="even out"
               @drag="d => resizeRows(c, visItems(c)[m - 1], r, d)" @end="saveLayout" @reset="evenRows(c)" />
-            <div class="relative min-h-0 flex flex-col lg-panel" :style="{ flex: `${cols[c].items[r].h} 1 0` }">
+            <div class="relative min-h-0 flex flex-col lg-panel" :style="{ flex: `${rowGrow(c, r)} 1 0` }">
               <template v-if="editing">
                 <div class="flex items-center gap-x-2 px-2 py-0.5 rounded-t bg-gray-700 text-sm cursor-move shrink-0"
                   draggable="true" @dragstart="start($event, cols[c].items[r].id)" @dragend="end">
@@ -179,6 +179,17 @@ const cols = computed(() => layout.value.cols)
 // left empty); in edit mode everything in the layout shows
 const visItems = (c: number) => cols.value[c].items.flatMap((it, i) => propsIn.editing || shownBySettings(it.id) ? [i] : [])
 const visCols = computed(() => cols.value.flatMap((_, c) => visItems(c).length ? [c] : []))
+// flex-grow out of the shown panels only: grow values that add up to less than
+// 1 leave the rest of the column empty (PoE1-only panels hidden in PoE2, 11 Dec)
+function colGrow (c: number) {
+  const sum = visCols.value.reduce((a, k) => a + cols.value[k].w, 0)
+  return sum > 0 ? cols.value[c].w / sum : 1
+}
+function rowGrow (c: number, r: number) {
+  const items = cols.value[c].items
+  const sum = visItems(c).reduce((a, k) => a + items[k].h, 0)
+  return sum > 0 ? items[r].h / sum : 1
+}
 const colKey = (c: number) => cols.value[c].items.map(it => it.id).join('+')
 
 const rootEl = ref<HTMLElement>()

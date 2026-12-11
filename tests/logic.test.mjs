@@ -750,6 +750,7 @@ test('Mapping layout: untouched old default moves to the 10 Dec one, own layouts
   // beta.3/4's 10 Dec default moves on to the 11 Dec one
   assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats']])))
   assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats', 'alerts']])))
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats', 'alerts']])))
 })
 
 test('tree steps: clamp, stable key', async () => {
@@ -1167,6 +1168,9 @@ test('patch notes: newest forum thread, alert once, first check silent', async (
   assert.deepEqual(pn.afterCheck(seen, undefined, 5).state.known, next)
   // no state yet: link goes to the forum
   assert.equal(pn.linkUrl({}), pn.PATCH_NOTES_FORUM)
+  // PoE2 has its own patch notes forum
+  assert.equal(pn.linkUrl({}, 'poe2'), 'https://www.pathofexile.com/forum/view-forum/2212')
+  assert.equal(pn.forumProxyPath('poe1'), pn.PATCH_NOTES_PROXY_PATH)
   // stored state is checked
   assert.deepEqual(pn.loadState('{"known":{"id":"x","title":1},"seenId":2.5}'), { known: undefined, seenId: undefined, checkedAt: undefined })
   assert.deepEqual(pn.loadState('not json'), {})

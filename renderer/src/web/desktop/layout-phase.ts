@@ -51,7 +51,9 @@ const OLD_MAPPING_DEFAULTS: string[][][] = [
   [['gear', 'tree', 'session'], ['farm', 'boss', 'split'], ['alerts', 'cheats', 'trades']],
   // 10 Dec (1.0.109-beta.3/4), before the 11 Dec sizes and Price alerts strip
   [['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats']],
-  [['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats']]
+  [['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats']],
+  // 11 Dec PoE2 (1.0.109-beta.5 to beta.9), before PoE2 got its own layout
+  [['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats', 'alerts']]
 ]
 export function isOldMappingDefault (l: LayoutLike): boolean {
   const ids = l.cols.map(c => c.items.map(it => it.id))
