@@ -38,7 +38,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Market: Ratio alert in the "1 div = …" popup (PoE1 chaos, PoE2 exalted): ping when the divine price crosses a level you set; it joins your Price lines (backlog #26) (#514).
 - Market → Farming: Break-even under Cost per map (the loot a map must bring to pay for its scarabs or tablets, against your own maps of that strategy: pays off, barely pays or loses money), and a new strategy can start from another one's saved set (backlog #25) (#515).
 - Price check (PoE1 + PoE2): Copy for Claude, off by default (Settings → Price check). A button under the price check previews, then copies the item text, trade prices and search link (and, if ticked, your earlier checks this session) to paste into Claude; the setting explains what is shared and what happens after you paste. Orbhoarder sends nothing itself (backlog W17) (#516).
-- Fix (PoE1 + PoE2): prices stuck on an old copy with "poe.ninja can't be reached" when a poe.ninja list hadn't changed (e.g. PoE2 Standard before 1.0): the shared price lists are now always downloaded in full. Speed and crashes no longer counts PoB being stopped for its own update, or a PoB answer like "no build yet", as a failed answer (#PR).
+- Fix (PoE1 + PoE2): prices stuck on an old copy with "poe.ninja can't be reached" when a poe.ninja list hadn't changed (e.g. PoE2 Standard before 1.0): the shared price lists are now always downloaded in full. Speed and crashes no longer counts PoB being stopped for its own update, or a PoB answer like "no build yet", as a failed answer (#519).
 
 ## [1.0.108] - 2026-12-04
 
