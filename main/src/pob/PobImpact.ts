@@ -24,6 +24,7 @@ import { pobDefaults, withDefaults, isLegacyPobSetting, type PobDefaults } from 
 import { findExistingBuilds, copyBuilds } from './ExistingPob'
 import { isCodeError } from '../ErrorReporter'
 import { pobCapsFromReady, pobCapFor, pobSupports, pobNeedsUpdate, type PobCaps } from '../../../ipc/pob-caps'
+import { parseBuildPlannerReply, type BuildPlannerFile, type BuildPlannerReport } from './build-planner'
 import { shouldAnnounce } from './announce'
 import { pob2Dir, pob2BuildsFolder, pob2HelperReady, pob2UserDir } from './Pob2Lite'
 import { poe2SyncPlayer } from './poe2-sync'
@@ -789,6 +790,16 @@ export class PobImpact {
       }
     }
     return {}
+  }
+
+  // Deathloom fork (11 Dec 2026): in-game Build Planner files (Mobalytics' .zip) -> a
+  // PoB-PoE2 build; needs PoB-PoE2's headless server, not a loaded build
+  async buildPlanner (files: BuildPlannerFile[]): Promise<{ xml: string, report: BuildPlannerReport }> {
+    if (this.game !== 'poe2') throw new Error('Build Planner files are PoE2 builds: switch Orbhoarder to PoE2 first (Settings → General → Game).')
+    if (!this.cfg?.enabled) throw new Error('Path of Building is turned off in settings (Path of Building page)')
+    if (!this.cfg.pobDir && await this.pob2Prepare()) this.configure(this.rawCfg)
+    if (!this.cfg?.pobDir) throw new Error('Path of Building (PoE2) is needed for this: Settings → Path of Building → Path of Building (PoE2) → Open (downloads it once).')
+    return parseBuildPlannerReply(await this.call('buildPlanner', { files }, 60_000))
   }
 
   // Start PoB if needed and make sure it holds the current active build

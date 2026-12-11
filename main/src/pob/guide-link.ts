@@ -12,7 +12,7 @@ export function guidePageHint (raw: string, game: 'poe1' | 'poe2'): string | nul
   // .build files for the game's own Build Planner (GGG's 1.0 format)
   if (/^https?:\/\/(?:www\.)?mobalytics\.gg\/poe-2\/(?:builds|profile)\//i.test(text)) {
     return game === 'poe2'
-      ? 'Mobalytics guides have no Path of Building code. Their "Download Build File" gives a .zip for the game\'s own Build Planner: unzip it into Documents\\My Games\\Path of Exile 2\\BuildPlanner and load it in game.'
+      ? 'Mobalytics guides have no Path of Building code. Use the guide\'s "Download Build File" and open that .zip with "Open Build Planner file…" below (it also loads in the game\'s own Build Planner: Documents\\My Games\\Path of Exile 2\\BuildPlanner).'
       : 'That Mobalytics page is for PoE2. Open that game (or set Settings → General → Game), or pick a PoE1 guide.'
   }
   const m = /^https?:\/\/(?:www\.)?maxroll\.gg\/(poe2?)\/(build-guides|planner)(?:\/|$)/i.exec(text)
