@@ -48,6 +48,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Settings → Loot filter → Cheap items you checked (PoE1 + PoE2): stackables the instant price card showed under 1 chaos / exalted each are listed with a Hide button (an edit like the loot filter editor's Hide; uniques and beasts never), and the editor says when you checked an item as cheap (backlog #31) (#524).
 - Build import (PoE1 + PoE2): pasting a Maxroll guide or planner page now says where its build link is (right-click "Open in PoB" → Copy link address), a Mobalytics PoE2 guide says to use its "Download Build File", and a page for the other game says so, instead of "Unknown build site" (#522).
 - **Open Build Planner file…** (PoE2; PoE1 has no in-game Build Planner): the PoE2 Build tab can open a game Build Planner `.build` file or a Mobalytics "Download Build File" `.zip`. It becomes a Path of Building (PoE2) build in your builds' `Imported` folder, one tree/skills/items loadout per file with levelling loadouts first, and opens in PoB. Passives and gems carry over; items are notes on each slot; anything PoB doesn't know yet is listed in the build's notes. Needs the PoB-PoE2 fork release with this importer (#522).
+- **Path of Building (PoE2) 0.25.0 with the PoE2 1.0 passive tree** (PoE2): Orbhoarder's PoB-PoE2 moves to the fork release with upstream 0.25.0, so 1.0-tree builds (maxroll, poe.ninja, pobb.in) load, and **Open Build Planner file…** works. Orbhoarder updates its PoB-PoE2 copy to this release (#PR).
 
 ## [1.0.108] - 2026-12-04
 
