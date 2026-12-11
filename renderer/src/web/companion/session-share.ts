@@ -55,6 +55,14 @@ export function sessionShareText (i: ShareInput): string {
   if (s.topZone) lines.push(`Most time: ${plain(s.topZone.name)} (${i.dur(s.topZone.ms)})`)
   if (s.mechanics.length) lines.push('Content: ' + s.mechanics.slice(0, 6).map(([m, n]) => `${plain(m)} ×${n}`).join(', '))
   let text = lines.join('\n')
-  if (text.length > DISCORD_MAX) text = text.slice(0, DISCORD_MAX - 1) + '…'
+  if (text.length > DISCORD_MAX) {
+    // cut at a space or line end, never inside an escape or an emoji
+    let cut = text.lastIndexOf(' ', DISCORD_MAX - 1)
+    cut = Math.max(cut, text.lastIndexOf('\n', DISCORD_MAX - 1))
+    if (cut < DISCORD_MAX / 2) cut = DISCORD_MAX - 1
+    let out = text.slice(0, cut)
+    while (out.endsWith('\\') || /[\ud800-\udbff]$/.test(out)) out = out.slice(0, -1)
+    text = out.trimEnd() + '…'
+  }
   return text
 }
