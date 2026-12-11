@@ -280,6 +280,11 @@ export interface PobTreeMapLayout {
   groups: Record<string, [number, number]>
   links: Array<[number, number]>
   orbitRadii: number[]
+  // Deathloom fork (Gerhard 11 Dec 2026): PoE2 links that curve, as GGG's
+  // export gives them: [from, to, arc centre x, arc centre y]
+  arcs?: Array<[number, number, number, number]>
+  // PoE2 tree: bigger nodes, no group discs (drawn like the game's tree)
+  game?: 'poe2'
 }
 // Deathloom fork: levelling planner ("Next" tab of the Orbhoarder window)
 export interface PobPlanNode {

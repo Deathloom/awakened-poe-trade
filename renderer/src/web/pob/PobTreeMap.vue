@@ -273,6 +273,16 @@ request()
 
 // ---- node state ----
 const KIND_RADIUS = [10, 16, 22, 14, 14, 30, 16]
+// Deathloom fork (Gerhard 11 Dec 2026): PoE2's tree draws its nodes about three
+// times bigger for the same spacing; without this the small passives vanish
+const nodeScale = computed(() => layout.value?.game === 'poe2' ? 3 : 1)
+function kindR (kind: number) { return (KIND_RADIUS[kind] ?? 10) * nodeScale.value }
+// PoE2 links that curve: pair -> arc centre (GGG's export)
+const arcAt = computed(() => {
+  const m = new Map<string, [number, number]>()
+  for (const [a, b, x, y] of layout.value?.arcs ?? []) m.set(a < b ? `${a},${b}` : `${b},${a}`, [x, y])
+  return m
+})
 
 const byId = computed(() => {
   const m = new Map<number, PobTreeMapNode>()
@@ -637,7 +647,7 @@ function onMove (e: MouseEvent) {
   let bestD = Infinity
   for (const n of layout.value.nodes) {
     if (!visibleNode(n) || n[3] === 5) continue
-    const r = n[3] === 4 ? socketRadius(n) : Math.max(KIND_RADIUS[n[3]] ?? 10, 6 / scale)
+    const r = n[3] === 4 ? socketRadius(n) : Math.max(kindR(n[3]), 6 / scale)
     const d = (n[1] - wx) ** 2 + (n[2] - wy) ** 2
     if (d < r * r && d < bestD) { best = n; bestD = d }
   }
@@ -794,7 +804,7 @@ function paint () {
   paintBackdrop(ctx, w, h)
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY)
   const nodes = byId.value
-  if (!paintArt(ctx, -offX / scale, -offY / scale, (w - offX) / scale, (h - offY) / scale)) {
+  if (!paintArt(ctx, -offX / scale, -offY / scale, (w - offX) / scale, (h - offY) / scale) && lay.game !== 'poe2') {
     paintGroupDiscs(ctx, groupDiscs(lay.nodes, lay.groups, n => !!n[7]), scale)
   }
 
@@ -810,7 +820,17 @@ function paint () {
       if (linkState(a, b) !== st) continue
       const g = lay.groups[String(na[4])]
       const r = lay.orbitRadii[na[5]]
-      if (na[4] === nb[4] && na[5] === nb[5] && na[5] > 0 && g && r) {
+      const c = arcAt.value.get(a < b ? `${a},${b}` : `${b},${a}`)
+      if (c) {
+        // the shorter way round the arc's own centre, as in the game
+        const a1 = Math.atan2(na[2] - c[1], na[1] - c[0])
+        const a2 = Math.atan2(nb[2] - c[1], nb[1] - c[0])
+        let d = a2 - a1
+        while (d > Math.PI) d -= 2 * Math.PI
+        while (d < -Math.PI) d += 2 * Math.PI
+        ctx.moveTo(na[1], na[2])
+        ctx.arc(c[0], c[1], Math.hypot(na[1] - c[0], na[2] - c[1]), a1, a1 + d, d < 0)
+      } else if (na[4] === nb[4] && na[5] === nb[5] && na[5] > 0 && g && r) {
         const a1 = Math.atan2(na[2] - g[1], na[1] - g[0])
         const a2 = Math.atan2(nb[2] - g[1], nb[1] - g[0])
         let d = a2 - a1
@@ -832,7 +852,7 @@ function paint () {
     if (!visibleNode(n)) continue
     const kind = n[3]
     const st = stateOf(n[0])
-    const r = KIND_RADIUS[kind] ?? 10
+    const r = kindR(kind)
     if (kind === 5) {
       ctx.beginPath(); ctx.arc(n[1], n[2], r * 3, 0, Math.PI * 2)
       ctx.strokeStyle = '#7b8aa3'; ctx.lineWidth = 4; ctx.stroke()
@@ -874,7 +894,7 @@ function paint () {
       const x = n[1] * scale + offX; const y = n[2] * scale + offY
       if (x < -50 || y < -20 || x > w + 50 || y > h + 20) continue
       ctx.fillStyle = stateOf(n[0]) === 'none' ? '#a3b1c6' : '#f3f4f6'
-      ctx.fillText(n[6], x, y + (KIND_RADIUS[n[3]] ?? 10) * scale + 12)
+      ctx.fillText(n[6], x, y + kindR(n[3]) * scale + 12)
     }
   }
   // jewel numbers (and names when zoomed in), same numbers as the inset and list
@@ -914,7 +934,7 @@ function paint () {
     for (const [id, i] of nextIndex.value) {
       const n = nodes.get(id)
       if (!n) continue
-      const x = n[1] * scale + offX; const y = n[2] * scale + offY - (KIND_RADIUS[n[3]] ?? 10) * scale - 12
+      const x = n[1] * scale + offX; const y = n[2] * scale + offY - kindR(n[3]) * scale - 12
       ctx.fillStyle = '#0e7490'
       ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill()
       ctx.fillStyle = '#ecfeff'

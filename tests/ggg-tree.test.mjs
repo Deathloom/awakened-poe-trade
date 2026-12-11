@@ -45,6 +45,20 @@ test('PoE2 passive tree: x/y as given, ascendancy id -> name', () => {
   assert.equal(l.orbitRadii.length, 10)
 })
 
+test('PoE2 passive tree: curved links keep their arc centre, once per pair', () => {
+  const l = g.passiveLayout({
+    groups: { 1: { x: 0, y: 0 } },
+    nodes: {
+      1: { skill: 1, group: 1, orbit: 2, x: 0, y: -100, out: ['2', '3'], connections: [{ to: '2', orbit: 3, orbitX: 50.4, orbitY: 80 }, { to: '3', orbit: 0, orbitX: 0, orbitY: 0 }] },
+      2: { skill: 2, group: 1, orbit: 2, x: 100, y: 0, out: [], connections: [{ to: '1', orbit: -3, orbitX: 50.4, orbitY: 80 }] },
+      3: { skill: 3, group: 1, orbit: 2, x: -100, y: 0, out: [] }
+    }
+  }, 'poe2')
+  assert.deepEqual(l.arcs, [[1, 2, 50, 80]])
+  assert.equal(l.game, 'poe2')
+  assert.equal(g.passiveLayout(POE1, 'poe1').arcs, undefined)
+})
+
 test('atlas tree: starts, arcs, variants, points', () => {
   const l = g.atlasLayout({
     constants: { skillsPerOrbit: [1, 6], orbitRadii: [0, 82] },
