@@ -31,6 +31,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - A copy of your settings and panel data is kept before each update (last 3); Settings → Tools → Before each update restores one (backlog #44) (#507).
 - Hold a key you pick (Settings → Hotkeys, Off by default) for a card over the game with every hotkey you set (backlog #6) (#508).
 - Settings → Spoken callouts: pick a sound (chime, bell, coin, low knock) or none for each alert type: trade whispers, price alerts, map warnings and PoB problems. It plays even with the voice off (backlog #50) (#509).
+- Session panel: Copy for Discord (⋯ menu, and on Last session) copies maps, profit, deaths, levels, best map and drops as text (backlog #42) (#510).
 
 ## [1.0.108] - 2026-12-04
 
