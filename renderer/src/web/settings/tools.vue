@@ -8,7 +8,7 @@
         <button class="ml-auto ui-btn" :disabled="busy === 'health'" @click="runHealth">
           <i class="fas fa-stethoscope mr-1" :class="{ 'fa-spin': busy === 'health' }" />{{ health ? 'Check again' : 'Check now' }}</button>
       </div>
-      <div class="text-gray-500 mb-1">Checks what Orbhoarder needs: the game's files, Path of Building, sign-in, internet and hotkeys. Use it when something doesn't work, or a friend asks why.</div>
+      <div class="text-gray-500 mb-1">Checks what Orbhoarder needs: the game's files, Path of Building (PoE1 and PoE2), sign-in, internet, hotkeys and screen reading. It runs each time you open this page; use it when something doesn't work, or a friend asks why.</div>
       <div v-for="h of allHealth" :key="h.name" class="flex gap-x-2 py-0.5">
         <i class="fas mt-0.5 w-4" :class="h.ok ? 'fa-check text-green-400' : h.warn ? 'fa-exclamation-triangle text-yellow-400' : 'fa-times text-red-400'" />
         <div class="flex-1"><div>{{ h.name }}</div><div class="text-gray-500">{{ h.detail }}</div></div>
@@ -134,6 +134,8 @@ export default defineComponent({
       busy.value = 'health'
       try { health.value = (await ask('health')).health ?? [] } finally { busy.value = null }
     }
+    // backlog #8: the checks run each time this page opens (the problem dot's Run checks lands here)
+    runHealth().catch(() => {})
     const allHealth = computed(() => {
       if (!health.value) return []
       const clashes = hotkeyClashes(props.config as Config)

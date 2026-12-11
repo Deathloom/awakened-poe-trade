@@ -46,6 +46,7 @@ import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
 import { applyStartWithWindows } from './StartWithWindows'
 import { asGame } from '../../ipc/game'
 import { Problems } from './problems'
+import { hotkeyHealth, ocrHealth, pob2Health } from './health-extra'
 import { ModTierUpdater } from './ModTierUpdater'
 import { scrubText } from './report-scrub'
 
@@ -68,6 +69,8 @@ if (process.platform !== 'darwin') {
 app.enableSandbox()
 
 let tray: AppTray
+// Deathloom fork (backlog #8): for the health check, once the overlay is up
+let shortcutsRef: Shortcuts | undefined
 
 app.on('ready', async () => {
   denyWebviewPermissions(session.defaultSession)
@@ -156,6 +159,22 @@ app.on('ready', async () => {
   // eslint-disable-next-line no-new
   new BuildNotes(eventPipe, logger, async () => await pobImpact.activeBuild(), () => { pobSync.schedulePush() })
   errorReporter.enabled = () => pobImpact.resolved()?.errorReports !== false
+  // Deathloom fork: health check (Settings → Tools; also in the diagnostics .zip).
+  // Backlog #8: plus hotkeys another program holds, screen reading and PoB-PoE2.
+  const runHealthCheck = async () => {
+    const base = await healthCheck({
+      clientLog: () => gameLogWatcher.actualPath,
+      gameConfig: () => gameConfig.actualPath,
+      pobDir: () => pobImpact.pobDir(),
+      pobStatus: () => pobInstaller.statusText(),
+      signedIn: () => pobSync.signedIn,
+      updater: () => appUpdater.info
+    })
+    const ocr = shortcutsRef ? await shortcutsRef.ocrReady().catch(() => false) : null
+    const pobAt = base.findIndex(h => h.name === 'Path of Building')
+    base.splice(pobAt < 0 ? base.length : pobAt + 1, 0, pob2Health(pob2.state))
+    return [...base, hotkeyHealth(shortcutsRef?.hotkeyState() ?? null), ocrHealth(ocr)]
+  }
   // Deathloom fork: Settings → Tools
   eventPipe.onEventAnyClient('CLIENT->MAIN::tools', (req) => {
     const send = eventPipe.replyTo()
@@ -165,14 +184,7 @@ app.on('ready', async () => {
     void (async () => {
       switch (req.op) {
         case 'health': reply({
-          health: await healthCheck({
-            clientLog: () => gameLogWatcher.actualPath,
-            gameConfig: () => gameConfig.actualPath,
-            pobDir: () => pobImpact.pobDir(),
-            pobStatus: () => pobInstaller.statusText(),
-            signedIn: () => pobSync.signedIn,
-            updater: () => appUpdater.info
-          })
+          health: await runHealthCheck()
         }); break
         case 'remote-info': reply({ remote: remoteInfo() }); break
         case 'remote-set': reply({ remote: setRemote(req.enabled === true) }); break
@@ -194,14 +206,7 @@ app.on('ready', async () => {
           backup: await saveDiagnostics({
             log: () => logger.history,
             logFile: () => logger.file?.readAll() ?? '',
-            health: async () => await healthCheck({
-              clientLog: () => gameLogWatcher.actualPath,
-              gameConfig: () => gameConfig.actualPath,
-              pobDir: () => pobImpact.pobDir(),
-              pobStatus: () => pobInstaller.statusText(),
-              signedIn: () => pobSync.signedIn,
-              updater: () => appUpdater.info
-            })
+            health: runHealthCheck
           })
         }); break
       }
@@ -376,6 +381,7 @@ app.on('ready', async () => {
         if (!ok) logger.write('warn [desktop] open-trade-tab ignored: not a trade site page')
       })
       const shortcuts = await Shortcuts.create(logger, overlay, poeWindow, gameConfig, eventPipe)
+      shortcutsRef = shortcuts
       shortcuts.hud = hud
       // Deathloom fork (W15): safety key / tray item, the game gets every click back
       const giveClicksBack = () => {
