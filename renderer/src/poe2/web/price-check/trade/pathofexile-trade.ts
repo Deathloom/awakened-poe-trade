@@ -81,7 +81,6 @@ export const CATEGORY_TO_TRADE_ID = new Map([
   [ItemCategory.Flail, "weapon.flail"],
   [ItemCategory.Buckler, "armour.buckler"],
   // PoE2 1.0 split shields into three item classes; trade2 still files all of them under Shield
-  [ItemCategory.TowerShield, "armour.shield"],
   [ItemCategory.Targe, "armour.shield"],
   [ItemCategory.CrestShield, "armour.shield"],
   [ItemCategory.Trap, "weapon.trap"],

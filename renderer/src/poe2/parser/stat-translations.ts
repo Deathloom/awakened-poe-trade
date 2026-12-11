@@ -8,6 +8,12 @@ import {
 import type { StatMatcher, Stat, BaseType, StatGroup } from "@/poe2/assets/data";
 import { ModifierType } from "./modifiers";
 import { ARMOUR, ItemCategory, WEAPON } from "./meta";
+
+const SHIELD = new Set<ItemCategory>([
+  ItemCategory.Shield,
+  ItemCategory.Targe,
+  ItemCategory.CrestShield,
+]);
 import { ItemRarity } from "./ParsedItem";
 
 // This file is a little messy and scary,
@@ -402,10 +408,22 @@ export function _resolveTranslation(
   params: FindResolveParams,
 ): Stat | undefined {
   const { resolve, stats } = statGroup;
-  const { matchStr, modType, itemCategory, itemRarity, refName } = params;
+  const { matchStr, itemCategory, itemRarity, refName } = params;
+  // Deathloom fork: socketed runes parse as "added-rune" but trade ids use "rune"
+  const modType =
+    params.modType === ModifierType.AddedAugment
+      ? ModifierType.Augment
+      : params.modType;
 
-  // see if some exist
-  const mapping = stats.map((stat) => modType in stat.trade.ids);
+  // see if some exist (on trade for this mod type, and worded like this line)
+  const mapping = stats.map(
+    (stat) =>
+      modType in stat.trade.ids &&
+      (!matchStr.length ||
+        stat.matchers.some(
+          (m) => m.string === matchStr || m.advanced === matchStr,
+        )),
+  );
   const onTradeStats = stats.filter((_, index) => mapping[index]);
   if (onTradeStats.length === 1) {
     return onTradeStats[0];
@@ -530,6 +548,12 @@ function testItemCategory(
       return WEAPON.has(actual);
     case "ARMOUR":
       return ARMOUR.has(actual);
+    // Deathloom fork: 1.0 split shields into Shield, Targe and Crest Shield classes
+    case "Shield":
+      return SHIELD.has(actual);
+    // Deathloom fork: the data says "Overseer Tablet", the enum says "TowerAugment"
+    case "Overseer Tablet":
+      return actual === ItemCategory.Tablet;
     default:
       return expected === actual;
   }
@@ -538,4 +562,5 @@ function testItemCategory(
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export const __testExports = {
   tryParseTranslation,
+  _resolveTranslation,
 };

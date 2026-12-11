@@ -327,8 +327,20 @@ async function loadStats(language: string) {
   const groupsOrStats = ndjsonFindLines<StatOrGroup>(ndjson);
   STATS_ITERATOR = function* (searchString: string, andIncludes: string[] = []) {
     for (const statOrGroup of groupsOrStats(searchString, andIncludes)) {
-      if ("stats" in statOrGroup) yield* statOrGroup.stats;
-      else yield statOrGroup;
+      if (!("stats" in statOrGroup)) {
+        yield statOrGroup;
+        continue;
+      }
+      // a group line matched as a whole: yield only members that match too, once per ref
+      const seen = new Set<string>();
+      for (const stat of statOrGroup.stats) {
+        if (seen.has(stat.ref)) continue;
+        const text = JSON.stringify(stat);
+        if (!text.includes(searchString)) continue;
+        if (!andIncludes.every((s) => text.includes(s))) continue;
+        seen.add(stat.ref);
+        yield stat;
+      }
     }
   };
 }

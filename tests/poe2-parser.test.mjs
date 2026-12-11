@@ -184,3 +184,29 @@ test('PoE2 data: 1.0 classes, renamed uniques and stat groups', () => {
   // a stat that only exists inside a group line still resolves by text
   assert.ok(poe2.STAT_BY_MATCH_STR('# to Spirit'))
 })
+
+test('PoE2 stat groups: resolver picks the right member', () => {
+  const { _resolveTranslation } = poe2.statTranslations
+  const m = (ref, ids) => ({ ref, matchers: [{ string: '#% increased Armour' }], trade: { ids } })
+  const shield = m('shield', { explicit: ['s'] })
+  const other = m('other', { explicit: ['o'] })
+  const select = { resolve: { strat: 'select', test: ['Shield', null] }, stats: [shield, other] }
+  const base = { matchStr: '#% increased Armour', modType: 'explicit', roll: 1 }
+  // 1.0 shield classes count as "Shield"
+  assert.equal(_resolveTranslation(select, { ...base, itemCategory: 'Targe' }), shield)
+  assert.equal(_resolveTranslation(select, { ...base, itemCategory: 'CrestShield' }), shield)
+  assert.equal(_resolveTranslation(select, { ...base, itemCategory: 'Buckler' }), other)
+  // "Overseer Tablet" in the data means the Tablet category
+  const tablet = { resolve: { strat: 'select', test: ['Overseer Tablet', null] }, stats: [shield, other] }
+  assert.equal(_resolveTranslation(tablet, { ...base, itemCategory: 'TowerAugment' }), shield)
+  // socketed runes ("added-rune") resolve against rune trade ids
+  const r1 = m('r1', { rune: ['r1'] })
+  const r2 = m('r2', { rune: ['r2'] })
+  const runes = { resolve: { strat: 'only-type', test: [{ rune: 'Body Armour' }, null] }, stats: [r1, r2] }
+  assert.equal(_resolveTranslation(runes, { ...base, modType: 'added-rune', itemCategory: 'Body Armour' }), r1)
+  assert.equal(_resolveTranslation(runes, { ...base, modType: 'added-rune', itemCategory: 'Gloves' }), r2)
+  // a single on-trade member with different wording is not picked
+  const wrong = { ref: 'w', matchers: [{ string: '# to Armour' }], trade: { ids: { explicit: ['w'] } } }
+  const one = { resolve: { strat: 'select', test: [null, null] }, stats: [wrong, m('n', {})] }
+  assert.equal(_resolveTranslation(one, base), undefined)
+})
