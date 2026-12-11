@@ -89,9 +89,9 @@ import type { PobLoadouts, PobTreeMapNode } from '@ipc/types'
 import { loadoutOptions, currentOption, stageChanges, type StageChanges } from './loadout-steps'
 import { AppConfig } from '@/web/Config'
 // Deathloom fork (backlog #20): PoE2 refunds cost gold, not Orbs of Regret
-const refundTitle = AppConfig().game === 'poe2'
+const refundTitle = computed(() => AppConfig().game === 'poe2'
   ? 'Each refund costs gold in the passive tree (more at higher level)'
-  : 'Each refund costs an Orb of Regret (or a free respec point)'
+  : 'Each refund costs an Orb of Regret (or a free respec point)')
 
 const emit = defineEmits<{ (e: 'changed'): void }>()
 
