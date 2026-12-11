@@ -128,6 +128,9 @@
         <div v-if="skipped" class="lg-sub">Only the first {{ MAX_SLOT_CHECKS }} slots are checked.</div>
       </div>
 
+      <!-- backlog #19: best mod per slot (PoB gain of each mod the base can roll) -->
+      <BestMods :items="items" :reset-key="ownedKey" />
+
       <!-- P3: PoE2 rune / soul core planner (PoB gain per exalted) -->
       <RunePlanner :items="items" :reset-key="ownedKey" />
 
@@ -159,6 +162,7 @@ import { Host } from '@/web/background/IPC'
 import BossReadiness from './BossReadiness.vue'
 import JewelFinders from './JewelFinders.vue'
 import RunePlanner from './RunePlanner.vue'
+import BestMods from './BestMods.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from '../companion/char-level'
 import { currentPlan, planStep } from './plan-store'
 import {
