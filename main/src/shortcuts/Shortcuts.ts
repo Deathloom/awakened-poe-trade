@@ -28,7 +28,13 @@ export class Shortcuts {
   private stashScroll = false
   private logKeys = false
   // Deathloom fork (backlog #6): held (no modifiers) over the game, shows every hotkey
-  sheetKey: string | null = null
+  private _sheetKey: string | null = null
+  get sheetKey () { return this._sheetKey }
+  set sheetKey (key: string | null) {
+    // a changed or removed key: close the card now (its keyup would no longer match)
+    if (key !== this._sheetKey) this.sheetCancel()
+    this._sheetKey = key
+  }
   private sheetTimer: ReturnType<typeof setTimeout> | undefined
   private sheetShown = false
   // Deathloom fork (backlog #8): for the health check
