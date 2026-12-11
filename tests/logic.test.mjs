@@ -701,15 +701,15 @@ test('All tab layout: auto switches to Mapping on maps, Levelling on a new chara
   assert.equal(lp.phaseForArea('1_2_1'), null)
   assert.equal(lp.phaseForArea('2_6_town'), null)
   assert.equal(lp.phaseForArea(undefined), null)
-  // PoE1 act 1 outside town; lab and town don't count
-  assert.equal(lp.phaseForArea('1_1_2'), 'levelling')
+  // only act 1's first zone (going back to act 1 while mapping doesn't flip it)
+  assert.equal(lp.phaseForArea('1_1_2'), null)
   assert.equal(lp.phaseForArea('1_1_town'), null)
   assert.equal(lp.phaseForArea('1_1_7_1'), null)
   // PoE2: maps, act 1 ("G1_1" The Riverbank), towns and hideouts
   assert.equal(lp.phaseForArea('MapBluff'), 'mapping')
   assert.equal(lp.phaseForArea('MapHideoutFelled'), null)
   assert.equal(lp.phaseForArea('G1_1'), 'levelling')
-  assert.equal(lp.phaseForArea('G1_15'), 'levelling')
+  assert.equal(lp.phaseForArea('G1_15'), null)
   assert.equal(lp.phaseForArea('G1_town'), null)
   assert.equal(lp.phaseForArea('G2_1'), null)
   assert.equal(lp.effectiveMode('auto', 'mapping'), 'mapping')

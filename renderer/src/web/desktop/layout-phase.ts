@@ -1,7 +1,7 @@
 // Deathloom fork (16 Nov 2026): All tab has a Levelling and a Mapping layout.
 // Auto mode follows the game: the first atlas map switches to Mapping; a new
-// character (act 1 outside town) switches back. 11 Dec 2026: per game; PoE2's
-// act 1 areas are "G1_1".."G1_15" (town "G1_town"), maps "MapBluff" etc.
+// character (act 1's first zone) switches back. 11 Dec 2026: per game; PoE2's
+// first zone is "G1_1" (The Riverbank), maps "MapBluff" etc.
 // Pure logic (unit tested in tests/logic.test.mjs).
 
 export type LayoutMode = 'levelling' | 'mapping'
@@ -11,8 +11,8 @@ export type LayoutPref = 'auto' | LayoutMode
 export function phaseForArea (code: string | undefined | null): LayoutMode | null {
   if (!code) return null
   if (/^Map/i.test(code) && !/Hideout/i.test(code)) return 'mapping'
-  // act 1 outside town: PoE1 "1_1_1".."1_1_9", PoE2 "G1_1".."G1_15"
-  if (/^(?:1_1_|G1_)\d+$/.test(code)) return 'levelling'
+  // act 1's first zone: PoE1 The Twilight Strand, PoE2 The Riverbank
+  if (code === '1_1_1' || code === 'G1_1') return 'levelling'
   return null
 }
 
