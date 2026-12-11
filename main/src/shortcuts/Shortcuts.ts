@@ -27,6 +27,10 @@ export class Shortcuts {
   private actions: ShortcutAction[] = []
   private stashScroll = false
   private logKeys = false
+  // Deathloom fork (backlog #6): held (no modifiers) over the game, shows every hotkey
+  sheetKey: string | null = null
+  private sheetTimer: ReturnType<typeof setTimeout> | undefined
+  private sheetShown = false
   // Deathloom fork (backlog #8): for the health check
   private hotkeysTaken: string[] = []
   private hotkeysReserved: string[] = []
@@ -88,6 +92,26 @@ export class Shortcuts {
         typeInChat(text, true, this.clipboard)
       }
     })
+
+    // Deathloom fork (backlog #6): hold the sheet key ~0.35 s for the hotkey card. Only
+    // looks at that one key while the game is in front; nothing is sent to the game.
+    uIOhook.on('keydown', (e) => {
+      if (!this.sheetKey || !this.poeWindow.isActive) return
+      const isSheet = UiohookToName[e.keycode] === this.sheetKey && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey
+      if (!isSheet) { this.sheetCancel(); return }
+      // key repeat while held
+      if (this.sheetTimer !== undefined || this.sheetShown) return
+      this.sheetTimer = setTimeout(() => {
+        this.sheetTimer = undefined
+        if (!this.poeWindow.isActive) return
+        this.sheetShown = true
+        this.server.sendEventTo('broadcast', { name: 'MAIN->CLIENT::hotkey-sheet', payload: { show: true } })
+      }, 350)
+    })
+    uIOhook.on('keyup', (e) => {
+      if (this.sheetKey && UiohookToName[e.keycode] === this.sheetKey) this.sheetCancel()
+    })
+    this.poeWindow.on('active-change', (isActive) => { if (!isActive) this.sheetCancel() })
 
     // key logging (debug option) only while the game is active: never keys typed in other apps
     uIOhook.on('keydown', (e) => {
@@ -160,6 +184,14 @@ export class Shortcuts {
     this.actions = actions.filter(action =>
       !duplicates.has(action.shortcut) ||
       action.action.type === 'toggle-overlay')
+  }
+
+  private sheetCancel () {
+    if (this.sheetTimer !== undefined) { clearTimeout(this.sheetTimer); this.sheetTimer = undefined }
+    if (this.sheetShown) {
+      this.sheetShown = false
+      this.server.sendEventTo('broadcast', { name: 'MAIN->CLIENT::hotkey-sheet', payload: { show: false } })
+    }
   }
 
   // Deathloom fork (backlog #8): hotkeys for the health check

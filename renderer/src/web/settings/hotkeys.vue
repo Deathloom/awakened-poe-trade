@@ -36,6 +36,14 @@
         <span class="flex-1">Jump to anything: type to open any tab, tool or setting</span>
         <hotkey-input :modelValue="paletteKey" class="w-48" @update:modelValue="v => { pob.paletteKey = v }" />
       </div>
+      <!-- backlog #6: hold a key over the game for a card of every hotkey -->
+      <div class="flex items-center gap-x-2 mb-1">
+        <span class="flex-1">Hold to show all hotkeys over the game <span class="text-gray-500 text-sm">(optional; hold it, let go to close)</span></span>
+        <select class="w-48 p-1 rounded bg-gray-900 border border-gray-700" :value="pob.hotkeySheetKey ?? ''" @change="pob.hotkeySheetKey = ($event.target as HTMLSelectElement).value || null">
+          <option value="">Off</option>
+          <option v-for="k of SHEET_KEYS" :key="k" :value="k">{{ k === 'Backquote' ? '` (Backquote)' : k }}</option>
+        </select>
+      </div>
       <div v-if="paletteClash" class="text-yellow-500 text-sm mb-1 -mt-0.5">
         {{ paletteKey }} is also set for another hotkey above; that one keeps it and Jump to anything only works in the Orbhoarder window. Pick another key for one of them.
       </div>
@@ -128,6 +136,7 @@ import { HOTKEY_EXTRA_PANELS } from '@/web/desktop/panel-defs'
 import type { HudPanel } from '@ipc/types'
 import { POE1_ONLY_PANELS } from '@ipc/game'
 import { usePobConfig } from './pob-config'
+import { SHEET_KEYS } from '@/web/overlay/hotkey-sheet'
 import { DEFAULT_PALETTE_KEY, hotkeyClash } from '../palette/palette-index'
 import HotkeysGeneric, { HotkeySchema } from '../settings/HotkeysGeneric.vue'
 
