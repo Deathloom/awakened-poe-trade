@@ -37,6 +37,12 @@
         <span class="text-gray-500 ml-1">≈</span> {{ spread.mid }}
         <span class="text-gray-500 ml-1">High</span> {{ spread.high }}
       </span>
+      <span
+        v-if="liquid"
+        :class="['w2-liquid', `w2-liquid-${liquid.level}`]"
+        :title="liquid.title"
+        >{{ liquid.label }}</span
+      >
       <div class="flex-1"></div>
       <trade-links v-if="list" :get-link="makeTradeLink" />
     </div>
@@ -206,6 +212,7 @@ import { PricingResult } from "./pathofexile-trade";
 import { usePoeninja } from "@/poe2/web/background/Prices";
 import {
   ageTone,
+  liquidity,
   sortByValue,
   findBait,
   priceSpread,
@@ -363,6 +370,18 @@ export default defineComponent({
       ),
       bait,
       spread,
+      // Deathloom fork (backlog #28): liquidity chip from the search total and loaded listings
+      liquid: computed(() =>
+        searchResult.value && slowdown.isReady.value
+          ? liquidity({
+              total: searchResult.value.total,
+              inexact: searchResult.value.inexact,
+              offline: props.filters.trade.listingType === "any",
+              items: listed.value,
+              now: now.value,
+            })
+          : null,
+      ),
       spreadTitle: computed(() =>
         spread.value
           ? `From the ${spread.value.count} cheapest loaded listings, likely bait left out: cheapest, middle, dearest. No extra trade search.`
@@ -456,6 +475,18 @@ export default defineComponent({
   &:hover {
     @apply bg-gray-600 text-gray-200;
   }
+}
+
+.w2-liquid {
+  @apply rounded px-1 ml-2 whitespace-nowrap self-center font-sans text-xs border;
+  cursor: help;
+}
+.w2-liquid-thin {
+  @apply border-red-700 text-red-400;
+}
+.w2-liquid-few,
+.w2-liquid-stale {
+  @apply border-yellow-700 text-yellow-500;
 }
 
 .trade-table-heading {

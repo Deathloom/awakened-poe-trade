@@ -34,6 +34,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Session panel: Copy for Discord (⋯ menu, and on Last session) copies maps, profit, deaths, levels, best map and drops as text (backlog #42) (#510).
 - Friends → Group: set a status (Ready, Need a trade, AFK) with a short note; friends see it with build sharing, and old ones fade (backlog #39) (#511).
 - Friends → Group: This week, a group recap of maps, hours, profit and per hour for everyone who ticks Share my week (totals of Market → Farming), with Copy for Discord (backlog #40) (#512).
+- Price check (PoE1 + PoE2): a "Thin market, slow sell", "Few listings" or "Slow sell, old listings" chip next to Matched when few listings match or most have sat for over a week; hover it for why. No extra trade search (backlog #28) (#513).
 
 ## [1.0.108] - 2026-12-04
 
