@@ -43,13 +43,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { ItemRarity, type ParsedItem } from '@/parser'
 import { usePoeninja, displayRounding } from '@/web/background/Prices'
 import { getDetailsId } from '@/web/price-check/trends/getDetailsId'
 import { gameKey } from '@/web/game-storage'
-import { loadFarmRuns, loadStrategy } from '@/web/market-history/market-tools'
-import { predictMapProfit } from './map-profit'
+import { FARM_RUNS_KEY, FARM_STRATEGY_KEY, loadFarmRuns, loadSetups, loadStrategy, mergeRuns, runsFromSession } from '@/web/market-history/market-tools'
+import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '@/web/companion/play-session'
+import { useLeagues } from '@/web/background/Leagues'
+import { mapNameOf, predictMapProfit } from './map-profit'
 import { FARM_GOALS, mapNumbers, goalTiles, goalScore, rewardLines, worthRunning, type MapGame, type MapDanger } from './map-value'
 
 const props = defineProps<{
@@ -93,7 +95,22 @@ const worthClass = computed(() => ({
 })[worth.value.verdict])
 
 // backlog #24: your Farming log's profit for this map (or your strategy / recent maps)
-const profit = computed(() => predictMapProfit(loadFarmRuns(), props.rawText, loadStrategy(), Date.now()))
+// the Farming log as the Farming panel counts it: saved runs plus this session's
+// maps, this league only; read again when they change in another window
+const leagues = useLeagues()
+const logTick = ref(0)
+const onLog = (e: StorageEvent) => {
+  if (e.key == null || [FARM_RUNS_KEY, FARM_STRATEGY_KEY, PLAY_SESSION_KEY].some(k => e.key!.startsWith(k))) logTick.value++
+}
+window.addEventListener('storage', onLog)
+onUnmounted(() => { window.removeEventListener('storage', onLog) })
+const profit = computed(() => {
+  if (logTick.value < 0) return null // read again when the log changes
+  const league = leagues.selectedId.value ?? undefined
+  const runs = mergeRuns(loadFarmRuns(), runsFromSession(loadPlaySession().maps, loadMapCost(), league, loadSetups()))
+  const name = props.game === 'poe1' ? mapNameOf(props.item?.info.refName, props.rawText, props.item?.rarity === ItemRarity.Unique) : null
+  return predictMapProfit(runs, name, loadStrategy(), Date.now(), league)
+})
 const unit = computed(() => props.game === 'poe2' ? ' ex' : 'c')
 function fmt (v: number): string {
   const a = Math.abs(v)
@@ -110,7 +127,7 @@ const profitTitle = computed(() => {
   if (!p) return ''
   const from = p.basis === 'map'
     ? `your last ${p.maps} runs of ${p.label} (30 days)`
-    : p.basis === 'strategy' ? `your last ${p.maps} maps with the farming strategy "${p.label}" (30 days; fewer than 3 runs of this map)` : `your ${p.maps} maps of the last 14 days`
+    : p.basis === 'strategy' ? `your last ${p.maps} maps with the farming strategy "${p.label}" (30 days${props.game === 'poe1' ? '; fewer than 3 runs of this map' : ''})` : `your ${p.maps} maps of the last 14 days`
   return `Profit (loot minus setup cost) from ${from}, as added in This session. A guess from your own history: this map's mods aren't counted in.`
 })
 
