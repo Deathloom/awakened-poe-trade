@@ -38,7 +38,7 @@ export const TAB_HELP: Record<string, HelpText> = {
 
   'build': { text: 'Your Path of Building build. <b>Build</b> (top right) picks the build and loadout; <b>⋯</b> has Import, Build sharing, What changes between stages, Compare, Edit loadouts and Manage builds (with earlier versions to restore).' },
   'build/build': { text: 'Gear, gems and tree of the active build. Compare your character file with the build (Gear → ⚖ Compare). Tree map: jewel sockets show hollow when empty and filled in the jewel\'s colour; hover one for what fits it.', poe2: 'Gear, gems and tree of the active Path of Building (PoE2) build. Tree map: jewel sockets show hollow when empty and filled in the jewel\'s colour.' },
-  'build/progress': { text: 'Build progress: tree step, gem and gear ticks, <b>Upgrade finder</b> (best gain per chaos for every slot you haven\'t ticked), <b>Jewel finders</b> (Megalomaniac, Watcher\'s Eye, Forbidden pair) and <b>Boss readiness</b>.', poe2: 'Build progress: tree step, gem and gear ticks, <b>Upgrade finder</b> (best gain per exalted), <b>Jewel finders</b> (Megalomaniac by name) and <b>Boss readiness</b>.' },
+  'build/progress': { text: 'Build progress: tree step, gem and gear ticks, <b>Upgrade finder</b> (best gain per chaos for every slot you haven\'t ticked), <b>Best mods per slot</b> (what each mod the base can roll adds), <b>Jewel finders</b> (Megalomaniac, Watcher\'s Eye, Forbidden pair) and <b>Boss readiness</b>.', poe2: 'Build progress: tree step, gem and gear ticks, <b>Upgrade finder</b> (best gain per exalted), <b>Best mods per slot</b>, <b>Jewel finders</b> (Megalomaniac by name) and <b>Boss readiness</b>.' },
   'build/get': { text: 'No build yet? Paste a Path of Building code or pobb.in link, or open one of the build sites for the game you play. Friends\' builds are listed too.' },
 
   'craft': { text: 'Crafting tools.', poe2: 'Divine Orb re-roll odds (the other crafting tools use PoE1 data).' },
@@ -118,6 +118,7 @@ export const TOOL_HELP: ToolHelp[] = [
   { id: 'loot-filter-addon', name: 'Loot filter add-on', where: 'market/shop', how: '⋯ → Make loot filter add-on…', text: 'Writes "your filter + Orbhoarder.filter" with what your build still needs highlighted; your own filter is never changed.', poe1Only: true },
   { id: 'get-a-build', name: 'Get a build', where: 'build/get', text: 'Import box and build sites for the game you play, also as the empty Build panel and the import button beside the build picker.' },
   { id: 'upgrade-finder', name: 'Upgrade finder', where: 'build/progress', how: 'Find upgrades', text: 'Path of Building checks every slot you haven\'t ticked against your character file, best gain per chaos first (rares: Price on click).', poe2: 'Path of Building (PoE2) checks every slot you haven\'t ticked, best gain per exalted first.' },
+  { id: 'best-mods', name: 'Best mods per slot', where: 'build/progress', how: 'pick a slot, Rank mods', text: 'Path of Building adds each mod the slot\'s base can roll (best tier for its item level) to the build\'s item, one at a time, and ranks them by what they add (DPS %, eHP %). Mods the item already has are skipped. PoE1 and PoE2.' },
   { id: 'jewel-finders', name: 'Jewel finders', where: 'build/progress', text: "Megalomaniac, Watcher's Eye and Forbidden pair searches for your build (also Craft → Jewel finders).", poe2: 'Megalomaniac (Diamond) by name; the other finders are PoE1 jewels.' },
   { id: 'tree-overlay', name: 'Tree over the game', where: 'game', how: 'overlay menu (Shift+Space), or set a hotkey in Settings → Hotkeys', text: 'Your build\'s passives still to take (orange) and the next 5 of your levelling step (cyan, numbered) drawn over the game\'s own passive tree. Open the tree in game (P), then Line up: drag and turn the wheel until the rings sit on the passives, or 2 points (click a ring, then the same passive in game, twice). Kept per screen size; move the game\'s tree and you drag again. Screen only: nothing is read from the game.' },
   { id: 'jewel-sockets', name: 'Jewel sockets on the tree map', where: 'build/build', text: 'The tree map marks jewel sockets: hollow when empty, filled in the jewel\'s colour; cluster sockets say what fits.' },
@@ -154,7 +155,7 @@ export const PANEL_HELP: Record<string, HelpText> = {
   split: { text: 'Party loot split.' },
   gear: { text: 'Gear, gems and tree of the active build; Get a build when you have none.' },
   tree: { text: 'Passive tree with the next passives and jewel sockets.' },
-  progress: { text: 'Tree step, ticks, Upgrade finder, Jewel finders, Boss readiness.' },
+  progress: { text: 'Tree step, ticks, Upgrade finder, Best mods per slot, Jewel finders, Boss readiness.' },
   boss: { text: 'Boss readiness: your build against each pinnacle boss.' },
   divine: { text: 'Divine re-roll odds.' },
   market: { text: 'Watched items, shopping and sell lists, bulk sell.' },
