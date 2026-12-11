@@ -33,6 +33,26 @@
           <input :value="setup.extra || ''" type="number" min="0" step="any" class="w-12 bg-gray-900 rounded px-1 text-right" placeholder="0" @change="setExtra(($event.target as HTMLInputElement).valueAsNumber)">{{ unit.short }}</label>
         <span class="ml-auto font-mono text-yellow-300" :title="setupNow.missing.length ? `Not priced: ${setupNow.missing.join(', ')}` : 'Cost per map at today\'s poe.ninja prices'">= {{ money(setupNow.chaos) }}</span>
       </div>
+      <!-- Deathloom fork (backlog #25): start from another strategy's set, and break-even -->
+      <div v-if="!setup.items.length && !setup.extra && presets.length" class="flex items-center gap-1 mt-0.5">
+        <span class="text-gray-400">Start from a saved set:</span>
+        <select class="bg-gray-900 rounded px-1 py-0.5" :value="''" title="Copies that strategy's scarabs, tablets and extra here; change them after" @change="usePreset(($event.target as HTMLSelectElement).value)">
+          <option value="" disabled>pick one</option>
+          <option v-for="p of presets" :key="p.name" :value="p.name">{{ p.name }} ({{ p.items }} item{{ p.items === 1 ? '' : 's' }}, {{ money(p.chaos) }})</option>
+        </select>
+      </div>
+      <div v-if="even.need > 0" class="flex flex-wrap items-baseline gap-x-1 mt-0.5" :title="evenTitle">
+        <span class="text-gray-400">Break-even:</span>
+        <span>a map must bring <span class="font-mono text-gray-200">{{ money(even.need) }}</span> of loot.</span>
+        <template v-if="even.loot != null">
+          <span class="text-gray-400">Your {{ even.maps }} map{{ even.maps === 1 ? '' : 's' }} of it averaged <span class="font-mono text-gray-200">{{ money(even.loot) }}</span><template v-if="even.ratio != null"> (×{{ even.ratio.toFixed(1) }})</template>.</span>
+          <span v-if="even.verdict === 'pays'" class="text-green-300">Pays off</span>
+          <span v-else-if="even.verdict === 'thin'" class="text-yellow-400">Barely pays</span>
+          <span v-else-if="even.verdict === 'loses'" class="text-red-400">Loses money</span>
+          <span v-else class="text-gray-500">{{ BREAK_EVEN_FEW - even.maps }} more map{{ BREAK_EVEN_FEW - even.maps === 1 ? '' : 's' }} with loot for a verdict</span>
+        </template>
+        <span v-else class="text-gray-500">Add loot to your maps in This session to compare.</span>
+      </div>
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-2">
       <!-- Deathloom fork (Q19): weekly report card + profit-drop nudge -->
@@ -91,7 +111,8 @@ import { useMarket } from './use-market'
 import FarmNudge from './FarmNudge.vue'
 import {
   weeklyReport, FARM_RUNS_KEY, FARM_STRATEGY_KEY, FARM_SETUPS_KEY, farmingStats, loadFarmRuns, loadStrategy, mergeRuns, runsFromSession, saveStrategy,
-  loadSetups, saveSetups, setupCost, MAX_SETUP_ITEMS, type StrategySetup
+  loadSetups, saveSetups, setupCost, MAX_SETUP_ITEMS, type StrategySetup,
+  breakEven, otherSets, BREAK_EVEN_FEW
 } from './market-tools'
 import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '../companion/play-session'
 
@@ -147,6 +168,18 @@ function removeItem (i: number) {
 function setExtra (v: number) {
   putSetup({ items: setup.value.items, extra: Number.isFinite(v) && v > 0 ? v : 0 })
 }
+// backlog #25: presets (other strategies' sets) and break-even against your own maps
+const presets = computed(() => otherSets(setups.value, strategy.value))
+function usePreset (name: string) {
+  const p = setups.value[name]
+  if (p) putSetup({ items: p.items.map(i => ({ ...i })), extra: p.extra })
+}
+const ownStat = computed(() => {
+  const name = strategy.value.trim()
+  return farmingStats(runs.value.filter(r => r.strategy === name), 'strategy')[0] ?? null
+})
+const even = computed(() => breakEven(setupNow.value.chaos, ownStat.value))
+const evenTitle = computed(() => `Loot a map needs to cover what you put in it, at today's poe.ninja prices. Compared with the loot you typed for maps of this strategy (${range.value === 'league' ? 'this league' : range.value === '7d' ? 'last 7 days' : 'everything'}). Under ${BREAK_EVEN_FEW} maps there's no verdict yet.`)
 // prices arrived or changed: maps from now on count today's cost
 watch(all, () => {
   const cur = loadSetups()
