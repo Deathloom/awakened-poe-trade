@@ -37,7 +37,7 @@ function whereOf (name: string, quests: QuestGemPlan | null): string {
   if (!quests) return ''
   const k = norm(name)
   for (const s of quests.steps) {
-    if (s.take && norm(s.take.name) === k) return `quest reward: ${s.quest}`
+    if ((s.take && norm(s.take.name) === k) || s.alsoOffered.some(n => norm(n) === k)) return `quest reward: ${s.quest}`
     const b = s.buy.find(g => norm(g.name) === k)
     if (b) return `buy from ${b.vendor}`
   }
@@ -53,15 +53,16 @@ export function spentPassives (p: { firstLevel: number, alloc?: Record<string, n
   return p.firstLevel <= 2 ? logCount : null
 }
 
-// level: the new level; available: points you should have (level - 1 + quest points);
-// spent: from spentPassives; plan: the active build's levelling plan for this level
-// (null when Path of Building isn't there); quests: quest gem plan for the class
-export function levelPing (level: number, available: number, spent: number | null, plan: PobPlan | null, quests: QuestGemPlan | null): LevelPing {
-  const unspent = spent == null ? null : Math.max(0, available - spent)
+// level: the new level; from: the level before (several level-ups can come at once);
+// available: points you should have (level - 1 + quest points; null: quest points not
+// known); spent: from spentPassives; plan: the active build's levelling plan for this
+// level (null when Path of Building isn't there); quests: quest gem plan for the class
+export function levelPing (level: number, from: number, available: number | null, spent: number | null, plan: PobPlan | null, quests: QuestGemPlan | null): LevelPing {
+  const unspent = spent == null || available == null ? null : Math.max(0, available - spent)
   const gems: LevelPingGem[] = []
   const seen = new Set<string>()
   for (const g of (plan?.gems ?? []) as PobPlanGem[]) {
-    if (g.reqLevel !== level || seen.has(norm(g.name))) continue
+    if (!(g.reqLevel > from && g.reqLevel <= level) || seen.has(norm(g.name))) continue
     seen.add(norm(g.name))
     gems.push({ name: g.name, support: g.support, where: whereOf(g.name, quests) })
   }
@@ -70,9 +71,10 @@ export function levelPing (level: number, available: number, spent: number | nul
   // the plan's nodes that this level (and the points not spent) should go to
   const next: string[] = []
   if (plan && Array.isArray(plan.order) && plan.order.length) {
-    const want = Math.max(1, Math.min(3, unspent ?? 1))
+    // the first node not taken yet: points you have (taken by level) minus the ones left
     const end = Math.min(plan.order.length, Math.max(0, plan.taken ?? 0))
-    for (const n of plan.order.slice(Math.max(0, end - want), end)) if (n?.name) next.push(n.name)
+    const first = Math.max(0, end - Math.max(1, unspent ?? 1))
+    for (const n of plan.order.slice(first, Math.min(end, first + 3))) if (n?.name) next.push(n.name)
   }
 
   let swap: LevelPing['swap'] = null
@@ -80,7 +82,7 @@ export function levelPing (level: number, available: number, spent: number | nul
   // starts one level past the picked tree's level (same rule as the planner's swap box)
   const curLevel = plan?.phases?.[plan.phase - 1]?.level
   const nextPhase = plan?.phases?.[plan.phase]
-  if (plan && nextPhase && typeof curLevel === 'number' && curLevel + 1 === level) {
+  if (plan && nextPhase && typeof curLevel === 'number' && curLevel >= from && curLevel < level) {
     const cur = new Set((plan.gems ?? []).map(g => norm(g.name)))
     const nxt = new Set((plan.nextGems ?? []).map(g => norm(g.name)))
     const named = (list: PobPlanGem[] | undefined, keep: (k: string) => boolean) =>

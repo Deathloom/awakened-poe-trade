@@ -113,26 +113,36 @@ function askPlan (level: number, questPoints: number, phase?: string): Promise<{
   })
 }
 
+const game = () => AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
 let asked = 0
-async function onLevel (name: string, level: number) {
+// the level each character was last seen at (several level-ups in one batch: one card)
+const lastSeen = new Map<string, number>()
+async function onLevel (name: string, level: number, from: number) {
   if (!levelPingOn()) return
   const ask = ++asked
-  const levels = loadCharLevels()
+  // the level recorder saves the same lines (after the campaign route loads): wait for it
+  let levels = loadCharLevels()
+  for (let i = 0; i < 8 && (levels.chars.find(c => c.name === name)?.level ?? 0) < level; i++) {
+    await new Promise(resolve => setTimeout(resolve, 750))
+    levels = loadCharLevels()
+  }
   const me = currentChar(levels)
-  if (!me || me.name !== name) return
+  if (!me || me.name !== name || ask !== asked) return
   const p = progressOf(levels, name)
-  const questPoints = levels.questPoints ?? (p && p.firstLevel <= 2 ? p.passives : questPassivesBefore(loadCampaignStep()))
-  let { plan, build } = await askPlan(level, questPoints)
+  // quest points only when known: typed in, or counted by the log from level 2 or by /passives
+  const questPoints = levels.questPoints ?? (p && (p.firstLevel <= 2 || p.questsExact) ? p.passives : null)
+  const guess = questPoints ?? (game() === 'poe1' ? questPassivesBefore(loadCampaignStep()) : 0)
+  let { plan, build } = await askPlan(level, guess)
   const want = phaseFor(build)
   if (plan && want && plan.phases[plan.phase - 1]?.title !== want && plan.phases.some(ph => ph.title === want)) {
-    plan = (await askPlan(level, questPoints, want)).plan
+    plan = (await askPlan(level, guess, want)).plan
   }
   let quests = null
-  if (plan?.className && AppConfig().game !== 'poe2') {
+  if (plan?.className && game() === 'poe1') {
     try { quests = planQuestGems(await loadQuestGemData(), plan.className, plan.gems) } catch {}
   }
-  if (ask !== asked) return
-  const next = levelPing(level, level - 1 + questPoints, spentPassives(p), plan, quests)
+  if (ask !== asked || !levelPingOn()) return
+  const next = levelPing(level, from, questPoints == null ? null : level - 1 + questPoints, spentPassives(p), plan, quests)
   if (!pingWorthShowing(next)) return
   ping.value = next
   fromPlan.value = plan != null
@@ -141,15 +151,23 @@ async function onLevel (name: string, level: number) {
   hideTimer = setTimeout(hide, SHOW_MS)
 }
 
-const game = () => AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
+let pending: { char: string, level: number, from: number } | null = null
 const sub = Host.onEvent('MAIN->CLIENT::game-log', (e) => {
   for (const line of e.lines) {
     const ev = parseLogLine(line, AppConfig().language, game())
     if (ev?.type !== 'level') continue
-    const { char, level } = ev
+    const seen = lastSeen.get(ev.char)
+    // first level-up seen this run, or a jump: only this level
+    const from = pending?.char === ev.char ? pending.from : (seen != null && seen < ev.level && ev.level - seen <= 5 ? seen : ev.level - 1)
+    lastSeen.set(ev.char, ev.level)
+    pending = { char: ev.char, level: ev.level, from }
     // the level recorder handles the same lines; give it a moment to save
     clearTimeout(buildTimer)
-    buildTimer = setTimeout(() => { onLevel(char, level).catch(() => {}) }, 600)
+    buildTimer = setTimeout(() => {
+      const p = pending
+      pending = null
+      if (p) onLevel(p.char, p.level, p.from).catch(() => {})
+    }, 600)
   }
 })
 

@@ -15,7 +15,7 @@ const plan = (over = {}) => ({
 const quests = { className: 'Witch', start: [], notFromQuests: [], steps: [{ id: 'a', quest: 'Mercy Mission', act: 1, npc: 'Nessa', take: null, alsoOffered: [], buy: [{ name: 'Lightning Warp', reqLevel: 10, support: false, vendor: 'Nessa' }] }] }
 
 test('gems usable from this level, skills first, with where to get them', () => {
-  const p = m.levelPing(13, 14, 13, plan(), quests)
+  const p = m.levelPing(13, 12, 14, 13, plan(), quests)
   assert.deepEqual(p.gems.map(g => g.name), ['Lightning Warp', 'Added Lightning Damage'])
   assert.equal(p.gems[0].where, 'buy from Nessa')
   assert.equal(p.gems[1].where, '')
@@ -25,23 +25,23 @@ test('gems usable from this level, skills first, with where to get them', () => 
 })
 
 test('points left over: up to three next passives', () => {
-  const p = m.levelPing(20, 21, 17, plan({ gems: [], taken: 15 }), null)
+  const p = m.levelPing(20, 19, 21, 17, plan({ gems: [], taken: 15 }), null)
   assert.equal(p.unspent, 4)
-  assert.deepEqual(p.next, ['Node 13', 'Node 14', 'Node 15'])
+  assert.deepEqual(p.next, ['Node 12', 'Node 13', 'Node 14'])
   assert.equal(m.pingWorthShowing(p), true)
-  assert.equal(m.pingWorthShowing(m.levelPing(20, 21, 20, plan({ gems: [] }), null)), false)
+  assert.equal(m.pingWorthShowing(m.levelPing(20, 19, 21, 20, plan({ gems: [] }), null)), false)
 })
 
 test('a new levelling tree one level past the picked one', () => {
-  const p = m.levelPing(13, 14, 13, plan({ gems: [{ name: 'Arc', reqLevel: 12, support: false }] }), null)
+  const p = m.levelPing(13, 12, 14, 13, plan({ gems: [{ name: 'Arc', reqLevel: 12, support: false }] }), null)
   assert.deepEqual(p.swap, { title: 'Level 30', add: ['Spell Echo'], drop: [] })
-  assert.equal(m.levelPing(14, 15, 14, plan(), null).swap, null)
+  assert.equal(m.levelPing(14, 13, 15, 14, plan(), null).swap, null)
 })
 
 test('no plan (PoB missing, PoE2): only the points', () => {
-  const p = m.levelPing(9, 10, 6, null, null)
+  const p = m.levelPing(9, 8, 10, 6, null, null)
   assert.deepEqual(p, { level: 9, unspent: 4, next: [], gems: [], swap: null })
-  assert.equal(m.levelPing(9, 10, null, null, null).unspent, null)
+  assert.equal(m.levelPing(9, 8, 10, null, null, null).unspent, null)
 })
 
 test('spent passives from the log', () => {
@@ -49,4 +49,16 @@ test('spent passives from the log', () => {
   assert.equal(m.spentPassives({ firstLevel: 5, alloc: { A: 1 } }), null)
   assert.equal(m.spentPassives({ firstLevel: 2, alloc: { A: 1, B: 2 } }), 3)
   assert.equal(m.spentPassives({ firstLevel: 30, alloc: { A: 1, B: 2 }, passivesSnap: { total: 40, allocated: 35, logCount: 1 } }), 37)
+})
+
+test('several level-ups at once: gems and tree of every level passed', () => {
+  const p = m.levelPing(13, 11, 14, 13, plan(), null)
+  assert.deepEqual(p.gems.map(g => g.name), ['Arc', 'Lightning Warp', 'Added Lightning Damage'])
+  assert.equal(p.swap.title, 'Level 30')
+  assert.equal(m.levelPing(13, 12, null, 5, plan(), null).unspent, null)
+})
+
+test('a gem a quest offers next to the pick counts as a quest reward', () => {
+  const q = { ...quests, steps: [{ id: 'b', quest: 'The Caged Brute', act: 1, npc: 'Nessa', take: null, alsoOffered: ['Lightning Warp'], buy: [] }] }
+  assert.equal(m.levelPing(13, 12, 14, 13, plan(), q).gems[0].where, 'quest reward: The Caged Brute')
 })
