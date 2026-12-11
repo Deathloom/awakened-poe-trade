@@ -13,7 +13,8 @@
         <button class="ui-btn ui-btn-quiet px-0.5" :title="watch.startedAt ? 'Pause the stopwatch' : 'Start the stopwatch'" @click="toggleWatch">
           <i class="fas" :class="watch.startedAt ? 'fa-pause' : 'fa-play'" /></button>
       </span>
-      <UiMenu class="ml-1" :items="menuItems" title="More: reset the stopwatch, start a new session" align-right />
+      <span v-if="copied" class="ml-2 text-green-400" role="status">Copied for Discord</span>
+      <UiMenu class="ml-1" :items="menuItems" title="More: copy for Discord, reset the stopwatch, start a new session" align-right />
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-2 py-1 space-y-1">
       <div class="flex flex-wrap gap-x-4 text-gray-300">
@@ -100,6 +101,7 @@
         <button class="lg-sub w-full text-left" @click="lastOpen = !lastOpen">
           <i class="fas mr-1" :class="lastOpen ? 'fa-caret-down' : 'fa-caret-right'" />Last session: {{ day(last.start) }} {{ clock(last.start) }}–{{ clock(last.end) }}
           <span class="text-gray-500">({{ dur(last.end - last.start) }})</span></button>
+        <button v-if="lastOpen" class="ui-btn ui-btn-quiet px-1 mt-0.5" title="Copy the last session as text for Discord" @click="copyLast"><i class="fas fa-copy mr-1" />Copy for Discord</button>
         <div v-if="lastOpen" class="flex flex-wrap gap-x-4 text-gray-400 pt-1">
           <span>Maps: {{ last.maps }}<span v-if="last.maps" class="text-gray-500"> · avg {{ dur(last.mapMs / last.maps) }}</span></span>
           <span :class="last.deaths ? 'text-red-300' : ''">Deaths: {{ last.deaths }}</span>
@@ -129,9 +131,11 @@ import { gameKey } from '../game-storage'
 import { computed, onUnmounted, ref, watch as vueWatch } from 'vue'
 import {
   currentMapMs, topZones, sessionAfkMs, emptySession, loadPlaySession, PLAY_SESSION_KEY, savePlaySession, sessionHints, type PlaySession,
-  addMapLoot, addDrop, mapProfit, loadMapCost, saveMapCost, MAP_COST_KEY, loadLastSession, keepLastSession, LAST_SESSION_KEY
+  addMapLoot, addDrop, mapProfit, loadMapCost, saveMapCost, MAP_COST_KEY, loadLastSession, keepLastSession, LAST_SESSION_KEY, summarize
 } from './play-session'
 import { keepStorage, offerUndo } from '../undo/undo'
+import { sessionShareText } from './session-share'
+import { Host } from '@/web/background/IPC'
 import { usePoeninja } from '@/web/background/Prices'
 import { useMarket } from '@/web/market-history/use-market'
 import { AppConfig } from '@/web/Config'
@@ -212,10 +216,30 @@ onUnmounted(() => {
 
 // rare actions live in the ⋯ menu (calmer header, 20 Nov 2026)
 const menuItems = computed<UiMenuItem[]>(() => [
+  { label: 'Copy for Discord', icon: 'fas fa-copy', hint: 'Maps, profit, deaths, levels and drops as text to paste', action: copyNow },
+  { divider: true },
   { label: 'Reset the stopwatch', icon: 'fas fa-undo', disabled: !watchMs.value, action: resetWatch },
   { divider: true },
   { label: 'Start a new session', icon: 'fas fa-redo', hint: 'A new one also starts after 2 hours without playing', action: reset }
 ])
+
+// backlog #42: the session as text for Discord
+const copied = ref(false)
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
+function copyText (text: string) {
+  Host.sendEvent({ name: 'CLIENT->MAIN::write-clipboard', payload: { text } })
+  copied.value = true
+  clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => { copied.value = false }, 1800)
+}
+const shareGame = () => AppConfig().game === 'poe2' ? 'poe2' as const : 'poe1' as const
+function copyNow () {
+  const cur = s.value
+  copyText(sessionShareText({ summary: summarize(cur, cost.value), game: shareGame(), money, dur, maps: cur.maps, drops: cur.drops }))
+}
+function copyLast () {
+  if (last.value) copyText(sessionShareText({ summary: last.value, game: shareGame(), money, dur }))
+}
 
 function reset () {
   // backlog #9: Undo puts this session (and the summary of the one before) back

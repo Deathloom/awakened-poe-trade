@@ -16,6 +16,7 @@ mkdirSync(out, { recursive: true })
 const MODULES = {
   'request-guard': 'main/src/request-guard.ts',
   'health-extra': 'main/src/health-extra.ts',
+  'session-share': 'renderer/src/web/companion/session-share.ts',
   'hotkey-sheet': 'renderer/src/web/overlay/hotkey-sheet.ts',
   'snapshots': 'main/src/snapshots.ts',
   'undo-slot': 'renderer/src/web/undo/undo-slot.ts',
