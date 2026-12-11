@@ -2662,3 +2662,23 @@ test('play session: drop counter (W11)', async () => {
   for (let i = 0; i < ps.MAX_DROP_KINDS + 3; i++) s = ps.countDrop(s, `Item ${i}`, 1)
   assert.equal(Object.keys(s.drops).length, ps.MAX_DROP_KINDS)
 })
+
+// backlog #25: scarab/tablet set break-even and presets
+test('farming setups: break-even and other sets', async () => {
+  const mt = await import('./.build/market-tools.mjs')
+  assert.deepEqual(mt.breakEven(100, null), { need: 100, loot: null, maps: 0, ratio: null, verdict: 'unknown' })
+  assert.equal(mt.breakEven(100, { lootPerMap: 250, maps: 3 }).verdict, 'unknown') // too few maps
+  assert.equal(mt.breakEven(100, { lootPerMap: 250, maps: 5 }).verdict, 'pays')
+  assert.equal(mt.breakEven(100, { lootPerMap: 250, maps: 5 }).ratio, 2.5)
+  assert.equal(mt.breakEven(100, { lootPerMap: 110, maps: 8 }).verdict, 'thin')
+  assert.equal(mt.breakEven(100, { lootPerMap: 90, maps: 8 }).verdict, 'loses')
+  assert.equal(mt.breakEven(0, { lootPerMap: 90, maps: 8 }).ratio, null)
+  assert.equal(mt.breakEven(-5, null).need, 0)
+  const setups = {
+    Breach: { items: [{ name: 'Breach Scarab', qty: 2 }], extra: 0, chaos: 20, at: 1 },
+    Abyss: { items: [], extra: 15, chaos: 15, at: 1 },
+    Empty: { items: [], extra: 0, chaos: 0, at: 1 }
+  }
+  assert.deepEqual(mt.otherSets(setups, ' Breach ').map(s => s.name), ['Abyss'])
+  assert.deepEqual(mt.otherSets(setups, 'New').map(s => `${s.name}:${s.items}:${s.chaos}`), ['Abyss:0:15', 'Breach:1:20'])
+})
