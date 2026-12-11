@@ -42,6 +42,7 @@
           <ui-menu :items="rowMenu(w)" align-right title="More: price line, open on poe.ninja, stop watching" button-class="ui-btn-quiet" />
         </div>
         <price-alert-form v-if="alertOpen === w.key && w.now" :item="{ type: w.now.type, name: w.name, variant: w.variant, label: w.label }" :chaos="w.now.chaos" />
+        <league-compare v-if="compareOpen === w.key && w.now" :type="w.now.type" :details-id="detailsIdOf(w.now.url)" />
         <div class="flex gap-x-2 items-end pt-1">
           <div class="flex-1">
             <div class="text-xs text-gray-500">poe.ninja, 7 days</div>
@@ -73,6 +74,7 @@ import MarketSell from './MarketSell.vue'
 import MarketBulk from './MarketBulk.vue'
 import DivineChip from './DivineChip.vue'
 import PriceAlertForm from './PriceAlertForm.vue'
+import LeagueCompare from './LeagueCompare.vue'
 import PriceAlertsSummary from './PriceAlertsSummary.vue'
 import { usePriceAlerts } from './price-alerts-store'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
@@ -168,9 +170,13 @@ function alertCount (w: WatchedItem & { now: { type: string } | null }) {
 }
 
 function open (url: string) { window.open(url) }
+// Deathloom fork (backlog #32): league compare under a watched row
+const compareOpen = ref<string | null>(null)
+function detailsIdOf (url: string) { return url.split('/').pop() ?? '' }
 function rowMenu (w: { key: string, now: { url: string } | null }): UiMenuItem[] {
   return [
     { label: 'Price line above / below…', icon: 'fas fa-bell', disabled: !w.now, hint: 'Tell me (phone or Windows notification) when the price crosses a line', action: () => { toggleAlert(w.key) } },
+    { label: 'Compare with past leagues', icon: 'fas fa-history', disabled: !w.now, hint: 'This league\'s day N price against past leagues on their day N (poe.ninja history)', action: () => { compareOpen.value = compareOpen.value === w.key ? null : w.key } },
     { label: 'Open on poe.ninja (full history)', icon: 'fas fa-external-link-alt', disabled: !w.now, action: () => { if (w.now) open(w.now.url) } },
     { divider: true },
     { label: 'Stop watching', icon: 'fas fa-trash-alt', action: () => { removeWatch(w.key) } }
