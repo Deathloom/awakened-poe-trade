@@ -65,7 +65,7 @@ export interface AllLayout { v: 1, cols: LayoutCol[] }
 export type PresetId = 'levelling' | 'mapping' | 'trader'
 export const PRESETS: ReadonlyArray<{ id: PresetId, label: string, title: string }> = [
   { id: 'levelling', label: 'Levelling', title: 'Guide big, tree map, build progress, pace, Lab and bench recipes, trades and cheat sheets' },
-  { id: 'mapping', label: 'Mapping', title: 'Build and tree map; This session, Map mods and Farming (PoE2: Farming and Boss readiness); atlas tree, cheat sheets and price alerts' },
+  { id: 'mapping', label: 'Mapping', title: 'Build and tree map; This session, Map mods and Farming (PoE2: Farming and Boss readiness); atlas tree (PoE2: Build progress), cheat sheets and price alerts' },
   { id: 'trader', label: 'Trader', title: 'Trade companion, price alerts, Market search, Market and Bulk sell' }
 ]
 
@@ -105,10 +105,15 @@ const MAPPING: Record<Game, Spec> = {
     [0.33, [['session', 0.45], ['mods', 0.25], ['farm', 0.3]]],
     [0.33, [['atlas', 0.55], ['cheats', 0.35], ['alerts', 0.1]]]
   ],
+  // PoE2 (Gerhard 11 Dec: "dismal"): no Atlas tree or Map mods panel, so the
+  // right column gets Build progress (Upgrade finder, next gear) in the atlas
+  // slot; This session and Farming are sparse until maps are logged, so Boss
+  // readiness (a full list) gets more of the middle. Build's gear list is dense:
+  // the left column is the widest.
   poe2: [
-    [0.34, [['gear', 0.45], ['tree', 0.55]]],
-    [0.33, [['session', 0.45], ['farm', 0.3], ['boss', 0.25]]],
-    [0.33, [['cheats', 0.85], ['alerts', 0.15]]]
+    [0.36, [['gear', 0.5], ['tree', 0.5]]],
+    [0.3, [['session', 0.38], ['farm', 0.27], ['boss', 0.35]]],
+    [0.34, [['cheats', 0.55], ['progress', 0.33], ['alerts', 0.12]]]
   ]
 }
 

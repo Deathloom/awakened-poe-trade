@@ -66,34 +66,55 @@ export const layoutPref = ref<LayoutPref>((['auto', 'levelling', 'mapping'] as c
 const phase = ref<LayoutMode>(readStr(PHASE_KEY) === 'mapping' ? 'mapping' : 'levelling')
 export const layoutMode = () => effectiveMode(layoutPref.value, phase.value)
 
-function load (mode: LayoutMode): AllLayout {
+// 11 Dec 2026: each game keeps its own Levelling and Mapping layouts (PoE1 under
+// the old keys, PoE2 under key + '.poe2'), so PoE2 gets its own ready-made
+// layout instead of PoE1's with the PoE1-only panels missing.
+const gk = (key: string) => game() === 'poe2' ? `${key}.poe2` : key
+const ids = (l: AllLayout) => JSON.stringify(l.cols.map(c => c.items.map(it => it.id)))
+
+// PoE2, nothing saved for it yet: keep a layout the player arranged before (then
+// shared by both games); a ready-made one gives way to PoE2's own
+function sharedOwnLayout (mode: LayoutMode): AllLayout | null {
+  if (game() !== 'poe2') return null
   try {
-    const saved = JSON.parse(readWindowKey(mode === 'mapping' ? MAP_KEY : KEY) ?? 'null')
+    const shared = JSON.parse(readWindowKey(mode === 'mapping' ? MAP_KEY : KEY) ?? 'null')
+    if (!valid(shared)) return null
+    if (ids(shared) === ids(presetLayout(mode, 'poe1'))) return null
+    if (mode === 'mapping' && isOldMappingDefault(shared)) return null
+    return shared
+  } catch { return null }
+}
+
+function load (mode: LayoutMode): AllLayout {
+  const key = gk(mode === 'mapping' ? MAP_KEY : KEY)
+  const store = (l: AllLayout, flag?: string) => {
+    try {
+      localStorage.setItem(windowKey(key), JSON.stringify(l))
+      if (flag) localStorage.setItem(windowKey(gk(flag)), '1')
+    } catch {}
+  }
+  try {
+    let saved = JSON.parse(readWindowKey(key) ?? 'null')
+    if (!valid(saved)) {
+      saved = sharedOwnLayout(mode)
+      if (saved) store(saved)
+    }
     if (valid(saved)) {
       normalise(saved)
-      if (mode === 'mapping' && readStr(MAP_TREE_KEY) !== '1') {
+      if (mode === 'mapping' && readStr(gk(MAP_TREE_KEY)) !== '1') {
         addTreeMapOnce(saved)
         normalise(saved)
-        try {
-          localStorage.setItem(windowKey(MAP_KEY), JSON.stringify(saved))
-          localStorage.setItem(windowKey(MAP_TREE_KEY), '1')
-        } catch {}
+        store(saved, MAP_TREE_KEY)
       }
-      if (mode === 'mapping' && readStr(MAP_GEAR_KEY) !== '1') {
+      if (mode === 'mapping' && readStr(gk(MAP_GEAR_KEY)) !== '1') {
         addGearOnce(saved)
         normalise(saved)
-        try {
-          localStorage.setItem(windowKey(MAP_KEY), JSON.stringify(saved))
-          localStorage.setItem(windowKey(MAP_GEAR_KEY), '1')
-        } catch {}
+        store(saved, MAP_GEAR_KEY)
       }
-      // 10 Dec default: an untouched old ready-made Mapping layout moves once
-      if (mode === 'mapping' && readStr(MAP_DEC10_KEY) !== '1') {
+      // an untouched old ready-made Mapping layout moves once to the current one
+      if (mode === 'mapping' && readStr(gk(MAP_DEC10_KEY)) !== '1') {
         const moved = isOldMappingDefault(saved) ? defaultMappingLayout() : saved
-        try {
-          localStorage.setItem(windowKey(MAP_KEY), JSON.stringify(moved))
-          localStorage.setItem(windowKey(MAP_DEC10_KEY), '1')
-        } catch {}
+        store(moved, MAP_DEC10_KEY)
         return moved
       }
       return saved
@@ -106,8 +127,11 @@ let shownMode: LayoutMode = layoutMode()
 export const layout = ref<AllLayout>(load(shownMode))
 
 export function saveLayout () {
-  try { localStorage.setItem(windowKey(shownMode === 'mapping' ? MAP_KEY : KEY), JSON.stringify(layout.value)) } catch {}
+  try { localStorage.setItem(windowKey(gk(shownMode === 'mapping' ? MAP_KEY : KEY)), JSON.stringify(layout.value)) } catch {}
 }
+
+// game switched (PoE1 ↔ PoE2): show that game's layout
+watch(game, () => { layout.value = load(shownMode) })
 
 // Edit layout → Layout: put a ready-made layout in place of the one shown (the
 // Levelling or Mapping slot, whichever is showing)
