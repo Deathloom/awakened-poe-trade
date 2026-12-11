@@ -52,7 +52,11 @@ async function json (path: string): Promise<unknown> {
   return v
 }
 
+// a newer load (other item or league) wins; an older one stops writing
+let seq = 0
 async function load () {
+  const mine = ++seq
+  const stale = () => mine !== seq
   const game = poe2.value ? 'poe2' : 'poe1'
   const cur = league.value
   result.value = null
@@ -65,20 +69,23 @@ async function load () {
     let points: HistoryPoint[] = []
     // a 404: poe.ninja keeps no daily history for this item
     try { points = historyOf(await json(details(cur)), unitId) } catch (e) { if (!String((e as Error).message).includes('404')) throw e }
+    if (stale()) return
     if (!points.length) { error.value = 'poe.ninja has no daily history for this item (only exchange items, like currency and scarabs, have one).'; return }
     let index: unknown = null
     try { index = await json(`poe.ninja/${game}/api/data/index-state`) } catch {}
     const names = pastLeaguesFrom(index, cur, PAST_LEAGUES[game]).slice(0, MAX_PAST)
     const past: Array<{ league: string, points: HistoryPoint[] }> = []
     for (const l of names) {
+      if (stale()) return
       loading.value = l
       try { past.push({ league: l, points: historyOf(await json(details(l)), unitId) }) } catch { past.push({ league: l, points: [] }) }
     }
+    if (stale()) return
     result.value = compareLeagues({ league: cur, points }, past, Date.now())
   } catch (e) {
-    error.value = (e as Error).message || 'poe.ninja could not be reached.'
+    if (!stale()) error.value = (e as Error).message || 'poe.ninja could not be reached.'
   } finally {
-    loading.value = ''
+    if (!stale()) loading.value = ''
   }
 }
 watch(() => [props.type, props.detailsId, league.value], load, { immediate: true })
