@@ -27,6 +27,7 @@ const MODULES = {
   'trade-cache': 'renderer/src/web/price-check/trade/Cache.ts',
   'listing-quality': 'renderer/src/web/price-check/trade/listing-quality.ts',
   'claude-link': 'renderer/src/web/price-check/claude-link/claude-link.ts',
+  'respec': 'renderer/src/web/pob/respec.ts',
   'instant-card': 'renderer/src/web/price-check/instant-card/instant-card.ts',
   'build-files': 'main/src/pob/BuildFiles.ts',
   'report-scrub': 'main/src/report-scrub.ts',

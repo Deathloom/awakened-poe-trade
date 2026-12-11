@@ -45,7 +45,7 @@
             <span class="text-gray-500">{{ smallText(takeNamed) }}</span>
           </div>
           <div v-if="refundNamed.big.length || refundNamed.small" class="pl-2">
-            <span class="text-red-300" title="Each refund costs an Orb of Regret (or a free respec point)">Refund: </span>
+            <span class="text-red-300" :title="refundTitle">Refund: </span>
             <span v-for="n of refundNamed.big" :key="n.id" class="mr-2" :class="n.kind === 2 ? 'text-orange-300' : 'text-gray-200'">{{ n.name }}</span>
             <span class="text-gray-500">{{ smallText(refundNamed) }}</span>
           </div>
@@ -87,6 +87,11 @@ import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
 import type { PobLoadouts, PobTreeMapNode } from '@ipc/types'
 import { loadoutOptions, currentOption, stageChanges, type StageChanges } from './loadout-steps'
+import { AppConfig } from '@/web/Config'
+// Deathloom fork (backlog #20): PoE2 refunds cost gold, not Orbs of Regret
+const refundTitle = computed(() => AppConfig().game === 'poe2'
+  ? 'Each refund costs gold in the passive tree (more at higher level)'
+  : 'Each refund costs an Orb of Regret (or a free respec point)')
 
 const emit = defineEmits<{ (e: 'changed'): void }>()
 
