@@ -458,6 +458,7 @@ function upgradeConfig (_config: Config): Config {
   priceCheck.rememberListingType ??= false
   priceCheck.savedAugments ??= {}
   priceCheck.instantCard ??= true
+  priceCheck.claudeLink ??= false
 
   for (const widget of config.widgets) {
     if (widget.wmType === 'stash-search') {
