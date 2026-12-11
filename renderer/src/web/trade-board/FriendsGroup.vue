@@ -69,7 +69,7 @@
 
 <script setup lang="ts">
 import { useNow } from '@/web/ui/use-now'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { loadSellList } from '../market-history/market-tools'
 import { groupFiles, groupShare, listGroupFiles, setGroupShare, ownStatus, setOwnStatus } from './group-share-store'
@@ -92,6 +92,8 @@ const race = computed(() => raceTable(files.value.files.flatMap((f): RaceRow[] =
 const STATUSES = GROUP_STATUSES
 const own = ownStatus
 const note = ref(ownStatus.value?.note ?? '')
+// a game switch reloads ownStatus (storage event from setStorageGame): follow it
+watch(() => ownStatus.value, (v) => { note.value = v?.note ?? '' })
 function pick (s: GroupStatus) { setOwnStatus(s, note.value) }
 const iconOf = (s: GroupStatus) => GROUP_STATUSES.find(o => o.id === s)?.icon ?? ''
 const labelOf = (s: GroupStatus) => GROUP_STATUSES.find(o => o.id === s)?.label ?? s
