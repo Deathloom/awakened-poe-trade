@@ -29,7 +29,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Health check (Settings → Tools) now also checks hotkeys another program holds, screen reading (map, waystone and essence scan) and Path of Building for PoE2, and runs each time the page opens. The problem dot has a Run checks button (backlog #8) (#505).
 - Undo for 10 seconds after clearing the sell, bulk or crafting list, currency counts, temple plan, recent alerts, bench recipe or challenge ticks, tab counts, or starting a new session (backlog #9) (#506).
 - A copy of your settings and panel data is kept before each update (last 3); Settings → Tools → Before each update restores one (backlog #44) (#507).
-- Hold a key you pick (Settings → Hotkeys, Off by default) for a card over the game with every hotkey you set (backlog #6) (#PR).
+- Hold a key you pick (Settings → Hotkeys, Off by default) for a card over the game with every hotkey you set (backlog #6) (#508).
 
 ## [1.0.108] - 2026-12-04
 
