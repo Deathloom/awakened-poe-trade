@@ -52,7 +52,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Path of Building (PoE2) 0.25.0 with the PoE2 1.0 passive tree** (PoE2): Orbhoarder's PoB-PoE2 moves to the fork release with upstream 0.25.0, so 1.0-tree builds (maxroll, poe.ninja, pobb.in) load, and **Open Build Planner file…** works. Orbhoarder updates its PoB-PoE2 copy to this release (#525).
 - **PoE2 1.0 price check** (PoE2): item and stat data from Exiled Exchange 2's 1.0 update plus 27 entries it lacks (renamed uniques such as The Biting Gale, Molten Tenet, Vow of Naoma, Pledge of Absolution; new uniques; trap bases; new Duelist and Shadow skill gems); Targes, Crest Shields and Tower Shields price check as shields and traps as traps; 1.0 stats that GGG words differently per item type are read correctly. Conquerors of Wraeclast prices come from poe.ninja as before. (#527)
 - **PoE2 passive tree view matches the 1.0 tree** (PoE2): curved links bend the way they do in game, small passives show at their real size, and the PoE1-style group circles are gone (#528).
-- Fix (PoE1 + PoE2): starting Orbhoarder while the game is already running no longer loads Path of Building in the background at the same moment: the warm-up waits a minute (a build panel or price check still starts it at once), and the PoB helper runs at below-normal priority so the game gets the CPU first. (#PR)
+- Fix (PoE1 + PoE2): starting Orbhoarder while the game is already running no longer loads Path of Building in the background at the same moment: the warm-up waits a minute (a build panel or price check still starts it at once), and the PoB helper runs at below-normal priority so the game gets the CPU first. (#531)
 
 ## [1.0.108] - 2026-12-04
 
