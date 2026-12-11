@@ -139,6 +139,7 @@ const MODULES = {
   'board-matching': 'renderer/src/web/trade-board/matching.ts',
   'health-watch': 'ipc/health-watch.ts',
   callouts: 'renderer/src/web/callouts/callouts.ts',
+  'alert-sounds': 'renderer/src/web/callouts/alert-sounds.ts',
   'divine-reroll': 'renderer/src/web/craft/divine-reroll.ts',
   'div-cards': 'renderer/src/web/money/div-cards.ts',
   dust: 'renderer/src/web/money/dust.ts',

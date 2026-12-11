@@ -10,6 +10,7 @@ import {
 } from './callouts'
 import { IS_OTHER_DEVICE } from '@/web/market-history/price-alerts-store'
 import { Host } from '@/web/background/IPC'
+import { playAlertSound } from './alert-sounds'
 
 function load (): CalloutSettings {
   try { return readCalloutSettings(JSON.parse(localStorage.getItem(CALLOUTS_KEY) ?? 'null')) } catch { return readCalloutSettings(null) }
@@ -54,6 +55,8 @@ export function speakNow (text: string, s = calloutSettings.value): boolean {
 
 let speaker = false
 const gate = new CalloutGate()
+// backlog #50: sounds have their own gate (a muted voice doesn't use up the sound's turn)
+const soundGate = new CalloutGate()
 
 export function enableSpeaker () {
   // the real overlay only (not the same page opened in a browser)
@@ -63,6 +66,8 @@ export function enableSpeaker () {
 export function callout (kind: CalloutKind, text: string | null) {
   if (!speaker || !text) return
   const s = calloutSettings.value
+  const sound = s.sounds[kind]
+  if (sound !== 'none' && soundGate.allow(`${kind}|${text}`, Date.now())) playAlertSound(sound, s.volume)
   if (!s.on || !s.kinds[kind]) return
   if (!gate.allow(text, Date.now())) return
   speakNow(text, s)
