@@ -1309,7 +1309,7 @@ export interface AtlasFilesState {
 // player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
 export interface GroupFile {
   player: string
-  kind: 'race' | 'shopping' | 'goals'
+  kind: 'race' | 'shopping' | 'goals' | 'status'
   data: Record<string, unknown>
   at: number
   own: boolean
@@ -1324,7 +1324,7 @@ export interface GroupFilesState {
 type IpcGroupFilesRequest =
   Event<'CLIENT->MAIN::group-files', {
     op: 'list' | 'write' | 'remove'
-    kind?: 'race' | 'shopping' | 'goals'
+    kind?: 'race' | 'shopping' | 'goals' | 'status'
     data?: Record<string, unknown>
   }>
 type IpcGroupFilesState =

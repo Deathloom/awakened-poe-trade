@@ -42,3 +42,22 @@ test('shared shopping: merged by name, your sell list first, own list left out',
   ])
   assert.equal(m.readShopping({ names: 'x' }), null)
 })
+
+// Deathloom fork (backlog #39): status chips
+test('status: read, game filter, stale and dropped', async () => {
+  const g = await import('./.build/group-share.mjs')
+  assert.equal(g.readStatus({ status: 'nap' }), null)
+  const s = g.readStatus({ status: 'trade', note: 'selling\u0007divs', game: 'poe2', at: 5 })
+  assert.deepEqual(s, { game: 'poe2', status: 'trade', note: 'selling divs', at: 5 })
+  const now = 100 * 3600_000
+  const rows = [
+    { game: 'poe1', status: 'ready', note: '', at: now - 60_000, player: 'a', own: false },
+    { game: 'poe1', status: 'afk', note: '', at: now - 4 * 3600_000, player: 'b', own: false },
+    { game: 'poe1', status: 'trade', note: '', at: now - 30 * 3600_000, player: 'c', own: false },
+    { game: 'poe2', status: 'ready', note: '', at: now, player: 'd', own: false },
+    { game: 'poe1', status: 'afk', note: '', at: now - 7200_000, player: 'me', own: true }
+  ]
+  const list = g.statusList(rows, 'poe1', now)
+  assert.deepEqual(list.map(r => r.player), ['me', 'a', 'b'])
+  assert.deepEqual(list.map(r => r.stale), [false, false, true])
+})
