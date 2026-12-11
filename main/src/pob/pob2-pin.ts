@@ -8,11 +8,11 @@
 // Pure logic only (no Electron), tested in tests/pob2-lite.test.mjs. Named pob2-pin.ts
 // (audit 3 Dec): pob2-lite.ts clashed with Pob2Lite.ts on case-insensitive disks.
 
-// Deathloom/PathOfBuilding-PoE2 master ae7a86a ("Release for Orbhoarder: manifest for
-// dev@8767d1c"): d03dfa4 + fork PRs #6-#8 (security fixes: secure PKCE random, Ctrl+click http(s) only).
-// The helper files below are byte-identical to the ones at d03dfa4 (hashes unchanged).
-export const POB2_PIN = 'ae7a86a3ddf41ef83f6b92e957548501c7cf97c2'
-export const POB2_VERSION = '0.23.1'
+// Deathloom/PathOfBuilding-PoE2 master 1db2b8c ("Release for Orbhoarder: manifest for
+// dev@7eb0ef1"): upstream 0.25.0 (PoE2 1.0 passive tree) + fork PR #11 (GGG node ids for
+// the 1.0 tree, Build Planner import: ImpactServer buildPlanner + Modules/BuildImportPoE2.lua).
+export const POB2_PIN = '1db2b8c61daca0fa5f98e42ed615f97d7338fe9d'
+export const POB2_VERSION = '0.25.0'
 export const POB2_RAW_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/'
 // as named in PoB-PoE2's manifest (its own installer renames it with real spaces)
 export const POB2_EXE_NAMES = ['Path of Building-PoE2.exe', 'Path{space}of{space}Building-PoE2.exe']
@@ -45,13 +45,14 @@ export const POB2_HELPER_REF = POB2_PIN
 export const POB2_HELPER_BASE = POB2_RAW_BASE
 export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, bytes: number }> = [
   { path: 'src/HeadlessWrapper.lua', sha256: 'c23402983ee99e683108f3da7182a67837fd76bf3594ae5cb91906ce691e16ad', bytes: 2494 },
-  { path: 'src/ImpactServer.lua', sha256: 'f6e60d45f906fbbb1860e79b33fc6c66e12d1cff77f26b391fbbb8cbf73bd586', bytes: 94316 },
+  { path: 'src/ImpactServer.lua', sha256: '46eac0b0408d3d5f2c96017916c255fdfb252b661e2ca4348d13f793ab682fed', bytes: 95600 },
   { path: 'runtime/PoBHeadless.exe', sha256: '2d8ed1766a51d511d206481d47934594937ec33e9c44cf61dab8df4459f4ae09', bytes: 41472 },
   { path: 'src/SyncServer.lua', sha256: 'cb8e648e19fb85590fdec2add1c845788de7e4d1cfbbab07dd34c7dcad7a0e0b', bytes: 22509 },
   { path: 'src/Modules/BuildSync.lua', sha256: 'b8d7ef020c3028bec0900a8278907d907f0ede060ed507be6dc723cb47b0613c', bytes: 42564 },
   { path: 'src/Modules/BuildSyncCore.lua', sha256: 'e8d43bfd324503fe38fca12c1d97dc6073411302eeafe7ae1af480fc4a1d80df', bytes: 10908 },
   { path: 'src/Modules/BuildSyncAuth.lua', sha256: 'bb93eb6e50181b18ff9bfda8c5cf7ef0fb07c47e82a1059bc6ada190ea6c0bc5', bytes: 5382 },
-  { path: 'src/Modules/BuildSyncWorker.lua', sha256: '38ebe497628277a9b4342367e131060b64836bfc2e7cceee072325d148a44ee7', bytes: 9835 }
+  { path: 'src/Modules/BuildSyncWorker.lua', sha256: '38ebe497628277a9b4342367e131060b64836bfc2e7cceee072325d148a44ee7', bytes: 9835 },
+  { path: 'src/Modules/BuildImportPoE2.lua', sha256: '0eadb64abed9008163be97b8be9696d966a4564a46383ebaeb4cc3c19071ba4f', bytes: 18001 }
 ]
 export function pob2HelperUrl (file: { path: string }): string {
   return `${POB2_HELPER_BASE}${POB2_HELPER_REF}/${file.path}`
