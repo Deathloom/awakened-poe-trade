@@ -132,6 +132,9 @@ export interface PobConfig {
   clicksBackKey?: string | null
   // 4 Dec 2026: Ctrl+K jump to anything (undefined = Ctrl + K, null = none)
   paletteKey?: string | null
+  // backlog #6 (11 Dec 2026): key held over the game for a card of every hotkey
+  // (a uiohook key name such as F1, no modifiers; undefined / null = off)
+  hotkeySheetKey?: string | null
   // Hotkeys that open market search / the friends' trade board in the overlay (none by default)
   marketSearchKey?: string | null
   boardKey?: string | null
@@ -547,6 +550,7 @@ export type IpcEvent =
   IpcClientIsActive |
   IpcLogEntry |
   IpcHostConfig |
+  IpcHotkeySheet |
   IpcWidgetAction |
   IpcItemText |
   IpcOcrText |
@@ -749,6 +753,10 @@ type IpcUserReportResult =
 // Deathloom fork: Settings → Tools (health check, backup, phone or other devices)
 export interface HealthItem { name: string, ok: boolean, warn?: boolean, detail: string }
 export interface RemoteInfo { enabled: boolean, listening: boolean, urls: string[] }
+
+// Deathloom fork (backlog #6): the hotkey card's key is held / let go
+type IpcHotkeySheet =
+  Event<'MAIN->CLIENT::hotkey-sheet', { show: boolean }>
 
 type IpcToolsRequest =
   Event<'CLIENT->MAIN::tools', {
