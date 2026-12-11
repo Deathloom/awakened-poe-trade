@@ -8,18 +8,20 @@ import { AppConfig, moduleEnabled } from '@/web/Config'
 import { gameKey } from '../game-storage'
 import { loadCharLevels, currentChar, progressOf, campaignMs, CHAR_LEVELS_KEY } from '../companion/char-level'
 import { parseWants, BOARD_WANTS_KEY } from './matching'
-import type { GroupStatus, RaceCard, SharedShopping, SharedStatus } from './group-share'
+import type { GroupStatus, RaceCard, SharedShopping, SharedStatus, SharedWeek } from './group-share'
+import { FARM_RUNS_KEY, loadFarmRuns, loadSetups, mergeRuns, runsFromSession, weeklyReport } from '../market-history/market-tools'
+import { loadMapCost, loadPlaySession } from '../companion/play-session'
 import { currentGoalShare, GOAL_BOARD_KEY } from './goal-board-store'
 import type { GoalShare } from './goal-board'
 
 export const GROUP_SHARE_KEY = 'deathloom.group-share.v1'
-export interface GroupShareSettings { race: boolean, shopping: boolean, goals: boolean }
+export interface GroupShareSettings { race: boolean, shopping: boolean, goals: boolean, week: boolean }
 
 function readSettings (): GroupShareSettings {
   try {
     const v = JSON.parse(localStorage.getItem(GROUP_SHARE_KEY) ?? 'null')
-    return { race: v?.race === true, shopping: v?.shopping === true, goals: v?.goals === true }
-  } catch { return { race: false, shopping: false, goals: false } }
+    return { race: v?.race === true, shopping: v?.shopping === true, goals: v?.goals === true, week: v?.week === true }
+  } catch { return { race: false, shopping: false, goals: false, week: false } }
 }
 export const groupShare = shallowRef<GroupShareSettings>(readSettings())
 export const groupFiles = shallowRef<GroupFilesState>({ available: false, own: '', files: [] })
@@ -92,7 +94,15 @@ export function setOwnStatus (status: GroupStatus | null, note = '') {
 
 // sends a file only when its content (not the time) changed since the last send
 const lastSent = new Map<string, string>()
-function send (kind: 'race' | 'shopping' | 'goals' | 'status', data: (RaceCard | SharedShopping | GoalShare | SharedStatus) | null) {
+// backlog #40: your last 7 days of farming (totals only), for the group recap
+export function currentWeek (now = Date.now()): SharedWeek | null {
+  const runs = mergeRuns(loadFarmRuns(), runsFromSession(loadPlaySession().maps, loadMapCost(), undefined, loadSetups()))
+  const w = weeklyReport(runs, now, 1)
+  if (!w) return null
+  return { game: gameOf(), league: leagueOf(), maps: w.maps, hours: Math.round(w.hours * 10) / 10, profit: Math.round(w.profit), best: w.strategies[0]?.name ?? '', at: now }
+}
+
+function send (kind: 'race' | 'shopping' | 'goals' | 'status' | 'week', data: (RaceCard | SharedShopping | GoalShare | SharedStatus | SharedWeek) | null) {
   if (!data) return
   // a status set again counts as new (its time is what friends see)
   const sig = JSON.stringify(kind === 'status' ? data : { ...data, at: 0 })
@@ -105,13 +115,14 @@ export function publishNow () {
   if (s.race) send('race', currentRaceCard())
   if (s.shopping) send('shopping', currentShopping())
   if (s.goals) send('goals', currentGoalShare())
+  if (s.week) send('week', currentWeek())
 }
 
 export function setGroupShare (patch: Partial<GroupShareSettings>) {
   const next = { ...groupShare.value, ...patch }
   groupShare.value = next
   try { localStorage.setItem(GROUP_SHARE_KEY, JSON.stringify(next)) } catch {}
-  for (const kind of ['race', 'shopping', 'goals'] as const) {
+  for (const kind of ['race', 'shopping', 'goals', 'week'] as const) {
     if (patch[kind] === false) {
       lastSent.delete(kind)
       Host.sendEvent({ name: 'CLIENT->MAIN::group-files', payload: { op: 'remove', kind } })
@@ -125,7 +136,7 @@ export function startGroupSharePublisher () {
   listen()
   // the Shopping list changed in another window, or a setting changed there
   window.addEventListener('storage', (e) => {
-    if (e.key === gameKey(BOARD_WANTS_KEY) || e.key === gameKey(GOAL_BOARD_KEY) || e.key === GROUP_SHARE_KEY || e.key === CHAR_LEVELS_KEY) publishNow()
+    if (e.key === gameKey(BOARD_WANTS_KEY) || e.key === gameKey(GOAL_BOARD_KEY) || e.key === GROUP_SHARE_KEY || e.key === CHAR_LEVELS_KEY || e.key === gameKey(FARM_RUNS_KEY)) publishNow()
   })
   // levels are recorded in this window: check now and then (a send only when something changed)
   // W15: not while Friends is switched off in Settings → Switchboard

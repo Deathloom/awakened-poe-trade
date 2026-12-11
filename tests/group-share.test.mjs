@@ -61,3 +61,26 @@ test('status: read, game filter, stale and dropped', async () => {
   assert.deepEqual(list.map(r => r.player), ['me', 'a', 'b'])
   assert.deepEqual(list.map(r => r.stale), [false, false, true])
 })
+
+// Deathloom fork (backlog #40): weekly group recap
+test('week: read, sum, fun lines, Discord text', async () => {
+  const g = await import('./.build/group-share.mjs')
+  assert.equal(g.readWeek({ maps: 0 }), null)
+  const now = 30 * 86_400_000
+  const w = (player, maps, hours, profit, extra = {}) => ({ ...g.readWeek({ game: 'poe1', maps, hours, profit, best: 'Essence', at: now - 3600_000, ...extra }), player, own: player === 'me' })
+  const gw = g.groupWeek([
+    w('me', 40, 5, 2000),
+    w('anna', 60, 6, 1800),
+    w('pieter', 10, 0.5, 900),
+    w('old', 99, 9, 9999, { at: now - 8 * 86_400_000 }),
+    w('two', 5, 1, 10, { game: 'poe2' })
+  ], 'poe1', '', now)
+  assert.deepEqual(gw.rows.map(r => r.player), ['me', 'anna', 'pieter'])
+  assert.equal(gw.maps, 110)
+  assert.equal(gw.mostMaps.player, 'anna')
+  assert.equal(gw.bestPerHour.player, 'me') // pieter has under an hour
+  const text = g.groupWeekText(gw, 'poe1', (n) => `${Math.round(n)}c`)
+  assert.match(text, /^\*\*Group week\*\* \(PoE1\): 3 players, 110 maps, 11.5 h, 4700c/)
+  assert.match(text, /You: 40 in 5.0 h, 2000c \(400c\/h\), mostly Essence/)
+  assert.equal(g.groupWeek([], 'poe1', '', now), null)
+})

@@ -4,7 +4,7 @@
   <div class="h-full min-h-0 overflow-y-auto rounded bg-gray-800 text-sm">
     <div class="max-w-3xl p-3 space-y-3">
       <div class="text-gray-400">
-        Share a little with your build-sharing group: a status (Ready, Need a trade, AFK), your league race card (character, level, campaign time, deaths,
+        Share a little with your build-sharing group: a status (Ready, Need a trade, AFK), your week's farming totals, your league race card (character, level, campaign time, deaths,
         from the game's log) and your Shopping list. Off until you turn it on; it goes only to the people who can see
         your builds, with the next Push. Turning it off removes the file again.
       </div>
@@ -13,6 +13,7 @@
       <div class="flex flex-wrap gap-x-6 gap-y-1">
         <label class="flex items-center gap-1"><input type="checkbox" :checked="share.race" :disabled="!files.available" @change="setGroupShare({ race: ($event.target as HTMLInputElement).checked })">Share my race card</label>
         <label class="flex items-center gap-1"><input type="checkbox" :checked="share.shopping" :disabled="!files.available" @change="setGroupShare({ shopping: ($event.target as HTMLInputElement).checked })">Share my Shopping list</label>
+        <label class="flex items-center gap-1" title="Totals of your last 7 days of farming: maps, hours, profit, best strategy"><input type="checkbox" :checked="share.week" :disabled="!files.available" @change="setGroupShare({ week: ($event.target as HTMLInputElement).checked })">Share my week</label>
         <button class="ui-btn ui-btn-quiet ml-auto" title="Read the group's files again (Pull in Build sharing gets new ones)" @click="listGroupFiles"><i class="fas fa-redo mr-1" />Refresh</button>
       </div>
       <div v-if="files.error" class="text-red-400 text-xs">{{ files.error }}</div>
@@ -36,6 +37,33 @@
           <span class="flex-1 min-w-0 truncate text-gray-300">{{ r.note }}</span>
           <span class="text-gray-500" :title="r.stale ? 'Set over 3 hours ago: may be old' : ''">{{ agoText(r.at, now) }}</span>
         </div>
+      </div>
+
+      <!-- backlog #40: weekly group recap -->
+      <div class="rounded bg-gray-900 p-2">
+        <div class="flex items-baseline mb-1">
+          <span class="lg-head"><i class="fas fa-calendar-week mr-1 text-gray-500" />This week</span>
+          <span v-if="week" class="ml-2 text-gray-400 text-xs">{{ week.rows.length }} player{{ week.rows.length === 1 ? '' : 's' }}, {{ week.maps }} {{ mapWord }}, {{ week.hours.toFixed(1) }} h, <span class="text-yellow-300">{{ money(week.profit) }}</span></span>
+          <button v-if="week" class="ui-btn ui-btn-quiet ml-auto text-xs" title="Copy the group week as text for Discord" @click="copyWeek"><i class="fas fa-copy mr-1" />{{ weekCopied ? 'Copied' : 'Copy for Discord' }}</button>
+        </div>
+        <div v-if="!week" class="text-gray-500 text-xs">Nobody shares their week for this game yet. Tick Share my week above: the last 7 days of Market → Farming, totals only.</div>
+        <template v-else>
+          <table class="w-full text-xs">
+            <tr class="text-gray-500"><th class="text-left font-normal">Player</th><th class="text-right font-normal">{{ game === 'poe2' ? 'Waystones' : 'Maps' }}</th><th class="text-right font-normal">Hours</th><th class="text-right font-normal">Profit</th><th class="text-right font-normal">Per hour</th><th class="text-left font-normal pl-3">Mostly</th></tr>
+            <tr v-for="r of week.rows" :key="r.player" class="border-t border-gray-800" :class="{ 'text-yellow-300': r.own }">
+              <td>{{ r.own ? 'You' : r.player }}</td>
+              <td class="text-right">{{ r.maps }}</td>
+              <td class="text-right">{{ r.hours.toFixed(1) }}</td>
+              <td class="text-right" :class="r.profit < 0 ? 'text-red-400' : ''">{{ money(r.profit) }}</td>
+              <td class="text-right">{{ money(r.perHour) }}</td>
+              <td class="pl-3 truncate max-w-0 w-1/4 text-gray-400">{{ r.best }}</td>
+            </tr>
+          </table>
+          <div v-if="week.mostMaps || week.bestPerHour" class="flex flex-wrap gap-x-4 text-xs text-gray-400 mt-1">
+            <span v-if="week.mostMaps"><i class="fas fa-running mr-1 text-gray-500" />Most {{ mapWord }}: {{ week.mostMaps.own ? 'you' : week.mostMaps.player }}</span>
+            <span v-if="week.bestPerHour"><i class="fas fa-tachometer-alt mr-1 text-gray-500" />Best per hour: {{ week.bestPerHour.own ? 'you' : week.bestPerHour.player }}</span>
+          </div>
+        </template>
       </div>
 
       <div class="rounded bg-gray-900 p-2">
@@ -73,7 +101,9 @@ import { computed, ref, watch } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { loadSellList } from '../market-history/market-tools'
 import { groupFiles, groupShare, listGroupFiles, setGroupShare, ownStatus, setOwnStatus } from './group-share-store'
-import { readRace, readShopping, raceTable, groupWants, hms, readStatus, statusList, GROUP_STATUSES, type RaceRow, type GroupStatus } from './group-share'
+import { readRace, readShopping, raceTable, groupWants, hms, readStatus, statusList, GROUP_STATUSES, readWeek, groupWeek, groupWeekText, type RaceRow, type GroupStatus } from './group-share'
+import { Host } from '@/web/background/IPC'
+import { usePoeninja } from '@/web/background/Prices'
 import { agoText } from './friends-feed'
 
 listGroupFiles()
@@ -102,6 +132,27 @@ const statuses = computed(() => statusList(files.value.files.flatMap(f => {
   const st = readStatus(f.data)
   return st ? [{ ...st, player: f.player, own: f.own }] : []
 }), game.value, now.value))
+// backlog #40: weekly group recap
+const mapWord = computed(() => game.value === 'poe2' ? 'waystones' : 'maps')
+const week = computed(() => groupWeek(files.value.files.flatMap(f => {
+  if (f.kind !== 'week') return []
+  const w = readWeek(f.data)
+  return w ? [{ ...w, player: f.player, own: f.own }] : []
+}), game.value, league.value, now.value))
+const { xchgRate } = usePoeninja()
+function money (n: number) {
+  const unit = game.value === 'poe2' ? ' ex' : ' c'
+  const d = xchgRate.value
+  if (d && Math.abs(n) >= d) return `${(n / d).toFixed(1)} div`
+  return `${Math.round(n)}${unit}`
+}
+const weekCopied = ref(false)
+function copyWeek () {
+  if (!week.value) return
+  Host.sendEvent({ name: 'CLIENT->MAIN::write-clipboard', payload: { text: groupWeekText(week.value, game.value, money) } })
+  weekCopied.value = true
+  setTimeout(() => { weekCopied.value = false }, 1500)
+}
 const wants = computed(() => groupWants(files.value.files.flatMap(f => {
   if (f.kind !== 'shopping') return []
   const s = readShopping(f.data)
