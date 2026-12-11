@@ -175,7 +175,8 @@ export default defineComponent({
         currencyVolume: 'both',
         rememberListingType: false,
         savedAugments: {},
-        instantCard: true
+        instantCard: true,
+        claudeLink: false
       }
     }
   } satisfies WidgetSpec,

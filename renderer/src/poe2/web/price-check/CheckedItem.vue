@@ -37,6 +37,14 @@
       </div>
     </div>
     <stack-value :filters="itemFilters" :item="item" />
+    <claude-link
+      v-if="claudeOn"
+      game="poe2"
+      :league="itemFilters.trade.league"
+      :raw-text="item.rawText"
+      :get-link="claudeLinkUrl"
+      :get-trade="claudeTrade"
+    />
     <div v-if="showSupportLinks" class="mt-auto border border-dashed p-2">
       <!-- <div class="mb-1">
         {{ t("Support development on") }}
@@ -80,6 +88,8 @@ import FiltersBlock from "./filters/FiltersBlock.vue";
 import { createPresets } from "./filters/create-presets";
 import PricePrediction from "./price-prediction/PricePrediction.vue";
 import StackValue from "./stack-value/StackValue.vue";
+import ClaudeLink from "@/web/price-check/claude-link/ClaudeLink.vue";
+import { tradeOf, linkOf } from "@/web/price-check/claude-link/from-trade";
 import FilterName from "./filters/FilterName.vue";
 import {
   CATEGORY_TO_TRADE_ID,
@@ -104,6 +114,7 @@ export default defineComponent({
     FiltersBlock,
     FilterName,
     StackValue,
+    ClaudeLink,
   },
   props: {
     item: {
@@ -318,6 +329,10 @@ export default defineComponent({
 
     const { t } = useI18n();
 
+    function makeTradeLink() {
+      return `https://${getTradeEndpoint()}/trade2/search/poe2/${itemFilters.value.trade.league}?q=${JSON.stringify(createTradeRequest(itemFilters.value, itemStats.value, props.item))}`;
+    }
+
     return {
       t,
       itemFilters,
@@ -339,9 +354,12 @@ export default defineComponent({
       selectPreset(id: string) {
         presets.value.active = id;
       },
-      makeTradeLink() {
-        return `https://${getTradeEndpoint()}/trade2/search/poe2/${itemFilters.value.trade.league}?q=${JSON.stringify(createTradeRequest(itemFilters.value, itemStats.value, props.item))}`;
-      },
+      makeTradeLink,
+      // Deathloom fork (backlog W17): opt-in Copy for Claude
+      claudeOn: computed(() => widget.value.claudeLink === true),
+      claudeTrade: () => tradeOf(tradeService.value, tradeAPI.value),
+      claudeLinkUrl: () =>
+        linkOf(tradeService.value, tradeAPI.value, makeTradeLink),
     };
   },
 });
