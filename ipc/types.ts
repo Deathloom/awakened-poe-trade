@@ -753,10 +753,14 @@ export interface RemoteInfo { enabled: boolean, listening: boolean, urls: string
 type IpcToolsRequest =
   Event<'CLIENT->MAIN::tools', {
     requestId: number
-    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open'
+    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open' |
+      // backlog #44: copies made before each update
+      'snapshot-save' | 'snapshot-list' | 'snapshot-open'
     enabled?: boolean
-    // backup-save: the backup file's text
+    // backup-save / snapshot-save: the backup file's text; snapshot-open: the copy's name
     text?: string
+    // snapshot-save: the version being installed
+    version?: string
   }>
 
 type IpcToolsResult =
@@ -768,6 +772,8 @@ type IpcToolsResult =
     backup?: { ok: boolean, path?: string, text?: string, error?: string }
     // log-info / log-open: the error log file
     logPath?: string
+    // snapshot-list (newest first)
+    snapshots?: Array<{ name: string, version: string, at: number }>
   }>
 
 // Deathloom fork (Q10): loot filter add-on (Market → Shopping ⋯). Main lists the .filter

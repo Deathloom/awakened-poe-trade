@@ -16,6 +16,7 @@ mkdirSync(out, { recursive: true })
 const MODULES = {
   'request-guard': 'main/src/request-guard.ts',
   'health-extra': 'main/src/health-extra.ts',
+  'snapshots': 'main/src/snapshots.ts',
   'undo-slot': 'renderer/src/web/undo/undo-slot.ts',
   'proxy-cache': 'main/src/proxy-cache.ts',
   'proxy-headers': 'main/src/proxy-headers.ts',
