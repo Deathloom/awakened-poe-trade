@@ -61,6 +61,7 @@
 <script lang="ts">
 import { computed, defineComponent, onUnmounted, ref } from 'vue'
 import type { Game } from '@ipc/game'
+import { Host } from '@/web/background/IPC'
 import { VIEWS, subTabsFor } from '../desktop/tabs'
 import { isPoe2, POE1_ONLY_VIEWS } from '../desktop/panels'
 import { USAGE_KEY, agoText, summarize, usageText } from '../usage/usage-stats'
@@ -87,18 +88,17 @@ export default defineComponent({
     const max = computed(() => Math.max(1, ...summary.value.rows.map(r => r.count)))
     const hasAny = computed(() => Object.keys(stats.value.counts).length > 0)
     const sinceText = computed(() => {
-      if (!hasAny.value) return ''
+      if (!summary.value.total) return ''
       const d = new Date(summary.value.since)
       return `Since ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}, ${summary.value.total} opens`
     })
 
     const copied = ref(false)
-    async function copy () {
-      try {
-        await navigator.clipboard.writeText(usageText(summary.value, game.value, Date.now()))
-        copied.value = true
-        setTimeout(() => { copied.value = false }, 1500)
-      } catch {}
+    // same way as Settings → Tools (works in the overlay's Settings too)
+    function copy () {
+      Host.sendEvent({ name: 'CLIENT->MAIN::write-clipboard', payload: { text: usageText(summary.value, game.value, Date.now()) } })
+      copied.value = true
+      setTimeout(() => { copied.value = false }, 1500)
     }
     const confirmReset = ref(false)
     function clear () {
