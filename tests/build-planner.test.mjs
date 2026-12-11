@@ -82,5 +82,7 @@ test('build planner: PoB reply is checked', () => {
   const line = b.importSummary('Imported\\X.xml', r.report)
   assert.match(line, /Master at Arms, 1 loadout\)/)
   assert.match(line, /Cyclone/)
+  assert.match(line, /and opened it/)
+  assert.match(b.importSummary('Imported\\X.xml', r.report, false), /open it from Path of Building/)
   assert.equal(b.gemLabel('Metadata/Items/Gems/SupportGemRageThree'), 'Rage III')
 })

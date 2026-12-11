@@ -152,8 +152,8 @@ export function gemLabel (gameId: string): string {
 }
 
 // One line for the player after the import
-export function importSummary (rel: string, rep: BuildPlannerReport): string {
-  const parts = [`Saved ${rel} (${rep.ascendancy !== 'None' ? rep.ascendancy : rep.className}, ${rep.loadouts.length} loadout${rep.loadouts.length === 1 ? '' : 's'}) and opened it in Path of Building (PoE2).`]
+export function importSummary (rel: string, rep: BuildPlannerReport, opened = true): string {
+  const parts = [`Saved ${rel} (${rep.ascendancy !== 'None' ? rep.ascendancy : rep.className}, ${rep.loadouts.length} loadout${rep.loadouts.length === 1 ? '' : 's'})${opened ? ' and opened it in Path of Building (PoE2)' : ': open it from Path of Building (PoE2)\'s Builds list'}.`]
   if (rep.missingGems.length) {
     parts.push(`Not in this Path of Building yet (shown, but not calculated): ${rep.missingGems.slice(0, 8).map(gemLabel).join(', ')}${rep.missingGems.length > 8 ? ', …' : ''}.`)
   }
