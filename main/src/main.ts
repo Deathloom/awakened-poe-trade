@@ -47,6 +47,7 @@ import { applyStartWithWindows } from './StartWithWindows'
 import { asGame } from '../../ipc/game'
 import { Problems } from './problems'
 import { hotkeyHealth, ocrHealth, pob2Health } from './health-extra'
+import { listSnapshots, readSnapshot, saveSnapshot } from './snapshots'
 import { ModTierUpdater } from './ModTierUpdater'
 import { scrubText } from './report-scrub'
 
@@ -175,6 +176,7 @@ app.on('ready', async () => {
     base.splice(pobAt < 0 ? base.length : pobAt + 1, 0, pob2Health(pob2.state))
     return [...base, hotkeyHealth(shortcutsRef?.hotkeyState() ?? null), ocrHealth(ocr)]
   }
+  const snapshotDir = path.join(app.getPath('userData'), 'settings-before-update')
   // Deathloom fork: Settings → Tools
   eventPipe.onEventAnyClient('CLIENT->MAIN::tools', (req) => {
     const send = eventPipe.replyTo()
@@ -194,6 +196,16 @@ app.on('ready', async () => {
         case 'backup-save': reply({ backup: await saveBackup(req.text ?? '') }); break
         case 'backup-open': reply({ backup: await openBackup() }); break
         // Deathloom fork (error log): where the log file is, and open its folder
+        // backlog #44: settings copy before each update (newest 3, app folder)
+        case 'snapshot-save': {
+          const res = await saveSnapshot(snapshotDir, req.version ?? '', req.text ?? '', Date.now())
+          if (res.name) logger.write(`info [tools] settings copy saved before update ${req.version ?? ''}`)
+          else if (!res.ok) logger.write(`warn [tools] settings copy before update not saved: ${res.error ?? ''}`)
+          reply({ backup: { ok: res.ok, error: res.error } })
+          break
+        }
+        case 'snapshot-list': reply({ snapshots: await listSnapshots(snapshotDir) }); break
+        case 'snapshot-open': reply({ backup: await readSnapshot(snapshotDir, req.text ?? '') }); break
         case 'log-info': reply({ logPath: logger.file?.file }); break
         case 'log-open': {
           const dir = logger.file?.dir

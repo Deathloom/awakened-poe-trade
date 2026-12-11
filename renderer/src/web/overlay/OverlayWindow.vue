@@ -49,6 +49,7 @@ import CalloutsSpeaker from '@/web/callouts/CalloutsSpeaker.vue'
 import WhatsNew from '../whats-new/WhatsNew.vue'
 import CommandPalette from '../palette/CommandPalette.vue'
 import UndoToast from '../undo/UndoToast.vue'
+import { snapshotBeforeUpdate } from '../settings/update-snapshot'
 import type { PaletteEntry } from '../palette/palette-index'
 // ---
 import { usePoeninja } from '@/web/background/Prices'
@@ -68,6 +69,8 @@ export default defineComponent({
   },
   setup () {
     usePoeninja()
+    // backlog #44: settings copy before each update
+    snapshotBeforeUpdate()
     useLeagues().load()
 
     const active = shallowRef(!Host.isElectron)

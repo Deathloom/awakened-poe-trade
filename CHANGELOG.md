@@ -28,6 +28,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Map check shows what the map should earn you** (PoE1 + PoE2): the map and waystone check now has a "Your log" line with profit per hour, per map and minutes per map from your own Farming log (the loot you add in This session, minus setup cost). PoE1 uses your runs of that same map when you have at least 3 in the last 30 days; otherwise, and in PoE2 (a waystone doesn't name the map), your current farming strategy's last 30 days, or your maps of the last 14 days. Hover says which runs it is from. Nothing shows until you have enough runs. (#504)
 - Health check (Settings → Tools) now also checks hotkeys another program holds, screen reading (map, waystone and essence scan) and Path of Building for PoE2, and runs each time the page opens. The problem dot has a Run checks button (backlog #8) (#505).
 - Undo for 10 seconds after clearing the sell, bulk or crafting list, currency counts, temple plan, recent alerts, bench recipe or challenge ticks, tab counts, or starting a new session (backlog #9) (#506).
+- A copy of your settings and panel data is kept before each update (last 3); Settings → Tools → Before each update restores one (backlog #44) (#507).
 
 ## [1.0.108] - 2026-12-04
 
