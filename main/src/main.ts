@@ -34,6 +34,7 @@ import { PobSync } from './pob/PobSync'
 import { PobImport } from './pob/PobImport'
 import { PobInstaller, shouldAutoInstall } from './pob/PobInstaller'
 import { Pob2Lite, pob2Dir } from './pob/Pob2Lite'
+import { pobFor } from './pob/pob-target'
 import { PobUniquePrices } from './pob/PobUniquePrices'
 import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
@@ -382,7 +383,7 @@ app.on('ready', async () => {
           }
           // Deathloom fork: a PoE2 build (root <PathOfBuilding2>) must open in PoB-PoE2;
           // PoE1's PoB fails on it with "'PathOfBuilding' root element missing"
-          if (pobImpact.isPoe2()) void pob2.openBuild(file)
+          if (pobFor(pobImpact.isPoe2() ? 'poe2' : 'poe1') === 'pob2') void pob2.openBuild(file)
           else void tray.openPob(file)
           return
         }
@@ -407,7 +408,7 @@ app.on('ready', async () => {
       shortcuts.giveClicksBack = giveClicksBack
       tray.giveClicksBack = giveClicksBack
       // the Open Path of Building hotkey opens the PoB of the game you're playing
-      shortcuts.openPob = () => { if (currentGame === 'poe2') void pob2.open(); else void tray.openPob() }
+      shortcuts.openPob = () => { if (pobFor(currentGame) === 'pob2') void pob2.open(); else void tray.openPob() }
       shortcuts.openWindowView = (view) => {
         desktop.openView(view, (v) => {
           eventPipe.sendEventTo('broadcast', { name: 'MAIN->CLIENT::desktop-view', payload: { view: v } })
