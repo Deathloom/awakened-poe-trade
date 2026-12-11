@@ -35,6 +35,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Friends → Group: set a status (Ready, Need a trade, AFK) with a short note; friends see it with build sharing, and old ones fade (backlog #39) (#511).
 - Friends → Group: This week, a group recap of maps, hours, profit and per hour for everyone who ticks Share my week (totals of Market → Farming), with Copy for Discord (backlog #40) (#512).
 - Price check (PoE1 + PoE2): a "Thin market, slow sell", "Few listings" or "Slow sell, old listings" chip next to Matched when few listings match or most have sat for over a week; hover it for why. No extra trade search (backlog #28) (#513).
+- Market: Ratio alert in the "1 div = …" popup (PoE1 chaos, PoE2 exalted): ping when the divine price crosses a level you set; it joins your Price lines (backlog #26) (#514).
 
 ## [1.0.108] - 2026-12-04
 
