@@ -114,6 +114,8 @@ export interface PobConfig {
   boardPostKey?: string | null
   // W8: hotkey that copies the hovered item and shows which loot filter rule catches it
   lootFilterKey?: string | null
+  // backlog #30: hotkey that adds the hovered item to the value bag (none by default)
+  valueBagKey?: string | null
   // Deathloom fork (2 Dec 2026): shows / hides the passive tree over the game's tree (none by default)
   treeOverlayKey?: string | null
   // Old "Essence scan only" / "Map scan only" keys: only read once, to move them to scanKey (audit 3 Dec 2026)

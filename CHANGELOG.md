@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- **Value bag** (PoE1 + PoE2, backlog #30): check an item and pick Open as… → Add to value bag (or set its optional Direct shortcut in Settings → Hotkeys) to put it on a running list in the price check window: each row with its count and poe.ninja worth, and the total (in divines once it passes one). The same item adds to its row; rares and magic gear have no quick price, so you can type your own. Change a count, remove a row, Copy the list as text, or Clear (Undo for 10 s). Kept in memory until you close Orbhoarder; nothing is read from your stash or sent anywhere. (#535)
 - **Your tab use** (PoE1 + PoE2, new in Settings → Tools and about): counts how often you open each tab and sub-tab of the Orbhoarder window, per game, and lists the ones you never opened, so we can see which tools get used. Counted on this PC only: never sent anywhere and not in diagnostics, bug reports or a settings backup. Copy as text shares it if you want to; a tick switches counting off and Clear counts empties it. (#501)
 
 ### Fixed

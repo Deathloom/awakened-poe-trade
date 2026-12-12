@@ -109,7 +109,8 @@ const COPY_MODULE: Record<string, ModuleId> = {
   'open-poedb': 'item',
   'search-similar': 'item',
   'loot-filter': 'filter',
-  'board-post': 'friends'
+  'board-post': 'friends',
+  'value-bag': 'price'
 }
 
 // The module a hotkey belongs to; null = always on (overlay key, clicks back, unknown)

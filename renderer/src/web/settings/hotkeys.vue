@@ -90,6 +90,10 @@
         <hotkey-input :modelValue="pob.boardPostKey ?? null" class="w-48" @update:modelValue="v => { pob.boardPostKey = v }" />
       </div>
       <div class="flex items-center gap-x-2 mb-1">
+        <span class="flex-1">Add hovered item to the value bag (running list with a total)</span>
+        <hotkey-input :modelValue="pob.valueBagKey ?? null" class="w-48" @update:modelValue="v => { pob.valueBagKey = v }" />
+      </div>
+      <div class="flex items-center gap-x-2 mb-1">
         <span class="flex-1">{{ t('item.open_on_wiki') }}</span>
         <hotkey-input v-model="itemCheck.wikiKey" class="w-48" />
       </div>
@@ -179,7 +183,7 @@ const extraPanels = computed(() => HOTKEY_EXTRA_PANELS.filter(p => !(poe2.value 
 const directOpen = computed(() => {
   const ic = itemCheck.value
   const p = pob.value
-  return [ic.hotkey, ic.wikiKey, ic.poedbKey, ic.craftOfExileKey, ic.stashSearchKey, p.lootFilterKey, p.boardPostKey].some(Boolean)
+  return [ic.hotkey, ic.wikiKey, ic.poedbKey, ic.craftOfExileKey, ic.stashSearchKey, p.lootFilterKey, p.boardPostKey, p.valueBagKey].some(Boolean)
 })
 function setPanelKey (panel: HudPanel, key: string | null) {
   pob.value.panelKeys = { ...pob.value.panelKeys, [panel]: key }

@@ -763,6 +763,13 @@ export function getConfigForHost (): HostConfig {
       action: { type: 'copy-item', target: 'loot-filter', focusOverlay: true }
     })
   }
+  // Deathloom fork (backlog #30): add the hovered item to the value bag (card beside the item)
+  if (config.pob?.valueBagKey) {
+    actions.push({
+      shortcut: config.pob.valueBagKey,
+      action: { type: 'copy-item', target: 'value-bag', focusOverlay: false }
+    })
+  }
   // Deathloom fork (hotkey consolidation): one Scan key, map scan first, else essence scan
   if (config.pob?.scanKey) {
     actions.push({
