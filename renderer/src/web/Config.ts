@@ -14,7 +14,8 @@ import { registry as widgetRegistry } from './overlay/widget-registry.js'
 import { PANEL_WIDGET_TYPES } from './desktop/panel-defs'
 import type { QuickWhisper } from './companion/quick-whispers'
 import { setStorageGame } from './game-storage'
-import { filterActions, moduleOn, type ModuleId } from './settings/modules'
+import { filterActions, moduleOn, upgradeModulesOff, type ModuleId } from './settings/modules'
+import { sheetKeyAfterClash } from './overlay/hotkey-sheet'
 import { DEFAULT_PALETTE_KEY } from './palette/palette-index'
 
 // Deathloom fork (W15)
@@ -575,6 +576,15 @@ function upgradeConfig (_config: Config): Config {
     // configs that already got Ctrl+Shift+F keep it (a Direct shortcut).
     config.pob.hotkeysV5 = true
   }
+  // Deathloom fork (12 Dec 2026, review item 11): the Levelling guide got its own
+  // Switchboard module; a saved list with Build off keeps the guide key off too.
+  if (!config.pob.modulesV2) {
+    config.pob.modulesOff = upgradeModulesOff(config.pob.modulesOff)
+    config.pob.modulesV2 = true
+  }
+  // Deathloom fork (12 Dec 2026): F5 / F9 left the hold-for-all-hotkeys picker (the
+  // default /hideout and /exit keys); a saved one a chat command also uses goes off.
+  config.pob.hotkeySheetKey = sheetKeyAfterClash(config.pob.hotkeySheetKey, config.commands.map(c => c.hotkey))
   // Deathloom fork (audit 3 Dec 2026): the old "Map scan only" / "Essence scan only" keys
   // fold into the one Scan key (map scan first, else essence scan). A key moves over when
   // the Scan key is empty; the Scan key already does what both did.

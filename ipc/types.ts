@@ -130,6 +130,8 @@ export interface PobConfig {
   // W15 (3 Dec 2026): Switchboard. Modules turned off (ids in renderer settings/modules.ts):
   // their hotkeys aren't registered and their background checks stop. undefined = all on
   modulesOff?: string[]
+  // set once modulesOff was upgraded for the Levelling guide's own module (12 Dec 2026)
+  modulesV2?: boolean
   // W15: hotkey that gives every click back to the game (undefined = Ctrl + Alt + Space, null = none)
   clicksBackKey?: string | null
   // 4 Dec 2026: Ctrl+K jump to anything (undefined = Ctrl + K, null = none)

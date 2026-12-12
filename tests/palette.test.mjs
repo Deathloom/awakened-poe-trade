@@ -37,6 +37,10 @@ test('Switchboard: switched-off modules are hidden', () => {
   assert.ok(!e.some(x => x.go === 'tool/price-check'))
   assert.ok(e.some(x => x.go === 'build'))
   assert.ok(e.some(x => x.go === 'settings/hotkeys'))
+  // the Levelling tab follows the Levelling guide module, Build its own
+  const lev = p.buildPalette('poe1', ['levelling'], PAGES)
+  assert.ok(!lev.some(x => x.go === 'levelling'))
+  assert.ok(lev.some(x => x.go === 'build'))
 })
 
 test('tools in Settings go to their page; game tools to Help', () => {

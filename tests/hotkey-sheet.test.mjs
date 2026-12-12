@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const { hotkeySheet, sheetLine, SHEET_KEYS } = await import('./.build/hotkey-sheet.mjs')
+const { hotkeySheet, sheetLine, SHEET_KEYS, sheetKeyAfterClash } = await import('./.build/hotkey-sheet.mjs')
 const names = (p) => ({ tree: 'Tree map', session: 'Session' })[p]
 
 test('groups in a fixed order with readable names', () => {
@@ -41,4 +41,18 @@ test('unknown panel falls back to its id', () => {
 test('sheet keys are plain keys', () => {
   assert.ok(SHEET_KEYS.includes('F1'))
   assert.ok(SHEET_KEYS.every(k => !k.includes('+')))
+})
+
+test('F5 / F9 (default /hideout and /exit) are not offered; a saved one on a chat key goes off', () => {
+  assert.ok(!SHEET_KEYS.includes('F5'))
+  assert.ok(!SHEET_KEYS.includes('F9'))
+  const chat = ['F5', 'F9', null]
+  assert.equal(sheetKeyAfterClash('F5', chat), null)
+  assert.equal(sheetKeyAfterClash('F9', chat), null)
+  // chat command moved elsewhere: the saved key is kept
+  assert.equal(sheetKeyAfterClash('F5', ['F6', null]), 'F5')
+  // offered keys, off and unset are left alone
+  assert.equal(sheetKeyAfterClash('F1', ['F1']), 'F1')
+  assert.equal(sheetKeyAfterClash(null, chat), null)
+  assert.equal(sheetKeyAfterClash(undefined, chat), undefined)
 })

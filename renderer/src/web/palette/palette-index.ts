@@ -31,7 +31,7 @@ export interface PaletteSettingsPage { id: string, label: string, keywords: stri
 
 // top tabs that belong to a Switchboard module (others always on)
 const VIEW_MODULE: Record<string, ModuleId> = {
-  levelling: 'build',
+  levelling: 'levelling',
   build: 'build',
   mapping: 'mapping',
   market: 'trade',
