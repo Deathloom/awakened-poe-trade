@@ -3,8 +3,8 @@
     @keyup="handleKeyup"
     @keydown.prevent
     :placeholder="modelValue || t('settings.no_key')"
-    :class="{ 'hk-unset': !modelValue, 'hk-game': gameUse }"
-    :title="gameUse ? `The game uses ${modelValue} for ${gameUse} by default; Orbhoarder would take it first. Pick another key unless you changed it in game.` : undefined"
+    :class="{ 'hk-unset': !modelValue, 'hk-game': gameUse || takenElsewhere }"
+    :title="takenElsewhere ? `Another program already uses ${modelValue}, so this does nothing. Click here and press another key, or change it in the other program.` : gameUse ? `The game uses ${modelValue} for ${gameUse} by default; Orbhoarder would take it first. Pick another key unless you changed it in game.` : undefined"
     class="hk-input rounded bg-gray-900 px-1 text-center font-poe" />
 </template>
 
@@ -13,6 +13,7 @@ import { computed, defineComponent, PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { KeyToCode, hotkeyToString } from '@ipc/KeyToCode'
 import { poe1KeyUse } from '@ipc/game-keys'
+import { useProblems } from '@/web/problems/problems'
 
 export default defineComponent({
   emits: ['update:modelValue'],
@@ -35,10 +36,15 @@ export default defineComponent({
 
     // Deathloom fork: warn about keys PoE1 uses by default
     const gameUse = computed(() => poe1KeyUse(props.modelValue))
+    // 12 Dec 2026: another program holds this key (amber notice in the status dot too)
+    const problems = useProblems()
+    const takenElsewhere = computed(() => Boolean(props.modelValue &&
+      problems.value.find(p => p.key === 'hotkeys')?.keys?.includes(props.modelValue)))
 
     return {
       t,
       gameUse,
+      takenElsewhere,
       handleKeyup (e: KeyboardEvent) {
         e.preventDefault()
         e.stopPropagation()

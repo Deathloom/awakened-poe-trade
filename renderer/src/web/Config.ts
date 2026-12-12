@@ -21,7 +21,9 @@ import { DEFAULT_PALETTE_KEY } from './palette/palette-index'
 import { NEW_SETTINGS_SHARED_WINDOW, savedSharedWindow } from './hud/shared-window'
 
 // Deathloom fork (W15)
-export const DEFAULT_CLICKS_BACK_KEY = 'Ctrl + Alt + Space'
+// 12 Dec 2026: was Ctrl + Alt + Space, which Claude's own hotkey takes. Only people who
+// never set this key themselves (clicksBackKey undefined) move to the new default.
+export const DEFAULT_CLICKS_BACK_KEY = 'Ctrl + Alt + X'
 export function moduleEnabled (id: ModuleId): boolean {
   return moduleOn(_config.value?.pob?.modulesOff, id)
 }

@@ -87,3 +87,16 @@ test('problems: set keeps the start time for the same text, clears with null', (
   p.set('pob', null, 'poe1')
   assert.deepEqual(p.list(), [])
 })
+
+test('problems: a hotkey another program holds is an amber notice with its keys, not an error', () => {
+  const { p } = make()
+  p.onLogLine('warn [Shortcuts] Failed to register a shortcut "Ctrl + Alt + Space". It is already registered by another application.')
+  p.set('hotkeys', { level: 'warn', text: 'Another program uses Ctrl + Alt + Space', keys: ['Ctrl + Alt + Space'] })
+  const list = p.list()
+  assert.equal(list.length, 1)
+  assert.equal(list[0].key, 'hotkeys')
+  assert.equal(list[0].level, 'warn')
+  assert.deepEqual(list[0].keys, ['Ctrl + Alt + Space'])
+  p.set('hotkeys', null)
+  assert.deepEqual(p.list(), [])
+})

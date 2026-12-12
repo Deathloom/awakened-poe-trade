@@ -437,6 +437,20 @@ app.on('ready', async () => {
         hud.giveClicksBack()
       }
       shortcuts.giveClicksBack = giveClicksBack
+      // 12 Dec 2026: a key another program holds is an amber notice naming the key
+      // (Settings marks that key too), not a red error in the log banner
+      const takenNotice = (keys: string[]) => {
+        problems.set('hotkeys', keys.length
+          ? {
+              level: 'warn',
+              text: `Another program uses ${keys.join(', ')}, so ${keys.length === 1 ? 'that Orbhoarder hotkey does' : 'those Orbhoarder hotkeys do'} nothing.`,
+              fix: 'Pick another key in Settings → Hotkeys or Switchboard (the key is marked amber there), or change it in the other program.',
+              keys
+            }
+          : null)
+      }
+      shortcuts.onHotkeysTaken = takenNotice
+      takenNotice(shortcuts.hotkeyState().taken)
       tray.giveClicksBack = giveClicksBack
       // the Open Path of Building hotkey opens the PoB of the game you're playing
       // review 12 Dec 2026: it follows the game window you're on, so PoE2 never gets

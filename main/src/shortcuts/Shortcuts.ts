@@ -47,6 +47,9 @@ export class Shortcuts {
   hud?: HudWindow
   // Deathloom fork: opens the Path of Building window (tray's "Open Path of Building")
   openPob?: () => void
+  // told after each hotkey registration which keys another program holds
+  // (12 Dec 2026: a notice on that key, not an error in the log banner)
+  onHotkeysTaken?: (keys: string[]) => void
 
   static async create (
     logger: Logger,
@@ -331,13 +334,14 @@ export class Shortcuts {
 
       if (!isOk) {
         if (entry.action.type !== 'test-only') this.hotkeysTaken.push(entry.shortcut)
-        this.logger.write(`error [Shortcuts] Failed to register a shortcut "${entry.shortcut}". It is already registered by another application.`)
+        this.logger.write(`warn [Shortcuts] Failed to register a shortcut "${entry.shortcut}". It is already registered by another application.`)
       }
 
       if (entry.action.type === 'test-only') {
         globalShortcut.unregister(shortcutToElectron(entry.shortcut))
       }
     }
+    this.onHotkeysTaken?.([...this.hotkeysTaken])
   }
 
   private scanEssence (shot?: { imageData: ReturnType<GameWindow['screenshot']>, bounds: GameWindow['bounds'], cursor: { x: number, y: number } }) {
