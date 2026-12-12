@@ -1,6 +1,6 @@
 'use strict'
 
-import { app, clipboard, net, session, shell } from 'electron'
+import { app, clipboard, net, Notification, session, shell } from 'electron'
 import { denyWebviewPermissions, openWebLink } from './safe-open'
 import { uIOhook } from 'uiohook-napi'
 import os from 'node:os'
@@ -34,7 +34,7 @@ import { PobSync } from './pob/PobSync'
 import { PobImport } from './pob/PobImport'
 import { PobInstaller, shouldAutoInstall } from './pob/PobInstaller'
 import { Pob2Lite, pob2Dir } from './pob/Pob2Lite'
-import { pobFor } from './pob/pob-target'
+import { pobFor, pobGame } from './pob/pob-target'
 import { PobUniquePrices } from './pob/PobUniquePrices'
 import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
@@ -158,8 +158,9 @@ app.on('ready', async () => {
   }, () => { pobSync.schedulePush() })
   // Deathloom fork (N12, N14): race card and shopping list shared with the group
   // eslint-disable-next-line no-new
+  // review 12 Dec 2026: per game (PoE2 files went into the PoE1 folder and overwrote them)
   new GroupFiles(eventPipe, logger, () => {
-    const c = pobImpact.resolved()
+    const c = pobImpact.resolvedForGame()
     return c?.buildsDir ? { buildsDir: c.buildsDir, player: c.player ?? '' } : null
   }, () => { pobSync.schedulePush() })
   // Deathloom fork: notes per build (in the player folder, synced like builds)
@@ -248,7 +249,20 @@ app.on('ready', async () => {
   const pobInstaller = new PobInstaller(eventPipe, logger)
   // Deathloom fork (B3): PoB lite for PoE2
   const pob2 = new Pob2Lite(eventPipe, logger)
-  tray.openPob2 = () => { void pob2.open() }
+  tray.openPob2 = () => { notePob2Download(); void pob2.open() }
+  // review 12 Dec 2026: the first open downloads PoB-PoE2 (~420 MB); say so instead
+  // of the key seeming to do nothing for minutes
+  const notePob2Download = () => {
+    const s = pob2.state.state
+    if (s !== 'missing' && s !== 'installing') return
+    if (!Notification.isSupported()) return
+    new Notification({
+      title: 'Path of Building (PoE2)',
+      body: s === 'missing'
+        ? 'Downloading Path of Building (PoE2), about 420 MB. It opens by itself when it\'s ready.'
+        : 'Path of Building (PoE2) is still downloading. It opens by itself when it\'s ready.'
+    }).show()
+  }
   // Deathloom fork (B4): poe.ninja prices for PoB's unique list (PoE1 PoB and PoB-PoE2)
   const pobPrices = new PobUniquePrices(
     (game) => game === 'poe2' ? pob2Dir() : pobImpact.pobDir(),
@@ -309,6 +323,11 @@ app.on('ready', async () => {
     }
     void (async () => {
       try {
+        // review 12 Dec 2026: PoE1 builds only; in PoE2 the player folder is PoB-PoE2's
+        if (pobImpact.isPoe2()) {
+          reply({ requestId: req.requestId, ok: false, error: 'In PoE2, import builds in Path of Building (PoE2): Build tab → Open Path of Building (PoE2) → Import/Export Build.' })
+          return
+        }
         const playerDir = pobImpact.playerDir()
         if (req.preview) {
           reply({ requestId: req.requestId, ok: true, preview: await pobImport.preview(req.input, playerDir) })
@@ -347,6 +366,12 @@ app.on('ready', async () => {
     async () => {
       const overlay = new OverlayWindow(eventPipe, logger, poeWindow)
       const gameSwitch = new GameSwitch(eventPipe, logger, poeWindow)
+      gameSwitch.onMismatch = (m) => {
+        const name = (g: string) => g === 'poe2' ? 'Path of Exile 2' : 'Path of Exile 1'
+        problems.set('game', m
+          ? { level: 'warn', text: `You're playing ${name(m.playing)}, but Settings → Game is set to ${name(m.pinned)}`, fix: 'Settings → Game: pick Automatic, or the game you play. Prices, trade and the build tools follow that setting.' }
+          : null)
+      }
       new OverlayVisibility(eventPipe, overlay, gameConfig)
       // Deathloom fork: panels that stay visible while playing
       const hud = new HudWindow(eventPipe, logger, poeWindow, overlay)
@@ -414,7 +439,12 @@ app.on('ready', async () => {
       shortcuts.giveClicksBack = giveClicksBack
       tray.giveClicksBack = giveClicksBack
       // the Open Path of Building hotkey opens the PoB of the game you're playing
-      shortcuts.openPob = () => { if (pobFor(currentGame) === 'pob2') void pob2.open(); else void tray.openPob() }
+      // review 12 Dec 2026: it follows the game window you're on, so PoE2 never gets
+      // PoE1's PoB from a stale setting; the first PoB-PoE2 download says so
+      shortcuts.openPob = () => {
+        const target = pobFor(pobGame(gameSwitch.playing, currentGame))
+        if (target === 'pob2') { notePob2Download(); void pob2.open() } else void tray.openPob()
+      }
       shortcuts.openWindowView = (view) => {
         desktop.openView(view, (v) => {
           eventPipe.sendEventTo('broadcast', { name: 'MAIN->CLIENT::desktop-view', payload: { view: v } })
@@ -482,7 +512,8 @@ app.on('ready', async () => {
         pobImpact.configure(cfg.pob)
         pobSync.configure()
         // first settings of this run: get / update Orbhoarder's PoB (not when a PoB folder of your own is set)
-        if (!pobInstallStarted && shouldAutoInstall() && !pobImpact.usesOwnPob()) {
+        // review 12 Dec 2026: only once PoE1 is played (PoE2-only players never need it)
+        if (!pobInstallStarted && currentGame === 'poe1' && shouldAutoInstall() && !pobImpact.usesOwnPob()) {
           pobInstallStarted = true
           setTimeout(() => { void pobInstaller.ensure() }, 3000)
         }

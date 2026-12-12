@@ -12,13 +12,14 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels, progressOf, type CharLevels } from '../companion/char-level'
+import { gameKey } from '@/web/game-storage'
 import { currentPlan } from '../pob/plan-store'
 import PaceLog from '../companion/PaceLog.vue'
 import LabHelper from '../companion/LabHelper.vue'
 
 defineProps<{ show: 'pace' | 'lab' }>()
 const levels = ref<CharLevels>(loadCharLevels())
-const onStorage = (e: StorageEvent) => { if (e.key === CHAR_LEVELS_KEY) levels.value = loadCharLevels() }
+const onStorage = (e: StorageEvent) => { if (e.key === gameKey(CHAR_LEVELS_KEY)) levels.value = loadCharLevels() }
 window.addEventListener('storage', onStorage)
 onUnmounted(() => window.removeEventListener('storage', onStorage))
 const char = computed(() => currentChar(levels.value))

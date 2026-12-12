@@ -280,11 +280,18 @@ watch(postDraft, (d) => { if (d) { openForm(d.item); postDraft.value = null } },
 
 // ---- refresh --------------------------------------------------------------------
 let timer: ReturnType<typeof setInterval> | null = null
+// review 12 Dec 2026: at most every 3 min, also after a failed load (each load starts a
+// Path of Building sync process). Still runs when signed out, so signing in shows the board.
+let lastAuto = 0
 onMounted(() => {
   refreshBoard()
+  lastAuto = Date.now()
   timer = setInterval(() => {
     now.value = Date.now()
-    if (document.visibilityState === 'visible' && Date.now() - (state.value.updated ?? 0) > 180_000) refreshBoard()
+    if (document.visibilityState !== 'visible') return
+    if (Date.now() - Math.max(state.value.updated ?? 0, lastAuto) <= 180_000) return
+    lastAuto = Date.now()
+    refreshBoard()
   }, 30_000)
 })
 onUnmounted(() => { if (timer) clearInterval(timer) })

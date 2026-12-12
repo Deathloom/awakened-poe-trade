@@ -354,6 +354,19 @@ test('auto game switch: titles, tasklist, settings switch', () => {
   assert.equal(cfg.leagueId, 'Covens of Umbra'); assert.equal(cfg.leagueIdByGame.poe2, 'Forbidden Rites'); assert.equal(cfg.windowTitle, 'Path of Exile')
 })
 
+test('game: a pinned game that is not the window you are on is reported', () => {
+  assert.equal(game.pinnedMismatch('auto', 'poe2'), null)
+  assert.equal(game.pinnedMismatch('poe1', 'poe1'), null)
+  assert.equal(game.pinnedMismatch('poe1', undefined), null)
+  assert.deepEqual(game.pinnedMismatch('poe1', 'poe2'), { pinned: 'poe1', playing: 'poe2' })
+  assert.deepEqual(game.pinnedMismatch('poe2', 'poe1'), { pinned: 'poe2', playing: 'poe1' })
+  assert.equal(game.gameOfWindow('Path of Exile 2'), 'poe2')
+  assert.equal(game.gameOfWindow('Path of Exile'), 'poe1')
+  assert.equal(game.gameOfWindow('My custom title'), undefined)
+  assert.equal(game.gameOfWindow(undefined), undefined)
+  assert.ok(game.POE1_ONLY_WIDGETS.has('delve-grid') && game.POE1_ONLY_WIDGETS.has('item-search') && !game.POE1_ONLY_WIDGETS.has('price-check'))
+})
+
 const vr = await import('./.build/vendor-regex.mjs')
 test('vendor regex: numbers, links, query', () => {
   const re = (n, d) => new RegExp('^(' + vr.atLeast(n, d) + ')$')

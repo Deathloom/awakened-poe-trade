@@ -164,6 +164,7 @@ import JewelFinders from './JewelFinders.vue'
 import RunePlanner from './RunePlanner.vue'
 import BestMods from './BestMods.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from '../companion/char-level'
+import { gameKey } from '@/web/game-storage'
 import { currentPlan, planStep } from './plan-store'
 import {
   GEAR_OWNED_KEY, GEM_TICKS_KEY, gearOwnedKey, gearProgress, gemProgress, overallPercent, parseGearOwned,
@@ -175,7 +176,7 @@ const levels = ref(loadCharLevels())
 const gemTicks = shallowRef(parseGemTicks(localStorage.getItem(GEM_TICKS_KEY)))
 const owned = shallowRef(parseGearOwned(localStorage.getItem(GEAR_OWNED_KEY)))
 const onStorage = (e: StorageEvent) => {
-  if (e.key === CHAR_LEVELS_KEY) levels.value = loadCharLevels()
+  if (e.key === gameKey(CHAR_LEVELS_KEY)) levels.value = loadCharLevels()
   if (e.key === GEM_TICKS_KEY) gemTicks.value = parseGemTicks(localStorage.getItem(GEM_TICKS_KEY))
   if (e.key === GEAR_OWNED_KEY) owned.value = parseGearOwned(localStorage.getItem(GEAR_OWNED_KEY))
 }

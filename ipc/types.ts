@@ -2022,7 +2022,7 @@ type IpcHealthWarning =
   Event<'MAIN->CLIENT::health-warning', { k: HealthKind, text: string, fix: string }>
 
 // Deathloom fork (problem dot, 4 Dec 2026): what is wrong right now (main/src/problems.ts)
-export type ProblemKey = 'prices' | 'scan' | 'pob' | 'errors'
+export type ProblemKey = 'prices' | 'scan' | 'pob' | 'errors' | 'game'
 export interface Problem {
   key: ProblemKey
   // only about this game (shown only while it is played); none: both

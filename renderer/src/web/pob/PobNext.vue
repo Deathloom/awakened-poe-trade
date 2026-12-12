@@ -245,6 +245,7 @@ import { saveShared } from './build-progress'
 import type { PobPlan, PobPlanGem, PobPlanNode } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels, progressOf, rebuildFromLog, saveCharLevels, type CharLevels } from '../companion/char-level'
+import { gameKey } from '@/web/game-storage'
 import { AppConfig } from '@/web/Config'
 import { VENDOR_RECIPES } from '../companion/vendor-recipes'
 import { CAMPAIGN_STEP_KEY, STEPS, banditFromPob, loadCampaignStep, questPassivesBefore, saveBandit } from '../companion/campaign-route'
@@ -257,7 +258,7 @@ import LabHelper from '../companion/LabHelper.vue'
 const levels = ref<CharLevels>(loadCharLevels())
 const guideStep = ref(loadCampaignStep())
 const onStorage = (e: StorageEvent) => {
-  if (e.key === CHAR_LEVELS_KEY) levels.value = loadCharLevels()
+  if (e.key === gameKey(CHAR_LEVELS_KEY)) levels.value = loadCharLevels()
   if (e.key === CAMPAIGN_STEP_KEY) guideStep.value = loadCampaignStep()
   if (e.key === PHASE_KEY) { phaseChoice.value = loadPhases(); request() }
 }

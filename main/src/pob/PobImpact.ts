@@ -58,6 +58,9 @@ interface Pending {
 
 // Deathloom fork (11 Dec 2026): background warm-up delay when Orbhoarder starts mid-game
 const WARM_UP_IN_GAME_MS = 60_000
+// review 12 Dec 2026: the helper (~1.5 GB) is stopped after this long with no request;
+// the next build panel or price check starts it again (a few seconds)
+const IDLE_STOP_MS = 20 * 60 * 1000
 
 export class PobImpact {
   private cfg: PobConfig | undefined
@@ -679,7 +682,27 @@ export class PobImpact {
     return this.ready
   }
 
+  private idleTimer: ReturnType<typeof setTimeout> | null = null
+  private armIdleStop () {
+    if (this.idleTimer) clearTimeout(this.idleTimer)
+    this.idleTimer = setTimeout(() => {
+      this.idleTimer = null
+      if (!this.proc || this.pending.size) return
+      this.logger.write(`info [PoB] no requests for ${IDLE_STOP_MS / 60000} min: stopping the helper (starts again when needed)`)
+      this.stop()
+    }, IDLE_STOP_MS)
+    this.idleTimer.unref?.()
+  }
+
   private async call (cmd: string, params: Record<string, unknown> = {}, timeout = REQUEST_TIMEOUT): Promise<any> {
+    try {
+      return await this.callNow(cmd, params, timeout)
+    } finally {
+      this.armIdleStop()
+    }
+  }
+
+  private async callNow (cmd: string, params: Record<string, unknown>, timeout: number): Promise<any> {
     await this.start()
     const proc = this.proc
     if (!proc) throw new Error('Path of Building is not running')
@@ -941,6 +964,12 @@ export class PobImpact {
       if (choice.skillSet) clean.skillSet = choice.skillSet
     }
     return Object.keys(clean).length ? JSON.stringify(clean) : ''
+  }
+
+  // review 12 Dec 2026: the folders of the game being played (PoE2: PoB-PoE2's build
+  // folder and BuildSync player), for files that each game keeps on its own
+  resolvedForGame (): PobConfig | undefined {
+    return this.cfg
   }
 
   // Settings with defaults filled in (undefined before the first settings arrive)

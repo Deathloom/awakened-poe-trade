@@ -70,7 +70,7 @@ export function decodeCode (code: string): string {
     }
   }
   if (/<PathOfBuilding2[\s>]/.test(xml)) {
-    throw new Error('That is a Path of Building 2 (PoE2) build. Orbhoarder is PoE1 only for now.')
+    throw new Error('That is a Path of Building (PoE2) build. Open it in Path of Building (PoE2): play PoE2 (or set Settings → Game to PoE2), then Build tab → Open Path of Building (PoE2).')
   }
   if (!/<PathOfBuilding[\s>]/.test(xml)) {
     throw new Error('The code unpacked, but it is not a Path of Building build.')

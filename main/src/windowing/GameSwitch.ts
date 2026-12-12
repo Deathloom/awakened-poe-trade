@@ -11,7 +11,7 @@ import { execFile } from 'node:child_process'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import type { GameWindow } from './GameWindow'
-import { asGame, asGameMode, gameForWindowTitle, gamesInTasklist, overlayTitles, type Game, type GameMode } from '../../../ipc/game'
+import { asGame, asGameMode, gameForWindowTitle, gameOfWindow, gamesInTasklist, overlayTitles, pinnedMismatch, type Game, type GameMode } from '../../../ipc/game'
 
 const FALLBACK_POLL_MS = 15_000
 const RELAUNCH_DELAY_MS = 1500
@@ -24,6 +24,14 @@ export class GameSwitch {
   private polling?: ReturnType<typeof setInterval>
   private relaunching = false
   private lastDetected?: Game
+  // review 12 Dec 2026: Settings → Game is pinned to one game while the overlay sits
+  // on the other game's window (shown on the problem dot)
+  onMismatch?: (m: { pinned: Game, playing: Game } | null) => void
+
+  // the game whose window the overlay is on right now (undefined: none / custom title)
+  get playing (): Game | undefined {
+    return gameOfWindow(this.poeWindow.attachedTitle)
+  }
 
   constructor (
     private server: ServerEvents,
@@ -34,8 +42,9 @@ export class GameSwitch {
       this.updatePolling()
       const game = gameForWindowTitle(title)
       if (game) this.detected(game)
+      this.checkMismatch()
     })
-    this.poeWindow.onDetach(() => { this.updatePolling() })
+    this.poeWindow.onDetach(() => { this.updatePolling(); this.checkMismatch() })
   }
 
   // Titles for the overlay's first start (later settings changes can't re-target
@@ -46,6 +55,15 @@ export class GameSwitch {
     const plan = overlayTitles({ mode: this.mode, game: this.game, windowTitle: cfg.windowTitle, multiTitle: this.poeWindow.supportsMultiTitle })
     this.auto = plan.auto
     this.live = plan.live
+    this.checkMismatch()
+    // review 12 Dec 2026: a window with an old copy of the settings (or Settings
+    // saved while a switch happened) can push the other game; in Automatic, the
+    // game window you're on wins and the overlay is told again
+    const playing = this.playing
+    if (this.auto && playing && playing !== this.game) {
+      this.lastDetected = undefined
+      this.detected(playing)
+    }
     if (!this.poeWindow.isTracking) {
       this.logger.write(`info [GameSwitch] watching ${plan.titles.map(t => `"${t}"`).join(' + ')} (${plan.live ? 'live switch' : 'one title'}, ${this.mode})`)
       this.updatePolling()
@@ -69,6 +87,10 @@ export class GameSwitch {
       name: 'MAIN->CLIENT::game-detected',
       payload: { game, live: this.live }
     })
+  }
+
+  private checkMismatch () {
+    this.onMismatch?.(pinnedMismatch(this.mode, this.playing))
   }
 
   private updatePolling () {

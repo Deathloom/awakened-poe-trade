@@ -199,6 +199,7 @@ import type { PobPlan, PobPlanGem, PobSocketGroup, PobSocketedItem } from '@ipc/
 import { pobText } from './labels'
 import { Host } from '@/web/background/IPC'
 import { CHAR_LEVELS_KEY, loadCharLevels, saveCharLevels, currentChar, type CharLevels } from '@/web/companion/char-level'
+import { gameKey } from '@/web/game-storage'
 import { gemStages, stageFor } from './gem-stages'
 import { NO_SLOT, compareGems, bySlot, parseSockets, needsText, checkText, coloursText, bonusText, type GroupRow } from './gems'
 import { mergedRows, changeNow, countStatus, gemKey, gemStatus, type MergedGem, type MergedStatus, type Source } from './gems-merged'
@@ -208,7 +209,7 @@ import BestSupports from './BestSupports.vue'
 
 // --- level (Client.txt, or typed in) ---
 const levels = ref<CharLevels>(loadCharLevels())
-const onStorage = (e: StorageEvent) => { if (e.key === CHAR_LEVELS_KEY) levels.value = loadCharLevels() }
+const onStorage = (e: StorageEvent) => { if (e.key === gameKey(CHAR_LEVELS_KEY)) levels.value = loadCharLevels() }
 window.addEventListener('storage', onStorage)
 const char = computed(() => currentChar(levels.value))
 const levelKnown = computed(() => char.value != null)

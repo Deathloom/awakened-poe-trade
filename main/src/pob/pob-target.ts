@@ -8,3 +8,10 @@ export type PobTarget = 'pob1' | 'pob2'
 export function pobFor (game: unknown): PobTarget {
   return game === 'poe2' ? 'pob2' : 'pob1'
 }
+
+// The Open Path of Building hotkey and tray item follow the game window you're on
+// (so PoE2 gets PoB-PoE2 even when the saved setting is stale); with no known game
+// window, the game Orbhoarder is set to.
+export function pobGame (playing: 'poe1' | 'poe2' | undefined, current: 'poe1' | 'poe2'): 'poe1' | 'poe2' {
+  return playing ?? current
+}

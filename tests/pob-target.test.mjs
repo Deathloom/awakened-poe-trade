@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
-const { pobFor } = await import('./.build/pob-target.mjs')
+const { pobFor, pobGame } = await import('./.build/pob-target.mjs')
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 test('pobFor: PoE1 -> PoE1 PoB, PoE2 -> PoB-PoE2, anything else -> PoE1 PoB', () => {
@@ -14,6 +14,13 @@ test('pobFor: PoE1 -> PoE1 PoB, PoE2 -> PoB-PoE2, anything else -> PoE1 PoB', ()
   assert.equal(pobFor('poe2'), 'pob2')
   assert.equal(pobFor(undefined), 'pob1')
   assert.equal(pobFor('POE2'), 'pob1')
+})
+
+test('pobGame: the game window you are on wins over the saved game', () => {
+  assert.equal(pobGame('poe2', 'poe1'), 'poe2')
+  assert.equal(pobGame('poe1', 'poe2'), 'poe1')
+  assert.equal(pobGame(undefined, 'poe2'), 'poe2')
+  assert.equal(pobGame(undefined, 'poe1'), 'poe1')
 })
 
 test('main.ts: every PoB start for a game goes through pobFor', () => {
