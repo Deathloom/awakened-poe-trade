@@ -155,6 +155,9 @@ export const usePoeninja = createGlobalState(() => {
   let PRICES_DB: PriceDatabase = [];
   let lastUpdateTime = 0;
   let downloadController: AbortController | undefined;
+  // a download still running after this long is replaced by the next ask
+  let downloadStartedAt = 0;
+  const STUCK_DOWNLOAD_MS = 120_000;
   let lastInterestTime = 0;
 
   let priceCache = new Map<string, CurrencyValue>();
@@ -170,10 +173,15 @@ export const usePoeninja = createGlobalState(() => {
         Date.now() - lastInterestTime > INTEREST_SPAN_MS)
     )
       return;
-    if (downloadController) downloadController.abort();
+    // Deathloom fork (12 Dec 2026): one download at a time (an abort per call let the
+    // aborted one's finally clear isLoading while the new one ran: re-mount loops)
+    if (downloadController && !force && Date.now() - downloadStartedAt < STUCK_DOWNLOAD_MS) return;
+    downloadController?.abort();
+    const controller = new AbortController();
+    downloadController = controller;
+    downloadStartedAt = Date.now();
     try {
       isLoading.value = true;
-      downloadController = new AbortController();
 
       // Deathloom fork: EE2 downloads item-drop data and prices from its own server
       // (api.exiledexchange2.dev). Orbhoarder takes prices from poe.ninja only (B2):
@@ -193,7 +201,7 @@ export const usePoeninja = createGlobalState(() => {
       }
 
       const core = selectedCoreCurrencyId.value;
-      const signal = downloadController.signal;
+      const signal = controller.signal;
       const db: PriceDatabase = [];
       let rate: number | undefined;
       // Deathloom fork (N17): old copies (poe.ninja down) are used, and retried sooner
@@ -229,9 +237,16 @@ export const usePoeninja = createGlobalState(() => {
       setStaleAt(staleAt);
       lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS);
     } catch (e) {
-      if ((e as Error)?.name !== "AbortError") console.warn("[poe2 prices]", e);
+      if ((e as Error)?.name !== "AbortError") {
+        console.warn("[poe2 prices]", e);
+        // failed: ask again in RETRY_INTERVAL_MS, not on every panel's next ask
+        lastUpdateTime = nextUpdateBase(Date.now(), 0, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS);
+      }
     } finally {
-      isLoading.value = false;
+      if (downloadController === controller) {
+        downloadController = undefined;
+        isLoading.value = false;
+      }
     }
   }
 
