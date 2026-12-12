@@ -16,7 +16,7 @@ import { parseBuildXml, treeJewels, treeWeaponSets } from './build-xml'
 import { parseTreeSprites } from './tree-art'
 import { lootGoblinUserAgent } from '../proxy'
 import { app, net, dialog, BrowserWindow } from 'electron'
-import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobTreeArt, PobPlan, PobBuildSummary, PobSetSelection, PobRunesReply, PobRuneCompare } from '../../../ipc/types'
+import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobTreeArt, PobPlan, PobBuildSummary, PobSetSelection, PobRunesReply, PobRuneCompare, PobSupportsReply } from '../../../ipc/types'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { CharacterBuilds, scanLog, type LogScanState } from './ActiveCharacter'
@@ -219,6 +219,9 @@ export class PobImpact {
     this.server.onEventAnyClient('CLIENT->MAIN::pob-runes', (req) => {
       this.reply('MAIN->CLIENT::pob-runes', req.requestId, async () => ({ result: await this.runes(req) }))
     })
+    this.server.onEventAnyClient('CLIENT->MAIN::pob-supports', (req) => {
+      this.reply('MAIN->CLIENT::pob-supports', req.requestId, async () => ({ result: await this.supports(req) }))
+    })
     this.server.onEventAnyClient('CLIENT->MAIN::pob-craft', (req) => {
       this.reply('MAIN->CLIENT::pob-craft', req.requestId, async () => await this.craft(req))
     })
@@ -248,7 +251,7 @@ export class PobImpact {
     })
   }
 
-  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-friend-builds' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-runes' | 'MAIN->CLIENT::pob-craft'> (
+  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-friend-builds' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-runes' | 'MAIN->CLIENT::pob-supports' | 'MAIN->CLIENT::pob-craft'> (
     name: N, requestId: number, work: () => Promise<Record<string, unknown>>
   ) {
     const send = this.server.replyTo()
@@ -1580,6 +1583,21 @@ export class PobImpact {
     return parseRunesReply(reply)
   }
 
+  // Deathloom fork (#35, 12 Dec 2026): PoE2 best support gems for one skill group
+  // (one PoB calculation per support that fits, so a long timeout)
+  async supports (req: { group?: unknown }): Promise<PobSupportsReply> {
+    await this.ensureBuild()
+    const params: Record<string, unknown> = { limit: 15 }
+    if (typeof req.group === 'number' && Number.isInteger(req.group) && req.group >= 1 && req.group <= 200) {
+      params.group = req.group
+    }
+    // the command comes with a newer PoB-PoE2 copy than some players have yet
+    if (!pobSupports(this.caps, 'supports')) {
+      throw new Error('Best support gems comes with the next Path of Building (PoE2) update. Orbhoarder installs it by itself once it is out.')
+    }
+    return parseSupportsReply(await this.call('supports', params, 300_000))
+  }
+
   // Deathloom fork (19 Nov 2026): "vs character" from your character's file. Path of Building's
   // own Import character filled it (the player clicked it); Orbhoarder only reads the saved
   // file, so no GGG character pages are called. Sent again when the file or the build changes.
@@ -1691,5 +1709,29 @@ export function parseRunesReply (reply: any): PobRunesReply {
     options: list(reply?.options)
       .filter(o => typeof o?.name === 'string')
       .map(o => ({ ...compare(o), name: o.name as string }))
+  }
+}
+
+// Deathloom fork (#35): best support gems reply, typed (PoB writes empty lists as {})
+export function parseSupportsReply (reply: any): PobSupportsReply {
+  const list = (v: unknown): any[] => Array.isArray(v) ? v : []
+  const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : 0
+  return {
+    group: num(reply?.group),
+    skill: typeof reply?.skill === 'string' ? reply.skill : undefined,
+    stat: reply?.stat === 'MinionDPS' ? 'MinionDPS' : 'CombinedDPS',
+    base: num(reply?.base),
+    tried: num(reply?.tried),
+    options: list(reply?.options)
+      .filter(o => typeof o?.name === 'string')
+      .map(o => ({
+        name: o.name as string,
+        lineage: o.lineage === true || undefined,
+        usedElsewhere: o.usedElsewhere === true || undefined,
+        old: num(o.old),
+        new: num(o.new),
+        pct: typeof o.pct === 'number' && Number.isFinite(o.pct) ? o.pct : undefined,
+        summary: list(o.summary)
+      }))
   }
 }
