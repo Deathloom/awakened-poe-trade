@@ -5,6 +5,13 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1 text-xs shrink-0">
       <span v-if="alloc" class="text-gray-300">{{ alloc.ascendancy ?? alloc.className }}</span>
       <span v-if="alloc" class="text-gray-500">{{ alloc.points }} points · {{ alloc.ascendancyPoints }} ascendancy</span>
+      <!-- Deathloom fork (backlog #36): PoE2 weapon-set point split -->
+      <button v-if="wsSplit" class="hover:text-gray-200" :class="wsOn ? 'text-gray-300' : 'text-gray-500'"
+        title="PoE2 weapon sets: passives that only work with weapon set 1 or 2 get a coloured ring; the rest work with both. Click to show or hide the rings."
+        @click="wsOn = !wsOn"><i class="fas fa-exchange-alt mr-1" />Weapon sets:
+        <span :style="{ color: WEAPON_SET_COLOR[1] }">I {{ wsSplit.set1 }}</span> ·
+        <span :style="{ color: WEAPON_SET_COLOR[2] }">II {{ wsSplit.set2 }}</span> ·
+        both {{ wsSplit.both }}</button>
       <template v-if="fromOn">
         <span><i class="fas fa-circle text-green-500" /> keep ({{ counts.both }})</span>
         <span><i class="fas fa-circle text-orange-400" /> to take ({{ counts.build }})</span>
@@ -102,6 +109,7 @@
         <div v-for="(line, i) of hover.stats" :key="i" class="text-blue-300">{{ line }}</div>
         <div v-if="hover.buildEffect" class="text-purple-300">Build: {{ hover.buildEffect }}</div>
         <div v-if="hover.liveEffect" class="text-purple-300">Yours: {{ hover.liveEffect }}</div>
+        <div v-if="hover.weaponSet" :style="{ color: WEAPON_SET_COLOR[hover.weaponSet] }">{{ weaponSetLabel(hover.weaponSet) }}</div>
         <div class="pt-px" :class="hover.statusClass">{{ hover.status }}</div>
       </div>
     </div>
@@ -118,6 +126,7 @@ import BuildCardButton from './BuildCardButton.vue'
 import { AppConfig } from '@/web/Config'
 import { usePoeninja } from '@/web/background/Prices'
 import { respecCost } from './respec'
+import { weaponSetSplit, weaponSetLabel, WEAPON_SET_COLOR, type WeaponSet } from './weapon-sets'
 
 const props = defineProps<{
   // levelling view: colours from the levelling plan (taken / next / later) and
@@ -310,6 +319,14 @@ function isClusterSocket (n: PobTreeMapNode) {
   return n[3] === 4 && /^(large|medium|small) jewel socket/i.test(n[6])
 }
 const hoverJewel = ref<number | null>(null)
+// ---- Deathloom fork (backlog #36): weapon-set passives (PoE2) ----
+const WS_KEY = 'deathloom.pob-tree-weapon-sets.v1'
+const wsOn = ref((() => { try { return localStorage.getItem(WS_KEY) !== '0' } catch { return true } })())
+watch(wsOn, (v) => {
+  try { localStorage.setItem(WS_KEY, v ? '1' : '0') } catch {}
+  draw()
+})
+const wsSplit = computed(() => weaponSetSplit(alloc.value))
 function setHoverJewel (id: number | null) {
   hoverJewel.value = id
   draw()
@@ -624,7 +641,7 @@ function onUp (e: MouseEvent) {
 }
 
 // ---- hover ----
-const hover = shallowRef<null | { id?: number, name: string, stats: string[], status: string, statusClass: string, buildEffect?: string, liveEffect?: string, jewel?: PobTreeJewel, socket?: string, x: number, y: number }>(null)
+const hover = shallowRef<null | { id?: number, name: string, stats: string[], status: string, statusClass: string, buildEffect?: string, liveEffect?: string, jewel?: PobTreeJewel, socket?: string, weaponSet?: WeaponSet, x: number, y: number }>(null)
 const tipStyle = computed(() => {
   const h = hover.value; const box = boxRef.value
   if (!h || !box) return {}
@@ -673,6 +690,7 @@ function onMove (e: MouseEvent) {
     liveEffect: live.value?.masteries[key],
     jewel: jewelAt.value.get(best[0])?.j,
     socket: best[3] === 4 ? (isClusterSocket(best) ? 'Empty: takes a cluster jewel or a normal jewel' : 'Empty jewel socket') : undefined,
+    weaponSet: wsSplit.value?.of.get(best[0]),
     x: mx,
     y: my
   }
@@ -878,6 +896,11 @@ function paint () {
       ctx.beginPath(); ctx.arc(n[1], n[2], r + 12, 0, Math.PI * 2)
       ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 6; ctx.stroke()
     }
+    const ws = wsRings.value?.get(n[0])
+    if (ws) {
+      ctx.beginPath(); ctx.arc(n[1], n[2], (kind === 4 ? socketRadius(n) : r) + 7, 0, Math.PI * 2)
+      ctx.strokeStyle = WEAPON_SET_COLOR[ws]; ctx.lineWidth = 5; ctx.stroke()
+    }
     if (hits?.has(n[0])) {
       ctx.beginPath(); ctx.arc(n[1], n[2], r + 14, 0, Math.PI * 2)
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6; ctx.stroke()
@@ -945,7 +968,9 @@ function paint () {
   if (showJewels.value) paintMini()
 }
 
-watch([searchHits, buildSet, liveSet, nextIndex, refundSet, jewelAt], () => draw())
+// rings only on the build's own view (not while comparing, levelling or switching)
+const wsRings = computed(() => wsOn.value && !fromOn.value && !levelPlan.value ? wsSplit.value?.of ?? null : null)
+watch([searchHits, buildSet, liveSet, nextIndex, refundSet, jewelAt, wsRings], () => draw())
 watch(showJewels, (v) => { if (v) nextTick(() => draw()).catch(() => {}) })
 let ro: ResizeObserver | null = null
 onMounted(() => {
