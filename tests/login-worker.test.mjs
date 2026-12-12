@@ -82,7 +82,14 @@ async function signIn (env) {
   const html = await pageRes.text()
   assert.equal(pageRes.status, 200)
   const state = /state=([^&"]+)/.exec(html)[1]
-  const cb = await call(env, `/callback?code=abc&state=${state}`)
+  assert.match(html, /prompt=consent/)
+  const setCookie = pageRes.headers.get('set-cookie')
+  assert.match(setCookie, /HttpOnly; Secure; SameSite=Lax/)
+  const cookie = setCookie.split(';')[0]
+  // another browser (no cookie, or someone else's) can't finish this sign-in
+  assert.equal((await call(env, `/callback?code=abc&state=${state}`)).status, 400)
+  assert.equal((await call(env, `/callback?code=abc&state=${state}`, { headers: { Cookie: 'orb_dev=someoneelse' } })).status, 400)
+  const cb = await call(env, `/callback?code=abc&state=${state}`, { headers: { Cookie: cookie } })
   return { start, cb }
 }
 
@@ -225,6 +232,10 @@ test('pending sign-ins are capped per address', async () => {
   for (let i = 0; i < 5; i++) assert.ok((await start('203.0.113.9')).device_code)
   assert.equal((await start('203.0.113.9')).error, 'slow_down')
   assert.ok((await start('198.51.100.7')).device_code)
+  // IPv6 counts per /64
+  for (let i = 1; i <= 5; i++) assert.ok((await start('2001:db8:1:2::' + i)).device_code)
+  assert.equal((await start('2001:0db8:0001:0002:ffff::9')).error, 'slow_down')
+  assert.ok((await start('2001:db8:1:3::1')).device_code)
 })
 
 test('renewal keeps the new Discord token when Discord is busy', async () => {
@@ -241,6 +252,20 @@ test('renewal keeps the new Discord token when Discord is busy', async () => {
   down = false
   const next = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'refresh_token', refresh_token: fresh.refresh_token }))).json()
   assert.equal(next.expires_in, 8 * 3600)
+  // no fallback when the role was last checked more than 8 hours ago
+  down = true
+  const old = await signToken(SECRET, { t: 'r', sub: '999', f: 'friendly', v: Math.floor(Date.now() / 1000) - 9 * 3600, exp: Math.floor(Date.now() / 1000) + 100, d: await seal(SECRET, 'dref') })
+  const res = await call(env, '/login/oauth/access_token', form({ grant_type: 'refresh_token', refresh_token: old }))
+  assert.equal(res.status, 503)
+})
+
+test('a GitHub account with access to the repo keeps its name', async () => {
+  const calls = fakeNet({ username: 'kaz' })
+  const real = globalThis.fetch
+  globalThis.fetch = async (url, init = {}) => new URL(url).pathname.endsWith('/collaborators')
+    ? Response.json([{ login: 'Kaz' }]) : real(url, init)
+  assert.equal((await signIn(makeEnv())).cb.status, 409)
+  assert.ok(calls)
 })
 
 test('an encoded slash can\'t leave your folder', () => {

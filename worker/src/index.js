@@ -31,7 +31,7 @@ function json (data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } })
 }
 
-function page (title, text, status = 200) {
+function page (title, text, status = 200, extraHeaders = {}) {
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>${escapeHtml(title)}</title><style>body{font-family:system-ui,sans-serif;background:#111827;color:#e5e7eb;max-width:34rem;margin:4rem auto;padding:0 1rem;line-height:1.5}
 a.btn{display:inline-block;background:#5865f2;color:#fff;padding:.6rem 1.2rem;border-radius:.4rem;text-decoration:none;font-weight:600}code{font-size:1.4rem;letter-spacing:.15rem}</style></head>
@@ -42,9 +42,23 @@ a.btn{display:inline-block;background:#5865f2;color:#fff;padding:.6rem 1.2rem;bo
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
       'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'",
-      'Referrer-Policy': 'no-referrer'
+      'Referrer-Policy': 'no-referrer',
+      ...extraHeaders
     }
   })
+}
+
+async function sha (text) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('')
+}
+
+function cookie (request, name) {
+  for (const part of (request.headers.get('cookie') ?? '').split(';')) {
+    const [k, ...v] = part.trim().split('=')
+    if (k === name) return v.join('=')
+  }
+  return null
 }
 
 function setupProblem (env) {
@@ -159,11 +173,13 @@ async function discordMember (env, accessToken) {
 }
 
 // Our access + refresh tokens, answered like GitHub's token endpoint
+// who.v: when the role was last checked with Discord (carried over unchanged by a renewal
+// that couldn't check it)
 async function issueTokens (env, who, discordRefresh, accessSeconds = ACCESS_SECONDS) {
   const t = now()
   const access = await signToken(env.ORB_SESSION_SECRET, { t: 'a', sub: who.sub, folder: who.folder, exp: t + accessSeconds })
   const refresh = await signToken(env.ORB_SESSION_SECRET, {
-    t: 'r', sub: who.sub, f: who.folder, exp: t + REFRESH_SECONDS, d: await seal(env.ORB_SESSION_SECRET, discordRefresh)
+    t: 'r', sub: who.sub, f: who.folder, v: who.v ?? t, exp: t + REFRESH_SECONDS, d: await seal(env.ORB_SESSION_SECRET, discordRefresh)
   })
   return {
     access_token: access,
@@ -191,6 +207,13 @@ async function folderProblem (env, member, folder) {
   if (cur.sub) return taken
   const lower = folder.toLowerCase()
   const branch = encodeURIComponent(env.GITHUB_BRANCH || 'main')
+  // a GitHub account with access to the repo under that name (it posts on the board as itself)
+  const collab = await gh(env, 'GET', `/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/collaborators?per_page=100`)
+  if (collab.status >= 500 || collab.status === 429) throw new HttpError(503, 'GitHub is busy, try again in a minute')
+  if (collab.ok) {
+    const people = await collab.json().catch(() => [])
+    if (Array.isArray(people) && people.some(p => String(p?.login).toLowerCase() === lower)) return taken
+  }
   for (const dir of ['', 'poe1', 'poe2']) {
     const res = await gh(env, 'GET', `/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${dir}?ref=${branch}`)
     if (res.status === 404) continue
@@ -203,12 +226,21 @@ async function folderProblem (env, member, folder) {
 }
 
 // ---- sign-in routes ----------------------------------------------------------
+// First four groups of an IPv6 address (its /64)
+function ipv6Prefix (ip) {
+  const [head, tail = ''] = ip.split('::')
+  const h = head ? head.split(':') : []
+  const t = tail ? tail.split(':') : []
+  const groups = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h
+  return groups.slice(0, 4).map(g => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':') + '::/64'
+}
 // The caller's address, hashed (only used to cap pending sign-ins per address for 15 minutes)
 async function ipKey (request) {
-  const ip = request.headers.get('cf-connecting-ip') ?? ''
+  let ip = request.headers.get('cf-connecting-ip') ?? ''
   if (!ip) return ''
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('orb-ip:' + ip))
-  return [...new Uint8Array(h).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('')
+  // IPv6: one home or server gets a whole /64, so count the /64
+  if (ip.includes(':')) ip = ipv6Prefix(ip)
+  return (await sha('orb-ip:' + ip)).slice(0, 24)
 }
 async function deviceCode (request, env) {
   const deviceCode = randomCode()
@@ -225,23 +257,32 @@ async function devicePage (request, env) {
   if (!validUserCode(code) || !(await store(env)('lookup', { userCode: code })).ok) {
     return page('Sign-in code expired', '<p>This sign-in link has expired or was already used. Start the sign-in again in Orbhoarder.</p>', 404)
   }
-  const state = await signToken(env.ORB_SESSION_SECRET, { t: 's', uc: code, exp: now() + DEVICE_SECONDS })
+  // The Discord answer must come back to this browser: a nonce in a cookie, its hash in the
+  // state, so a sign-in link someone else started can't take your Discord account
+  const nonce = randomCode()
+  const state = await signToken(env.ORB_SESSION_SECRET, { t: 's', uc: code, n: await sha('orb-nonce:' + nonce), exp: now() + DEVICE_SECONDS })
   const auth = new URL('https://discord.com/oauth2/authorize')
   auth.searchParams.set('client_id', env.DISCORD_CLIENT_ID)
   auth.searchParams.set('response_type', 'code')
   auth.searchParams.set('redirect_uri', new URL('/callback', request.url).toString())
   auth.searchParams.set('scope', 'identify guilds.members.read')
   auth.searchParams.set('state', state)
+  auth.searchParams.set('prompt', 'consent')
   return page('Sign in to Orbhoarder',
     `<p>Orbhoarder on your PC asked to sign in with the code</p><p><code>${escapeHtml(code)}</code></p>` +
     '<p>Only continue if Orbhoarder showed you this code just now. Discord will ask you to share your username and your membership of the group\'s server.</p>' +
-    `<p><a class="btn" href="${escapeHtml(auth.toString())}">Continue with Discord</a></p>`)
+    `<p><a class="btn" href="${escapeHtml(auth.toString())}">Continue with Discord</a></p>`, 200,
+    { 'Set-Cookie': `orb_dev=${nonce}; Path=/callback; Max-Age=${DEVICE_SECONDS}; HttpOnly; Secure; SameSite=Lax` })
 }
 
 async function callback (request, env) {
   const url = new URL(request.url)
   const st = await verifyToken(env.ORB_SESSION_SECRET, url.searchParams.get('state'), 's', now())
   if (!st || !validUserCode(st.uc)) return page('Sign-in failed', '<p>This sign-in link is too old. Start the sign-in again in Orbhoarder.</p>', 400)
+  const nonce = cookie(request, 'orb_dev')
+  if (!nonce || typeof st.n !== 'string' || await sha('orb-nonce:' + nonce) !== st.n) {
+    return page('Sign-in failed', '<p>This sign-in wasn\'t started in this browser. Open the link Orbhoarder shows you, in this browser, and continue from there.</p>', 400)
+  }
   const finish = (status, result) => store(env)('finish', { userCode: st.uc, status, result })
   if (url.searchParams.get('error') || !url.searchParams.get('code')) {
     await finish('denied')
@@ -298,9 +339,9 @@ async function tokenEndpoint (request, env) {
       try { member = await discordMember(env, tok.access_token); break } catch (e) {
         if (!(e instanceof HttpError) || e.status !== 503) throw e
         if (i >= 1) {
-          // role checked at the last renewal (at most 8 h ago); check again in 10 minutes
-          if (!validFolder(rt.f)) throw e
-          return json(await issueTokens(env, { sub: rt.sub, folder: rt.f }, tok.refresh_token, 600))
+          // only if the role was checked within the last 8 hours; check again in 10 minutes
+          if (!validFolder(rt.f) || typeof rt.v !== 'number' || now() - rt.v > ACCESS_SECONDS) throw e
+          return json(await issueTokens(env, { sub: rt.sub, folder: rt.f, v: rt.v }, tok.refresh_token, 600))
         }
         await new Promise(resolve => setTimeout(resolve, 1000))
       }

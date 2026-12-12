@@ -126,6 +126,14 @@ export class PobSync {
     return ok
   }
 
+  // First run with Discord sign-in available. The status here comes from the GitHub sign-in
+  // (run() passes no Discord options until a pick is saved), so a GitHub user keeps GitHub
+  private firstPick () {
+    const login = this.login
+    if (login === 'discord') this.githubPrefix = this.state.status?.settings.repoPrefix === '' ? '' : 'builds-'
+    this.saveLogin(login)
+  }
+
   private loginInfo () {
     return { mode: this.login, available: this.discordReady() }
   }
@@ -195,7 +203,7 @@ export class PobSync {
       await this.refreshStatus()
       const st = this.state.status
       // first run with Discord sign-in available: remember the pick (GitHub if signed in already)
-      if (st && this.loginSaved === undefined && this.discordReady()) this.saveLogin(this.login)
+      if (st && this.loginSaved === undefined && this.discordReady()) this.firstPick()
       if (st && game === 'poe1' && this.login === 'github') await this.privateByDefault(st)
       if (st) await this.sharedRepoForDiscord()
       if (!this.startupDone.has(game) && st) {
@@ -263,9 +271,8 @@ export class PobSync {
         this.stopDevice()
         await this.enqueue(async () => {
           if (req.login === this.login) return
-          // older Path of Building keeps both kinds of sign-in in the same place: clear it first
-          const [reply] = await this.run([{ cmd: 'signOut' }])
-          this.setStatus(reply)
+          // Discord is only offered with a Path of Building that keeps the two sign-ins apart
+          // (discordReady), so switching signs nobody out; each sign-in stays for switching back
           if (req.login === 'discord') this.githubPrefix = this.state.status?.settings.repoPrefix === '' ? '' : 'builds-'
           this.saveLogin(req.login!)
           await this.sharedRepoForDiscord()
@@ -471,7 +478,7 @@ export class PobSync {
   // ---- Sign in with GitHub (device flow) --------------------------------
   private async startSignIn () {
     this.stopDevice()
-    if (this.loginSaved === undefined && this.discordReady()) this.saveLogin(this.login)
+    if (this.loginSaved === undefined && this.discordReady()) this.firstPick()
     this.publish({ busy: this.login === 'discord' ? 'Contacting the sign-in service…' : 'Contacting GitHub…', notice: undefined })
     const [reply] = await this.run([{ cmd: 'signInStart' }])
     const expiresAt = Date.now() + Number(reply.expiresIn ?? 900) * 1000
@@ -562,7 +569,8 @@ export class PobSync {
     }
     // Discord sign-in: every sign-in and GitHub call of the sync goes to the login service
     if (process.env.APT_POB_SYNC_TEST_BASE) args.push('--test-base', process.env.APT_POB_SYNC_TEST_BASE)
-    else args.push(...syncArgs(this.login))
+    // not picked yet: the status that decides the pick is the PoB window's GitHub sign-in
+    else if (this.loginSaved !== undefined) args.push(...syncArgs(this.login))
     const cmd = launcher ?? exe
     const proc = spawn(cmd, launcher ? [exe, ...args] : args, { cwd: srcDir, windowsHide: true })
     // review 12 Dec 2026: like the impact helper, below the game's priority
