@@ -10,8 +10,8 @@ preview_urls = false
 [vars]
 # Discord application "Orbhoarder" (public IDs, not secrets)
 DISCORD_CLIENT_ID = "1581440712896028683"
-DISCORD_GUILD_ID = ""
-DISCORD_ROLE_ID = ""
+DISCORD_GUILD_ID = "1581442326834716684"
+DISCORD_ROLE_ID = "1581442478987288606"
 # The builds repo the service fronts
 GITHUB_OWNER = "POE-Builds"
 GITHUB_REPO = "poe-builds"

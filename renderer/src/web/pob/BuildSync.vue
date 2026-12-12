@@ -39,9 +39,9 @@
           <i class="fab mr-1" :class="discord ? 'fa-discord' : 'fa-github'" />{{ status.signedIn ? status.login ?? (discord ? 'Discord user' : 'GitHub user') : 'Pasted token (from PoB)' }}
         </span>
         <button v-if="loginAvailable && !hud" class="ui-btn ui-btn-quiet ml-auto shrink-0" :disabled="Boolean(state.busy)"
-          :title="'Signs you out here and in PoB, then you sign in again with ' + (discord ? 'GitHub' : 'Discord')"
+          :title="'Signs you out here, then you sign in again with ' + (discord ? 'GitHub' : 'Discord')"
           @click="setLogin(discord ? 'github' : 'discord')">{{ discord ? 'Use GitHub instead' : 'Use Discord instead' }}</button>
-        <button v-if="status.signedIn" class="ui-btn ui-btn-quiet shrink-0" :class="{ 'ml-auto': !(loginAvailable && !hud) }" title="Sign out on this PC (PoB too)"
+        <button v-if="status.signedIn" class="ui-btn ui-btn-quiet shrink-0" :class="{ 'ml-auto': !(loginAvailable && !hud) }" :title="discord ? 'Sign out on this PC' : 'Sign out on this PC (PoB too)'"
           :disabled="Boolean(state.busy)" @click="send({ op: 'signOut' })">Sign out</button>
       </div>
       <div class="flex items-center gap-x-2" title="Your own folder in the builds folder. Only this folder is uploaded. Letters, numbers, _ - . only.">
@@ -51,7 +51,7 @@
         <span v-else class="truncate">{{ status.settings.player || '(not set)' }}</span>
       </div>
       <div v-if="folderMismatch" class="text-yellow-300">
-        <i class="fas fa-exclamation-triangle mr-1" />{{ discord ? 'With Discord sign-in' : 'With private builds' }} your folder must be your {{ discord ? 'Discord name' : 'GitHub name' }} ({{ status.login }}), or Push fails.
+        <i class="fas fa-exclamation-triangle mr-1" />{{ discord ? 'With Discord sign-in' : 'With private builds' }} your folder must be {{ status.login }}{{ discord ? '' : ' (your GitHub name)' }}, or Push fails.
         To use a friend's builds, pick them under <b>Player</b> in the build panel instead.
         <button class="btn-mini ml-1" @click="player = status.login ?? ''; savePlayer()">Set to {{ status.login }}</button>
       </div>

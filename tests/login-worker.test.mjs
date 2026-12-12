@@ -39,7 +39,7 @@ function makeEnv (over = {}) {
 }
 
 // fake Discord + GitHub; calls[] records GitHub requests
-function fakeNet ({ roles = ['222'], username = 'friendly', id = '999' } = {}) {
+function fakeNet ({ roles = ['222'], username = 'friendly', id = '999', dirs = {}, memberDown = false } = {}) {
   const calls = []
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(url)
@@ -47,12 +47,15 @@ function fakeNet ({ roles = ['222'], username = 'friendly', id = '999' } = {}) {
       return Response.json({ access_token: 'dacc', refresh_token: 'dref-' + Math.random(), expires_in: 604800 })
     }
     if (u.host === 'discord.com' && u.pathname === '/api/v10/users/@me/guilds/111/member') {
+      if (typeof memberDown === 'function' ? memberDown() : memberDown) return new Response('busy', { status: 503 })
       return Response.json({ roles, user: { id, username } })
     }
     if (u.host === 'api.github.com') {
       const body = init.body ? JSON.parse(init.body) : undefined
       calls.push({ method: init.method, path: u.pathname + u.search, body, auth: init.headers.Authorization })
       if (u.pathname === '/user') return Response.json({ login: 'Deathloom' })
+      const dir = /^\/repos\/POE-Builds\/poe-builds\/contents\/?(poe1|poe2)?$/.exec(u.pathname)
+      if (dir && init.method === 'GET') return Response.json((dirs[dir[1] ?? ''] ?? []).map(name => ({ name, type: 'dir' })))
       if (u.pathname.endsWith('/issues/5')) {
         return Response.json({ number: 5, user: { login: 'Deathloom' }, body: 'Selling\n\n<!-- loot-goblin-board:v1 -->\n\n<!-- orb-author:999:friendly -->' })
       }
@@ -91,8 +94,9 @@ test('device sign-in with the role gives tokens once; folder is the Discord user
   const tok = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: start.device_code }))).json()
   assert.ok(tok.access_token.startsWith('orb_'))
   assert.equal(tok.expires_in, 8 * 3600)
+  // a lost answer can be asked for again for a minute
   const again = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: start.device_code }))).json()
-  assert.equal(again.error, 'expired_token')
+  assert.equal(again.access_token, tok.access_token)
   const me = await (await call(env, '/user', { headers: { Authorization: 'Bearer ' + tok.access_token } })).json()
   assert.equal(me.login, 'friendly')
   // renew
@@ -190,4 +194,56 @@ test('helpers', async () => {
   const forged = mapPost({ user: { login: 'someone' }, body: addAuthor('x', '1', 'boss') }, 'Deathloom')
   assert.equal(forged.user.login, 'someone')
   assert.equal(issueQuery('?state=open&labels=auto-report&evil=1'), '?state=open&labels=auto-report')
+})
+
+test('a folder that already exists (or is someone else\'s) needs FOLDER_MAP', async () => {
+  fakeNet({ username: 'Bob', dirs: { poe1: ['bob', 'other'] } })
+  const env = makeEnv()
+  const { cb } = await signIn(env)
+  assert.equal(cb.status, 409)
+  // mapped by the group owner: fine
+  fakeNet({ username: 'Bob', dirs: { poe1: ['bob'] } })
+  const env2 = makeEnv({ FOLDER_MAP: JSON.stringify({ 999: 'bob' }) })
+  assert.equal((await signIn(env2)).cb.status, 200)
+  // a new name is claimed by the first Discord account; another account with it is refused
+  fakeNet({ username: 'newname', id: '1' })
+  const env3 = makeEnv()
+  assert.equal((await signIn(env3)).cb.status, 200)
+  fakeNet({ username: 'NewName', id: '2' })
+  assert.equal((await signIn(env3)).cb.status, 409)
+  // a folder FOLDER_MAP gave to someone else, and the root folders, are never handed out
+  fakeNet({ username: 'bob', id: '5' })
+  assert.equal((await signIn(makeEnv({ FOLDER_MAP: JSON.stringify({ 999: 'Bob' }) }))).cb.status, 409)
+  fakeNet({ username: 'poe2', id: '6' })
+  assert.equal((await signIn(makeEnv())).cb.status, 409)
+})
+
+test('pending sign-ins are capped per address', async () => {
+  fakeNet()
+  const env = makeEnv()
+  const start = (ip) => call(env, '/login/device/code', { ...form({ client_id: 'x' }), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'CF-Connecting-IP': ip } }).then(r => r.json())
+  for (let i = 0; i < 5; i++) assert.ok((await start('203.0.113.9')).device_code)
+  assert.equal((await start('203.0.113.9')).error, 'slow_down')
+  assert.ok((await start('198.51.100.7')).device_code)
+})
+
+test('renewal keeps the new Discord token when Discord is busy', async () => {
+  let down = false
+  fakeNet({ memberDown: () => down })
+  const env = makeEnv()
+  const { start } = await signIn(env)
+  const tok = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: start.device_code }))).json()
+  down = true
+  const fresh = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'refresh_token', refresh_token: tok.refresh_token }))).json()
+  assert.equal(fresh.expires_in, 600)
+  const me = await (await call(env, '/user', { headers: { Authorization: 'Bearer ' + fresh.access_token } })).json()
+  assert.equal(me.login, 'friendly')
+  down = false
+  const next = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'refresh_token', refresh_token: fresh.refresh_token }))).json()
+  assert.equal(next.expires_in, 8 * 3600)
+})
+
+test('an encoded slash can\'t leave your folder', () => {
+  assert.equal(writablePath('friendly/a%2F..%2F..%2Fpoe1%2Fother%2Fb.xml', 'friendly'), null)
+  assert.equal(writablePath('poe1/me/My%20Build.xml', 'me'), 'poe1/me/My%20Build.xml')
 })

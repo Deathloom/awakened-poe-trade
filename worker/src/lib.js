@@ -103,8 +103,7 @@ export function validFolder (name) {
 // have a folder under another name), else their Discord username
 export function folderFor (member, folderMapJson) {
   const id = member?.user?.id
-  let map = {}
-  try { map = JSON.parse(folderMapJson || '{}') || {} } catch { map = {} }
+  const map = folderMap(folderMapJson)
   if (typeof id === 'string' && validFolder(map[id])) return map[id]
   const name = member?.user?.username
   return validFolder(name) ? name : null
@@ -116,15 +115,34 @@ export function hasRole (member, roleId) {
 
 // A path under /contents/ that this player may write: poe1/<folder>/..., poe2/<folder>/...
 // or <folder>/... (sync without a root folder). Case-insensitive like Windows.
+// Returns the path to send on (rebuilt from the checked parts), or null.
 export function writablePath (rawPath, folder) {
-  if (typeof rawPath !== 'string' || !validFolder(folder)) return false
+  if (typeof rawPath !== 'string' || !validFolder(folder)) return null
   let parts
-  try { parts = rawPath.split('/').map(p => decodeURIComponent(p)) } catch { return false }
-  if (parts.some(p => p === '' || p === '.' || p === '..' || /[\\:\u0000-\u001f]/.test(p))) return false
+  try { parts = rawPath.split('/').map(p => decodeURIComponent(p)) } catch { return null }
+  if (parts.some(p => p === '' || p === '.' || p === '..' || /[\\/:\u0000-\u001f]/.test(p))) return null
   const f = folder.toLowerCase()
   const root = parts[0].toLowerCase()
-  if (root === 'poe1' || root === 'poe2') return parts.length >= 3 && parts[1].toLowerCase() === f
-  return parts.length >= 2 && root === f
+  const ok = (root === 'poe1' || root === 'poe2')
+    ? parts.length >= 3 && parts[1].toLowerCase() === f
+    : parts.length >= 2 && root === f
+  return ok ? parts.map(p => encodeURIComponent(p)).join('/') : null
+}
+
+// FOLDER_MAP as an object (Discord user id -> folder)
+export function folderMap (folderMapJson) {
+  try {
+    const map = JSON.parse(folderMapJson || '{}')
+    return map && typeof map === 'object' && !Array.isArray(map) ? map : {}
+  } catch { return {} }
+}
+
+// Folder names nobody gets from their Discord username: the root folders, and folders the
+// group owner gave to someone in FOLDER_MAP
+export function reservedFolder (folder, folderMapJson) {
+  const f = String(folder).toLowerCase()
+  if (f === 'poe1' || f === 'poe2') return true
+  return Object.values(folderMap(folderMapJson)).some(v => typeof v === 'string' && v.toLowerCase() === f)
 }
 
 // Who posted: GitHub says the service's own account, so the real poster is kept in a hidden

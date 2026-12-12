@@ -18,7 +18,7 @@
 import {
   ACCESS_SECONDS, REFRESH_SECONDS, DEVICE_SECONDS, randomCode, randomUserCode, validUserCode, secretOk,
   signToken, verifyToken, seal, unseal, folderFor, hasRole, writablePath, addAuthor, readAuthor, mapPost,
-  issueQuery, escapeHtml, parseForm
+  issueQuery, escapeHtml, parseForm, folderMap, reservedFolder, validFolder
 } from './lib.js'
 
 const DISCORD = 'https://discord.com/api/v10'
@@ -86,11 +86,16 @@ export class DeviceStore {
     if (op === 'create') {
       const keys = await this.storage.list({ prefix: 'd:' })
       let pending = 0
+      let fromIp = 0
       for (const [k, v] of keys) {
-        if (v.exp <= t) { await this.storage.delete(k); await this.storage.delete('u:' + v.uc) } else pending++
+        if (v.exp <= t) { await this.storage.delete(k); await this.storage.delete('u:' + v.uc) } else if (v.status === 'pending') {
+          pending++
+          if (d.ip && v.ip === d.ip) fromIp++
+        }
       }
-      if (pending >= 200) return json({ ok: false })
-      await this.storage.put('d:' + d.deviceCode, { uc: d.userCode, exp: t + DEVICE_SECONDS, status: 'pending' })
+      // a few sign-ins at a time per address, so nobody can fill the list and lock the group out
+      if (fromIp >= 5 || pending >= 2000) return json({ ok: false })
+      await this.storage.put('d:' + d.deviceCode, { uc: d.userCode, ip: d.ip, exp: t + DEVICE_SECONDS, status: 'pending' })
       await this.storage.put('u:' + d.userCode, d.deviceCode)
       return json({ ok: true })
     }
@@ -111,9 +116,20 @@ export class DeviceStore {
       const v = await this.storage.get(key)
       if (!v || v.exp <= t) return json({ status: 'expired' })
       if (v.status === 'pending') return json({ status: 'pending' })
-      await this.storage.delete(key)
+      // kept a minute after the first answer, in case that answer got lost on the way
+      if (v.takenAt && t - v.takenAt > 60) return json({ status: 'expired' })
+      if (!v.takenAt) await this.storage.put(key, { ...v, takenAt: t, exp: Math.min(v.exp, t + 61) })
       await this.storage.delete('u:' + v.uc)
       return json({ status: v.status, result: v.result })
+    }
+    // Builds folders handed out by Discord username: first Discord account to sign in with a
+    // name keeps it, so someone renamed later can't take over another player's folder
+    if (op === 'claim') {
+      const key = 'f:' + String(d.folder).toLowerCase()
+      const cur = await this.storage.get(key)
+      if (cur) return json({ sub: cur })
+      if (d.sub) await this.storage.put(key, d.sub)
+      return json({ sub: d.sub ?? null })
     }
     return json({ ok: false }, 404)
   }
@@ -143,16 +159,16 @@ async function discordMember (env, accessToken) {
 }
 
 // Our access + refresh tokens, answered like GitHub's token endpoint
-async function issueTokens (env, who, discordRefresh) {
+async function issueTokens (env, who, discordRefresh, accessSeconds = ACCESS_SECONDS) {
   const t = now()
-  const access = await signToken(env.ORB_SESSION_SECRET, { t: 'a', sub: who.sub, folder: who.folder, exp: t + ACCESS_SECONDS })
+  const access = await signToken(env.ORB_SESSION_SECRET, { t: 'a', sub: who.sub, folder: who.folder, exp: t + accessSeconds })
   const refresh = await signToken(env.ORB_SESSION_SECRET, {
-    t: 'r', sub: who.sub, exp: t + REFRESH_SECONDS, d: await seal(env.ORB_SESSION_SECRET, discordRefresh)
+    t: 'r', sub: who.sub, f: who.folder, exp: t + REFRESH_SECONDS, d: await seal(env.ORB_SESSION_SECRET, discordRefresh)
   })
   return {
     access_token: access,
     token_type: 'bearer',
-    expires_in: ACCESS_SECONDS,
+    expires_in: accessSeconds,
     refresh_token: refresh,
     refresh_token_expires_in: REFRESH_SECONDS
   }
@@ -160,11 +176,45 @@ async function issueTokens (env, who, discordRefresh) {
 
 const NOT_IN_GROUP = "Your Discord account doesn't have the group's role in its Discord server yet. Ask the group owner for it, then sign in again."
 
+// null when this Discord account may use the folder, else why not. A folder that came from
+// FOLDER_MAP is the group owner's choice. A username folder that already exists in the repo
+// (a friend's from GitHub sign-in) needs a FOLDER_MAP entry, so nobody takes over someone
+// else's builds by having the same name.
+async function folderProblem (env, member, folder) {
+  const id = member.user.id
+  if (folderMap(env.FOLDER_MAP)[id] === folder) return null
+  const taken = `The builds folder "${folder}" already belongs to someone else. Ask the group owner to give you a folder.`
+  if (reservedFolder(folder, env.FOLDER_MAP)) return taken
+  const claims = store(env)
+  const cur = await claims('claim', { folder })
+  if (cur.sub === id) return null
+  if (cur.sub) return taken
+  const lower = folder.toLowerCase()
+  const branch = encodeURIComponent(env.GITHUB_BRANCH || 'main')
+  for (const dir of ['', 'poe1', 'poe2']) {
+    const res = await gh(env, 'GET', `/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${dir}?ref=${branch}`)
+    if (res.status === 404) continue
+    if (!res.ok) throw new HttpError(503, 'GitHub is busy, try again in a minute')
+    const list = await res.json().catch(() => [])
+    if (Array.isArray(list) && list.some(e => e?.type === 'dir' && String(e.name).toLowerCase() === lower)) return taken
+  }
+  const won = await claims('claim', { folder, sub: id })
+  return won.sub === id ? null : taken
+}
+
 // ---- sign-in routes ----------------------------------------------------------
+// The caller's address, hashed (only used to cap pending sign-ins per address for 15 minutes)
+async function ipKey (request) {
+  const ip = request.headers.get('cf-connecting-ip') ?? ''
+  if (!ip) return ''
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('orb-ip:' + ip))
+  return [...new Uint8Array(h).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('')
+}
 async function deviceCode (request, env) {
   const deviceCode = randomCode()
   const userCode = randomUserCode()
-  const r = await store(env)('create', { deviceCode, userCode })
+  const ip = await ipKey(request)
+  const r = await store(env)('create', { deviceCode, userCode, ip })
   if (!r.ok) return json({ error: 'slow_down', error_description: 'Too many sign-ins at once. Try again in a few minutes.' })
   const verify = new URL('/device?code=' + userCode, request.url).toString()
   return json({ device_code: deviceCode, user_code: userCode, verification_uri: verify, verification_uri_complete: verify, expires_in: DEVICE_SECONDS, interval: 5 })
@@ -213,6 +263,11 @@ async function callback (request, env) {
     await finish('error', { message: 'Your Discord username can\'t be used as a folder name. Ask the group owner to add you to FOLDER_MAP.' })
     return page('Sign-in failed', '<p>Your Discord username can\'t be used as a builds folder name. Ask the group owner to set one for you.</p>', 400)
   }
+  const problem = await folderProblem(env, member, folder)
+  if (problem) {
+    await finish('error', { message: problem })
+    return page('Sign-in failed', `<p>${escapeHtml(problem)}</p>`, 409)
+  }
   const tokens = await issueTokens(env, { sub: member.user.id, folder }, tok.refresh_token)
   const ok = await finish('approved', tokens)
   if (!ok.ok) return page('Sign-in code expired', '<p>Start the sign-in again in Orbhoarder.</p>', 400)
@@ -237,12 +292,26 @@ async function tokenEndpoint (request, env) {
     if (!discordRefresh) return json({ error: 'bad_refresh_token', error_description: 'Your Discord sign-in has run out. Sign in again.' })
     const tok = await discordToken(env, { grant_type: 'refresh_token', refresh_token: discordRefresh })
     if (!tok) return json({ error: 'bad_refresh_token', error_description: 'Your Discord sign-in has run out. Sign in again.' })
-    const member = await discordMember(env, tok.access_token)
+    // Discord has now replaced the old refresh token, so a busy Discord must not lose the new one
+    let member
+    for (let i = 0; ; i++) {
+      try { member = await discordMember(env, tok.access_token); break } catch (e) {
+        if (!(e instanceof HttpError) || e.status !== 503) throw e
+        if (i >= 1) {
+          // role checked at the last renewal (at most 8 h ago); check again in 10 minutes
+          if (!validFolder(rt.f)) throw e
+          return json(await issueTokens(env, { sub: rt.sub, folder: rt.f }, tok.refresh_token, 600))
+        }
+        await new Promise(resolve => setTimeout(resolve, 1000))
+      }
+    }
     if (!member || member.user?.id !== rt.sub || !hasRole(member, env.DISCORD_ROLE_ID)) {
       return json({ error: 'not_in_group', error_description: NOT_IN_GROUP })
     }
     const folder = folderFor(member, env.FOLDER_MAP)
     if (!folder) return json({ error: 'sign_in_failed', error_description: 'No builds folder name for this Discord account.' })
+    const problem = await folderProblem(env, member, folder)
+    if (problem) return json({ error: 'sign_in_failed', error_description: problem })
     return json(await issueTokens(env, { sub: rt.sub, folder }, tok.refresh_token))
   }
   return json({ error: 'unsupported_grant_type' })
@@ -325,7 +394,8 @@ async function api (request, env, who) {
   }
 
   if ((mm = /^\/contents\/(.+)$/.exec(rest)) && (m === 'PUT' || m === 'DELETE')) {
-    if (!writablePath(mm[1], who.folder)) {
+    const target = writablePath(mm[1], who.folder)
+    if (!target) {
       return json({ message: `Only your own folder (${who.folder}) can be uploaded. Set your folder to ${who.folder} in Build sharing.` }, 403)
     }
     const b = await jsonBody(request)
@@ -341,7 +411,7 @@ async function api (request, env, who) {
     } else if (!out.sha) {
       return json({ message: 'sha missing' }, 400)
     }
-    return pass(await gh(env, m, `${base}/contents/${mm[1]}`, { body: out }))
+    return pass(await gh(env, m, `${base}/contents/${target}`, { body: out }))
   }
 
   if (rest === '/issues') {
