@@ -6,6 +6,7 @@
         @keydown.enter="suggestions[0] && add(suggestions[0])">
       <div v-if="suggestions.length" class="mt-1 rounded bg-gray-900">
         <button v-for="s of suggestions" :key="s.category + s.name + (s.variant ?? '')" class="w-full flex items-center gap-2 px-2 py-0.5 text-left hover:bg-gray-700" @click="add(s)">
+          <item-icon :name="s.name" :ns="asIconNs(s.ns)" size="w-4 h-4" />
           <span class="flex-1 truncate">{{ s.name }}<span v-if="s.variant" class="text-gray-500"> · {{ s.variant }}</span></span>
           <span class="text-gray-500">{{ s.category.replace(/-/g, ' ') }}</span>
           <span class="text-yellow-300 w-14 text-right">{{ money(s.chaos) }}</span>
@@ -26,6 +27,7 @@
       </div>
       <div v-for="r of rows" :key="r.key" class="py-0.5 border-t border-gray-800">
         <div class="flex items-center gap-2">
+          <item-icon :name="r.name" :ns="asIconNs(r.listing?.ns)" />
           <span class="flex-1 min-w-0 truncate" :title="r.label">{{ r.label }}</span>
           <input :value="r.qty" type="number" min="1" class="w-14 bg-gray-900 rounded px-1 text-right" title="How many you have"
             @change="edit(r.key, { qty: ($event.target as HTMLInputElement).valueAsNumber })">
@@ -56,12 +58,15 @@
 </template>
 
 <script setup lang="ts">
+import ItemIcon from '@/web/ui/ItemIcon.vue'
+import { asIconNs } from '@/web/ui/item-icon'
 import { gameKey } from '../game-storage'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { NinjaListing } from '@/web/background/Prices'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { useMarket } from './use-market'
 import { useCopyFeedback } from '../pob/market'
+import { offerUndo } from '../undo/undo'
 import { loadBulk, saveBulk, parseExchange, bulkRatio, bulkTotal, compareExchange, askEach, wtsLine, BULK_KEY, type BulkEntry } from './bulk-sell'
 
 const { all, divine, money, open, ninja, unit } = useMarket()
@@ -105,6 +110,8 @@ function remove (key: string) { setList(list.value.filter(e => keyOf(e) !== key)
 const confirmClear = ref(false)
 function clearAll () {
   if (!confirmClear.value) { confirmClear.value = true; setTimeout(() => { confirmClear.value = false }, 3000); return }
+  const was = list.value
+  offerUndo(`Bulk list cleared (${was.length})`, () => { setList(was) })
   setList([])
   confirmClear.value = false
 }

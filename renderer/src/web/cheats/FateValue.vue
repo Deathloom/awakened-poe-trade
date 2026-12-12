@@ -45,9 +45,7 @@ const helpOpen = ref(false)
 
 // prices: the app's shared poe.ninja download (main /proxy cache), like the Thread planner
 const ninja = usePoeninja()
-ninja.queuePricesFetch()
-const timer = setInterval(() => { ninja.queuePricesFetch() }, 10 * 60_000)
-onUnmounted(() => clearInterval(timer))
+onUnmounted(ninja.keepPricesFresh())
 
 const rows = computed(() => {
   if (ninja.dbVersion.value < 0) return valueFates(FATE_OUTCOMES, () => null)

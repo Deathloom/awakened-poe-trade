@@ -58,6 +58,20 @@ export function panelForGame (id: AllPanelId, game: Game): boolean {
   return game !== 'poe2' || !allPanelDef(id).poe1Only
 }
 
+// Deathloom fork (Gerhard 12 Dec 2026: "can no longer follow the passive tree step
+// by step"): the tree map, Build progress and Lab trials step along the levelling
+// plan, which only the levelling planner (PobNext) loads. PoE1's Levelling guide
+// panel has the planner in it; PoE2's is the campaign guide alone. So in PoE2 the
+// planner runs hidden whenever one of those panels shows, guide or not.
+export function guideRunsPlanner (game: Game): boolean {
+  return game !== 'poe2'
+}
+// shows(id): the panel is in the layout and shown in this window
+export function needsHiddenPlanner (shows: (id: AllPanelId) => boolean, game: Game): boolean {
+  const wants = shows('tree') || shows('progress') || shows('lab')
+  return wants && !(guideRunsPlanner(game) && shows('guide'))
+}
+
 export interface LayoutItem { id: AllPanelId, h: number }
 export interface LayoutCol { w: number, items: LayoutItem[] }
 export interface AllLayout { v: 1, cols: LayoutCol[] }
@@ -65,7 +79,7 @@ export interface AllLayout { v: 1, cols: LayoutCol[] }
 export type PresetId = 'levelling' | 'mapping' | 'trader'
 export const PRESETS: ReadonlyArray<{ id: PresetId, label: string, title: string }> = [
   { id: 'levelling', label: 'Levelling', title: 'Guide big, tree map, build progress, pace, Lab and bench recipes, trades and cheat sheets' },
-  { id: 'mapping', label: 'Mapping', title: 'Atlas tree, tree map, This session, Farming, Map mods, Boss readiness, price alerts, cheat sheets and trades' },
+  { id: 'mapping', label: 'Mapping', title: 'Build and tree map; This session, Map mods (PoE2: Boss readiness) and Farming; atlas tree (PoE2: Build progress), cheat sheets and price alerts' },
   { id: 'trader', label: 'Trader', title: 'Trade companion, price alerts, Market search, Market and Bulk sell' }
 ]
 
@@ -90,19 +104,29 @@ const LEVELLING: Record<Game, Spec> = {
   ]
 }
 
-// Mapping: atlas tree and the tree map (you still level in maps), the session with
-// Farming and the map mods, boss readiness as the build at a glance, price alerts,
-// cheat sheets and trades. Loot split is one click away (Add panel) for parties.
+// Mapping (Gerhard, 10 Dec 2026): Build and the tree map on the left, This
+// session in the middle with the two panels used on every map, the atlas tree
+// and cheat sheets on the right. Middle picks: Map mods (is this map safe for my
+// build) and Farming (profit per map, what this strategy makes) in PoE1; PoE2 has
+// no Map mods or atlas tree panel yet, so Farming and Boss readiness (is the
+// build ready for this tier's bosses). Trades, alerts and Loot split are one
+// click away (Add panel). Saved Mapping layouts are not touched.
+// 11 Dec (Gerhard agreed): the trees taller (maps you look at), Map mods shorter
+// (mostly a set-up list), and a thin Price alerts strip under the cheat sheets.
 const MAPPING: Record<Game, Spec> = {
   poe1: [
-    [0.34, [['atlas', 0.55], ['tree', 0.45]]],
-    [0.33, [['session', 0.4], ['farm', 0.3], ['mods', 0.3]]],
-    [0.33, [['boss', 0.25], ['alerts', 0.15], ['cheats', 0.35], ['trades', 0.25]]]
+    [0.34, [['gear', 0.45], ['tree', 0.55]]],
+    [0.33, [['session', 0.45], ['mods', 0.25], ['farm', 0.3]]],
+    [0.33, [['atlas', 0.55], ['cheats', 0.35], ['alerts', 0.1]]]
   ],
+  // PoE2 (Gerhard 11 Dec, PoE2 1.0: "match the PoE1 mapping layout"): the same
+  // columns, sizes and order as PoE1. PoE2 has no Map mods or Atlas tree panel
+  // yet, so Boss readiness takes the Map mods slot and Build progress the
+  // Atlas tree slot.
   poe2: [
-    [0.34, [['tree', 0.55], ['session', 0.45]]],
-    [0.33, [['farm', 0.45], ['boss', 0.25], ['split', 0.3]]],
-    [0.33, [['alerts', 0.15], ['cheats', 0.5], ['trades', 0.35]]]
+    [0.34, [['gear', 0.45], ['tree', 0.55]]],
+    [0.33, [['session', 0.45], ['boss', 0.25], ['farm', 0.3]]],
+    [0.33, [['progress', 0.55], ['cheats', 0.35], ['alerts', 0.1]]]
   ]
 }
 

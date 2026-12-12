@@ -4,20 +4,24 @@
 import { shallowRef } from 'vue'
 import type { GroupFilesState } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
-import { AppConfig } from '@/web/Config'
+import { AppConfig, moduleEnabled } from '@/web/Config'
 import { gameKey } from '../game-storage'
 import { loadCharLevels, currentChar, progressOf, campaignMs, CHAR_LEVELS_KEY } from '../companion/char-level'
 import { parseWants, BOARD_WANTS_KEY } from './matching'
-import type { RaceCard, SharedShopping } from './group-share'
+import type { GroupStatus, RaceCard, SharedShopping, SharedStatus, SharedWeek } from './group-share'
+import { FARM_RUNS_KEY, loadFarmRuns, loadSetups, mergeRuns, runsFromSession, weeklyReport } from '../market-history/market-tools'
+import { loadMapCost, loadPlaySession } from '../companion/play-session'
+import { currentGoalShare, GOAL_BOARD_KEY } from './goal-board-store'
+import type { GoalShare } from './goal-board'
 
 export const GROUP_SHARE_KEY = 'deathloom.group-share.v1'
-export interface GroupShareSettings { race: boolean, shopping: boolean }
+export interface GroupShareSettings { race: boolean, shopping: boolean, goals: boolean, week: boolean }
 
 function readSettings (): GroupShareSettings {
   try {
     const v = JSON.parse(localStorage.getItem(GROUP_SHARE_KEY) ?? 'null')
-    return { race: v?.race === true, shopping: v?.shopping === true }
-  } catch { return { race: false, shopping: false } }
+    return { race: v?.race === true, shopping: v?.shopping === true, goals: v?.goals === true, week: v?.week === true }
+  } catch { return { race: false, shopping: false, goals: false, week: false } }
 }
 export const groupShare = shallowRef<GroupShareSettings>(readSettings())
 export const groupFiles = shallowRef<GroupFilesState>({ available: false, own: '', files: [] })
@@ -27,7 +31,10 @@ function listen () {
   if (listening) return
   listening = true
   Host.onEvent('MAIN->CLIENT::group-files', (s) => { groupFiles.value = s })
-  window.addEventListener('storage', (e) => { if (e.key === GROUP_SHARE_KEY) groupShare.value = readSettings() })
+  window.addEventListener('storage', (e) => {
+    if (e.key === GROUP_SHARE_KEY) groupShare.value = readSettings()
+    if (e.key === gameKey(GROUP_STATUS_KEY)) ownStatus.value = readOwnStatus()
+  })
 }
 export function listGroupFiles () {
   listen()
@@ -61,11 +68,44 @@ export function currentShopping (now = Date.now()): SharedShopping {
   return { game: gameOf(), league: leagueOf(), names: names.slice(0, 100), at: now }
 }
 
+// backlog #39: your own status chip (this PC, per game); null = none shared
+export const GROUP_STATUS_KEY = 'deathloom.group-status.v1'
+function readOwnStatus (): { status: GroupStatus, note: string, at: number } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(gameKey(GROUP_STATUS_KEY)) ?? 'null')
+    return v && ['ready', 'trade', 'afk'].includes(v.status) ? { status: v.status, note: typeof v.note === 'string' ? v.note.slice(0, 60) : '', at: Number(v.at) || 0 } : null
+  } catch { return null }
+}
+export const ownStatus = shallowRef(readOwnStatus())
+export function setOwnStatus (status: GroupStatus | null, note = '') {
+  const v = status ? { status, note: note.trim().slice(0, 60), at: Date.now() } : null
+  ownStatus.value = v
+  try {
+    if (v) localStorage.setItem(gameKey(GROUP_STATUS_KEY), JSON.stringify(v))
+    else localStorage.removeItem(gameKey(GROUP_STATUS_KEY))
+  } catch {}
+  if (v) {
+    send('status', { game: gameOf(), ...v })
+  } else {
+    lastSent.delete('status')
+    Host.sendEvent({ name: 'CLIENT->MAIN::group-files', payload: { op: 'remove', kind: 'status' } })
+  }
+}
+
 // sends a file only when its content (not the time) changed since the last send
 const lastSent = new Map<string, string>()
-function send (kind: 'race' | 'shopping', data: (RaceCard | SharedShopping) | null) {
+// backlog #40: your last 7 days of farming (totals only), for the group recap
+export function currentWeek (now = Date.now()): SharedWeek | null {
+  const runs = mergeRuns(loadFarmRuns(), runsFromSession(loadPlaySession().maps, loadMapCost(), undefined, loadSetups()))
+  const w = weeklyReport(runs, now, 1)
+  if (!w) return null
+  return { game: gameOf(), league: leagueOf(), maps: w.maps, hours: Math.round(w.hours * 10) / 10, profit: Math.round(w.profit), best: w.strategies[0]?.name ?? '', at: now }
+}
+
+function send (kind: 'race' | 'shopping' | 'goals' | 'status' | 'week', data: (RaceCard | SharedShopping | GoalShare | SharedStatus | SharedWeek) | null) {
   if (!data) return
-  const sig = JSON.stringify({ ...data, at: 0 })
+  // a status set again counts as new (its time is what friends see)
+  const sig = JSON.stringify(kind === 'status' ? data : { ...data, at: 0 })
   if (lastSent.get(kind) === sig) return
   lastSent.set(kind, sig)
   Host.sendEvent({ name: 'CLIENT->MAIN::group-files', payload: { op: 'write', kind, data: data as unknown as Record<string, unknown> } })
@@ -74,13 +114,23 @@ export function publishNow () {
   const s = groupShare.value
   if (s.race) send('race', currentRaceCard())
   if (s.shopping) send('shopping', currentShopping())
+  if (s.goals) send('goals', currentGoalShare())
+  if (s.week) {
+    const w = currentWeek()
+    // no maps in the last 7 days: take the old totals down
+    if (w) send('week', w)
+    else if (lastSent.get('week') !== 'none') {
+      lastSent.set('week', 'none')
+      Host.sendEvent({ name: 'CLIENT->MAIN::group-files', payload: { op: 'remove', kind: 'week' } })
+    }
+  }
 }
 
 export function setGroupShare (patch: Partial<GroupShareSettings>) {
   const next = { ...groupShare.value, ...patch }
   groupShare.value = next
   try { localStorage.setItem(GROUP_SHARE_KEY, JSON.stringify(next)) } catch {}
-  for (const kind of ['race', 'shopping'] as const) {
+  for (const kind of ['race', 'shopping', 'goals', 'week'] as const) {
     if (patch[kind] === false) {
       lastSent.delete(kind)
       Host.sendEvent({ name: 'CLIENT->MAIN::group-files', payload: { op: 'remove', kind } })
@@ -94,9 +144,11 @@ export function startGroupSharePublisher () {
   listen()
   // the Shopping list changed in another window, or a setting changed there
   window.addEventListener('storage', (e) => {
-    if (e.key === gameKey(BOARD_WANTS_KEY) || e.key === GROUP_SHARE_KEY || e.key === CHAR_LEVELS_KEY) publishNow()
+    if (e.key === gameKey(BOARD_WANTS_KEY) || e.key === gameKey(GOAL_BOARD_KEY) || e.key === GROUP_SHARE_KEY || e.key === CHAR_LEVELS_KEY || e.key === gameKey(FARM_RUNS_KEY)) publishNow()
   })
   // levels are recorded in this window: check now and then (a send only when something changed)
-  setInterval(publishNow, 5 * 60_000)
-  setTimeout(publishNow, 60_000)
+  // W15: not while Friends is switched off in Settings → Switchboard
+  const timed = () => { if (moduleEnabled('friends')) publishNow() }
+  setInterval(timed, 5 * 60_000)
+  setTimeout(timed, 60_000)
 }

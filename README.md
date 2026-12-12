@@ -18,7 +18,7 @@ If you already use Awakened PoE Trade or PoE Overlay, close it first, because th
 
 ## What it does
 
-**Everything Awakened PoE Trade does:** price check (Ctrl+D, the Check key: maps get the map check, and every card has an Open as… switch for the loot filter rule, wiki, poedb and the rest), trade site search, poe.ninja prices, chat command hotkeys.
+**Everything Awakened PoE Trade does:** price check (Ctrl+D, the Check key: press it again on a map, waystone or essence for its map mods or essence info, and every card has an Open as… switch for the loot filter rule, wiki, poedb and the rest), trade site search, poe.ninja prices, chat command hotkeys.
 
 **Added in Orbhoarder:**
 
@@ -29,6 +29,7 @@ If you already use Awakened PoE Trade or PoE Overlay, close it first, because th
 | **Build sharing** | Cloud button in the build panel: sign in with GitHub, Pull / Push / Sync now. Builds sync automatically when Orbhoarder starts and after you change them. Same sign-in as the PoB window. |
 | **Import builds** | Import button in the build panel: paste a PoB code or a pobb.in / poe.ninja / pastebin / maxroll link and save it to your folder, without opening PoB. |
 | **Open PoB** (Ctrl+P) | Opens Orbhoarder's own Path of Building. |
+| **Jump to anything** (Ctrl+K) | Type a few letters of any tab, tool or setting and press Enter to go there, in the Orbhoarder window or over the game. Change the key in Settings → Hotkeys. |
 | **Campaign guide** (Ctrl+H) | Route for acts 1–10. It moves forward as you enter zones. |
 | **Trade companion** (Ctrl+B) | Opens on an incoming trade whisper, with Invite / Trade / Thanks / Kick buttons. They copy the command to the clipboard, or send it if you turn that on. |
 | **Ledger** | What you sold and bought per currency, per league. |
@@ -44,11 +45,13 @@ If you already use Awakened PoE Trade or PoE Overlay, close it first, because th
 | **Search strings** | Build panel → Notes: ready-made stash and vendor searches for your build (gems, links, map mods you can't run), plus **Make your own**: pick links and socket colours, movement speed, life, resistances and more, see it fit the game's 50 characters, save it, and give it a hotkey. |
 | **Craft tab** | In the Orbhoarder window. **Crafting simulator**: pick a base, item level and influence, tick the mods you want, and see the chance per try, average tries and cost for Chaos Orbs, Alteration/Augmentation, Alteration + Regal and essences (spawn weights from Path of Building's game data, prices from poe.ninja). **Timeless jewels**: pick a jewel, conqueror, seed and socket to see every passive it changes (Path of Building's own data), and find that seed on the trade site; or **Find seeds**: pick what you want (a passive on one notable, or a stat on N notables in the radius) and get the seeds that give it. |
 | **Compare builds** | Pick two builds (yours or a friend's) and see the differences: stats, gear mods per slot, gems and passive tree. Read-only. |
+| **Build card** | Build panel → Tree tab → **card** button (top right; also on the tree map): a picture of your build (stats, gear, passive tree) to copy into Discord or save as a PNG. |
+| **Odd items** | The price check shows what an unidentified unique is worth once identified (every unique on its base, or the range of a Watcher's Eye / Forbidden / Timeless jewel), whether a Harvest swap of an essence, fossil, catalyst or Delirium Orb is worth it, a Cluster type picker for cluster jewels, and a trade search for items not in the data yet. |
 | **Map warnings for your build** | The map check marks mods dangerous for your active PoB build (reflect for melee, no regen, less max res vs your over-cap, curses, …; hover for why) and greys the rest. Settings → Maps to turn it off. |
 | **Where panels show** | Per panel: in game, in the overlay and/or in the Orbhoarder window. |
 | **PoE2 mode** (beta) | Settings → General → Game: switch to Path of Exile 2. Finds the PoE2 window, log and config, lists PoE2 trade leagues and price checks PoE2 items on the PoE2 trade site (search, bulk exchange, filters; from Exiled Exchange 2). English game client only for now. Quick poe.ninja prices for currency, runes, soul cores, uniques and more. **Path of Building (PoE2)**: Settings → Path of Building, the tray menu or the Open Path of Building hotkey opens the official PoB for PoE2 (downloaded once at a pinned release); paste a build link or PoB code there to open it. |
 
-Shift+Space opens the full overlay. Hover the menu icons to see their names and hotkeys, or press **?** for a quick how-to. The Orbhoarder window's **Help** tab has the full help, an FAQ and links to build guides.
+Shift+Space opens the full overlay. If the overlay or a panel ever keeps your mouse, **Ctrl+Alt+Space** (or the tray menu's Give clicks back to the game) hands every click back to the game. Settings → **Switchboard** turns off tools you don't use (no hotkeys, no background checks), with Mapper, Levelling, Trader and Price check only presets. Hover the menu icons to see their names and hotkeys, or press **?** for a quick how-to. The Orbhoarder window's **Help** tab has the full help, an FAQ and links to build guides.
 
 ## Setting it up
 
@@ -105,16 +108,22 @@ How this fork is kept up to date:
 
 ## Credits and licence
 
+**All credits and licences are in [CREDITS.md](./CREDITS.md)** (same list as Settings → Credits and licences in the app). Summary:
+
 MIT, same as upstream; see [LICENSE](./LICENSE). The original app is © Alexander Drozdov (SnosMe) and the [Awakened PoE Trade contributors](https://github.com/SnosMe/awakened-poe-trade/graphs/contributors).
 
-PoE2 price check data and code come from [Exiled Exchange 2](https://github.com/Kvan7/exiled-exchange-2) (MIT, © Alexander Drozdov and the Exiled Exchange 2 contributors), kept apart in `renderer/src/poe2/` and `renderer/public/data/poe2/`. Path of Building for PoE2 is the official [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT), downloaded unchanged from its repository at the release pinned in `main/src/pob/pob2-lite.ts`.
+PoE2 price check data and code come from [Exiled Exchange 2](https://github.com/Kvan7/exiled-exchange-2) (MIT, © Alexander Drozdov and the Exiled Exchange 2 contributors), kept apart in `renderer/src/poe2/` and `renderer/public/data/poe2/`. Path of Building for PoE2 is the official [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT), downloaded unchanged from its repository at the release pinned in `main/src/pob/pob2-pin.ts`.
 
-Some features are ideas from [woke-poe-trade](https://github.com/guybnd/woke-poe-trade) (MIT, © Alexander Drozdov and contributors), rewritten for Orbhoarder without copying its code: the instant poe.ninja price card, the mod tier list and the listing sort/bait marks/Low ≈ High in the price check (its tier data is built from the [RePoE fork](https://github.com/repoe-fork) export of the game files, `tools/gen-mod-tiers.mjs`), and the Build progress jewel finders (Megalomaniac, Watcher's Eye, Forbidden Flame/Flesh). The loot filter editor (hotkey on an item → its rule → hide / re-tier / undo) is an idea from woke-poe-trade and [Vlad-Linnik/awakened-poe-trade-loot-filter](https://github.com/Vlad-Linnik/awakened-poe-trade-loot-filter) (MIT), also written fresh.
+Some features are ideas from [woke-poe-trade](https://github.com/guybnd/woke-poe-trade) (MIT, © Alexander Drozdov and contributors), rewritten for Orbhoarder without copying its code: the instant poe.ninja price card, the mod tier list and the listing sort/bait marks/Low ≈ High in the price check (its tier data and PoE1 spawn weights are built from the [RePoE fork](https://github.com/repoe-fork) export of the game files, MIT, © 2016 brather1ng, licence in `renderer/public/data/LICENSE-RePoE.md`; `tools/gen-mod-tiers.mjs`, and the app refreshes it by itself after a game patch), and the Build progress jewel finders (Megalomaniac, Watcher's Eye, Forbidden Flame/Flesh). The loot filter editor (hotkey on an item → its rule → hide / re-tier / undo) is an idea from woke-poe-trade and [Vlad-Linnik/awakened-poe-trade-loot-filter](https://github.com/Vlad-Linnik/awakened-poe-trade-loot-filter) (MIT), also written fresh.
 
 The Divine re-roll odds in Craft and Profit → Div cards and Disenchant are ideas from the Codex of [Vlad-Linnik/awakened-poe-trade-loot-filter](https://github.com/Vlad-Linnik/awakened-poe-trade-loot-filter) (MIT, © Alexander Drozdov and contributors), rewritten for Orbhoarder without copying its code. The card list (set sizes and rewards, game data © Grinding Gear Games) was first taken from that fork's card snapshot.
 
 Drop levels and drop sources in the price check come from the item tables of the [PoE community wiki](https://www.poewiki.net/) and the [PoE2 community wiki](https://www.poe2wiki.net/), whose text is [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/): Orbhoarder is free and non-commercial, the text is shortened (markup removed), and `renderer/public/data/wiki-drops.json` and `renderer/public/data/poe2/wiki-drops.json` stay under that licence (`tools/gen-wiki-drops.mjs`, idea from woke-poe-trade's drop data, written fresh).
 
+Item value tiers in the price check ("worth picking up") come from [NeverSink's Indepth Loot Filter](https://github.com/NeverSinkDev/NeverSink-Filter) and its [PoE2 version](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) (MIT, © NeverSink; notice in `renderer/public/data/NEVERSINK-LICENSE.txt`). Only the tier lists are read: the app downloads the filter from NeverSink's GitHub at most once a day per game, and ships a copy (`tools/gen-neversink-tiers.mjs`) for when it is offline.
+
 Also relies on [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [libuiohook](https://github.com/kwhat/libuiohook), [RePoE](https://github.com/brather1ng/RePoE), [poeprices.info](https://www.poeprices.info/) and [poe.ninja](https://poe.ninja/).
+
+**Art.** Orbhoarder's own art (the logo, the icon set in `renderer/public/icons`, made by `tools/gen-icons.mjs`) is original, drawn for Orbhoarder and never traced from or based on Grinding Gear Games' art; it is MIT like the code. No GGG art is bundled in the app or committed to this repository: item and currency icons are loaded at run time from GGG's CDN (web.poecdn.com, as the trade site and poe.ninja hand them out), and the passive tree background comes from your own local Path of Building copy. See `renderer/public/icons/README.md`.
 
 Game data and images © Grinding Gear Games.

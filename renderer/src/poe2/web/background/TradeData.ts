@@ -1,6 +1,7 @@
 import { readonly, shallowRef } from "vue";
 import { createGlobalState } from "@vueuse/core";
 import { Host } from "@/web/background/IPC";
+import { onPriceTick } from "@/web/background/price-tick";
 
 // from Prices.ts, but longer periods since maybe would slowdown ui more
 const RETRY_INTERVAL_MS = 30 * 60 * 1000; // 30 min, try to get new stuff
@@ -190,10 +191,8 @@ export const useTradeData = createGlobalState(() => {
     lastInterestTime = Date.now();
   }
 
-  // TODO: remove possibly, if this is laggy then don't want to load at random times
-  setInterval(() => {
-    load();
-  }, RETRY_INTERVAL_MS);
+  // Deathloom fork (audit 3 Dec): on the shared price clock (web/background/price-tick.ts)
+  onPriceTick(RETRY_INTERVAL_MS, () => { load(); });
 
   return {
     isLoading,

@@ -7,9 +7,10 @@ import type { InstantCardData } from './instant-card'
 // Exchange-style items: stackables (currency, cards, fragments, scarabs, essences,
 // oils…) and captured beasts. Gear, gems and uniques keep the full window.
 export function isInstantCandidate (item: ParsedItem): boolean {
+  if (item.category === ItemCategory.CapturedBeast) return true
   if (item.rarity === ItemRarity.Unique) return false
   if (item.category === ItemCategory.Gem) return false
-  return item.stackSize != null || item.category === ItemCategory.CapturedBeast
+  return item.stackSize != null
 }
 
 export function poe1CardData (item: ParsedItem): InstantCardData | null {

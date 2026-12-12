@@ -94,6 +94,29 @@ test('ready-made layouts: valid, per game, no PoE1-only panels in PoE2', () => {
   const lev = panels.presetLayout('levelling', 'poe1').cols.flatMap(c => c.items.map(i => i.id))
   assert.ok(!lev.includes('market') && !lev.includes('atlas'))
   assert.ok(lev[0] === 'guide')
+  // Mapping keeps Build (gear, gems, tree) in both games (lost on 1 Dec, back 4 Dec)
+  for (const game of GAMES) assert.ok(panels.presetLayout('mapping', game).cols.some(c => c.items.some(i => i.id === 'gear')), `mapping ${game} has Build`)
+  // Mapping (Gerhard 10 Dec): left Build + tree map, middle This session + 2, right atlas tree (PoE1) + cheat sheets
+  for (const game of GAMES) {
+    const cols = panels.presetLayout('mapping', game).cols.map(c => c.items.map(i => i.id))
+    assert.deepEqual(cols[0], ['gear', 'tree'], `mapping ${game} left`)
+    assert.equal(cols[1][0], 'session', `mapping ${game} middle`)
+    assert.equal(cols[1].length, 3, `mapping ${game} middle has two more`)
+    assert.deepEqual(cols[2], game === 'poe1' ? ['atlas', 'cheats', 'alerts'] : ['progress', 'cheats', 'alerts'], `mapping ${game} right`)
+  }
+  // PoE2 Mapping matches PoE1's (Gerhard 11 Dec): same columns, sizes and order;
+  // only the PoE1-only panels swap (Map mods -> Boss readiness, Atlas tree -> Build progress)
+  const swap = { mods: 'boss', atlas: 'progress' }
+  const p1 = panels.presetLayout('mapping', 'poe1')
+  const p2 = panels.presetLayout('mapping', 'poe2')
+  assert.deepEqual(p2.cols.map(c => c.w), p1.cols.map(c => c.w), 'mapping widths match')
+  assert.deepEqual(p2.cols.map(c => c.items.map(i => i.h)), p1.cols.map(c => c.items.map(i => i.h)), 'mapping heights match')
+  assert.deepEqual(p2.cols.map(c => c.items.map(i => i.id)), p1.cols.map(c => c.items.map(i => swap[i.id] ?? i.id)), 'mapping panels match')
+  for (const game of GAMES) {
+    for (const c of panels.presetLayout('mapping', game).cols) {
+      for (const i of c.items) assert.ok(panels.panelForGame(i.id, game), `mapping ${game}: ${i.id} shown`)
+    }
+  }
   const trader = panels.presetLayout('trader', 'poe2').cols.flatMap(c => c.items.map(i => i.id))
   for (const id of ['trades', 'search', 'market', 'bulk']) assert.ok(trader.includes(id), id)
 })
@@ -105,4 +128,24 @@ test('overlay menu follows the window tab order', () => {
   assert.ok(names.widgetOrder('trade-companion') < names.widgetOrder('cheat-sheets'))
   assert.equal(names.widgetOrder('settings'), names.PANEL_ORDER.length)
   for (const p of Object.values(names.WIDGET_PANEL)) assert.ok(p in names.PANEL_NAMES)
+})
+
+// Gerhard 12 Dec 2026: the PoE2 tree map stopped stepping along the levelling
+// order in the Levelling layout. PoE2's guide panel has no levelling planner, so
+// the All tab must run it hidden there (PoE1's guide panel has it built in).
+test('All tab: the levelling planner runs for the tree map in both games', () => {
+  const shows = ids => id => ids.includes(id)
+  for (const game of ['poe1', 'poe2']) {
+    const lev = panels.presetLayout('levelling', game)
+    const inLev = lev.cols.flatMap(c => c.items.map(it => it.id))
+    assert.ok(inLev.includes('tree'), `${game} Levelling has the tree map`)
+    const hidden = panels.needsHiddenPlanner(shows(inLev), game)
+    const guideHasIt = inLev.includes('guide') && panels.guideRunsPlanner(game)
+    assert.ok(hidden || guideHasIt, `${game} Levelling layout: the tree map gets the plan`)
+  }
+  assert.equal(panels.needsHiddenPlanner(shows(['guide', 'tree', 'progress']), 'poe2'), true)
+  assert.equal(panels.needsHiddenPlanner(shows(['guide', 'tree', 'progress']), 'poe1'), false)
+  assert.equal(panels.needsHiddenPlanner(shows(['gear', 'tree']), 'poe1'), true)
+  assert.equal(panels.needsHiddenPlanner(shows(['gear', 'lab']), 'poe2'), true)
+  assert.equal(panels.needsHiddenPlanner(shows(['guide', 'cheats']), 'poe2'), false)
 })

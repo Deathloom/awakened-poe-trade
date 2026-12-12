@@ -102,7 +102,7 @@
             :key="influence.value"
             :filter="influence"
             :text="influence.value"
-            :img="`/images/influence-${influence.value}.png`"
+            :img="`/icons/influence-${influence.value.toLowerCase()}.svg`"
           />
         </template>
         <!-- Implicitly should only be tier or plain unid from create-item-filters -->

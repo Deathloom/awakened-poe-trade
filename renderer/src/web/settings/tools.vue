@@ -8,7 +8,7 @@
         <button class="ml-auto ui-btn" :disabled="busy === 'health'" @click="runHealth">
           <i class="fas fa-stethoscope mr-1" :class="{ 'fa-spin': busy === 'health' }" />{{ health ? 'Check again' : 'Check now' }}</button>
       </div>
-      <div class="text-gray-500 mb-1">Checks what Orbhoarder needs: the game's files, Path of Building, sign-in, internet and hotkeys. Use it when something doesn't work, or a friend asks why.</div>
+      <div class="text-gray-500 mb-1">Checks what Orbhoarder needs: the game's files, Path of Building (PoE1 and PoE2), sign-in, internet, hotkeys and screen reading. It runs each time you open this page; use it when something doesn't work, or a friend asks why.</div>
       <div v-for="h of allHealth" :key="h.name" class="flex gap-x-2 py-0.5">
         <i class="fas mt-0.5 w-4" :class="h.ok ? 'fa-check text-green-400' : h.warn ? 'fa-exclamation-triangle text-yellow-400' : 'fa-times text-red-400'" />
         <div class="flex-1"><div>{{ h.name }}</div><div class="text-gray-500">{{ h.detail }}</div></div>
@@ -38,6 +38,17 @@
         </div>
       </div>
       <div v-if="backupMsg" class="mt-1" :class="backupErr ? 'text-red-400' : 'text-green-400'">{{ backupMsg }}</div>
+      <!-- backlog #44: copies made before each update -->
+      <div class="mt-3">
+        <div class="mb-1">Before each update</div>
+        <div class="text-gray-500 mb-1">Orbhoarder keeps a copy of your settings and panel data from just before each of the last 3 updates, in its own folder. If an update lost or broke something, restore the copy from before it.</div>
+        <div v-if="!snapshots.length" class="text-gray-500 italic">No copies yet: the first is made when the next update downloads.</div>
+        <div v-for="s of snapshots" :key="s.name" class="flex items-center gap-x-2 py-0.5">
+          <i class="fas fa-history text-gray-500 w-4" />
+          <span class="flex-1">Before {{ s.version }} <span class="text-gray-500">({{ snapshotDate(s.at) }})</span></span>
+          <button class="ui-btn" :disabled="busy === 'backup'" @click="openSnapshot(s.name)"><i class="fas fa-file-import mr-1" />Restore…</button>
+        </div>
+      </div>
     </div>
     <hr class="mb-4 mx-8 border-gray-700">
 
@@ -47,6 +58,13 @@
       <div class="text-gray-500 mb-2">Saves one .zip with the app log, system info, the health check and your settings, to attach to a bug report. Your Windows user name, account and character names, sign-in tokens, the phone key and LAN addresses are taken out first. Nothing is sent: you choose where to save it and who gets it.</div>
       <button class="ui-btn" :disabled="busy === 'diagnostics'" @click="saveDiagnostics"><i class="fas fa-file-archive mr-1" />{{ busy === 'diagnostics' ? 'Collecting…' : 'Save diagnostics…' }}</button>
       <div v-if="diagMsg" class="mt-1" :class="diagErr ? 'text-red-400' : 'text-green-400'">{{ diagMsg }}</div>
+    </div>
+    <!-- Deathloom fork (error log): where errors and scan misreads are written -->
+    <div class="mb-4">
+      <div class="text-base mb-1">Error log</div>
+      <div class="text-gray-500 mb-2">Errors, warnings and lines a map, waystone or essence scan couldn't read are also written to a log file, so a bug can be looked at later. It is capped at about 3 MB (the oldest part is dropped) and stays on this PC. Save diagnostics adds it to the .zip.</div>
+      <div v-if="logPath" class="font-mono text-xs text-gray-400 mb-2 break-all">{{ logPath }}</div>
+      <button class="ui-btn" @click="openLogFolder"><i class="fas fa-folder-open mr-1" />Open log folder</button>
     </div>
     <hr class="mb-4 mx-8 border-gray-700">
 
@@ -115,7 +133,7 @@ export default defineComponent({
     })
     onUnmounted(() => { listener.abort() })
 
-    function ask (op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save', extra: { enabled?: boolean, text?: string } = {}) {
+    function ask (op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open' | 'snapshot-list' | 'snapshot-open', extra: { enabled?: boolean, text?: string } = {}) {
       return new Promise<Reply>((resolve) => {
         const id = ++requestId
         pending.set(id, resolve)
@@ -127,6 +145,8 @@ export default defineComponent({
       busy.value = 'health'
       try { health.value = (await ask('health')).health ?? [] } finally { busy.value = null }
     }
+    // backlog #8: the checks run each time this page opens (the problem dot's Run checks lands here)
+    runHealth().catch(() => {})
     const allHealth = computed(() => {
       if (!health.value) return []
       const clashes = hotkeyClashes(props.config as Config)
@@ -161,6 +181,13 @@ export default defineComponent({
       setTimeout(() => { if (copied.value === text) copied.value = '' }, 2000)
     }
 
+    const logPath = ref('')
+    ask('log-info').then(r => { logPath.value = r.logPath ?? '' }, () => {})
+    async function openLogFolder () {
+      const r = await ask('log-open')
+      logPath.value = r.logPath ?? logPath.value
+    }
+
     async function saveDiagnostics () {
       busy.value = 'diagnostics'
       diagMsg.value = ''
@@ -189,6 +216,24 @@ export default defineComponent({
         pick.value = { text: res.text ?? '', summary, settings: true, panelData: true, keepPaths: true }
       } finally { busy.value = null }
     }
+    // backlog #44: copies from before each update, restored through the same picker
+    const snapshots = ref<Array<{ name: string, version: string, at: number }>>([])
+    ask('snapshot-list').then(e => { snapshots.value = e.snapshots ?? [] }, () => {})
+    function snapshotDate (at: number) {
+      return new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    }
+    async function openSnapshot (name: string) {
+      busy.value = 'backup'
+      backupMsg.value = ''
+      pick.value = null
+      try {
+        const res = (await ask('snapshot-open', { text: name })).backup
+        if (!res?.ok) { backupErr.value = true; backupMsg.value = res?.error ?? 'That copy could not be read.'; return }
+        const summary = backupSummary(res.text ?? '', props.config as Config)
+        if (!summary.ok) { backupErr.value = true; backupMsg.value = summary.message; return }
+        pick.value = { text: res.text ?? '', summary, settings: true, panelData: true, keepPaths: true }
+      } finally { busy.value = null }
+    }
     // Q24: the opened file, waiting for Restore
     const pick = ref<{ text: string, summary: BackupSummary, settings: boolean, panelData: boolean, keepPaths: boolean } | null>(null)
     function restorePicked () {
@@ -200,7 +245,7 @@ export default defineComponent({
       backupMsg.value = r.message
     }
 
-    return { busy, health, allHealth, runHealth, remote, setRemote, newKey, restart, qrFor, qrSvg, copy, copied, saveBackup, openBackup, saveDiagnostics, diagMsg, diagErr, backupMsg, backupErr, pick, restorePicked }
+    return { busy, health, allHealth, runHealth, remote, setRemote, newKey, restart, qrFor, qrSvg, copy, copied, saveBackup, openBackup, saveDiagnostics, diagMsg, diagErr, logPath, openLogFolder, backupMsg, backupErr, pick, restorePicked, snapshots, snapshotDate, openSnapshot }
   }
 })
 </script>

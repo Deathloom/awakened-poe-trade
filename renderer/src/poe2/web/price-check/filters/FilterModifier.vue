@@ -511,31 +511,31 @@ export default defineComponent({
   }
 }
 .tag-explicit-shaper::before {
-  background-image: url("/images/influence-Shaper.png");
+  background-image: url("/icons/influence-shaper.svg");
 }
 .tag-explicit-elder::before {
-  background-image: url("/images/influence-Elder.png");
+  background-image: url("/icons/influence-elder.svg");
 }
 .tag-explicit-crusader::before {
-  background-image: url("/images/influence-Crusader.png");
+  background-image: url("/icons/influence-crusader.svg");
 }
 .tag-explicit-hunter::before {
-  background-image: url("/images/influence-Hunter.png");
+  background-image: url("/icons/influence-hunter.svg");
 }
 .tag-explicit-redeemer::before {
-  background-image: url("/images/influence-Redeemer.png");
+  background-image: url("/icons/influence-redeemer.svg");
 }
 .tag-explicit-warlord::before {
-  background-image: url("/images/influence-Warlord.png");
+  background-image: url("/icons/influence-warlord.svg");
 }
 .tag-explicit-delve::before {
-  background-image: url("/images/delve.png");
+  background-image: url("/icons/delve.svg");
 }
 .tag-explicit-veiled::before {
-  background-image: url("/images/veiled.png");
+  background-image: url("/icons/veiled.svg");
 }
 .tag-explicit-incursion::before {
-  background-image: url("/images/incursion.png");
+  background-image: url("/icons/incursion.svg");
 }
 
 .tag-corrupted {

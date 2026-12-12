@@ -52,19 +52,35 @@
         <button class="text-gray-500 hover:text-red-400" title="Remove this edit" @click="removeLfEdit(e.id)"><i class="fas fa-times" /></button>
       </div>
       <button v-if="edits.length" class="ui-btn mt-1" title="Take back the newest edit" @click="undoLfEdit()"><i class="fas fa-undo mr-1" />Undo</button>
+
+      <!-- backlog #31: vendor-trash filter -->
+      <div class="text-base mt-4 mb-1">Cheap items you checked</div>
+      <div class="text-gray-500 mb-1">
+        Stackables the price card showed under 1 {{ unitName }} each (uniques never: a filter would hide every unique on that base).
+        Hide adds an edit like the one above (Alt still shows it).
+      </div>
+      <div v-if="!cheap.length" class="text-gray-500">None yet.</div>
+      <div v-for="f of cheap" :key="f.base" class="flex items-center gap-2">
+        <span class="flex-1 truncate">{{ f.base }} <span class="text-gray-500">· {{ priceOf(f) }} · {{ ago(f.at) }}</span></span>
+        <button class="ui-btn" :disabled="!settings.source" :title="settings.source ? 'Hide it in the add-on' : 'Pick your filter first'" @click="hideCheap(f.base)"><i class="fas fa-eye-slash mr-1" />Hide</button>
+        <button class="text-gray-500 hover:text-red-400" title="Take it off this list" @click="forgetCheap(f.base)"><i class="fas fa-times" /></button>
+      </div>
     </template>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, onUnmounted, ref } from 'vue'
+import { computed, defineComponent, onUnmounted, ref } from 'vue'
 import { Host } from '@/web/background/IPC'
 import UiToggle from '@/web/ui/UiToggle.vue'
 import { configProp } from './utils'
 import { wantsCount, type LootFilterWants } from '@ipc/loot-filter'
-import { lfSettings, lfStatus, lfLastWants, lfEdits, setLfSettings, updateAddon, removeLfEdit, undoLfEdit } from '../market-history/loot-filter-store'
+import { lfSettings, lfStatus, lfLastWants, lfEdits, lfCheap, setLfSettings, updateAddon, removeLfEdit, undoLfEdit, hideCheap, forgetCheap } from '../market-history/loot-filter-store'
+import { offerable, type CheapFind } from '../market-history/vendor-trash'
+import { priceText } from '../price-check/instant-card/instant-card'
 import { editTarget } from '@ipc/loot-filter-edit'
 import { IS_OTHER_DEVICE } from '../market-history/price-alerts-store'
+import { AppConfig } from '@/web/Config'
 
 export default defineComponent({
   name: 'Loot filter',
@@ -107,8 +123,11 @@ export default defineComponent({
       return iso.slice(0, 10)
     }
     const count = (w: LootFilterWants) => wantsCount(w)
+    const cheap = computed(() => offerable(lfCheap.value, lfEdits.value))
+    const unitName = computed(() => AppConfig().game === 'poe2' ? 'exalted (or chaos)' : 'chaos')
+    const priceOf = (f: CheapFind) => priceText(f.each, f.unit, undefined).main
 
-    return { edits: lfEdits, editTarget, removeLfEdit, undoLfEdit, otherDevice: IS_OTHER_DEVICE, busy, error, folder, filters, list, settings: lfSettings, status: lfStatus, last: lfLastWants, setLfSettings, updateNow, ago, count }
+    return { cheap, unitName, priceOf, hideCheap, forgetCheap, edits: lfEdits, editTarget, removeLfEdit, undoLfEdit, otherDevice: IS_OTHER_DEVICE, busy, error, folder, filters, list, settings: lfSettings, status: lfStatus, last: lfLastWants, setLfSettings, updateNow, ago, count }
   }
 })
 </script>

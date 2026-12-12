@@ -1865,11 +1865,11 @@ export function parseStatsFromMod(
       stat.value.string = stat.value.string.replace("()", "");
     }
 
-    const parsedStat = tryParseTranslation(
-      stat.value,
-      modifier.info.type,
-      item.category,
-    );
+    const parsedStat = tryParseTranslation(stat.value, modifier.info.type, {
+      itemCategory: item.category,
+      itemRarity: item.rarity,
+      refName: item.info.refName,
+    });
 
     // fully skip builtin skills
     if (
@@ -2067,6 +2067,9 @@ export function getMaxSockets(item: ParsedItem) {
     case ItemCategory.Wand:
     case ItemCategory.Buckler:
     case ItemCategory.Sceptre:
+    case ItemCategory.Trap:
+    case ItemCategory.Targe:
+    case ItemCategory.CrestShield:
       return 1;
     default:
       return 0;
@@ -2084,6 +2087,8 @@ export function isArmourOrWeaponOrCaster(
     case ItemCategory.Shield:
     case ItemCategory.Focus:
     case ItemCategory.Buckler:
+    case ItemCategory.Targe:
+    case ItemCategory.CrestShield:
       return "armour";
     case ItemCategory.OneHandedAxe:
     case ItemCategory.OneHandedMace:
@@ -2101,6 +2106,7 @@ export function isArmourOrWeaponOrCaster(
     case ItemCategory.Spear:
     case ItemCategory.Flail:
     case ItemCategory.Talisman:
+    case ItemCategory.Trap:
       return "weapon";
     case ItemCategory.Wand:
     case ItemCategory.Staff:

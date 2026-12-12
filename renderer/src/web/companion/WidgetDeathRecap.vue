@@ -17,6 +17,17 @@
           <li v-for="r of recap.checked.risky" :key="r.text" :title="r.reason">{{ r.text }}</li>
         </ul>
       </div>
+      <!-- backlog #17: what to fix, from the build's saved PoB stats -->
+      <div v-if="fixes.length" class="mt-1">
+        <div class="text-gray-200">Likely fixes <span class="text-gray-500">(best guess from {{ buildName || 'your build' }} in Path of Building)</span></div>
+        <ol>
+          <li v-for="(f, i) of fixes" :key="f.gap" class="flex gap-1 mb-0.5">
+            <span class="text-gray-500 w-3 shrink-0">{{ i + 1 }}.</span>
+            <div><span :class="f.fromMap ? 'text-red-300' : 'text-gray-100'">{{ f.gap }}</span><span v-if="f.fromMap" class="text-gray-500"> (the map's mods hit this)</span>
+            <div class="text-gray-400">{{ f.fix }}</div></div>
+          </li>
+        </ol>
+      </div>
       <ul v-if="recap.tips.length" class="mt-1 list-disc pl-4 text-gray-400">
         <li v-for="t of recap.tips" :key="t">{{ t }}</li>
       </ul>
@@ -47,13 +58,15 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { inject, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, onUnmounted, ref, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
 import { parseLogLine } from './game-log'
 import { currentChar, loadCharLevels } from './char-level'
 import { isMapArea, loadPlaySession } from './play-session'
 import { deathRecap, deathRecapOn, loadMapCheckNote, fmtMinutes, DEATH_RECAP_ON_KEY, type DeathRecap } from './death-recap'
+import { deathFixes } from './death-fixes'
+import { buildLabel, fetchBuildProfile } from '../pob/build-notes'
 import Widget from '../overlay/Widget.vue'
 import type { WidgetManager } from '../overlay/interfaces'
 
@@ -89,6 +102,10 @@ function hide () {
 
 function showRecap () {
   if (!deathRecapOn()) return
+  // the active build's saved stats, for the fix list (asked each time: the build may have changed)
+  profile.value = null
+  const ask = ++profileAsk
+  fetchBuildProfile().then((p) => { if (ask === profileAsk) profile.value = p })
   // the session recorder handles the same lines; give it a moment to save
   clearTimeout(buildTimer)
   buildTimer = setTimeout(() => {
@@ -100,6 +117,14 @@ function showRecap () {
 }
 
 const game = () => AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
+// only your own build (not a friend's you are looking at), only in maps (a saved
+// endgame build says little about a campaign character)
+const profile = ref<Awaited<ReturnType<typeof fetchBuildProfile>>>(null)
+let profileAsk = 0
+const fixes = computed(() => recap.value?.inMap && profile.value?.own
+  ? deathFixes(profile.value.profile?.stats, game(), recap.value.checked?.risky.map(r => r.text) ?? [], true)
+  : [])
+const buildName = computed(() => profile.value ? buildLabel(profile.value.build) : '')
 const sub = Host.onEvent('MAIN->CLIENT::game-log', (e) => {
   const me = currentChar(loadCharLevels())?.name ?? ''
   for (const line of e.lines) {

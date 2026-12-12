@@ -31,11 +31,20 @@ import SettingsHotkeys from '../settings/hotkeys.vue'
 import SettingsAbout from '../settings/about.vue'
 import SettingsMenu from '../settings/SettingsMenu.vue'
 import PatchNotesLink from '../patch-notes/PatchNotesLink.vue'
+import { SETTINGS_PAGES } from '../settings/settings-groups'
+import { settingsPageRequest } from '../help/help-nav'
 
 const { t } = useI18n()
 
 // same pages and groups as the overlay's settings window (settings-groups.ts; no Quit here: the tray has it)
 const selected = shallowRef<Component>(SettingsHotkeys)
+// Jump to anything: open a settings page by id
+watch(settingsPageRequest, (id) => {
+  if (!id) return
+  settingsPageRequest.value = null
+  const page = SETTINGS_PAGES.find(p => p.id === id)
+  if (page) selected.value = page.component
+}, { immediate: true })
 const clone = () => reactive(JSON.parse(JSON.stringify(AppConfig()))) as Config
 const configClone = shallowRef<Config>(clone())
 const baseline = ref(JSON.stringify(AppConfig()))

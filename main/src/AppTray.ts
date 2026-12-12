@@ -22,6 +22,8 @@ export class AppTray {
   openDesktop2: (() => void) | null = null
   // Deathloom fork (B3): PoB lite for PoE2
   openPob2: () => void = () => {}
+  // Deathloom fork (W15): set by main.ts once the overlay and panels exist
+  giveClicksBack: () => void = () => {}
 
   constructor (server: ServerEvents) {
     let trayImage = nativeImage.createFromPath(
@@ -63,6 +65,11 @@ export class AppTray {
       ...(this.openDesktop2
         ? [{ label: 'Open second Orbhoarder window', click: () => { this.openDesktop2?.() } }]
         : []),
+      {
+        // Deathloom fork (W15): if the overlay or a panel keeps the mouse, the game gets it back
+        label: 'Give clicks back to the game',
+        click: () => { this.giveClicksBack() }
+      },
       {
         label: 'Settings/League',
         click: () => {

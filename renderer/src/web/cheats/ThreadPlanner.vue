@@ -50,7 +50,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { usePoeninja, displayRounding } from '@/web/background/Prices'
 import { THREADS, MAX_THREADS, guaranteedMods, bonusState, threadCost, gateNote } from './threads'
-import { threadNotables, CONTENT_NOTABLES } from '../atlas/atlas-generator'
+import { threadNotables, contentNotables } from '../atlas/atlas-generator'
 
 const KEY = 'deathloom.cheats.threads.v1'
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {} } catch { return {} } })() as { kind?: string, count?: number }
@@ -74,9 +74,7 @@ const gate = computed(() => gateNote(kind.value, count.value))
 
 // prices: the app's shared poe.ninja download (no other requests)
 const ninja = usePoeninja()
-ninja.queuePricesFetch()
-const timer = setInterval(() => { ninja.queuePricesFetch() }, 10 * 60_000)
-onUnmounted(() => clearInterval(timer))
+onUnmounted(ninja.keepPricesFresh())
 const price = computed(() => {
   if (ninja.dbVersion.value < 0) return null
   return ninja.findPriceByQuery({ ns: 'ITEM', name: kind.value.item, variant: undefined })?.chaos ?? null
@@ -85,5 +83,5 @@ const cost = computed(() => threadCost(count.value, price.value, ninja.xchgRate.
 const fmt = (v: number, fraction = false) => displayRounding(v, fraction)
 
 const notables = computed(() => threadNotables(kind.value.atlas))
-const mechanicNotables = computed(() => CONTENT_NOTABLES[kind.value.atlas] ?? 0)
+const mechanicNotables = computed(() => contentNotables()[kind.value.atlas] ?? 0)
 </script>

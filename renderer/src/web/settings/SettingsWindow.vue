@@ -43,10 +43,10 @@ import SettingsPricecheck from '../price-check/settings-price-check.vue'
 import SettingsItemcheck from '../item-check/settings-item-check.vue'
 import SettingsMaps from '../map-check/settings-maps.vue'
 import SettingsStashSearch from '../stash-search/stash-search-editor.vue'
-import SettingsStopwatch from '../stopwatch/settings-stopwatch.vue'
 import SettingsItemSearch from '../item-search/settings-item-search.vue'
 import SettingsMenu from './SettingsMenu.vue'
-import { SETTINGS_GROUPS } from './settings-groups'
+import { SETTINGS_GROUPS, SETTINGS_PAGES } from './settings-groups'
+import { settingsPageRequest } from '../help/help-nav'
 
 function quit () {
   Host.sendEvent({
@@ -86,6 +86,14 @@ export default defineComponent({
     })
 
     const selectedComponent = shallowRef<Component>(SettingsHotkeys)
+    // Deathloom fork: a page asked for by id (About → Credits and licences)
+    watch(settingsPageRequest, (id) => {
+      if (!id) return
+      const page = SETTINGS_PAGES.find(p => p.id === id)
+      if (!page) return
+      settingsPageRequest.value = null
+      selectedComponent.value = page.component
+    })
 
     const configClone = shallowRef<Config | null>(null)
     watch(() => props.config.wmWants, (wmWants) => {
@@ -153,8 +161,6 @@ function menuByType (type?: string) {
   switch (type) {
     case 'stash-search':
       return [[SettingsStashSearch]]
-    case 'timer':
-      return [[SettingsStopwatch]]
     case 'item-check':
       return [[SettingsItemcheck, SettingsMaps]]
     case 'price-check':

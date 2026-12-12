@@ -9,6 +9,7 @@
       </div>
       <div v-if="suggestions.length" class="mt-1 rounded bg-gray-900">
         <button v-for="s of suggestions" :key="s.category + s.name + (s.variant ?? '')" class="w-full flex items-center gap-2 px-2 py-0.5 text-left hover:bg-gray-700" @click="add(s)">
+          <item-icon :name="s.name" :ns="asIconNs(s.ns)" size="w-4 h-4" />
           <span class="flex-1 truncate">{{ s.name }}<span v-if="s.variant" class="text-gray-500"> · {{ s.variant }}</span></span>
           <span class="text-gray-500">{{ s.category.replace(/-/g, ' ') }}</span>
           <span class="text-yellow-300 w-14 text-right">{{ money(s.chaos) }}</span>
@@ -38,6 +39,7 @@
       </div>
       <budget-plan v-if="buy" class="-mx-2" :items="rows.filter(r => r.listing).map(r => ({ label: r.qty > 1 ? `${r.qty}× ${r.label}` : r.label, chaos: r.listing!.chaos * r.qty }))" :divine="divine" :money="money" />
       <div v-for="r of rows" :key="r.key" class="flex items-center gap-2 py-0.5 border-t border-gray-800">
+        <item-icon :name="r.name" :ns="asIconNs(r.listing?.ns)" />
         <span class="flex-1 min-w-0 truncate" :title="r.label">{{ r.label }}
           <!-- Deathloom fork (N15): what it sold for in your own trades -->
           <span v-if="r.sold" class="text-gray-500 text-xs" :title="soldText(r.sold)">· sold {{ r.sold.median }} {{ r.sold.currency }}</span></span>
@@ -60,6 +62,8 @@
 </template>
 
 <script setup lang="ts">
+import ItemIcon from '@/web/ui/ItemIcon.vue'
+import { asIconNs } from '@/web/ui/item-icon'
 import { gameKey } from '../game-storage'
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import type { NinjaListing } from '@/web/background/Prices'
@@ -77,6 +81,7 @@ import { IS_OTHER_DEVICE } from './price-alerts-store'
 import { Host } from '@/web/background/IPC'
 import { GEAR_OWNED_KEY, gearOwnedKey, parseGearOwned } from '../pob/build-progress'
 import { poe2BuildWants } from './poe2-build-wants'
+import { offerUndo } from '../undo/undo'
 
 const props = defineProps<{ mode?: 'sell' | 'buy' }>()
 const buy = props.mode === 'buy'
@@ -162,6 +167,8 @@ function addFromBuild () {
 const confirmClear = ref(false)
 function clearAll () {
   if (!confirmClear.value) { confirmClear.value = true; setTimeout(() => { confirmClear.value = false }, 3000); return }
+  const was = list.value
+  offerUndo(`Sell list cleared (${was.length})`, () => { list.value = was; save() })
   list.value = []
   save()
   confirmClear.value = false

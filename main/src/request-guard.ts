@@ -116,9 +116,13 @@ export function safeJoin (baseDir: string, urlPath: string): string | null {
 // tests/logic.test.mjs fails until every CLIENT->MAIN:: event in ipc/types.ts is
 // in exactly one of the two lists.
 export const FROM_OTHER_DEVICES = new Set([
+  // Deathloom fork (NeverSink tiers): read-only tier lists (main downloads at most once a day)
+  'CLIENT->MAIN::neversink-tiers',
   'CLIENT->MAIN::atlas-files',
   'CLIENT->MAIN::board',
   'CLIENT->MAIN::build-notes',
+  // read-only GGG tree data (fetched at most once a day)
+  'CLIENT->MAIN::ggg-tree',
   'CLIENT->MAIN::pob-builds',
   'CLIENT->MAIN::pob-compare',
   'CLIENT->MAIN::pob-craft',
@@ -134,6 +138,7 @@ export const FROM_OTHER_DEVICES = new Set([
   'CLIENT->MAIN::pob-plan',
   'CLIENT->MAIN::pob-pull-diff',
   'CLIENT->MAIN::pob-timeless',
+  'CLIENT->MAIN::pob-runes',
   'CLIENT->MAIN::pob-tree',
   'CLIENT->MAIN::pob-tree-map',
   'CLIENT->MAIN::read-game-log',
@@ -155,6 +160,8 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   'CLIENT->MAIN::pob2',
   'CLIENT->MAIN::pob-copy-builds',
   'CLIENT->MAIN::pob-setup-probe',
+  // Deathloom fork (B4): writes a file next to PoB on this PC
+  'CLIENT->MAIN::pob-unique-prices',
   'CLIENT->MAIN::hud-size',
   'CLIENT->MAIN::hud-hover',
   'CLIENT->MAIN::hud-drag',
@@ -163,11 +170,9 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   'CLIENT->MAIN::hud-panel',
   'CLIENT->MAIN::hud-gear-action',
   // Deathloom fork (Q6 review): only this PC's overlay says it was used last
-  // (that window gets the price check's item text); stash sign-in stays on the PC
+  // (that window gets the price check's item text). The stash tracker's events
+  // went with it (audit 3 Dec); unlisted events are refused from phones anyway.
   'CLIENT->MAIN::used-recently',
-  'CLIENT->MAIN::stash-session',
-  // stash tracker (POESESSID) stays on this PC too
-  'CLIENT->MAIN::stash',
   // Deathloom fork (Q8): the lines written while Orbhoarder was closed are handed
   // out once; only this PC's level recorder may take them (a phone asking first
   // left levels, deaths and act splits uncounted)
@@ -177,7 +182,11 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // Deathloom fork (Q10): reading / writing loot filter files stays on this PC
   'CLIENT->MAIN::loot-filter',
   // Deathloom fork (Q26): this PC's own timings only (a phone's would mix in its network)
-  'CLIENT->MAIN::health'
+  'CLIENT->MAIN::health',
+  // Deathloom fork (error log): only this PC's scans write to its log file
+  'CLIENT->MAIN::scan-misread',
+  // Deathloom fork (problem dot): only this PC marks its errors as seen
+  'CLIENT->MAIN::problems'
 ])
 const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-trade-tab', 'open-window-view'])
 const POB_SYNC_FROM_OTHER_DEVICES = new Set(['status', 'pull', 'push', 'syncNow'])

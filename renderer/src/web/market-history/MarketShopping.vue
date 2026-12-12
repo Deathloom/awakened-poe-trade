@@ -54,6 +54,7 @@
           <button class="w-4 text-center text-gray-500 hover:text-gray-200" :disabled="!gearOf(r)" :title="gearOf(r) ? 'Show the mods' : ''" @click="toggleOpen(r)">
             <i v-if="gearOf(r)" class="fas" :class="openRows.has(r.key) ? 'fa-chevron-down' : 'fa-chevron-right'" />
             <i v-else class="fas fa-gem" /></button>
+          <item-icon :name="r.kind === 'rare' ? gearOf(r)?.baseName : (r.listing?.name ?? r.label)" :ns="r.kind === 'unique' ? 'UNIQUE' : r.kind === 'gem' ? 'GEM' : 'ITEM'" />
           <button class="flex-1 min-w-0 truncate text-left" :class="r.kind === 'unique' ? 'text-orange-300' : (r.kind === 'rare' ? 'text-yellow-200' : 'text-teal-300')"
             :title="r.slots.join(', ')" @click="toggleOpen(r)">{{ r.label }}<span v-if="r.slots.length" class="text-gray-500"> · {{ r.slots.join(', ') }}</span></button>
           <price-spark v-if="r.kind !== 'rare'" :item="r.listing" />
@@ -85,6 +86,7 @@
 </template>
 
 <script setup lang="ts">
+import ItemIcon from '@/web/ui/ItemIcon.vue'
 import { computed, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
 import type { PobGearItem, PobSocketGroup } from '@ipc/types'

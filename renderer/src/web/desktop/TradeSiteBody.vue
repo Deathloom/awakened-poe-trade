@@ -4,9 +4,7 @@
        login and never clicks or types on the page for you. -->
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800">
     <div class="flex items-center gap-x-1 px-2 py-1 border-b border-gray-700 shrink-0 text-sm">
-      <button class="px-2 rounded hover:bg-gray-700 disabled:opacity-40" :disabled="!canBack" title="Back" @click="view?.goBack()"><i class="fas fa-arrow-left" /></button>
-      <button class="px-2 rounded hover:bg-gray-700 disabled:opacity-40" :disabled="!canForward" title="Forward" @click="view?.goForward()"><i class="fas fa-arrow-right" /></button>
-      <button class="px-2 rounded hover:bg-gray-700" title="Reload" @click="view?.reload()"><i class="fas fa-redo" /></button>
+      <site-nav-buttons :view="view" :can-back="canBack" :can-forward="canForward" />
       <button class="px-2 rounded hover:bg-gray-700" :title="`Trade search for ${league || 'your league'}`" @click="go(home)"><i class="fas fa-home" /></button>
       <button class="px-2 rounded hover:bg-gray-700" title="Bulk item exchange" @click="go(exchange)"><i class="fas fa-exchange-alt" /></button>
       <!-- Deathloom fork (W14): saved searches -->
@@ -37,26 +35,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
 import { tradeTabUrl, tradeSitePages, tradeSiteGame, parseTradeLink } from './trade-tab'
 import { gameKey } from '../game-storage'
 import { addSavedTrade, loadSavedTrades, storeSavedTrades, TRADE_SAVED_KEY } from './trade-saved'
+import { useSiteView } from './site-view'
+import SiteNavButtons from './SiteNavButtons.vue'
 
 // must match main/src/windowing/trade-tab.ts (main refuses any other partition)
 const PARTITION = 'persist:loot-goblin-trade-site'
-
-interface WebviewTag extends HTMLElement {
-  src: string
-  getURL: () => string
-  loadURL: (url: string) => Promise<void>
-  canGoBack: () => boolean
-  canGoForward: () => boolean
-  goBack: () => void
-  goForward: () => void
-  reload: () => void
-}
 
 const leagues = useLeagues()
 const league = computed(() => leagues.selectedId.value ?? '')
@@ -70,27 +59,11 @@ const exchange = computed(() => league.value ? pages.value.exchange : pages.valu
 const initial = tradeTabUrl.value ?? home.value
 tradeTabUrl.value = undefined
 
-const webviewEl = shallowRef<WebviewTag>()
-const view = computed(() => ready.value ? webviewEl.value : undefined)
-const ready = ref(false)
-const url = ref(initial)
-const loading = ref(false)
-const canBack = ref(false)
-const canForward = ref(false)
+const { webviewEl, ready, view, url, loading, canBack, canForward, go, openExternal } = useSiteView(initial, () => {
+  // a page asked for before the tab finished loading
+  if (tradeTabUrl.value) { const to = tradeTabUrl.value; tradeTabUrl.value = undefined; go(to) }
+})
 const shortUrl = computed(() => url.value.replace(/^https:\/\/(www\.)?/, '').replace(/\?q=.*/, '?q=…'))
-
-function refresh () {
-  const w = webviewEl.value
-  if (!w || !ready.value) return
-  url.value = w.getURL()
-  canBack.value = w.canGoBack()
-  canForward.value = w.canGoForward()
-}
-
-function go (to: string) {
-  if (!ready.value) return
-  webviewEl.value?.loadURL(to).catch(() => {})
-}
 
 // ---- W14: saved searches (per game) ----
 const savedOpen = ref(false)
@@ -116,10 +89,6 @@ const onSavedStorage = (e: StorageEvent) => { if (e.key === gameKey(TRADE_SAVED_
 window.addEventListener('storage', onSavedStorage)
 onUnmounted(() => window.removeEventListener('storage', onSavedStorage))
 
-function openExternal () {
-  window.open(url.value)
-}
-
 // asked for while the tab is open (overlay → main → here, or this window)
 watch(tradeTabUrl, (to) => {
   if (!to) return
@@ -133,19 +102,5 @@ watch(tradeTabUrl, (to) => {
 watch(home, (to) => {
   const at = tradeSiteGame(url.value)
   if (at && at !== game.value) go(to)
-})
-
-onMounted(() => {
-  const w = webviewEl.value!
-  w.addEventListener('dom-ready', () => {
-    ready.value = true
-    refresh()
-    // a page asked for before the tab finished loading
-    if (tradeTabUrl.value) { const to = tradeTabUrl.value; tradeTabUrl.value = undefined; go(to) }
-  }, { once: true })
-  w.addEventListener('did-start-loading', () => { loading.value = true })
-  w.addEventListener('did-stop-loading', () => { loading.value = false; refresh() })
-  w.addEventListener('did-navigate', refresh)
-  w.addEventListener('did-navigate-in-page', refresh)
 })
 </script>

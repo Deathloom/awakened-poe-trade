@@ -15,6 +15,10 @@
          to Craft, Loot split and Farming to Mapping, the league planners (Viscera,
          Temple, Wombgifts) to Reference → League. The panel (overlay, in game, All
          tab) keeps Loot split and Farming so they're still a hotkey away in game. -->
+    <!-- Deathloom fork (Strategy advisor): which farming strategy pays most -->
+    <StrategyAdvisor v-else-if="cur === 'advisor'" />
+    <!-- Deathloom fork (Content value): Inscribed Ultimatums first, by profit -->
+    <ContentValue v-else-if="cur === 'content'" :items="all" :money="money" :divine="divine" />
     <MarketGems v-else-if="cur === 'gems'" class="flex-1 min-h-0" />
     <MarketFarming v-else-if="cur === 'farm'" class="flex-1 min-h-0" />
     <!-- Deathloom fork (N3): party loot split (copy a share line for party chat) -->
@@ -63,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { usePoeninja } from '@/web/background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
@@ -73,10 +77,14 @@ import { coreUnitFor } from '../market-history/core-unit'
 import { gameKey } from '../game-storage'
 import { defaultCurrencies, loadCounter, saveCounter, counterTotal, COUNTER_KEY, type CounterState } from './money'
 import { profitTabsFor, type ProfitTab } from './profit-tabs'
+import { contentFocus } from '../content-value/content-nav'
+import { offerUndo } from '../undo/undo'
 
 const LootSplit = defineAsyncComponent(async () => await import('./LootSplit.vue'))
 const DivCards = defineAsyncComponent(async () => await import('./DivCards.vue'))
 const DustTable = defineAsyncComponent(async () => await import('./DustTable.vue'))
+const ContentValue = defineAsyncComponent(async () => await import('../content-value/ContentValue.vue'))
+const StrategyAdvisor = defineAsyncComponent(async () => await import('./StrategyAdvisor.vue'))
 
 // tab: the Orbhoarder window's Profit tab (Loot split and Farming live on Mapping there)
 const props = defineProps<{ tab?: boolean }>()
@@ -85,7 +93,7 @@ const unit = computed(() => coreUnitFor(AppConfig().game))
 const shownTabs = computed(() => profitTabsFor(poe2.value ? 'poe2' : 'poe1', props.tab ? 'tab' : 'panel'))
 const TAB_KEY = 'deathloom.money-tab.v1'
 const savedTab = ref<string>((() => {
-  try { return localStorage.getItem(TAB_KEY) ?? 'gems' } catch { return 'gems' }
+  try { return localStorage.getItem(TAB_KEY) ?? 'advisor' } catch { return 'advisor' }
 })())
 // a saved sub-tab this game / place doesn't show (e.g. Gems in PoE2): the first one shown
 const cur = computed<ProfitTab>(() => shownTabs.value.find(t => t.id === savedTab.value)?.id ?? shownTabs.value[0].id)
@@ -93,13 +101,14 @@ function setTab (t: ProfitTab) {
   savedTab.value = t
   try { localStorage.setItem(TAB_KEY, t) } catch {}
 }
+// the Advisor's "Content value" button (mechanic drops)
+watch(contentFocus, (id) => { if (id) setTab('content') })
 
 const ninja = usePoeninja()
 const leagues = useLeagues()
 const league = computed(() => leagues.selectedId.value)
 const divine = computed(() => ninja.xchgRate.value)
-ninja.queuePricesFetch()
-const timer = setInterval(() => { ninja.queuePricesFetch() }, 10 * 60_000)
+onUnmounted(ninja.keepPricesFresh())
 
 const all = computed(() => {
   if (ninja.dbVersion.value < 0) return []
@@ -111,7 +120,6 @@ const counter = ref<CounterState>(loadCounter())
 const onStorage = (e: StorageEvent) => { if (e.key === gameKey(COUNTER_KEY)) counter.value = loadCounter() }
 window.addEventListener('storage', onStorage)
 onUnmounted(() => {
-  clearInterval(timer)
   window.removeEventListener('storage', onStorage)
 })
 const defaults = computed(() => defaultCurrencies(poe2.value ? 'poe2' : 'poe1'))
@@ -154,7 +162,11 @@ function removeExtra (name: string) {
     c.counts = Object.fromEntries(Object.entries(c.counts).filter(([n]) => n !== name))
   })
 }
-function clearAll () { update(c => { c.chaos = 0; c.counts = {} }) }
+function clearAll () {
+  const was = { chaos: counter.value.chaos, counts: { ...counter.value.counts } }
+  offerUndo('Counts cleared', () => { update(c => { c.chaos = was.chaos; c.counts = was.counts }) })
+  update(c => { c.chaos = 0; c.counts = {} })
+}
 
 function money (chaos: number) {
   const d = divine.value

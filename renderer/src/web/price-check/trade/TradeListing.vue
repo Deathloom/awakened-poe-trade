@@ -18,6 +18,7 @@
         <span class="text-gray-500 ml-1">≈</span> {{ spread.mid }}
         <span class="text-gray-500 ml-1">High</span> {{ spread.high }}
       </span>
+      <span v-if="liquid" :class="[$style.liquid, $style['liquid-' + liquid.level]]" :title="liquid.title">{{ liquid.label }}</span>
       <div class="flex-1"></div>
       <trade-links v-if="list"
         :get-link="makeTradeLink" />
@@ -40,6 +41,9 @@
             </th>
             <th v-if="filters.quality || item.category === 'Gem'" :class="$style.tableHeading">
               <div class="px-2">{{ t(':quality') }}</div>
+            </th>
+            <th v-if="item.info.refName === `Facetor's Lens`" :class="$style.tableHeading">
+              <div class="px-2">{{ t(':stored_experience') }}</div>
             </th>
             <th :class="[$style.tableHeading, { 'w-full': !showSeller }]">
               <div class="pr-2 pl-4">
@@ -64,7 +68,7 @@
                 <span v-if="bait.has(result.id)" :class="$style.baitTag" title="Far under the listings above it (or a whisper-only listing far under the instant buyouts): likely bait from a price fixer">bait?</span>
                 <span v-if="result.listedTimes > 2" class="rounded px-1 text-gray-800 bg-gray-400 ml-1 -mr-2"><span class="font-sans">×</span> {{ result.listedTimes }}</span>
                 <span v-else-if="!result.hasFee" :class="$style.stashListing">
-                  <img :class="$style.stashIcon" src="/images/stash.png">
+                  <img :class="$style.stashIcon" src="/icons/stash.svg">
                   <i v-if="!result.hasNote" class="fas fa-question" />
                 </span>
               </td>
@@ -72,6 +76,7 @@
               <td v-if="filters.itemLevel" class="px-2 whitespace-nowrap text-right">{{ result.itemLevel }}</td>
               <td v-if="item.category === 'Gem'" class="pl-2 whitespace-nowrap">{{ result.level }}</td>
               <td v-if="filters.quality || item.category === 'Gem'" class="px-2 whitespace-nowrap text-blue-400 text-right">{{ result.quality }}</td>
+              <td v-if="item.info.refName === `Facetor's Lens`" class="px-2 text-right">{{ result.storedExperience }}</td>
               <td class="pr-2 pl-4 whitespace-nowrap">
                 <div class="inline-flex items-center">
                   <div :class="[$style.accountStatus, $style[result.accountStatus]]"></div>
@@ -117,7 +122,7 @@ import OnlineFilter from './OnlineFilter.vue'
 import TradeLinks from './TradeLinks.vue'
 import { usePoeninja } from '@/web/background/Prices'
 import { ITEMS_ITERATOR } from '@/assets/data'
-import { ageTone, sortByValue, findBait, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
+import { ageTone, liquidity, sortByValue, findBait, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
 
 const slowdown = artificialSlowdown(900)
 
@@ -328,6 +333,10 @@ export default defineComponent({
         : 'No poe.ninja divine rate yet, so the trade site\'s order is kept'),
       bait,
       spread,
+      // Deathloom fork (backlog #28): liquidity chip from the search total and loaded listings
+      liquid: computed(() => searchResult.value && slowdown.isReady.value
+        ? liquidity({ total: searchResult.value.total, inexact: searchResult.value.inexact, offline: props.filters.trade.offline, items: listed.value, now: now.value })
+        : null),
       spreadTitle: computed(() => spread.value
         ? `From the ${spread.value.count} cheapest loaded listings, likely bait left out: cheapest, middle, dearest. No extra trade search.`
         : ''),
@@ -405,6 +414,14 @@ export default defineComponent({
   align-self: center;
   &:hover { @apply bg-gray-600 text-gray-200; }
 }
+
+.liquid {
+  @apply rounded px-1 ml-2 whitespace-nowrap font-sans text-xs border;
+  align-self: center;
+  cursor: help;
+}
+.liquid-thin { @apply border-red-700 text-red-400; }
+.liquid-few, .liquid-stale { @apply border-yellow-700 text-yellow-500; }
 
 .bait > td { opacity: 0.55; }
 

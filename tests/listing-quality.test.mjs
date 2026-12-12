@@ -59,3 +59,25 @@ test('listing quality: age tone, repeat sellers, value format', () => {
   assert.equal(lq.formatValue(290, RATE, 'c'), '1.5 div')
   assert.equal(lq.formatValue(290, undefined, 'ex'), '290ex')
 })
+
+// backlog #28: liquidity chip
+test('liquidity: thin, few, stale, none', () => {
+  const now = Date.parse('2026-12-11T00:00:00Z')
+  const ago = (days) => ({ indexedAt: new Date(now - days * 86400000).toISOString() })
+  assert.equal(lq.liquidity({ total: 0, items: [], now }), null)
+  assert.equal(lq.liquidity({ total: 3, inexact: true, items: [], now }), null)
+  const thin = lq.liquidity({ total: 1, items: [], now })
+  assert.equal(thin.level, 'thin')
+  assert.match(thin.title, /Only 1 listing match/)
+  assert.equal(lq.liquidity({ total: 5, items: [], now }).level, 'thin')
+  assert.equal(lq.liquidity({ total: 6, items: [], now }).level, 'few')
+  assert.equal(lq.liquidity({ total: 15, items: [], now }).level, 'few')
+  assert.match(lq.liquidity({ total: 15, offline: true, items: [], now }).title, /Offline sellers/)
+  // 16+: only flagged when most dated listings are over a week old
+  const old = [ago(10), ago(9), ago(30), ago(8), ago(1)]
+  assert.equal(lq.liquidity({ total: 30, items: old, now }).level, 'stale')
+  assert.equal(lq.liquidity({ total: 30, items: [ago(10), ago(1), ago(2), ago(3)], now }), null)
+  assert.equal(lq.liquidity({ total: 30, items: [ago(10), ago(10), ago(10)], now }), null) // too few dated
+  assert.equal(lq.liquidity({ total: 41, items: old, now }), null)
+  assert.equal(lq.liquidity({ total: 30, items: [undefined, ...old], now }).level, 'stale')
+})

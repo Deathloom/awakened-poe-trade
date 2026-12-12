@@ -8,7 +8,7 @@
 import type { Game } from '@ipc/game'
 
 export interface ProfitTabDef {
-  id: 'gems' | 'counter' | 'cards' | 'dust' | 'split' | 'farm'
+  id: 'advisor' | 'content' | 'gems' | 'counter' | 'cards' | 'dust' | 'split' | 'farm'
   label: string
   title: string
   // PoE2 has no poe.ninja gem levels, divination cards or disenchanting
@@ -19,6 +19,11 @@ export interface ProfitTabDef {
 export type ProfitTab = ProfitTabDef['id']
 
 export const PROFIT_TABS: readonly ProfitTabDef[] = [
+  // Strategy advisor (3 Dec 2026): first, both games and places
+  { id: 'advisor', label: 'Advisor', title: 'Which farming strategy makes the most currency now (poe.ninja prices + your own runs)' },
+  // Content value (3 Dec 2026): rewards of a content (Inscribed Ultimatums first) by
+  // profit, with how to get them; PoE2 shows a note until it has a list
+  { id: 'content', label: 'Content value', title: 'What each reward of a content is worth today and how to farm it (poe.ninja)' },
   { id: 'gems', label: 'Gems', title: 'Gem levelling profit: buy level 1, sell levelled (poe.ninja)', poe1Only: true },
   { id: 'counter', label: 'Currency counter', title: "What your typed stash counts are worth at today's poe.ninja prices" },
   { id: 'cards', label: 'Div cards', title: 'Divination card sets vs their reward (poe.ninja)', poe1Only: true },

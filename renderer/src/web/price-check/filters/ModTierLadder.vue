@@ -5,6 +5,7 @@
       <td :class="$style.tier">T{{ row.tier }}</td>
       <td :class="$style.text">{{ row.text }}</td>
       <td :class="$style.level" :title="row.name">ilvl {{ row.level }}</td>
+      <td v-if="hasWeights" :class="$style.rarity" :title="rarityTitle(row)">{{ row.oneIn ? `1 in ${row.oneIn}` : '' }}</td>
     </tr>
   </table>
 </template>
@@ -13,11 +14,23 @@
 // Deathloom fork (W3): all tiers of the hovered mod for this base, the item's own
 // tier marked, tiers its item level can't roll greyed. Rows come from
 // useTierLadders (use-tier-ladders.ts).
+// Spawn weights (PoE1): "1 in N" = roughly how many prefix (or suffix) rolls on
+// this base, at the item's level, give that tier.
+import { computed } from 'vue'
 import type { TierRow } from './mod-tiers'
 
-defineProps<{
+const props = defineProps<{
   rows?: TierRow[] | null
 }>()
+
+const hasWeights = computed(() => props.rows?.some(r => r.weight) ?? false)
+
+function rarityTitle (row: TierRow) {
+  if (!row.weight) return undefined
+  return row.oneIn
+    ? `Spawn weight ${row.weight}: about 1 in ${row.oneIn} new affixes of this kind (prefix or suffix) on this base at this item level`
+    : `Spawn weight ${row.weight} (item level too low to roll it)`
+}
 </script>
 <style lang="postcss" module>
 .ladder {
@@ -36,7 +49,13 @@ defineProps<{
 .level {
   @apply whitespace-nowrap text-right;
 }
+.rarity {
+  @apply pl-3 whitespace-nowrap text-right text-gray-500;
+}
 .current {
+  @apply text-yellow-400;
+}
+.current .rarity {
   @apply text-yellow-400;
 }
 .tooHigh {

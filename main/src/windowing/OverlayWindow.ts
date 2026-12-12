@@ -14,6 +14,7 @@ export class OverlayWindow {
   private window?: BrowserWindow
   private overlayKey: string = 'Shift + Space'
   private isOverlayKeyUsed = false
+  private pageCrashes: number[] = []
 
   constructor (
     private server: ServerEvents,
@@ -56,6 +57,21 @@ export class OverlayWindow {
     ]))
 
     this.window.webContents.on('before-input-event', this.handleExtraCommands)
+    // Deathloom fork (12 Dec 2026): a crashed overlay page left an empty see-through window that
+    // still took focus on Shift+Space ("overlay opens but isn't visible"). Log it and load the page again.
+    this.window.webContents.on('render-process-gone', (_e, details) => {
+      if (details.reason === 'clean-exit') return
+      // at most 3 reloads in 5 minutes, so a page that crashes on load doesn't loop
+      const now = Date.now()
+      this.pageCrashes = this.pageCrashes.filter(t => now - t < 5 * 60_000)
+      this.pageCrashes.push(now)
+      const reload = this.pageCrashes.length <= 3
+      this.logger.write(`error [Overlay] page stopped (${details.reason}, code ${details.exitCode})${reload ? ': reloading' : ': not reloading again, restart Orbhoarder'}`)
+      if (!reload) return
+      setTimeout(() => {
+        if (this.window && !this.window.isDestroyed()) this.window.webContents.reload()
+      }, 1000)
+    })
     this.window.webContents.on('did-attach-webview', (_, webviewWebContents) => {
       webviewWebContents.on('before-input-event', this.handleExtraCommands)
       // Deathloom fork: pop-ups open in the browser; the page itself only goes to web links

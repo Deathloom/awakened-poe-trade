@@ -701,6 +701,17 @@ test('All tab layout: auto switches to Mapping on maps, Levelling on a new chara
   assert.equal(lp.phaseForArea('1_2_1'), null)
   assert.equal(lp.phaseForArea('2_6_town'), null)
   assert.equal(lp.phaseForArea(undefined), null)
+  // only act 1's first zone (going back to act 1 while mapping doesn't flip it)
+  assert.equal(lp.phaseForArea('1_1_2'), null)
+  assert.equal(lp.phaseForArea('1_1_town'), null)
+  assert.equal(lp.phaseForArea('1_1_7_1'), null)
+  // PoE2: maps, act 1 ("G1_1" The Riverbank), towns and hideouts
+  assert.equal(lp.phaseForArea('MapBluff'), 'mapping')
+  assert.equal(lp.phaseForArea('MapHideoutFelled'), null)
+  assert.equal(lp.phaseForArea('G1_1'), 'levelling')
+  assert.equal(lp.phaseForArea('G1_15'), null)
+  assert.equal(lp.phaseForArea('G1_town'), null)
+  assert.equal(lp.phaseForArea('G2_1'), null)
   assert.equal(lp.effectiveMode('auto', 'mapping'), 'mapping')
   assert.equal(lp.effectiveMode('levelling', 'mapping'), 'levelling')
 })
@@ -727,6 +738,34 @@ test('Mapping layout: tree map added once to saved layouts, above Build', async 
   assert.equal(l.cols[1].items.filter(i => i.id === 'tree').length, 1)
   const noGear = { cols: [{ items: [{ id: 'atlas', h: 1 }] }] }
   assert.deepEqual(lp.addTreeMapOnce(noGear).cols[0].items.map(i => i.id), ['atlas', 'tree'])
+})
+
+test('all layout: Mapping gets Build back once', async () => {
+  const lp = await import('./.build/layout-phase.mjs')
+  const l = { cols: [{ items: [{ id: 'atlas', h: 0.5 }, { id: 'tree', h: 0.5 }] }, { items: [{ id: 'session', h: 1 }] }] }
+  lp.addGearOnce(l)
+  assert.deepEqual(l.cols[0].items.map(i => i.id), ['gear', 'atlas', 'tree'])
+  lp.addGearOnce(l)
+  assert.equal(l.cols.flatMap(c => c.items).filter(i => i.id === 'gear').length, 1)
+  const has = { cols: [{ items: [{ id: 'session', h: 1 }] }, { items: [{ id: 'gear', h: 1 }] }] }
+  assert.deepEqual(lp.addGearOnce(has).cols[0].items.map(i => i.id), ['session'])
+})
+
+test('Mapping layout: untouched old default moves to the 10 Dec one, own layouts stay', async () => {
+  const lp = await import('./.build/layout-phase.mjs')
+  const mk = cols => ({ cols: cols.map(ids => ({ items: ids.map(id => ({ id, h: 0.3 })) })) })
+  // Gerhard's beta.3 screenshot: 4 Dec PoE1 default, resized
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'atlas', 'tree'], ['session', 'farm', 'mods'], ['boss', 'alerts', 'cheats', 'trades']])))
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree', 'session'], ['farm', 'boss', 'split'], ['alerts', 'cheats', 'trades']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'atlas', 'tree'], ['session', 'farm'], ['boss', 'alerts', 'cheats', 'trades']])))
+  // beta.3/4's 10 Dec default moves on to the 11 Dec one
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats', 'alerts']])))
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats', 'alerts']])))
+  // PoE2 #517 layout moves to the PoE1-shaped one; the new defaults stay
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats', 'progress', 'alerts']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'boss', 'farm'], ['progress', 'cheats', 'alerts']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats', 'alerts']])))
 })
 
 test('tree steps: clamp, stable key', async () => {
@@ -1144,6 +1183,9 @@ test('patch notes: newest forum thread, alert once, first check silent', async (
   assert.deepEqual(pn.afterCheck(seen, undefined, 5).state.known, next)
   // no state yet: link goes to the forum
   assert.equal(pn.linkUrl({}), pn.PATCH_NOTES_FORUM)
+  // PoE2 has its own patch notes forum
+  assert.equal(pn.linkUrl({}, 'poe2'), 'https://www.pathofexile.com/forum/view-forum/2212')
+  assert.equal(pn.forumProxyPath('poe1'), pn.PATCH_NOTES_PROXY_PATH)
   // stored state is checked
   assert.deepEqual(pn.loadState('{"known":{"id":"x","title":1},"seenId":2.5}'), { known: undefined, seenId: undefined, checkedAt: undefined })
   assert.deepEqual(pn.loadState('not json'), {})
@@ -2638,4 +2680,24 @@ test('play session: drop counter (W11)', async () => {
   assert.deepEqual(s.drops, {})
   for (let i = 0; i < ps.MAX_DROP_KINDS + 3; i++) s = ps.countDrop(s, `Item ${i}`, 1)
   assert.equal(Object.keys(s.drops).length, ps.MAX_DROP_KINDS)
+})
+
+// backlog #25: scarab/tablet set break-even and presets
+test('farming setups: break-even and other sets', async () => {
+  const mt = await import('./.build/market-tools.mjs')
+  assert.deepEqual(mt.breakEven(100, null), { need: 100, loot: null, maps: 0, ratio: null, verdict: 'unknown' })
+  assert.equal(mt.breakEven(100, { lootPerMap: 250, maps: 3 }).verdict, 'unknown') // too few maps
+  assert.equal(mt.breakEven(100, { lootPerMap: 250, maps: 5 }).verdict, 'pays')
+  assert.equal(mt.breakEven(100, { lootPerMap: 250, maps: 5 }).ratio, 2.5)
+  assert.equal(mt.breakEven(100, { lootPerMap: 110, maps: 8 }).verdict, 'thin')
+  assert.equal(mt.breakEven(100, { lootPerMap: 90, maps: 8 }).verdict, 'loses')
+  assert.equal(mt.breakEven(0, { lootPerMap: 90, maps: 8 }).ratio, null)
+  assert.equal(mt.breakEven(-5, null).need, 0)
+  const setups = {
+    Breach: { items: [{ name: 'Breach Scarab', qty: 2 }], extra: 0, chaos: 20, at: 1 },
+    Abyss: { items: [], extra: 15, chaos: 15, at: 1 },
+    Empty: { items: [], extra: 0, chaos: 0, at: 1 }
+  }
+  assert.deepEqual(mt.otherSets(setups, ' Breach ').map(s => s.name), ['Abyss'])
+  assert.deepEqual(mt.otherSets(setups, 'New').map(s => `${s.name}:${s.items}:${s.chaos}`), ['Abyss:0:15', 'Breach:1:20'])
 })

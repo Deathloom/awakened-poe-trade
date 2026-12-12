@@ -60,3 +60,22 @@ test('pickVoice never picks a network voice', () => {
   assert.equal(c.pickVoice(voices, '').name, 'Microsoft David')
   assert.equal(c.pickVoice([voices[0]], ''), null)
 })
+
+// Deathloom fork (backlog #50): a sound per alert type
+test('sounds: default muted, kept per kind, unknown values muted', async () => {
+  const c = await import('./.build/callouts.mjs')
+  assert.deepEqual(c.defaultCalloutSettings().sounds, { whisper: 'none', priceAlert: 'none', map: 'none', health: 'none' })
+  const r = c.readCalloutSettings({ sounds: { whisper: 'coin', priceAlert: 'bell', map: 'boom', health: 3 } })
+  assert.deepEqual(r.sounds, { whisper: 'coin', priceAlert: 'bell', map: 'none', health: 'none' })
+  assert.equal(c.readCalloutSettings({ on: true }).sounds.whisper, 'none')
+})
+
+test('sound tones are short and audible', async () => {
+  const s = await import('./.build/alert-sounds.mjs')
+  for (const { id } of s.ALERT_SOUNDS) {
+    if (id === 'none') { assert.equal(s.soundLength(id), 0); continue }
+    assert.ok(s.soundLength(id) > 0.1 && s.soundLength(id) <= 1, id)
+    for (const t of s.SOUND_TONES[id]) assert.ok(t.freq >= 60 && t.freq <= 4000 && t.gain > 0 && t.gain <= 1)
+  }
+  assert.equal(s.playAlertSound('chime', 1), false) // no browser in Node
+})

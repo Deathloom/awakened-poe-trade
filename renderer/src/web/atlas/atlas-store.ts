@@ -106,15 +106,16 @@ Host.onEvent('MAIN->CLIENT::atlas-files', (state) => {
   if (first) migrate()
 })
 
-// files can change from Pull or another window: ask again now and then
+// files can change from Pull or another window: ask again when the window is
+// shown or focused, or after a sync (audit 3 Dec: no 60 s poll any more)
 let refreshTimer: ReturnType<typeof setTimeout> | undefined
 export function refresh (delay = 0) {
   clearTimeout(refreshTimer)
   refreshTimer = setTimeout(() => { send('list') }, delay)
 }
 refresh()
-setInterval(() => { if (document.visibilityState === 'visible') send('list') }, 60_000)
 window.addEventListener('focus', () => { refresh(200) })
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(200) })
 Host.onEvent('MAIN->CLIENT::pob-sync-state', () => { refresh(3000) })
 
 export const activeBuild = computed(() => store.value.builds.find(b => b.id === store.value.active) ?? null)

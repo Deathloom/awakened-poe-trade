@@ -29,6 +29,7 @@ Status: ✅ done · ⚠️ accepted / open (reason given) · Last full review: 2
 | 2.3 | Phone link ("Phone or other devices"): other devices need the key, decided by the connection's address (not the Host header); they can't change settings, folders, sign-in, phone access or price alerts, or send input to the game, can't take the game log lines written while Orbhoarder was closed (only this PC's level recorder does), and never become the window that gets the price check's item text | ✅ | `request-guard.ts` `isLoopbackAddress`, `allowedFromOtherDevice`; `server.ts` (last-active window) |
 | 2.4 | Price alerts: checked on the shared poe.ninja download (no extra requests), sent only to windows connected to the local server (this PC, a paired phone); input validated in main; stored in `apt-data/price-alerts.json` | ✅ | `ipc/price-alerts.ts`, `PriceAlerts.ts` |
 | 2.5 | Crash and slowness watch (Q26): timings and PoB crashes stay on this PC (`apt-data/health-watch.json`, 7 days, 500 samples max); nothing sent anywhere; refused from phones; window samples limited to trade-site kinds, numbers range-checked, labels stripped to `[\w .:-]{0,40}` (no paths or item text) | ✅ | `ipc/health-watch.ts`, `HealthWatch.ts`, `request-guard.ts` |
+| 2.6 | The `/proxy/` route to third-party sites (poe.ninja, GGG, poeprices) forwards only an allow-list of request headers, never cookie, referer or authorization, so the phone link key can't leak; the page drops `?key=` from its address after pairing; app pages send `Referrer-Policy: no-referrer` | ✅ `proxy-headers.ts`, `strip-key.ts`, `server.ts` (found by the 6 Dec 2026 baseline scan) |
 
 ## 3. Secrets (ASVS V6/V8)
 
@@ -57,6 +58,7 @@ Status: ✅ done · ⚠️ accepted / open (reason given) · Last full review: 2
 | 5.1 | HTTPS only for every remote call | ✅ |
 | 5.2 | GGG requests rate-limited and send `User-Agent: Orbhoarder/<version>` | ✅ |
 | 5.3 | poe.ninja: economy endpoints only, cached, via our own published JSON (their terms) | ⚠️ in progress (atlas "what pays", step 3) |
+| 5.4 | Community wikis (poewiki.net, poe2wiki.net): Cargo API JSON only (no page scraping), at most once a day, one request at a time 0.5 s apart, size-capped, parsed as data only; served to the windows from `userData/wiki-data` by exact file name | ✅ `WikiData.ts`, `tools/wiki-data.mjs` |
 
 ## 6. Updates and releases
 
