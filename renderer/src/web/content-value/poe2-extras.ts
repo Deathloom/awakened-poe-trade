@@ -22,7 +22,7 @@ export const SOCKETABLES_CONTENT_POE2: ContentDef = {
     { label: 'Soul Cores (poe2wiki)', url: 'https://www.poe2wiki.net/wiki/Soul_Core' }
   ],
   updated: UPDATED,
-  hint: 'Today\'s poe.ninja Runes, Soul Cores and Idols lists. Click a row for what it's for.',
+  hint: 'Today\'s poe.ninja Runes, Soul Cores and Idols lists. Click a row for what it\'s for.',
   rows: [],
   ninjaRows: [
     { type: 'Runes', top: 20, tier: 'Rune', howTo: 'Socketable: put it in a socket on gear or a weapon for its bonus, or sell it on the Currency Exchange.' },
@@ -43,7 +43,7 @@ export const TABLETS_CONTENT_POE2: ContentDef = {
   ],
   sources: [{ label: 'Precursor Tablet (poe2wiki)', url: 'https://www.poe2wiki.net/wiki/Precursor_Tablet' }],
   updated: UPDATED,
-  hint: 'Today\'s poe.ninja unique tablets list. Click a row for what it's for.',
+  hint: 'Today\'s poe.ninja unique tablets list. Click a row for what it\'s for.',
   rows: [],
   ninjaRows: [
     { type: 'UniqueTablets', top: 20, tier: 'Tablet', howTo: 'Unique Precursor Tablet: use it in a Tower on the atlas for its modifiers on the maps around it, or sell it.' }
@@ -62,7 +62,7 @@ export const TRIALS_CONTENT_POE2: ContentDef = {
   ],
   sources: [{ label: 'Trial of the Sekhemas (poe2wiki)', url: 'https://www.poe2wiki.net/wiki/Trial_of_the_Sekhemas' }],
   updated: UPDATED,
-  hint: 'Today\'s poe.ninja unique relics list. Click a row for what it's for.',
+  hint: 'Today\'s poe.ninja unique relics list. Click a row for what it\'s for.',
   rows: [],
   ninjaRows: [
     { type: 'UniqueSanctumRelics', top: 20, tier: 'Relic', howTo: 'Unique relic for the Trial of the Sekhemas: slot it in your relic altar for its bonus in the Trial, or sell it.' }
