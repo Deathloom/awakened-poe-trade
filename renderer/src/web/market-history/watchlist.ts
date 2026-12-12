@@ -4,7 +4,7 @@
 // longer trends. Stored in the overlay's local storage.
 
 import { ref, computed } from 'vue'
-import { type WatchedItem, type PriceNow, type AlertHit, MAX_ITEMS, canAdd, applyPrices } from './watchlist-store'
+import { type WatchedItem, type PriceNow, MAX_ITEMS, canAdd, applyPrices } from './watchlist-store'
 import { gameKey } from '../game-storage'
 
 export type { WatchedItem }
@@ -79,30 +79,29 @@ export function removeWatch (key: string) {
 
 // S3: one load + one save for all watched prices (was one per item, every 10 min,
 // in every window). Adds a point if the last one is older than minGap, thins
-// points older than 14 days to daily, and returns the price alerts that fired.
-// Reads the newest copy first: another window may have recorded a point already,
-// so only the first window that sees an alert move reports it. Only touches the
+// points older than 14 days to daily. Reads the newest copy first: another window
+// may have recorded a point already. Only touches the
 // shared list when something changed: replacing it every time re-ran the panel's
 // watcher, endlessly (the overlay froze after starring an item).
-export function recordPrices (prices: PriceNow[], minGap?: number): AlertHit[] {
-  if (!prices.length) return []
+export function recordPrices (prices: PriceNow[], minGap?: number) {
+  if (!prices.length) return
   const fresh = load()
-  const { changed, alerts } = applyPrices(fresh, prices, Date.now(), minGap)
-  if (!changed) return []
+  if (!applyPrices(fresh, prices, Date.now(), minGap).changed) return
   watchlist.value = fresh
   save()
-  return alerts
 }
 
-// Deathloom fork (idea 4): price alerts on watched items
-export const ALERT_STEPS = [0, 10, 20, 50]
-
-export function setAlert (key: string, pct: number, chaos: number | undefined) {
+// Deathloom fork (review item 10, one price alert type): drops the old % alerts of
+// these items (they were just turned into price alerts). Reads the newest copy, so
+// a second window finds nothing left to move. Returns the keys that still had one.
+export function dropOldAlerts (keys: string[]): string[] {
   const fresh = load()
-  const w = fresh.find(x => x.key === key)
-  if (!w) return
-  if (pct > 0 && chaos != null) w.alert = { pct, base: chaos }
-  else delete w.alert
+  const dropped: string[] = []
+  for (const w of fresh) {
+    if (w.alert && keys.includes(w.key)) { delete w.alert; dropped.push(w.key) }
+  }
+  if (!dropped.length) return []
   watchlist.value = fresh
   save()
+  return dropped
 }

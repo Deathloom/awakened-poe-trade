@@ -44,19 +44,17 @@ test('watchlist (S3): 50 items with 4 months of history fit well under 5 MB', ()
   assert.ok(bytes < 2_000_000, `${bytes} bytes`)
 })
 
-test('watchlist (S3): one pass records, thins and checks alerts', () => {
+test('watchlist (S3): one pass records and thins (old % alerts are no longer checked here)', () => {
   const list = [
     item('a', [[NOW - 2 * H, 10]]),
     item('b', [[NOW - 10 * 60_000, 10]], { pct: 10, base: 10 }),
     item('c', [], { pct: 50, base: 10 })
   ]
-  const { changed, alerts } = wl.applyPrices(list, [{ key: 'a', chaos: 11 }, { key: 'b', chaos: 12 }, { key: 'c', chaos: 12 }, { key: 'gone', chaos: 1 }], NOW)
-  assert.equal(changed, true)
+  const res = wl.applyPrices(list, [{ key: 'a', chaos: 11 }, { key: 'b', chaos: 12 }, { key: 'c', chaos: 12 }, { key: 'gone', chaos: 1 }], NOW)
+  assert.deepEqual(res, { changed: true })
   assert.deepEqual(list[0].points.at(-1), [NOW, 11], 'old enough: point added')
   assert.equal(list[1].points.length, 1, 'recorded 10 min ago: no new point')
-  assert.deepEqual(alerts.map(a => a.key), ['b'], 'b moved 20% (alert 10%), c only 20% (alert 50%)')
-  assert.equal(Math.round(alerts[0].change), 20)
-  assert.equal(list[1].alert.base, 12, 'alert base moves on')
+  assert.deepEqual(list[1].alert, { pct: 10, base: 10 }, 'old alert left for the move to price alerts')
   // again right away: nothing to save
-  assert.deepEqual(wl.applyPrices(list, [{ key: 'a', chaos: 11 }, { key: 'b', chaos: 12 }], NOW + 1000), { changed: false, alerts: [] })
+  assert.deepEqual(wl.applyPrices(list, [{ key: 'a', chaos: 11 }, { key: 'b', chaos: 12 }], NOW + 1000), { changed: false })
 })
