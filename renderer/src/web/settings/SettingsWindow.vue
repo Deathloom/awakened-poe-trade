@@ -47,6 +47,7 @@ import SettingsItemSearch from '../item-search/settings-item-search.vue'
 import SettingsMenu from './SettingsMenu.vue'
 import { SETTINGS_GROUPS, SETTINGS_PAGES } from './settings-groups'
 import { settingsPageRequest } from '../help/help-nav'
+import { applyGameSwitch } from '@ipc/game'
 
 function quit () {
   Host.sendEvent({
@@ -96,9 +97,13 @@ export default defineComponent({
     })
 
     const configClone = shallowRef<Config | null>(null)
+    // review 12 Dec 2026: the game when Settings opened (an automatic switch while it's
+    // open must not be undone by Save)
+    let gameAtOpen: Config['game'] | undefined
     watch(() => props.config.wmWants, (wmWants) => {
       if (wmWants === 'show') {
         configClone.value = reactive(JSON.parse(JSON.stringify(AppConfig())))
+        gameAtOpen = AppConfig().game
       } else {
         configClone.value = null
         if (selectedWmId.value != null) {
@@ -136,7 +141,10 @@ export default defineComponent({
     return {
       t,
       save () {
-        updateConfig(configClone.value!)
+        const clone = configClone.value!
+        const live = AppConfig().game
+        if (clone.gameMode === 'auto' && live !== gameAtOpen && clone.game === gameAtOpen) applyGameSwitch(clone, live)
+        updateConfig(clone)
         saveConfig()
         pushHostConfig()
 

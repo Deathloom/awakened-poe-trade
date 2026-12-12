@@ -95,6 +95,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { loadSession, SESSION_KEY } from '../companion/char-level'
+import { gameKey } from '@/web/game-storage'
 import { Host } from '@/web/background/IPC'
 import {
   LazyMarketOverview as MarketOverview,
@@ -284,7 +285,7 @@ function installUpdate () {
 
 // AFK from the game log (": AFK mode is now ON")
 const session = ref(loadSession())
-const onSession = (e: StorageEvent) => { if (e.key === SESSION_KEY) session.value = loadSession() }
+const onSession = (e: StorageEvent) => { if (e.key === gameKey(SESSION_KEY)) session.value = loadSession() }
 window.addEventListener('storage', onSession)
 onUnmounted(() => { window.removeEventListener('storage', onSession) })
 const status = computed(() => playing.value == null ? '' : playing.value ? (session.value.afk ? 'In game · AFK' : 'In game') : 'Not playing')

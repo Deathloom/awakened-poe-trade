@@ -144,7 +144,7 @@ export function startGroupSharePublisher () {
   listen()
   // the Shopping list changed in another window, or a setting changed there
   window.addEventListener('storage', (e) => {
-    if (e.key === gameKey(BOARD_WANTS_KEY) || e.key === gameKey(GOAL_BOARD_KEY) || e.key === GROUP_SHARE_KEY || e.key === CHAR_LEVELS_KEY || e.key === gameKey(FARM_RUNS_KEY)) publishNow()
+    if (e.key === gameKey(BOARD_WANTS_KEY) || e.key === gameKey(GOAL_BOARD_KEY) || e.key === GROUP_SHARE_KEY || e.key === gameKey(CHAR_LEVELS_KEY) || e.key === gameKey(FARM_RUNS_KEY)) publishNow()
   })
   // levels are recorded in this window: check now and then (a send only when something changed)
   // W15: not while Friends is switched off in Settings → Switchboard

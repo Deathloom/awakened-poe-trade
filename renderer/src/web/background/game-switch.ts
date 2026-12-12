@@ -14,9 +14,11 @@ export function initGameSwitch () {
   Host.onEvent('MAIN->CLIENT::game-detected', ({ game, live }) => {
     const cfg = AppConfig()
     if (cfg.gameMode !== 'auto') return
-    if (!applyGameSwitch(cfg, game)) return
-    saveConfig()
+    const changed = applyGameSwitch(cfg, game)
+    // review 12 Dec 2026: saved even while Settings is open, and main is told again
+    // when it asks (another window may have pushed the old game)
+    saveConfig({ force: true })
     pushHostConfig()
-    lastGameSwitch.value = { game, live, at: Date.now() }
+    if (changed) lastGameSwitch.value = { game, live, at: Date.now() }
   })
 }

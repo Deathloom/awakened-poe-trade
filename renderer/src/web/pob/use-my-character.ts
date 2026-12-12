@@ -5,6 +5,7 @@
 import { computed, onUnmounted, ref, shallowRef } from 'vue'
 import type { PobSocketGroup, PobSocketedItem } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
+import { gameKey } from '@/web/game-storage'
 import { CHAR_LEVELS_KEY, loadCharLevels, currentChar } from '@/web/companion/char-level'
 import { liveFromSummary } from './gems'
 import { resolveMine, planPathOf, characterFiles, charFilePath, withLink, isCharFile, linkFor, CHAR_FOLDER, safeCharName, type Links } from './my-character'
@@ -12,8 +13,9 @@ import { resolveMine, planPathOf, characterFiles, charFilePath, withLink, isChar
 const LINKS_KEY = 'deathloom.my-character-files.v1'
 const NAME_KEY = 'deathloom.my-character-name.v1'
 const PLAN_KEY = 'deathloom.my-character-plan.v1'
-const load = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? 'null') ?? d } catch { return d } }
-const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
+// review 12 Dec 2026: each game keeps its own character links (gameKey)
+const load = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(gameKey(k)) ?? 'null') ?? d } catch { return d } }
+const save = (k: string, v: unknown) => { try { localStorage.setItem(gameKey(k), JSON.stringify(v)) } catch {} }
 
 let idBase = ((Date.now() & 0x00ffffff) | 0x20000000) | 0
 
@@ -26,9 +28,9 @@ export function useMyCharacter () {
   const typedName = ref<string>(load(NAME_KEY, ''))
   const lastPlan = ref<string | null>(load(PLAN_KEY, null))
   const onStorage = (e: StorageEvent) => {
-    if (e.key === CHAR_LEVELS_KEY) levels.value = loadCharLevels()
-    if (e.key === LINKS_KEY) links.value = load(LINKS_KEY, {})
-    if (e.key === NAME_KEY) typedName.value = load(NAME_KEY, '')
+    if (e.key === gameKey(CHAR_LEVELS_KEY)) levels.value = loadCharLevels()
+    if (e.key === gameKey(LINKS_KEY)) links.value = load(LINKS_KEY, {})
+    if (e.key === gameKey(NAME_KEY)) typedName.value = load(NAME_KEY, '')
   }
   window.addEventListener('storage', onStorage)
 

@@ -201,7 +201,7 @@ function resetWatch () {
 }
 const onStorage = (e: StorageEvent) => {
   if (e.key === gameKey(PLAY_SESSION_KEY)) s.value = loadPlaySession()
-  if (e.key === CHAR_LEVELS_KEY) me.value = currentChar(loadCharLevels())?.name ?? ''
+  if (e.key === gameKey(CHAR_LEVELS_KEY)) me.value = currentChar(loadCharLevels())?.name ?? ''
   if (e.key === MAP_COST_KEY) cost.value = loadMapCost()
   if (e.key === gameKey(LAST_SESSION_KEY)) last.value = loadLastSession()
   if (e.key === WATCH_KEY) watch.value = loadWatch()
