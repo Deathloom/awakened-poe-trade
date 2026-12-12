@@ -1,10 +1,10 @@
 <template>
-  <!-- Deathloom fork (app review wave S2): price lines and the alerts that fired, as
+  <!-- Deathloom fork (app review wave S2): price alerts and the ones that fired, as
        their own All tab panel (also at the top of Market → Watched) -->
   <div class="h-full min-h-0 overflow-y-auto rounded bg-gray-800 p-1 text-sm leading-tight text-gray-200">
     <PriceAlertsSummary />
     <div v-if="!alerts.state.value.rules.length && !alerts.state.value.fired.length" class="p-1 text-xs text-gray-500">
-      <i class="fas fa-bell mr-1" />No price lines yet. Market → Watched or Shopping → ⋯ → Price line above / below… on a row.
+      <i class="fas fa-bell mr-1" />No price alerts yet. The bell on a Market → Watched row, or Shopping → ⋯ → Price line above / below… on a row.
     </div>
   </div>
 </template>

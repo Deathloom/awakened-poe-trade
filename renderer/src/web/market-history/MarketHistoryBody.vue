@@ -34,12 +34,11 @@
           <span v-else class="text-gray-600 shrink-0 text-xs">no price</span>
           <span v-if="w.change != null" class="text-xs shrink-0 w-12 text-right" :class="w.change >= 0 ? 'text-green-500' : 'text-red-400'">
             {{ w.change >= 0 ? '+' : '' }}{{ Math.round(w.change) }}%</span>
-          <button class="ui-btn ui-btn-quiet shrink-0" :class="{ 'ui-btn-on': w.alert }" :disabled="!w.now"
-            :title="w.alert ? `Alert when the price moves ${w.alert.pct}% from ${fmt(w.alert.base)} ${unit.short} (click to change)` : 'Price alert: tell me when the price moves (click: 10%, 20%, 50%, off)'"
-            @click="cycleAlert(w)"><i class="fas fa-bell mr-1" />{{ w.alert ? w.alert.pct + '%' : 'Alert' }}</button>
-          <button v-if="alertCount(w)" class="ui-btn ui-btn-quiet shrink-0" :class="{ 'ui-btn-on': alertOpen === w.key }"
-            :title="`${alertCount(w)} price line(s): tell me when the price goes above / below (click to see)`" @click="toggleAlert(w.key)"><i class="fas fa-bell mr-1" />{{ alertCount(w) }} {{ alertCount(w) === 1 ? 'line' : 'lines' }}</button>
-          <ui-menu :items="rowMenu(w)" align-right title="More: price line, open on poe.ninja, stop watching" button-class="ui-btn-quiet" />
+          <!-- Deathloom fork (review item 10): one alert type, one bell (price lines; "% move" is a shortcut in the form) -->
+          <button class="ui-btn ui-btn-quiet shrink-0" :class="{ 'ui-btn-on': alertOpen === w.key || alertCount(w) > 0 }" :disabled="!w.now"
+            :title="alertCount(w) ? `${alertCount(w)} price alert(s) on this item (click to see or change)` : 'Price alert: tell me when the price goes above / below a line, or moves by a %'"
+            @click="toggleAlert(w.key)"><i class="fas fa-bell mr-1" />{{ alertCount(w) || 'Alert' }}</button>
+          <ui-menu :items="rowMenu(w)" align-right title="More: compare leagues, open on poe.ninja, stop watching" button-class="ui-btn-quiet" />
         </div>
         <price-alert-form v-if="alertOpen === w.key && w.now" :item="{ type: w.now.type, name: w.name, variant: w.variant, label: w.label }" :chaos="w.now.chaos" />
         <league-compare v-if="compareOpen === w.key && w.now" :type="w.now.type" :details-id="detailsIdOf(w.now.url)" />
@@ -67,7 +66,6 @@
 
 <script setup lang="ts">
 import ItemIcon from '@/web/ui/ItemIcon.vue'
-import { logNotice } from '../notice-log/notice-log'
 import MarketOverview from './MarketOverview.vue'
 import MarketShopping from './MarketShopping.vue'
 import MarketSell from './MarketSell.vue'
@@ -76,7 +74,7 @@ import DivineChip from './DivineChip.vue'
 import PriceAlertForm from './PriceAlertForm.vue'
 import LeagueCompare from './LeagueCompare.vue'
 import PriceAlertsSummary from './PriceAlertsSummary.vue'
-import { usePriceAlerts } from './price-alerts-store'
+import { usePriceAlerts, IS_OTHER_DEVICE } from './price-alerts-store'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import VueApexcharts from '../ui/LazyChart'
@@ -85,7 +83,8 @@ import { MARKET_TABS } from '../desktop/tabs'
 import { AppConfig } from '@/web/Config'
 import { coreUnitFor } from './core-unit'
 import { useLeagues } from '@/web/background/Leagues'
-import { watchlist, removeWatch, recordPrices, setAlert, watchNotice, ALERT_STEPS, type WatchedItem } from './watchlist'
+import { watchlist, removeWatch, recordPrices, dropOldAlerts, watchNotice, type WatchedItem } from './watchlist'
+import { oldAlertMove } from './watchlist-store'
 
 // active: the panel is on screen; fill: take the whole space (desktop window)
 const props = defineProps<{ active?: boolean, fill?: boolean, tabs?: boolean }>()
@@ -126,24 +125,7 @@ const items = computed(() => watchlist.value
   }))
 
 function recordAll () {
-  const shown = items.value.filter(w => w.now)
-  const hits = recordPrices(shown.map(w => ({ key: w.key, chaos: w.now!.chaos })))
-  for (const h of hits) notify(shown.find(w => w.key === h.key)?.label ?? h.key, h.change, h.chaos)
-}
-
-// Deathloom fork (idea 4): price alerts
-function cycleAlert (w: WatchedItem & { now: { chaos: number } | null }) {
-  const i = ALERT_STEPS.indexOf(w.alert?.pct ?? 0)
-  setAlert(w.key, ALERT_STEPS[(i + 1) % ALERT_STEPS.length], w.now?.chaos)
-}
-function notify (label: string, change: number, chaos: number) {
-  const text = `${label}: ${change >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(change))}% to ${fmt(chaos)} ${unit.value.short}`
-  // Deathloom fork (N18): Recent alerts
-  logNotice('watch', text)
-  try {
-    // eslint-disable-next-line no-new
-    new Notification('Orbhoarder price alert', { body: text, silent: false })
-  } catch {}
+  recordPrices(items.value.filter(w => w.now).map(w => ({ key: w.key, chaos: w.now!.chaos })))
 }
 
 // Keep prices fresh and record a point now and then while something is watched
@@ -169,13 +151,34 @@ function alertCount (w: WatchedItem & { now: { type: string } | null }) {
   return priceAlerts.rulesFor(w.league, w.now?.type, w.name, w.variant).length
 }
 
+// Deathloom fork (review item 10): the old % alerts (kept in the watchlist, only
+// checked while this panel was open) become price alerts in main, once per item,
+// as soon as its poe.ninja type is known. Only on the PC (a phone can't add).
+const FULL_NOTICE = 'Your old % alerts couldn\'t move to price alerts'
+function moveOldAlerts () {
+  if (IS_OTHER_DEVICE || !priceAlerts.loaded.value) return
+  const typeOf = new Map(items.value.map(w => [w.key, w.now?.type]))
+  const plan = oldAlertMove(watchlist.value, w => typeOf.get(w.key), priceAlerts.state.value.rules, poe2.value ? 'poe2' : 'poe1')
+  if (plan.full) {
+    watchNotice.value = `${FULL_NOTICE}: that would be more than the price alert limit. Remove a few in Price alerts and they move over.`
+    return
+  }
+  if (watchNotice.value.startsWith(FULL_NOTICE)) watchNotice.value = ''
+  if (!plan.moves.length) return
+  const dropped = dropOldAlerts(plan.moves.map(m => m.key))
+  for (const m of plan.moves) {
+    if (dropped.includes(m.key)) for (const input of m.inputs) priceAlerts.add(input)
+  }
+}
+// (again when price alerts are removed: room for ones that didn't fit)
+watch(() => `${priceAlerts.loaded.value}|${priceAlerts.state.value.rules.length}|${items.value.map(w => w.alert ? `${w.key}=${w.now?.type ?? ''}` : '').join('|')}`, moveOldAlerts, { immediate: true })
+
 function open (url: string) { window.open(url) }
 // Deathloom fork (backlog #32): league compare under a watched row
 const compareOpen = ref<string | null>(null)
 function detailsIdOf (url: string) { return url.split('/').pop() ?? '' }
 function rowMenu (w: { key: string, now: { url: string } | null }): UiMenuItem[] {
   return [
-    { label: 'Price line above / below…', icon: 'fas fa-bell', disabled: !w.now, hint: 'Tell me (phone or Windows notification) when the price crosses a line', action: () => { toggleAlert(w.key) } },
     { label: 'Compare with past leagues', icon: 'fas fa-history', disabled: !w.now, hint: 'This league\'s day N price against past leagues on their day N (poe.ninja history)', action: () => { compareOpen.value = compareOpen.value === w.key ? null : w.key } },
     { label: 'Open on poe.ninja (full history)', icon: 'fas fa-external-link-alt', disabled: !w.now, action: () => { if (w.now) open(w.now.url) } },
     { divider: true },

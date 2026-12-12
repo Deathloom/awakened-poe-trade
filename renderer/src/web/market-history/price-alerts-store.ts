@@ -31,6 +31,8 @@ function loadDismissed (): string[] {
 export const usePriceAlerts = createGlobalState(() => {
   const state = shallowRef<PriceAlertState>(emptyAlertState())
   const error = ref('')
+  // main's list arrived (until then `state` is an empty stand-in)
+  const loaded = ref(false)
   const dismissed = ref<string[]>(loadDismissed())
   const now = ref(Date.now())
   // clock for "x min ago": tick only while the window is shown, catch up when shown again
@@ -41,6 +43,7 @@ export const usePriceAlerts = createGlobalState(() => {
     const { error: err, ...rest } = e
     state.value = rest
     error.value = err ?? ''
+    loaded.value = true
   })
   Host.onEvent('MAIN->CLIENT::price-alert-fired', (e) => {
     now.value = Date.now()
@@ -88,5 +91,5 @@ export const usePriceAlerts = createGlobalState(() => {
       (r.variant ?? '') === (variant ?? '') && (!type || r.type === type))
   }
 
-  return { state, error, fresh, add, remove, clearFired, setPcAlways, dismiss, dismissAll, rulesFor }
+  return { state, error, loaded, fresh, add, remove, clearFired, setPcAlways, dismiss, dismissAll, rulesFor }
 })
