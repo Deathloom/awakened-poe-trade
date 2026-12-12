@@ -251,11 +251,18 @@ function validateStats () {
 async function loadItemData (lang: string) {
   const token = ++itemDataToken
   const isCurrent = () => token === itemDataToken
-  const [drop] = await Promise.all([
-    fetch(`${import.meta.env.BASE_URL}data/item-drop.json`).then(async r => await r.json() as DropEntry[]),
-    loadItems(lang, isCurrent),
-    loadStats(lang, isCurrent)
-  ])
+  let drop: DropEntry[]
+  try {
+    [drop] = await Promise.all([
+      fetch(`${import.meta.env.BASE_URL}data/item-drop.json`).then(async r => await r.json() as DropEntry[]),
+      loadItems(lang, isCurrent),
+      loadStats(lang, isCurrent)
+    ])
+  } catch (err) {
+    // a failed download is not kept: the next use tries again
+    if (isCurrent()) itemData = undefined
+    throw err
+  }
   // the language changed meanwhile: done when the newer load is
   if (!isCurrent()) { await itemData; return }
   ITEM_DROP = drop
