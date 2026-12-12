@@ -57,10 +57,11 @@
 </template>
 
 <script lang="ts">
+import { MENU_SPEC } from './widget-specs'
 import { defineComponent, PropType, computed, inject, ref } from 'vue'
 import UiToggle from '@/web/ui/UiToggle.vue'
 import UiPopover from '@/web/ui/Popover.vue'
-import { Widget as IWidget, WidgetManager, WidgetMenu, WidgetSpec } from './interfaces'
+import { Widget as IWidget, WidgetManager, WidgetMenu } from './interfaces'
 import { registry, REMOVED_WIDGETS } from './widget-registry'
 import { Host } from '@/web/background/IPC'
 import Widget from './Widget.vue'
@@ -97,26 +98,7 @@ function hintFor (type: string): string | undefined {
 }
 
 export default defineComponent({
-  widget: {
-    type: 'menu',
-    instances: 'single',
-    initInstance: (): WidgetMenu => {
-      return {
-        wmId: 0,
-        wmType: 'menu',
-        wmTitle: '',
-        wmWants: 'show',
-        wmZorder: 1,
-        wmFlags: ['invisible-on-blur', 'menu::skip'],
-        anchor: {
-          pos: 'tl',
-          x: 5,
-          y: 5
-        },
-        alwaysShow: false
-      }
-    }
-  } satisfies WidgetSpec,
+  widget: MENU_SPEC,
   components: { Widget, UiToggle, UiPopover, ProblemDot },
   props: {
     config: {

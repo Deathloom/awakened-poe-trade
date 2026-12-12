@@ -36,7 +36,7 @@
 import { computed, shallowRef, watch } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { parseClipboard, type ParsedItem } from '@/parser'
-import { CLIENT_STRINGS as _$, ITEM_BY_REF, STATS_ITERATOR } from '@/assets/data'
+import { CLIENT_STRINGS as _$, ITEM_BY_REF, STATS_ITERATOR, ensurePoe1Data, poe1DataReady } from '@/assets/data'
 import { STATS_ITERATOR as POE2_STATS_ITERATOR } from '@/poe2/assets/data'
 import { loadPoe2Data } from '@/web/price-check/poe2-data'
 import { Host } from '@/web/background/IPC'
@@ -133,6 +133,11 @@ watch(() => props.lines, async (lines) => {
   fixes.value = loadScanFixes()
   if (!lines.length) { matched.value = []; return }
   if (!isPoe2.value) {
+    // review item 8: the index is built once, so not before the PoE1 data is in
+    if (!poe1DataReady()) {
+      try { await ensurePoe1Data() } catch { return }
+      if (props.lines !== lines) return
+    }
     // map mods plus the ones you coloured (the default list has some that aren't marked as map mods)
     poe1Index ??= buildModIndex([
       ...areaModTexts(STATS_ITERATOR('fromAreaMods')),

@@ -6,29 +6,11 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
+import { POB_GEAR_SPEC } from '../overlay/widget-specs'
 import type { PobGearWidget } from './widget'
 
 export default {
-  widget: {
-    type: 'pob-gear',
-    instances: 'single',
-    initInstance: (): PobGearWidget => {
-      return {
-        wmId: 0,
-        wmType: 'pob-gear',
-        wmTitle: '{icon=fa-hammer}',
-        wmWants: 'hide',
-        wmZorder: null,
-        wmFlags: ['invisible-on-blur'],
-        anchor: {
-          pos: 'tl',
-          x: 35,
-          y: 10
-        }
-      }
-    }
-  } satisfies WidgetSpec
+  widget: POB_GEAR_SPEC
 }
 </script>
 

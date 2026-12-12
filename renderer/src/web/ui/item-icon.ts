@@ -6,7 +6,7 @@
 // price check. Nothing is bundled. Any other host is refused (see safeIconUrl).
 import { shallowRef } from 'vue'
 import { AppConfig } from '@/web/Config'
-import { ITEM_BY_REF, ITEM_BY_TRANSLATED } from '@/assets/data'
+import { ITEM_BY_REF, ITEM_BY_TRANSLATED, ensurePoe1Data, poe1DataReady } from '@/assets/data'
 import * as POE2 from '@/poe2/assets/data'
 import { loadPoe2Data, poe2DataReady } from '@/web/price-check/poe2-data'
 import type { Game } from '@ipc/game'
@@ -14,7 +14,7 @@ import { findIcon, whisperNames, type Finder, type IconNs } from './item-icon-lo
 
 export * from './item-icon-logic'
 
-// bumps when the PoE2 data arrives so computed icons re-evaluate
+// bumps when the PoE2 (or PoE1, review item 8) data arrives so computed icons re-evaluate
 const poe2Tick = shallowRef(0)
 const cache = new Map<string, string | null>()
 
@@ -31,6 +31,12 @@ export function itemIcon (name: string | undefined | null, opts: { ns?: IconNs, 
       loadPoe2Data().then(() => { cache.clear(); poe2Tick.value++ }, () => {})
       return undefined
     }
+  } else if (!poe1DataReady()) {
+    // review item 8: this window hasn't loaded the PoE1 item data (yet); nothing
+    // is cached until it's in, and the lookups re-run then (as for PoE2)
+    if (poe2Tick.value < 0) return undefined // reactive dependency
+    ensurePoe1Data().then(() => { cache.clear(); poe2Tick.value++ }, () => {})
+    return undefined
   }
   const key = `${game}|${opts.ns ?? ''}|${opts.whisper ? 'w' : ''}|${name}`
   const hit = cache.get(key)

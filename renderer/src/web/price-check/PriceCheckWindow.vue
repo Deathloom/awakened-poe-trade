@@ -102,6 +102,7 @@
 </template>
 
 <script lang="ts">
+import { PRICE_CHECK_SPEC } from '../overlay/widget-specs'
 import { defineComponent, defineAsyncComponent, inject, PropType, shallowRef, watch, computed, nextTick, provide } from 'vue'
 import { Result, ok, err } from 'neverthrow'
 import { useI18n } from 'vue-i18n'
@@ -113,6 +114,7 @@ import { MainProcess, Host } from '@/web/background/IPC'
 import { usePoeninja } from '../background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
+import { poe1DataReady, withPoe1Data } from '@/assets/data'
 import { ItemCategory, ItemRarity, parseClipboard, ParsedItem } from '@/parser'
 import RelatedItems from './related-items/RelatedItems.vue'
 import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
@@ -129,7 +131,7 @@ import UnknownItemSearch from './odd-items/UnknownItemSearch.vue'
 import CheckPositionCircle from './CheckPositionCircle.vue'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import ItemQuickPrice from '@/web/ui/ItemQuickPrice.vue'
-import { PriceCheckWidget, WidgetManager, WidgetSpec } from '../overlay/interfaces'
+import { PriceCheckWidget, WidgetManager } from '../overlay/interfaces'
 import InstantCard from './instant-card/InstantCard.vue'
 import { cardRect, type InstantCardData, type Rect } from './instant-card/instant-card'
 import { poe1CardData } from './instant-card/poe1-card'
@@ -145,47 +147,7 @@ import { addBagEntry, poe1BagEntry, textBagEntry } from './value-bag/bag-store'
 type ParseError = { name: string; message: string; rawText: ParsedItem['rawText'] }
 
 export default defineComponent({
-  widget: {
-    type: 'price-check',
-    instances: 'single',
-    initInstance: (): PriceCheckWidget => {
-      return {
-        wmId: 0,
-        wmType: 'price-check',
-        wmTitle: '',
-        wmWants: 'hide',
-        wmZorder: 'exclusive',
-        wmFlags: ['hide-on-blur', 'menu::skip'],
-        showRateLimitState: false,
-        apiLatencySeconds: 2,
-        collapseListings: 'api',
-        smartInitialSearch: true,
-        lockedInitialSearch: true,
-        activateStockFilter: false,
-        builtinBrowser: false,
-        hotkey: 'D',
-        hotkeyHold: 'Ctrl',
-        hotkeyLocked: 'Ctrl + Alt + D',
-        showSeller: false,
-        searchStatRange: 10,
-        showCursor: true,
-        requestPricePrediction: false,
-        merchantOnly: true,
-        defaultCurrency: null,
-        // Deathloom fork: PoE2 price check settings (Exiled Exchange 2 defaults)
-        rememberCurrency: false,
-        defaultAllSelected: false,
-        itemHoverTooltip: 'keybind',
-        alwaysShowTier: false,
-        coreCurrency: 'exalted',
-        currencyVolume: 'both',
-        rememberListingType: false,
-        savedAugments: {},
-        instantCard: true,
-        claudeLink: false
-      }
-    }
-  } satisfies WidgetSpec,
+  widget: PRICE_CHECK_SPEC,
   components: {
     // Deathloom fork (A4): loaded only when a PoE2 item is checked
     Poe2Check: defineAsyncComponent(() => import('./Poe2Check.vue')),
@@ -328,8 +290,10 @@ export default defineComponent({
         .catch(() => { add({ entry: textBagEntry(clipboard, 'exalted'), divRate: undefined }) })
     })
 
-    MainProcess.onEvent('MAIN->CLIENT::item-text', (e) => {
+    MainProcess.onEvent('MAIN->CLIENT::item-text', function onItemText (e) {
       if (e.target !== 'price-check') return
+      // review item 8: the PoE1 item data may still be loading (first item after a switch from PoE2)
+      if (AppConfig().game !== 'poe2' && !poe1DataReady()) { withPoe1Data(() => onItemText(e)); return }
       bagView.value = false
 
       const isPoe2Game = AppConfig().game === 'poe2'
