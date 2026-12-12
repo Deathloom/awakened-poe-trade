@@ -3,7 +3,9 @@
        Orbhoarder window (tree map, atlas tree, this session, market overview).
        Same body as the window; one widget type per panel (panel-widgets.ts). -->
   <Widget :config="config" move-handles="corners" :grip="!inHud" :grip-label="def.label" :removable="false" :inline-edit="false">
-    <div v-if="!inHud" class="widget-default-style p-1 flex flex-col" :style="{ width: def.w, height: def.h, maxHeight: '85vh' }">
+    <!-- review 12 Dec 2026: the panel body mounts on first show, so hidden panels don't
+         download prices or run timers from the overlay's start -->
+    <div v-if="!inHud && everShown" class="widget-default-style p-1 flex flex-col" :style="{ width: def.w, height: def.h, maxHeight: '85vh' }">
       <div class="flex-1 min-h-0 flex flex-col rounded" :class="{ 'bg-gray-800': def.boxed }">
         <component :is="def.body" v-bind="def.props" />
       </div>
@@ -12,7 +14,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onUnmounted, watch } from 'vue'
+import { computed, inject, onUnmounted, ref, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
 import type { HudPanel } from '@ipc/types'
@@ -27,6 +29,8 @@ const props = defineProps<{ config: WidgetT & { anchor: Anchor } }>()
 const def = computed(() => PANEL_BODIES[props.config.wmType])
 const panel = computed(() => def.value.panel as HudPanel)
 const wm = inject<WidgetManager>('wm')!
+const everShown = ref(false)
+watch(() => props.config.wmWants, (w) => { if (w === 'show') everShown.value = true }, { immediate: true })
 // pinned in game (HUD window), or set to not show in the overlay (Where panels show)
 const inHud = computed(() => Boolean(AppConfig().pob?.hud?.[panel.value]) || !inOverlay(panel.value))
 watch(inHud, (off) => {

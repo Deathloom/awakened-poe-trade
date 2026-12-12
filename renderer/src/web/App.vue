@@ -7,9 +7,12 @@
 </template>
 
 <script setup lang="ts">
-import OverlayWindow from './overlay/OverlayWindow.vue'
-import HudApp from './hud/HudApp.vue'
-import DesktopApp from './desktop/DesktopApp.vue'
+import { defineAsyncComponent } from 'vue'
+// review 12 Dec 2026: each window loads only its own root (pinned panel and Orbhoarder
+// windows no longer parse the whole overlay widget code)
+const OverlayWindow = defineAsyncComponent(async () => await import('./overlay/OverlayWindow.vue'))
+const HudApp = defineAsyncComponent(async () => await import('./hud/HudApp.vue'))
+const DesktopApp = defineAsyncComponent(async () => await import('./desktop/DesktopApp.vue'))
 import { IS_HUD, IS_DESKTOP } from './hud/is-hud'
 import { Host } from './background/IPC'
 import { AppConfig, saveConfig, pushHostConfig } from './Config'

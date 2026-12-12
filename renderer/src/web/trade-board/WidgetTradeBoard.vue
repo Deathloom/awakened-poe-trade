@@ -2,7 +2,8 @@
   <!-- Deathloom fork: friends' trade board in the overlay (widget menu, or the
        "Post to friends' board" hotkey on a hovered item) -->
   <Widget :config="config" move-handles="corners" grip :removable="false" :inline-edit="false">
-    <TradeBoardBody />
+    <!-- review 12 Dec 2026: the board starts working once you open it, not hidden at start -->
+    <TradeBoardBody v-if="everShown" />
   </Widget>
 </template>
 
@@ -32,7 +33,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { inject, onUnmounted, watch } from 'vue'
+import { inject, onUnmounted, ref, watch } from 'vue'
 import Widget from '../overlay/Widget.vue'
 import type { WidgetManager } from '../overlay/interfaces'
 import { Host } from '@/web/background/IPC'
@@ -43,6 +44,8 @@ import { toggleFromHotkey } from '../overlay/hotkey-toggle'
 
 const props = defineProps<{ config: TradeBoardWidget }>()
 const wm = inject<WidgetManager>('wm')!
+const everShown = ref(false)
+watch(() => props.config.wmWants, (w) => { if (w === 'show') everShown.value = true }, { immediate: true })
 
 // hotkey on a hovered item: open the board with the post form filled in
 Host.onEvent('MAIN->CLIENT::item-text', (e) => {
