@@ -26,7 +26,7 @@ If you already use Awakened PoE Trade or PoE Overlay, close it first, because th
 |---|---|
 | **Build impact** | Price-checking an item shows what it does to your active PoB build: DPS, eHP, life, ES, resistances and attributes. It compares against the build's gear. |
 | **Build panel** (Ctrl+G) | Gear, Gems and Tree tabs for the active build. Every item has Copy / Trade / Price check buttons, plus a **regex** button: a stash / vendor search for items like it (tick its lines, at least these values). Gems are shown per gear piece, with socket colours and links. Pick the build, loadout and character from the panel. |
-| **Build sharing** | Cloud button in the build panel: sign in with GitHub, Pull / Push / Sync now. Builds sync automatically when Orbhoarder starts and after you change them. Same sign-in as the PoB window. |
+| **Build sharing** | Cloud button in the build panel: sign in with Discord (Orbhoarder role in the group's server) or GitHub, Pull / Push / Sync now. Builds sync automatically when Orbhoarder starts and after you change them. Same sign-in as the PoB window. |
 | **Import builds** | Import button in the build panel: paste a PoB code or a pobb.in / poe.ninja / pastebin / maxroll link and save it to your folder, without opening PoB. |
 | **Open PoB** (Ctrl+P) | Opens Orbhoarder's own Path of Building. |
 | **Jump to anything** (Ctrl+K) | Type a few letters of any tab, tool or setting and press Enter to go there, in the Orbhoarder window or over the game. Change the key in Settings → Hotkeys. |
@@ -56,8 +56,8 @@ Shift+Space opens the full overlay. If the overlay or a panel ever keeps your mo
 
 ## Setting it up
 
-1. Install Orbhoarder. On first run it downloads our [PoB fork](https://github.com/Deathloom/PathOfBuilding) (once, then it keeps itself up to date). Your GitHub account must be a member of POE-Builds.
-2. Press Ctrl+G, click the cloud button and **Sign in with GitHub**. Your player folder becomes your GitHub name and everyone's builds are pulled.
+1. Install Orbhoarder. On first run it downloads our [PoB fork](https://github.com/Deathloom/PathOfBuilding) (once, then it keeps itself up to date). You need the Orbhoarder role in the group's Discord server (or a GitHub account that's a member of POE-Builds).
+2. Press Ctrl+G, click the cloud button and **Sign in with Discord** (or **Use GitHub instead**). Your player folder becomes your Discord (or GitHub) name and everyone's builds are pulled.
    Leave the folder fields in **Settings → Path of Building** empty to use the defaults (Orbhoarder's PoB, `Documents\Loot Goblin\Builds`); **Browse…** sets your own.
 3. Optional, in the same settings page: choose which panels show while playing, and set the chat buttons to copy or send.
 

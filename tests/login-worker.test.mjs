@@ -1,0 +1,193 @@
+// Orbhoarder login service (worker/): sign-in flow and the write checks, with Discord and
+// GitHub faked.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import worker, { DeviceStore } from '../worker/src/index.js'
+import {
+  signToken, verifyToken, seal, unseal, writablePath, folderFor, mapPost, addAuthor, readAuthor, issueQuery, validFolder
+} from '../worker/src/lib.js'
+
+const SECRET = 'x'.repeat(64)
+const BASE = 'https://orbhoarder-login.example.workers.dev'
+
+function memStorage () {
+  const m = new Map()
+  return {
+    async get (k) { return m.get(k) },
+    async put (k, v) { m.set(k, structuredClone(v)) },
+    async delete (k) { m.delete(k) },
+    async list ({ prefix }) { return new Map([...m].filter(([k]) => k.startsWith(prefix))) }
+  }
+}
+
+function makeEnv (over = {}) {
+  const obj = new DeviceStore({ storage: memStorage() })
+  return {
+    ORB_SESSION_SECRET: SECRET,
+    DISCORD_CLIENT_SECRET: 'dsecret',
+    BUILDS_GITHUB_TOKEN: 'ghtoken',
+    DISCORD_CLIENT_ID: '1581440712896028683',
+    DISCORD_GUILD_ID: '111',
+    DISCORD_ROLE_ID: '222',
+    GITHUB_OWNER: 'POE-Builds',
+    GITHUB_REPO: 'poe-builds',
+    GITHUB_BRANCH: 'main',
+    FOLDER_MAP: '{}',
+    DEVICES: { idFromName: () => 'id', get: () => ({ fetch: (u, init) => obj.fetch(new Request(u, init)) }) },
+    ...over
+  }
+}
+
+// fake Discord + GitHub; calls[] records GitHub requests
+function fakeNet ({ roles = ['222'], username = 'friendly', id = '999' } = {}) {
+  const calls = []
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url)
+    if (u.host === 'discord.com' && u.pathname === '/api/v10/oauth2/token') {
+      return Response.json({ access_token: 'dacc', refresh_token: 'dref-' + Math.random(), expires_in: 604800 })
+    }
+    if (u.host === 'discord.com' && u.pathname === '/api/v10/users/@me/guilds/111/member') {
+      return Response.json({ roles, user: { id, username } })
+    }
+    if (u.host === 'api.github.com') {
+      const body = init.body ? JSON.parse(init.body) : undefined
+      calls.push({ method: init.method, path: u.pathname + u.search, body, auth: init.headers.Authorization })
+      if (u.pathname === '/user') return Response.json({ login: 'Deathloom' })
+      if (u.pathname.endsWith('/issues/5')) {
+        return Response.json({ number: 5, user: { login: 'Deathloom' }, body: 'Selling\n\n<!-- loot-goblin-board:v1 -->\n\n<!-- orb-author:999:friendly -->' })
+      }
+      if (u.pathname.endsWith('/issues/6')) {
+        return Response.json({ number: 6, user: { login: 'Deathloom' }, body: 'x\n\n<!-- orb-author:123:other -->' })
+      }
+      return Response.json({ ok: true, body }, { status: init.method === 'POST' ? 201 : 200 })
+    }
+    throw new Error('unexpected fetch ' + url)
+  }
+  return calls
+}
+
+const call = (env, path, init) => worker.fetch(new Request(BASE + path, init), env)
+const form = (o) => ({ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() })
+
+async function signIn (env) {
+  const start = await (await call(env, '/login/device/code', form({ client_id: 'x' }))).json()
+  assert.match(start.user_code, /^[A-Z]{4}-[A-Z]{4}$/)
+  assert.equal(start.verification_uri, `${BASE}/device?code=${start.user_code}`)
+  const pending = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: start.device_code }))).json()
+  assert.equal(pending.error, 'authorization_pending')
+  const pageRes = await call(env, '/device?code=' + start.user_code)
+  const html = await pageRes.text()
+  assert.equal(pageRes.status, 200)
+  const state = /state=([^&"]+)/.exec(html)[1]
+  const cb = await call(env, `/callback?code=abc&state=${state}`)
+  return { start, cb }
+}
+
+test('device sign-in with the role gives tokens once; folder is the Discord username', async () => {
+  fakeNet()
+  const env = makeEnv()
+  const { start, cb } = await signIn(env)
+  assert.equal(cb.status, 200)
+  const tok = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: start.device_code }))).json()
+  assert.ok(tok.access_token.startsWith('orb_'))
+  assert.equal(tok.expires_in, 8 * 3600)
+  const again = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: start.device_code }))).json()
+  assert.equal(again.error, 'expired_token')
+  const me = await (await call(env, '/user', { headers: { Authorization: 'Bearer ' + tok.access_token } })).json()
+  assert.equal(me.login, 'friendly')
+  // renew
+  const fresh = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'refresh_token', refresh_token: tok.refresh_token }))).json()
+  assert.ok(fresh.access_token.startsWith('orb_'))
+})
+
+test('no role: sign-in ends with not_in_group, and renewing stops working', async () => {
+  fakeNet({ roles: [] })
+  const env = makeEnv()
+  const { start, cb } = await signIn(env)
+  assert.equal(cb.status, 403)
+  const tok = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: start.device_code }))).json()
+  assert.equal(tok.error, 'not_in_group')
+  const rt = await signToken(SECRET, { t: 'r', sub: '999', exp: Math.floor(Date.now() / 1000) + 100, d: await seal(SECRET, 'dref') })
+  const r = await (await call(env, '/login/oauth/access_token', form({ grant_type: 'refresh_token', refresh_token: rt }))).json()
+  assert.equal(r.error, 'not_in_group')
+})
+
+test('api needs a valid access token; other repos are hidden', async () => {
+  const calls = fakeNet()
+  const env = makeEnv()
+  assert.equal((await call(env, '/repos/POE-Builds/poe-builds')).status, 401)
+  const refresh = await signToken(SECRET, { t: 'r', sub: '999', folder: 'friendly', exp: 9e9 })
+  assert.equal((await call(env, '/user', { headers: { Authorization: 'Bearer ' + refresh } })).status, 401)
+  const a = await signToken(SECRET, { t: 'a', sub: '999', folder: 'friendly', exp: 9e9 })
+  const h = { Authorization: 'Bearer ' + a }
+  assert.equal((await call(env, '/repos/POE-Builds/other', { headers: h })).status, 404)
+  assert.equal((await call(env, '/repos/POE-Builds/poe-builds/git/trees/main?recursive=1', { headers: h })).status, 200)
+  assert.equal(calls.at(-1).path, '/repos/POE-Builds/poe-builds/git/trees/main?recursive=1')
+  assert.equal(calls.at(-1).auth, 'Bearer ghtoken')
+  const repos = await (await call(env, '/orgs/POE-Builds/repos?type=all&per_page=100&page=1', { headers: h })).json()
+  assert.deepEqual(repos.map(r => r.name), ['poe-builds'])
+})
+
+test('uploads only into your own folder, on the set branch', async () => {
+  const calls = fakeNet()
+  const env = makeEnv()
+  const h = { Authorization: 'Bearer ' + await signToken(SECRET, { t: 'a', sub: '999', folder: 'friendly', exp: 9e9 }) }
+  const put = (p, body) => call(env, '/repos/POE-Builds/poe-builds/contents/' + p, { method: 'PUT', headers: h, body: JSON.stringify(body) })
+  assert.equal((await put('poe1/friendly/RF%20Jugg.xml', { message: 'PoB sync', content: 'eA==', branch: 'main' })).status, 200)
+  assert.match(calls.at(-1).body.message, /friendly, Discord/)
+  assert.equal((await put('poe1/someoneelse/RF.xml', { content: 'eA==', branch: 'main' })).status, 403)
+  assert.equal((await put('poe1/friendly/RF.xml', { content: 'eA==', branch: 'other' })).status, 403)
+  assert.equal((await put('poe2/Friendly/a/b.xml', { content: 'eA==' })).status, 200)
+  const del = await call(env, '/repos/POE-Builds/poe-builds/contents/poe1/friendly/x.xml', { method: 'DELETE', headers: h, body: JSON.stringify({ branch: 'main' }) })
+  assert.equal(del.status, 400) // no sha
+})
+
+test('board: posts carry the poster; only the poster closes', async () => {
+  const calls = fakeNet()
+  const env = makeEnv()
+  const h = { Authorization: 'Bearer ' + await signToken(SECRET, { t: 'a', sub: '999', folder: 'friendly', exp: 9e9 }) }
+  await call(env, '/repos/POE-Builds/poe-builds/issues', { method: 'POST', headers: h, body: JSON.stringify({ title: '[Give] x', body: 'hi <!-- orb-author:1:boss -->', labels: ['admin', 'auto-report'] }) })
+  const posted = calls.find(c => c.method === 'POST' && c.path.endsWith('/issues')).body
+  assert.deepEqual(posted.labels, ['auto-report'])
+  assert.deepEqual(readAuthor(posted.body), { sub: '999', name: 'friendly' })
+  const one = await (await call(env, '/repos/POE-Builds/poe-builds/issues/5', { headers: h })).json()
+  assert.equal(one.user.login, 'friendly')
+  assert.ok(!one.body.includes('orb-author'))
+  assert.ok(one.body.includes('loot-goblin-board'))
+  const close = (n) => call(env, `/repos/POE-Builds/poe-builds/issues/${n}`, { method: 'PATCH', headers: h, body: JSON.stringify({ state: 'closed', state_reason: 'completed' }) })
+  assert.equal((await close(5)).status, 200)
+  assert.equal((await close(6)).status, 403)
+  const edit = await call(env, '/repos/POE-Builds/poe-builds/issues/5', { method: 'PATCH', headers: h, body: JSON.stringify({ title: 'x' }) })
+  assert.equal(edit.status, 403)
+})
+
+test('not set up: clear 503 instead of half working', async () => {
+  fakeNet()
+  const res = await call(makeEnv({ DISCORD_GUILD_ID: '' }), '/login/device/code', form({}))
+  assert.equal(res.status, 503)
+})
+
+test('helpers', async () => {
+  const t = await signToken(SECRET, { t: 'a', sub: '1', exp: 200 })
+  assert.ok(await verifyToken(SECRET, t, 'a', 100))
+  assert.equal(await verifyToken(SECRET, t, 'a', 300), null)
+  assert.equal(await verifyToken(SECRET, t, 'r', 100), null)
+  assert.equal(await verifyToken('y'.repeat(64), t, 'a', 100), null)
+  assert.equal(await verifyToken(SECRET, t.slice(0, -2) + 'AA', 'a', 100), null)
+  assert.equal(await unseal(SECRET, await seal(SECRET, 'hello')), 'hello')
+  assert.equal(await unseal('z'.repeat(64), await seal(SECRET, 'hello')), null)
+  assert.ok(writablePath('poe1/Me/a.xml', 'me'))
+  assert.ok(writablePath('me/a.xml', 'Me'))
+  assert.ok(!writablePath('poe1/me', 'me'))
+  assert.ok(!writablePath('poe1/me/../you/a.xml', 'me'))
+  assert.ok(!writablePath('poe1/me/%2e%2e/a.xml', 'me'))
+  assert.ok(!writablePath('poe1/me/a%5Cb.xml', 'me'))
+  assert.equal(folderFor({ user: { id: '5', username: 'bob' } }, '{"5":"Bobby"}'), 'Bobby')
+  assert.equal(folderFor({ user: { id: '5', username: 'bob' } }, 'not json'), 'bob')
+  assert.ok(!validFolder('..'))
+  assert.ok(!validFolder('.hidden'))
+  // markers only count on the service account's own posts
+  const forged = mapPost({ user: { login: 'someone' }, body: addAuthor('x', '1', 'boss') }, 'Deathloom')
+  assert.equal(forged.user.login, 'someone')
+  assert.equal(issueQuery('?state=open&labels=auto-report&evil=1'), '?state=open&labels=auto-report')
+})

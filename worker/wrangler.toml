@@ -1,0 +1,28 @@
+# Orbhoarder login service: Discord sign-in in front of the private builds repo.
+# Deployed by .github/workflows/login-worker.yml. Secrets (never in this file) come from the
+# overlay repo's Actions secrets: DISCORD_CLIENT_SECRET, BUILDS_GITHUB_TOKEN, ORB_SESSION_SECRET.
+name = "orbhoarder-login"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+# Discord application "Orbhoarder" (public IDs, not secrets)
+DISCORD_CLIENT_ID = "1581440712896028683"
+DISCORD_GUILD_ID = ""
+DISCORD_ROLE_ID = ""
+# The builds repo the service fronts
+GITHUB_OWNER = "POE-Builds"
+GITHUB_REPO = "poe-builds"
+GITHUB_BRANCH = "main"
+# Discord user id -> builds folder, for friends whose folder isn't their Discord username
+FOLDER_MAP = "{}"
+
+[[durable_objects.bindings]]
+name = "DEVICES"
+class_name = "DeviceStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DeviceStore"]

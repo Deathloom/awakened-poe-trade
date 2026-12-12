@@ -8,7 +8,7 @@
     <div class="flex-1 min-h-0 overflow-y-auto px-2 py-1">
       <div v-if="!feed.length" class="text-gray-500 py-2">
         Nothing yet. Posts on the friends' trade board and builds that a Pull (Friends → Build sharing) brings in show
-        up here. Sign in with GitHub under Build sharing to see your group.
+        up here. Sign in under Build sharing to see your group.
       </div>
       <div v-for="(l, i) of feed" :key="i" class="flex items-baseline gap-x-2 py-0.5 border-b border-gray-700/50">
         <span class="text-gray-500 w-24 shrink-0 text-xs" :title="new Date(l.at).toLocaleString()">{{ agoText(l.at, now) }}</span>
