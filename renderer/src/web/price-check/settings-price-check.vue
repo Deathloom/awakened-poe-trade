@@ -1,29 +1,11 @@
 <template>
   <div class="max-w-2xl p-2">
-    <div class="mb-2" v-if="!leagues.error.value">
-      <div class="flex-1 mb-1">{{ t('league') }}
-        <button class="btn" @click="leagues.load()" :disabled="leagues.isLoading.value">{{ t('Refresh') }}</button>
-      </div>
-      <div v-if="leagues.isLoading.value" class="mb-4">
-        <i class="fas fa-info-circle text-gray-600"></i> {{ t('app.leagues_loading') }}</div>
-      <template v-else-if="leagues.list.value.length">
-        <div class="mb-2 flex flex-col gap-1 items-start whitespace-nowrap">
-          <ui-radio v-for="league of leagues.list.value" :key="league.id"
-            v-model="leagueId" :value="league.id">{{ league.id }}</ui-radio>
-        </div>
-        <div class="flex gap-x-2 mb-4">
-          <div class="text-gray-500">{{ t('settings.private_league') }}</div>
-          <input v-model="customLeagueId" placeholder="My League (PL12345)" class="rounded bg-gray-900 px-1 mb-1 flex-1" />
-        </div>
-      </template>
+    <!-- Deathloom fork (review 12 Dec 2026): the league is picked in Settings → General
+         (Market, Profit and the league theme use it too) -->
+    <div class="mb-4 text-gray-500 text-sm">
+      {{ t('league') }}: <span class="text-gray-300">{{ leagueId || '—' }}</span>.
+      Pick it in <button class="text-blue-400 hover:underline" @click="openGeneral">Settings → General</button>.
     </div>
-    <ui-error-box v-else class="mb-4">
-      <template #name>{{ t('app.leagues_failed') }}</template>
-      <p>{{ t('app.leagues_failed_help_alt') }}</p>
-      <template #actions>
-        <button class="btn" @click="leagues.load()">{{ t('Retry') }}</button>
-      </template>
-    </ui-error-box>
     <div class="mb-2">
       <div class="flex-1 mb-1">{{ t('settings.account_name') }}</div>
       <div class="mb-4">
@@ -115,32 +97,25 @@ import { useI18nNs } from '@/web/i18n'
 import UiRadio from '@/web/ui/UiRadio.vue'
 import UiCheckbox from '@/web/ui/UiCheckbox.vue'
 import UiToggle from '@/web/ui/UiToggle.vue'
-import UiErrorBox from '@/web/ui/UiErrorBox.vue'
 import OnlineFilterCore from './trade/OnlineFilterCore.vue'
 import { ItemFilters } from './filters/interfaces.js'
 import { configModelValue, configProp, findWidget } from '../settings/utils.js'
 import type { PriceCheckWidget } from '@/web/overlay/interfaces'
-import { useLeagues } from '../background/Leagues'
+import { settingsPageRequest } from '../help/help-nav'
 
 export default defineComponent({
   name: 'price_check.name',
-  components: { UiRadio, UiCheckbox, UiToggle, UiErrorBox, OnlineFilterCore },
+  components: { UiRadio, UiCheckbox, UiToggle, OnlineFilterCore },
   props: configProp(),
   setup (props) {
     const configWidget = computed(() => findWidget<PriceCheckWidget>('price-check', props.config)!)
 
-    const leagues = useLeagues()
     const { t } = useI18nNs('price_check')
 
     return {
       t,
-      leagueId: configModelValue(() => props.config, 'leagueId'),
-      customLeagueId: computed<string>({
-        get: () => !leagues.list.value.some(league => league.id === props.config.leagueId)
-          ? props.config.leagueId ?? ''
-          : '',
-        set: (value) => { props.config.leagueId = value }
-      }),
+      leagueId: computed(() => props.config.leagueId),
+      openGeneral () { settingsPageRequest.value = 'general' },
       accountName: configModelValue(() => props.config, 'accountName'),
       showSeller: configModelValue(() => configWidget.value, 'showSeller'),
       activateStockFilter: configModelValue(() => configWidget.value, 'activateStockFilter'),
@@ -178,7 +153,6 @@ export default defineComponent({
           configWidget.value.apiLatencySeconds = Math.min(Math.max(value, 0.5), 10)
         }
       }),
-      leagues,
       onlineFilter: {
         get league () { return props.config.leagueId! },
         get offline () { return false },

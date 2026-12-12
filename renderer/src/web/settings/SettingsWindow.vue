@@ -40,12 +40,11 @@ import type { Widget, WidgetManager, WidgetSpec } from '@/web/overlay/interfaces
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import SettingsHotkeys from './hotkeys.vue'
 import SettingsPricecheck from '../price-check/settings-price-check.vue'
-import SettingsItemcheck from '../item-check/settings-item-check.vue'
 import SettingsMaps from '../map-check/settings-maps.vue'
 import SettingsStashSearch from '../stash-search/stash-search-editor.vue'
 import SettingsItemSearch from '../item-search/settings-item-search.vue'
 import SettingsMenu from './SettingsMenu.vue'
-import { SETTINGS_GROUPS, SETTINGS_PAGES } from './settings-groups'
+import { SETTINGS_GROUPS, findSettingsPage } from './settings-groups'
 import { settingsPageRequest } from '../help/help-nav'
 import { applyGameSwitch } from '@ipc/game'
 
@@ -90,7 +89,7 @@ export default defineComponent({
     // Deathloom fork: a page asked for by id (About → Credits and licences)
     watch(settingsPageRequest, (id) => {
       if (!id) return
-      const page = SETTINGS_PAGES.find(p => p.id === id)
+      const page = findSettingsPage(id)
       if (!page) return
       settingsPageRequest.value = null
       selectedComponent.value = page.component
@@ -169,8 +168,9 @@ function menuByType (type?: string) {
   switch (type) {
     case 'stash-search':
       return [[SettingsStashSearch]]
+    // review 12 Dec 2026: the item info keys are only in Hotkeys → Direct shortcuts now
     case 'item-check':
-      return [[SettingsItemcheck, SettingsMaps]]
+      return [[SettingsHotkeys, SettingsMaps]]
     case 'price-check':
       return [[SettingsPricecheck]]
     case 'item-search':

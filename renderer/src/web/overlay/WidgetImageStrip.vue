@@ -44,7 +44,8 @@ export default {
       return [{
         wmId: 0,
         wmType: 'image-strip',
-        wmTitle: 'Cheat sheets',
+        // review 12 Dec 2026: was "Cheat sheets", next to the real Cheat sheets panel
+        wmTitle: 'Image strip',
         wmWants: 'hide',
         wmZorder: null,
         wmFlags: ['invisible-on-blur'],

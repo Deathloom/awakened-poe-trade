@@ -445,11 +445,12 @@ app.on('ready', async () => {
         const target = pobFor(pobGame(gameSwitch.playing, currentGame))
         if (target === 'pob2') { notePob2Download(); void pob2.open() } else void tray.openPob()
       }
-      shortcuts.openWindowView = (view) => {
-        desktop.openView(view, (v) => {
-          eventPipe.sendEventTo('broadcast', { name: 'MAIN->CLIENT::desktop-view', payload: { view: v } })
-        })
+      const broadcastView = (v: string) => {
+        eventPipe.sendEventTo('broadcast', { name: 'MAIN->CLIENT::desktop-view', payload: { view: v } })
       }
+      shortcuts.openWindowView = (view) => { desktop.openView(view, broadcastView) }
+      // review 12 Dec 2026: the tray's Settings/League opens Settings → General (the league is there)
+      tray.openSettings = () => { desktop.openView('settings/general', broadcastView, true) }
       gameLogWatcher.onLines = (lines, isHistory) => {
         hud.handleLogLines(lines)
         pobImpact.handleLogLines(lines, isHistory)

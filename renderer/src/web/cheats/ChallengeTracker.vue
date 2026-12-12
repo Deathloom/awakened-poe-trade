@@ -22,7 +22,7 @@
       <button class="ui-btn" @click="clearLeague">Untick all</button>
       <button class="ui-btn ui-btn-quiet" @click="confirmClear = false">Keep</button>
     </div>
-    <div v-if="!canTick" class="text-gray-300"><i class="fas fa-info-circle mr-1 text-gray-500" />No league picked yet (Settings → Price check → League), so ticks can't be saved yet.</div>
+    <div v-if="!canTick" class="text-gray-300"><i class="fas fa-info-circle mr-1 text-gray-500" />No league picked yet (Settings → General → League), so ticks can't be saved yet.</div>
     <div v-if="otherLeague" class="text-gray-500"><i class="fas fa-info-circle mr-1" />These are the {{ CHALLENGE_LEAGUE }} challenges; ticks are saved for {{ leagueKey }}.</div>
     <div v-if="missing" class="text-gray-500"><i class="fas fa-info-circle mr-1" />{{ missing }} of the {{ CHALLENGE_TOTAL }} challenges aren't in this list yet.</div>
 

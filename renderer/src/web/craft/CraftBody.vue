@@ -8,12 +8,12 @@
     <div class="flex-1 min-h-0">
       <CraftSimulator v-if="tab === 'craft'" />
       <TimelessExplorer v-else-if="tab === 'timeless'" />
-      <!-- Codex tools 1/3: Divine Orb re-roll odds (the only Craft part in PoE2) -->
+      <!-- Codex tools 1/3: Divine Orb re-roll odds (PoE2 too) -->
       <DivineReroll v-else-if="tab === 'divine'" />
       <!-- wave R (1 Dec 2026): Crafting costs moved here from Profit -->
       <div v-else-if="tab === 'costs'" class="h-full min-h-0 overflow-hidden"><MarketCrafting /></div>
       <!-- Gerhard 1 Dec 2026: the W12 jewel finders next to the timeless jewels too
-           (still under Build progress as well) -->
+           (still under Build progress as well); PoE2 too since 12 Dec 2026 -->
       <div v-else class="h-full overflow-y-auto"><JewelFinders /></div>
     </div>
   </div>
@@ -37,11 +37,12 @@ const KEY = 'deathloom.craft-tab.v1'
 const tab = ref<Tab>((() => {
   try { const v = localStorage.getItem(KEY); return TABS.some(t => t.id === v) ? v as Tab : 'craft' } catch { return 'craft' }
 })())
-// PoE2: the simulator, crafting costs (PoE1 crafting currency), timeless jewels and
-// finders use PoE1 data; Divine re-roll works in both
+// PoE2: the simulator, crafting costs (PoE1 crafting currency) and timeless jewels
+// use PoE1 data; Divine re-roll and the jewel finders work in both
 const isPoe2 = computed(() => AppConfig().game === 'poe2')
 const shownTabs = computed(() => isPoe2.value ? TABS.filter(t => !('poe1Only' in t && t.poe1Only)) : TABS)
-watch(isPoe2, (poe2) => { if (poe2) tab.value = 'divine' }, { immediate: true })
+// a PoE1-only tab while PoE2 is played: Divine re-roll (the saved tab is kept for PoE1)
+watch(isPoe2, (poe2) => { if (poe2 && !shownTabs.value.some(t => t.id === tab.value)) tab.value = 'divine' }, { immediate: true })
 function setTab (t: Tab) {
   tab.value = t
   try { localStorage.setItem(KEY, t) } catch {}

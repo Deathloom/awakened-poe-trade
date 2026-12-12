@@ -2,7 +2,7 @@
   <!-- Deathloom fork (Strategy advisor, 3 Dec 2026): which farming strategy makes the most
        currency. Curated strategy table (strategy-table.ts) priced with poe.ninja; the
        player's own Farming runs replace the estimate after 10 maps. compact = the
-       "Top 3 right now" card on Mapping → Farming. -->
+       "Top 3 right now" card on Mapping → Farming and advisor. -->
   <div v-if="compact" class="px-2 py-1 text-xs">
     <div class="p-1.5 rounded border border-gray-700 bg-gray-900">
       <div class="flex items-baseline gap-2">

@@ -159,14 +159,15 @@ export class DesktopWindow {
 
   // A panel set to show only in this window: its hotkey opens the window on that tab
   private pendingView?: string
-  openView (view: string, broadcast: (view: string) => void) {
+  // focus: brought to the front (the tray's Settings item); hotkeys leave the game focused
+  openView (view: string, broadcast: (view: string) => void, focus = false) {
     if (!/^[a-z]+(\/[a-z0-9-]+)?$/.test(view)) return
     if (this.win && !this.win.isDestroyed()) {
-      this.open({ focus: false })
+      this.open({ focus })
       broadcast(view)
     } else {
       this.pendingView = view
-      this.open({ focus: false })
+      this.open({ focus })
     }
   }
 
