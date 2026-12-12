@@ -52,7 +52,9 @@ test('pob2 lite (P4): build tools server files pinned to the PoB-PoE2 fork commi
     // wave 5: build sharing in PoE2
     'src/SyncServer.lua', 'src/Modules/BuildSync.lua', 'src/Modules/BuildSyncCore.lua', 'src/Modules/BuildSyncAuth.lua', 'src/Modules/BuildSyncWorker.lua',
     // 11 Dec: Build Planner import (ImpactServer buildPlanner)
-    'src/Modules/BuildImportPoE2.lua'])
+    'src/Modules/BuildImportPoE2.lua',
+    // 13 Dec: Build Planner export
+    'src/Modules/BuildExportPoE2.lua', 'src/Classes/SkillsTab.lua', 'src/Classes/ImportTab.lua'])
   for (const f of p.POB2_HELPER_FILES) {
     assert.match(f.sha256, /^[0-9a-f]{64}$/)
     assert.ok(f.bytes > 1000)
