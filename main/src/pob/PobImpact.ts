@@ -9,6 +9,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'child_process'
 import * as fs from 'fs/promises'
 import { readFileSync, readdirSync } from 'fs'
 import * as path from 'path'
+import * as os from 'os'
 import { applyBuildOp, realFileInside, type BuildFileOp } from './BuildFiles'
 import { BuildHistory } from './build-history'
 import { parseBuildXml, treeJewels } from './build-xml'
@@ -55,6 +56,9 @@ interface Pending {
   timer: NodeJS.Timeout
 }
 
+// Deathloom fork (11 Dec 2026): background warm-up delay when Orbhoarder starts mid-game
+const WARM_UP_IN_GAME_MS = 60_000
+
 export class PobImpact {
   private cfg: PobConfig | undefined
   // settings as saved (empty fields = defaults)
@@ -94,6 +98,10 @@ export class PobImpact {
   onCodeError: (message: string, detail?: string) => void = () => {}
   // Deathloom fork (Q26): start / answer times and crashes for the local health watch
   onHealth: (s: { k: 'pob-start' | 'pob-call' | 'pob-crash', ms: number, ok: boolean, what?: string, timeout?: boolean }) => void = () => {}
+  // Deathloom fork (11 Dec 2026): set by main; true while a game window is attached. Orbhoarder
+  // starting mid-game then waits before the background warm-up, so the helper's ~1.5 GB load
+  // doesn't land on top of the game's at the same moment as the app's own startup.
+  gameRunning: () => boolean = () => false
   // Deathloom fork: Orbhoarder wrote a file in the player folder (auto sync pushes it)
   onPlayerFilesChanged: () => void = () => {}
   // Deathloom fork: why Orbhoarder's PoB isn't usable yet (null = it is), from PobInstaller
@@ -370,15 +378,24 @@ export class PobImpact {
   private warmUp () {
     this.warmedUp = true
     if (this.warmTimer) clearTimeout(this.warmTimer)
-    this.warmTimer = setTimeout(() => {
+    let deferred = false
+    const run = () => {
       this.warmTimer = null
       if (!this.cfg?.enabled) return
+      // game already running: warm up a minute later instead (a real request still starts it at once)
+      if (!deferred && !this.ready && this.gameRunning()) {
+        deferred = true
+        this.logger.write(`info [PoB] game running: warm-up in ${WARM_UP_IN_GAME_MS / 1000} s`)
+        this.warmTimer = setTimeout(run, WARM_UP_IN_GAME_MS)
+        return
+      }
       const t0 = Date.now()
       this.queue = this.queue
         .then(async () => { await this.ensureBuild() })
         .then(() => { this.logger.write(`info [PoB] warmed up in ${Math.round((Date.now() - t0) / 1000)} s`) })
         .catch((err: Error) => { this.logger.write(`warn [PoB] warm-up: ${err.message}`) })
-    }, 4000)
+    }
+    this.warmTimer = setTimeout(run, 4000)
   }
 
   private liveTarget () {
@@ -581,6 +598,10 @@ export class PobImpact {
 
       const proc = spawn(cmd, args, { cwd: srcDir, windowsHide: true })
       this.proc = proc
+      // Deathloom fork (11 Dec 2026): the game gets the CPU first while the helper loads
+      if (proc.pid !== undefined) {
+        try { os.setPriority(proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL) } catch {}
+      }
       this.logger.write(`info [PoB] starting ${cmd} in ${srcDir}`)
 
       proc.on('error', (err) => {

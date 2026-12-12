@@ -82,6 +82,10 @@ app.on('ready', async () => {
   // capped file (3 × 1 MB) in the app's folder; Settings → Tools shows where
   logger.file = new LogFile(path.join(app.getPath('userData'), 'logs'), { home: os.homedir() })
   logger.write(`info [app] Orbhoarder ${app.getVersion()} started (${os.type()} ${os.release()})`)
+  // Deathloom fork (12 Dec 2026): Electron's helper processes (GPU, utility) crashing is logged
+  app.on('child-process-gone', (_e, details) => {
+    if (details.reason !== 'clean-exit') logger.write(`error [app] ${details.type} process stopped (${details.reason}, code ${details.exitCode})`)
+  })
   // Deathloom fork (problem dot, 4 Dec 2026): what is wrong right now, for the dot on
   // the window's top bar and the overlay bar (errors, old prices, scans, PoB)
   const problems = new Problems((list) => {
@@ -120,6 +124,7 @@ app.on('ready', async () => {
   modTierUpdater.addRoutes(server)
   modTierUpdater.start()
   const pobImpact = new PobImpact(eventPipe, logger)
+  pobImpact.gameRunning = () => poeWindow.attachedTitle !== undefined
   // Deathloom fork (4 Dec 2026): GGG's tree data exports, kept up to date on this PC
   pobImpact.gggTrees = new GggTrees(eventPipe, logger)
   const healthWatch = new HealthWatch(eventPipe, logger)
