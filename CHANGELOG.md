@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- **Value bag** (PoE1 + PoE2, backlog #30): check an item and pick Open as… → Add to value bag (or set its optional Direct shortcut in Settings → Hotkeys) to put it on a running list in the price check window: each row with its count and poe.ninja worth, and the total (in divines once it passes one). The same item adds to its row; rares and magic gear have no quick price, so you can type your own. Change a count, remove a row, Copy the list as text, or Clear (Undo for 10 s). Kept in memory until you close Orbhoarder; nothing is read from your stash or sent anywhere. (#535)
 - **Your tab use** (PoE1 + PoE2, new in Settings → Tools and about): counts how often you open each tab and sub-tab of the Orbhoarder window, per game, and lists the ones you never opened, so we can see which tools get used. Counted on this PC only: never sent anywhere and not in diagnostics, bug reports or a settings backup. Copy as text shares it if you want to; a tick switches counting off and Clear counts empties it. (#501)
 
 ### Fixed
@@ -17,6 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Div cards: The Hook and Terrible Secret of Space say "Twice Corrupted"** (PoE1 data, matches 3.30.0f; PoE2 has no div cards). (#518)
 - **PoE2 builds open in Path of Building (PoE2)** (PoE2; PoE1 unchanged): Open in Path of Building from the build panel (e.g. your "My characters" file) started PoE1's Path of Building even when Orbhoarder was on PoE2, which then said "'PathOfBuilding' root element missing". The build file itself was fine. It now opens in Path of Building (PoE2). Also Market → Shopping's trade search for a gem without gear opened PoE1's trade site in PoE2; it now opens PoE2's trade site. Tests now check that each game opens its own PoB and trade site. (#529)
 - **PoE2 tree map steps along your levelling order again** (PoE2; PoE1 unchanged): in the All tab's PoE2 Levelling layout the tree map only showed every passive of the build, with no back / forward buttons, and Build progress lost its tree step. PoE2's Levelling guide panel has no levelling planner in it (PoE1's does), so nothing loaded the order once PoE2 got its own Levelling layout. The planner now runs hidden in PoE2 whenever the tree map, Build progress or Lab trials panel shows. (#533)
+- **Build tools: cross-spawn security update** (7.0.6 → 7.1.2, GHSA-ghv9-86vm-4v8m, command injection on Windows when spawning batch files). Only the build and lint tools use it; nothing friends install changes. (#421)
 - **Build checks: CodeQL upload action pinned to v4.39.5** (was v4.39.3) in the Scorecard workflow. Nothing friends install changes. (#422)
 
 ### Changed
@@ -58,6 +60,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Weekly upstream release check only reports** (fork upkeep, no change in the app): the check now writes whether the newest Awakened PoE Trade release merges cleanly to its run summary, and no longer pushes a branch or opens a PR. It failed every Tuesday because the upstream release changes a workflow file, which the workflow token may not push. (#526)
 - Fix (PoE1 + PoE2): starting Orbhoarder while the game is already running no longer loads Path of Building in the background at the same moment: the warm-up waits a minute (a build panel or price check still starts it at once), and the PoB helper runs at below-normal priority so the game gets the CPU first. (#531)
 - Fix (PoE1 + PoE2): if the overlay's page crashes, Orbhoarder logs it and loads it again, instead of leaving an invisible overlay that still takes the game's focus on Shift+Space. Crashes of Electron's own helper processes are logged too. (#531)
+- Fix (PoE1 + PoE2): the overlay no longer runs out of memory right after Orbhoarder starts. With the Profit panel's Strategy advisor showing and no prices loaded yet (PoE2), each price download cancelled the one before, the panel hid and came back while loading, and asked again: about 9,500 poe.ninja requests and 1.2–1.6 GB in 10 s, then a crash. Now one price download runs at a time, a failed one waits 4 minutes before the next try, and PoE2's "Loading prices" only shows before its first prices arrive. (#534)
 
 ## [1.0.108] - 2026-12-04
 
