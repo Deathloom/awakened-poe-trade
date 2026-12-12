@@ -176,6 +176,7 @@ const MODULES = {
   delve: 'renderer/src/web/content-value/delve.ts',
   incursion: 'renderer/src/web/content-value/incursion.ts',
   strongbox: 'renderer/src/web/content-value/strongbox.ts',
+  'poe2-extras': 'renderer/src/web/content-value/poe2-extras.ts',
   'harvest-swap': 'renderer/src/web/price-check/odd-items/harvest-swap.ts',
   'unknown-item': 'renderer/src/web/price-check/odd-items/unknown-item.ts',
   'cluster-picker': 'renderer/src/web/price-check/odd-items/cluster-picker.ts',
