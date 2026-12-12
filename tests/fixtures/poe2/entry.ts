@@ -6,3 +6,4 @@ export { createPresets } from '@/poe2/web/price-check/filters/create-presets'
 export { createTradeRequest } from '@/poe2/web/price-check/trade/pathofexile-trade'
 // Deathloom fork (PoE2 wave 5): Trade / Upgrade for PoB-PoE2 gear
 export { poe2GearTradeRequest } from '@/web/pob/poe2-gear-trade'
+export { __testExports as statTranslations } from '@/poe2/parser/stat-translations'

@@ -50,6 +50,43 @@ export interface Stat {
   };
 }
 
+// Deathloom fork: stat groups (resolve v2) from Exiled Exchange 2, needed by its PoE2 1.0 data
+export interface StatGroup {
+  resolve: StatGroupResolver;
+  stats: Stat[];
+}
+
+export type StatOrGroup = Stat | StatGroup;
+
+export type StatGroupResolver =
+  | {
+      strat: "select";
+      test: Array<string | null>;
+    }
+  | {
+      strat: "filter";
+      test: Array<string | null>;
+    }
+  | {
+      strat: "with-ref";
+      test: Array<string | null>;
+    }
+  | {
+      strat: "only-type";
+      test: Array<{ [type: string]: string } | null>;
+    }
+  | {
+      strat: "trivial-merge";
+    }
+  | {
+      strat: "percent-merge";
+      kind: Array<"percent" | "value">;
+    }
+  | {
+      strat: "flag-merge";
+      kind: Array<"flag" | "value">;
+    };
+
 export interface DropEntry {
   query: string[];
   items: string[];

@@ -1428,7 +1428,8 @@ export class PobImpact {
       nodes: list(reply.layout.nodes).map((n: any[]) => { const c = [...n]; c[8] = list(n[8]); return c }),
       groups: Array.isArray(reply.layout.groups) ? {} : reply.layout.groups,
       links: list(reply.layout.links),
-      orbitRadii: list(reply.layout.orbitRadii)
+      orbitRadii: list(reply.layout.orbitRadii),
+      ...(this.game === 'poe2' ? { game: 'poe2' } : {})
     } as PobTreeMapLayout : undefined
     const alloc = fixAlloc(reply.alloc)
     // Deathloom fork (Gerhard 1 Dec): jewels in the tree, from the build file

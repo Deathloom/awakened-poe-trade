@@ -33,6 +33,7 @@ const MODULES = {
   'vendor-trash': 'renderer/src/web/market-history/vendor-trash.ts',
   'instant-card': 'renderer/src/web/price-check/instant-card/instant-card.ts',
   'build-files': 'main/src/pob/BuildFiles.ts',
+  'pob-target': 'main/src/pob/pob-target.ts',
   'report-scrub': 'main/src/report-scrub.ts',
   'log-file': 'main/src/log-file.ts',
   problems: 'main/src/problems.ts',

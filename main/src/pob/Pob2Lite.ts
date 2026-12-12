@@ -221,6 +221,15 @@ export class Pob2Lite {
     }
   }
 
+  // Open a build from the PoB-PoE2 builds folder (the build panel's "Open in PoB"); no file: just the window
+  async openBuild (buildFile?: string) {
+    if (!buildFile) { await this.open(); return }
+    if (!await this.ensure()) return
+    if (!await this.openBuildFile(buildFile)) {
+      this.publish({ error: 'Path of Building (PoE2) was not found after the download.', message: undefined })
+    }
+  }
+
   // a running PoB-PoE2 takes it from runtime\orbhoarder-open.txt (checked once a second);
   // else start it with --orbhoarder-import (fork, PoB-PoE2 #3)
   private async openBuildFile (buildFile: string): Promise<boolean> {
