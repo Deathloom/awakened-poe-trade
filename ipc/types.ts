@@ -1203,8 +1203,10 @@ type IpcPob2Request =
     // importFile: main asks for an in-game Build Planner file (.build / Mobalytics .zip),
     // saves it as a PoB-PoE2 build and opens it (the path never comes from the page);
     // exportFile: main asks for a PoB-PoE2 build and saves it as Build Planner files in
-    // PoE2's BuildPlanner folder (Documents\My Games\Path of Exile 2\BuildPlanner)
-    op: 'status' | 'open' | 'import' | 'importFile' | 'exportFile'
+    // PoE2's BuildPlanner folder (Documents\My Games\Path of Exile 2\BuildPlanner);
+    // exportBuild: the same for a build from the build list (text = its path relative to the
+    // player folder; main checks it is inside that folder), no dialog
+    op: 'status' | 'open' | 'import' | 'importFile' | 'exportFile' | 'exportBuild'
     text?: string
   }>
 

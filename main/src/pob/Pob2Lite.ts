@@ -75,6 +75,11 @@ export class Pob2Lite {
   exportBuildPlanner: (xml: string, name: string) => Promise<BuildPlannerOutFile[]> =
     async () => { throw new Error('Not ready yet') }
 
+  // Deathloom fork (13 Dec 2026, Gerhard: the picker "is attempting to open a file instead
+  // of save", and Settings is out of the way): a build from the build list (path relative
+  // to the player folder) -> its full path, only when it is inside that folder (set by main.ts)
+  resolveBuild: (rel: string) => string | undefined = () => undefined
+
   constructor (
     private server: ServerEvents,
     private logger: Logger
@@ -93,6 +98,7 @@ export class Pob2Lite {
       else if (e.op === 'import') void this.open(typeof e.text === 'string' ? e.text : '')
       else if (e.op === 'importFile') void this.importFile()
       else if (e.op === 'exportFile') void this.exportFile()
+      else if (e.op === 'exportBuild') void this.exportBuild(typeof e.text === 'string' ? e.text : '')
       else this.publish()
     })
   }
@@ -231,18 +237,36 @@ export class Pob2Lite {
   // Build Planner file per loadout (else per passive tree), written to PoE2's own
   // "Documents\My Games\Path of Exile 2\BuildPlanner" folder, never over an existing file.
   private exporting = false
+  // Settings button: the player picks any PoB-PoE2 build file
   async exportFile () {
+    if (this.exporting) return
+    const picked = await dialog.showOpenDialog({
+      title: 'Pick a Path of Building (PoE2) build to turn into Build Planner files',
+      buttonLabel: 'Make Build Planner files',
+      defaultPath: pob2BuildsFolder(),
+      properties: ['openFile'],
+      filters: [{ name: 'Path of Building (PoE2) builds', extensions: ['xml'] }]
+    })
+    const file = picked.filePaths[0]
+    if (picked.canceled || !file) return
+    await this.exportFrom(file)
+  }
+
+  // Build panel button: the build picked there, no dialog
+  async exportBuild (rel: string) {
+    if (this.exporting) return
+    const file = rel ? this.resolveBuild(rel) : undefined
+    if (!file) {
+      this.publish({ error: 'Couldn\'t make Build Planner files: pick a build first.', message: undefined })
+      return
+    }
+    await this.exportFrom(file)
+  }
+
+  private async exportFrom (file: string) {
     if (this.exporting) return
     this.exporting = true
     try {
-      const picked = await dialog.showOpenDialog({
-        title: 'Pick a Path of Building (PoE2) build to save as Build Planner files',
-        defaultPath: pob2BuildsFolder(),
-        properties: ['openFile'],
-        filters: [{ name: 'Path of Building (PoE2) builds', extensions: ['xml'] }]
-      })
-      const file = picked.filePaths[0]
-      if (picked.canceled || !file) return
       const stat = await fs.promises.stat(file)
       if (!stat.isFile() || stat.size > MAX_PICKED_BUILD_BYTES) throw new Error('That file is too large for a build.')
       const xml = (await fs.promises.readFile(file, 'utf8')).replace(/^\uFEFF/, '')
