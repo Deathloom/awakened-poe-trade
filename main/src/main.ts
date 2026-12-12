@@ -272,6 +272,15 @@ app.on('ready', async () => {
   pobImpact.pob2Prepare = async () => await pob2.prepareForBuildTools()
   pob2.convertBuildPlanner = async (files) => await pobImpact.buildPlanner(files)
   pob2.exportBuildPlanner = async (xml, name) => await pobImpact.buildPlannerExport(xml, name)
+  // same check as "open-pob": only a build file inside the player folder
+  pob2.resolveBuild = (rel) => {
+    if (!rel.toLowerCase().endsWith('.xml')) return undefined
+    try {
+      const root = path.resolve(pobImpact.playerDir())
+      const full = path.resolve(root, rel)
+      return full.startsWith(root + path.sep) && existsSync(full) ? full : undefined
+    } catch { return undefined }
+  }
   pob2.beforeReplace = () => { if (pobImpact.isPoe2()) pobImpact.stop() }
   pob2.onReady = () => { if (pobImpact.isPoe2()) pobImpact.refreshDefaults() }
   let currentGame = asGame(undefined)

@@ -24,8 +24,9 @@
       <span class="text-gray-500 text-sm">.build or Mobalytics .zip: becomes a PoB build (one loadout per file) in your builds' Imported folder</span>
     </div>
     <div class="flex items-center gap-2 mt-1">
-      <button class="btn shrink-0" :disabled="busy" title="For guides without Build Planner files (maxroll and others): import the guide into PoB first, save it, then pick it here"
-        @click="exportFile()"><i class="fas fa-file-export mr-1" />Save as Build Planner files…</button>
+      <button class="btn shrink-0" :disabled="busy"
+        title="Pick any PoB-PoE2 build file and turn it into Build Planner files. For the build you have picked in Orbhoarder, use the save button next to Build on the Build panel."
+        @click="exportFile()"><i class="fas fa-file-export mr-1" />Build file → Build Planner files…</button>
       <span class="text-gray-500 text-sm">A PoB build becomes in-game Build Planner files (one per loadout, or per passive tree) in Documents\My Games\Path of Exile 2\BuildPlanner</span>
     </div>
     <template v-if="busy && st">
