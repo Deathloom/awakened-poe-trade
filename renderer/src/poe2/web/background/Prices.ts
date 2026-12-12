@@ -5,10 +5,9 @@ import { currencyIcon } from "@/web/ui/icons";
 import { AppConfig } from "@/web/Config";
 import { PriceCheckWidget } from "@/web/overlay/widgets";
 import { DropEntry, ITEM_BY_REF, ITEM_DROP as DATA_ITEM_DROP } from "@/poe2/assets/data";
-import { Host } from "@/web/background/IPC";
-import { NINJA_CATEGORIES, ninjaListPath, toDbEntry, coreRate } from "./ninja-poe2";
+import { poe2NinjaLists } from "./poe2-ninja-share";
 import { onPriceTick } from "@/web/background/price-tick";
-import { staleAtOf, oldest, setStaleAt, nextUpdateBase } from "@/web/background/price-staleness";
+import { setStaleAt, nextUpdateBase } from "@/web/background/price-staleness";
 
 export type NinjaSchema = NinjaSchemaV1;
 type NinjaSchemaV1 = {
@@ -201,31 +200,17 @@ export const usePoeninja = createGlobalState(() => {
       }
 
       const core = selectedCoreCurrencyId.value;
-      const signal = controller.signal;
+      // Deathloom fork (review item 9): one download + parse of the poe.ninja lists
+      // per window, shared with the Market tools (see ninja-poe2-lists.ts). Old copies
+      // (poe.ninja down, N17) are used, and retried sooner.
+      const snap = await poe2NinjaLists.get(league.id, controller.signal);
+      const rate = snap.rates[core];
+      if (!rate) throw new Error("poe.ninja: no PoE2 exchange rate");
+      const staleAt = snap.staleAt;
       const db: PriceDatabase = [];
-      let rate: number | undefined;
-      // Deathloom fork (N17): old copies (poe.ninja down) are used, and retried sooner
-      let staleAt: number | null = null;
-      // one at a time: about 22 small lists, every ~30 min while price checking
-      for (const category of NINJA_CATEGORIES) {
-        let json: unknown;
-        try {
-          const response = await Host.proxy(ninjaListPath(category, league.id), { signal });
-          if (!response.ok) throw new Error(`poe.ninja ${category.type}: ${response.status}`);
-          staleAt = oldest(staleAt, staleAtOf(response));
-          json = await response.json();
-        } catch (e) {
-          if ((e as Error)?.name === "AbortError") throw e;
-          // without currency there is no exchange rate: try again later
-          if (category.type === "Currency") throw e;
-          console.warn("[poe2 prices]", e);
-          continue;
-        }
-        rate ??= coreRate(json, core);
-        const entry = toDbEntry(category, json);
+      for (const { entry } of snap.lists) {
         if (entry) db.push(entry);
       }
-      if (!rate) throw new Error("poe.ninja: no PoE2 exchange rate");
 
       PRICES_DB = db;
       xchgRate.value = rate;
@@ -235,7 +220,8 @@ export const usePoeninja = createGlobalState(() => {
       priceCache = new Map<string, CurrencyValue>();
 
       setStaleAt(staleAt);
-      lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS);
+      // from when the shared lists were downloaded (the Market tools may have done it)
+      lastUpdateTime = nextUpdateBase(snap.at, staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS);
     } catch (e) {
       if ((e as Error)?.name !== "AbortError") {
         console.warn("[poe2 prices]", e);

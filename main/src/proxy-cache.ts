@@ -32,6 +32,27 @@ export function isCacheableProxyRequest (method: string | undefined, path: strin
     /^\/poe2\/api\/economy\/(exchange\/current\/overview|stash\/current\/item\/overview)$/.test(url.pathname)
 }
 
+// ---- Deathloom fork (review item 9): PoE2 trade data shared by all windows -------
+// Every window in PoE2 mode downloads GGG's PoE2 trade item and stat lists (1-3 MB
+// each, from a rate-limited API). Main keeps one good copy of each for 2 hours and
+// hands it to every window. Only these two exact public GETs: no query, no other
+// path, no other host. They are the same for every player (no account data), and
+// the kept copy never carries Set-Cookie (see downloadToMemory in proxy.ts).
+// None of the poe.ninja extras (price alerts, poe.ninja status, last good prices).
+
+export const GAME_DATA_CACHE_TTL_MS = 2 * 60 * 60 * 1000
+export const GAME_DATA_CACHE_MAX_ENTRIES = 2
+const GAME_DATA_PATHS = new Set([
+  'www.pathofexile.com/api/trade2/data/items',
+  'www.pathofexile.com/api/trade2/data/stats'
+])
+
+// `path` is the part after `/proxy/`; compared as a whole string, so no query,
+// fragment, port, user name, `..` or encoded variant can match
+export function isSharedGameDataRequest (method: string | undefined, path: string): boolean {
+  return method === 'GET' && GAME_DATA_PATHS.has(path)
+}
+
 export class ResponseCache {
   private entries = new Map<string, { at: number, value: CachedResponse }>()
   private inflight = new Map<string, Promise<CachedResponse>>()
