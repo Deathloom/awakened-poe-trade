@@ -460,6 +460,8 @@ export interface PobBuildSummary {
   tree: { version?: string, nodes: number[], masteries: Record<string, string>, title?: string, classId?: number, ascendClassId?: number }
   // Deathloom fork: which sets were read (titles as PoB shows them)
   sets?: { spec?: string, itemSet?: string, skillSet?: string }
+  // Deathloom fork (backlog #14): Configuration tab "Resistance penalty" (absent: PoB's default, -60)
+  resPenalty?: number
 }
 
 // Deathloom fork: read these sets instead of the build's active ones (PoB ids)
@@ -1395,6 +1397,8 @@ export interface BuildMapProfile {
   ascendancy?: string
   // allocated passive node ids (PoB tree ids, capped)
   treeNodes?: number[]
+  // Deathloom fork (backlog #14): the stats' resistance penalty (absent: PoB's default, -60)
+  resPenalty?: number
 }
 type IpcBuildNotesRequest =
   Event<'CLIENT->MAIN::build-notes', {
