@@ -53,6 +53,9 @@ export const usePoeninja = createGlobalState(() => {
   let PRICES_DB: PriceDatabase = []
   let lastUpdateTime = 0
   let downloadController: AbortController | undefined
+  // a download still running after this long is replaced by the next ask
+  let downloadStartedAt = 0
+  const STUCK_DOWNLOAD_MS = 120_000
   let lastInterestTime = 0
   // Deathloom fork (audit 3 Dec): open panels that show prices hold them fresh
   // (the 4 min loop below keeps loading while any are held) instead of each
@@ -70,13 +73,19 @@ export const usePoeninja = createGlobalState(() => {
       (Date.now() - lastUpdateTime) < UPDATE_INTERVAL_MS ||
       ((Date.now() - lastInterestTime) > INTEREST_SPAN_MS && !holders)
     )) return
-    if (downloadController) downloadController.abort()
+    // Deathloom fork (12 Dec 2026): one download at a time. Aborting the running one on every
+    // call let its finally clear isLoading while the new one ran; panels that hide while
+    // loading then re-mounted, asked again and looped (overlay out of memory at start, PoE2).
+    if (downloadController && !force && Date.now() - downloadStartedAt < STUCK_DOWNLOAD_MS) return
+    downloadController?.abort()
+    const controller = new AbortController()
+    downloadController = controller
+    downloadStartedAt = Date.now()
 
     try {
       isLoading.value = true
-      downloadController = new AbortController()
       const response = await Host.proxy(`poe.ninja/poe1/api/economy/current/dense/overviews?league=${league.id}&language=en`, {
-        signal: downloadController.signal
+        signal: controller.signal
       })
       const jsonBlob = await response.text()
       // Deathloom fork (N17): an old copy (poe.ninja down) is used, and retried sooner
@@ -92,8 +101,12 @@ export const usePoeninja = createGlobalState(() => {
       setStaleAt(staleAt)
       lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
       sendPobPrices('poe1', league.id)
+    } catch (e) {
+      // failed (not replaced): ask again in RETRY_INTERVAL_MS, not on every panel's next ask
+      if ((e as Error)?.name !== 'AbortError') lastUpdateTime = nextUpdateBase(Date.now(), 0, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
+      throw e
     } finally {
-      isLoading.value = false
+      if (downloadController === controller) { downloadController = undefined; isLoading.value = false }
     }
   }
 
@@ -106,11 +119,15 @@ export const usePoeninja = createGlobalState(() => {
       (Date.now() - lastUpdateTime) < UPDATE_INTERVAL_MS ||
       ((Date.now() - lastInterestTime) > INTEREST_SPAN_MS && !holders)
     )) return
-    if (downloadController) downloadController.abort()
+    // one download at a time (see load)
+    if (downloadController && !force && Date.now() - downloadStartedAt < STUCK_DOWNLOAD_MS) return
+    downloadController?.abort()
+    const controller = new AbortController()
+    downloadController = controller
+    downloadStartedAt = Date.now()
     try {
       isLoading.value = true
-      downloadController = new AbortController()
-      const signal = downloadController.signal
+      const signal = controller.signal
       const lists: Array<{ category: typeof NINJA_CATEGORIES[number], entry: PriceDbEntry | null }> = []
       let rate: number | undefined
       let staleAt: number | null = null
@@ -146,8 +163,12 @@ export const usePoeninja = createGlobalState(() => {
       setStaleAt(staleAt)
       lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
       sendPobPrices('poe2', leagueId)
+    } catch (e) {
+      // failed (not replaced): ask again in RETRY_INTERVAL_MS, not on every panel's next ask
+      if ((e as Error)?.name !== 'AbortError') lastUpdateTime = nextUpdateBase(Date.now(), 0, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
+      throw e
     } finally {
-      isLoading.value = false
+      if (downloadController === controller) { downloadController = undefined; isLoading.value = false }
     }
   }
 
@@ -293,7 +314,8 @@ export const usePoeninja = createGlobalState(() => {
     allItems,
     dbVersion: readonly(dbVersion),
     isLoading: readonly(isLoading),
-    initialLoading: () => isLoading.value && !PRICES_DB.length
+    // PoE2 keeps its prices in POE2_ITEMS (PRICES_DB stays empty)
+    initialLoading: () => isLoading.value && !(AppConfig().game === 'poe2' ? POE2_ITEMS.length : PRICES_DB.length)
   }
 })
 

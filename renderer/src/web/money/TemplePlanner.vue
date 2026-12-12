@@ -58,6 +58,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import type { NinjaListing } from '@/web/background/Prices'
+import { offerUndo } from '../undo/undo'
 import { ROOM_LINES, GROUP_LABEL, PLAN_KEY, loadPlan, savePlan, upgradeOrder, missingGoodRooms, priceTemples, templeValue, type RoomLine, type TemplePlan, type PricedTemple } from './temple'
 
 const props = defineProps<{ items: NinjaListing[], money: (chaos: number) => string }>()
@@ -75,7 +76,12 @@ function setTier (id: string, t: 0 | 1 | 2 | 3) {
   savePlan(p)
   plan.value = p
 }
-function clear () { savePlan({}); plan.value = {} }
+function clear () {
+  const was = plan.value
+  offerUndo('Temple plan cleared', () => { savePlan(was); plan.value = was })
+  savePlan({})
+  plan.value = {}
+}
 
 const order = computed(() => upgradeOrder(plan.value))
 const missing = computed(() => missingGoodRooms(plan.value))

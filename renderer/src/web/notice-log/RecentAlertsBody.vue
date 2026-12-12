@@ -27,6 +27,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, shallowRef } from 'vue'
 import { gameKey } from '../game-storage'
+import { keepStorage, offerUndo } from '../undo/undo'
 import { NOTICE_LABELS, NOTICE_LOG_KEY, clearNotices, loadNotices, type Notice, type NoticeKind } from './notice-log'
 
 const list = shallowRef<Notice[]>(loadNotices())
@@ -50,6 +51,8 @@ function when (at: number): string {
   return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { weekday: 'short' })} ${time}`
 }
 function clear () {
+  const restore = keepStorage([gameKey(NOTICE_LOG_KEY)])
+  offerUndo('Recent alerts cleared', () => { restore(); list.value = loadNotices() })
   clearNotices()
   list.value = []
   filter.value = null

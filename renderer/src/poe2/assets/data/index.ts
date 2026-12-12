@@ -5,6 +5,7 @@ import type {
   AugmentDataByAugment,
   AugmentDataByTradeId,
   Stat,
+  StatOrGroup,
   StatMatcher,
   TranslationDict,
   AugmentGroup,
@@ -71,6 +72,11 @@ export let STAT_BY_MATCH_STR: (
   name: string,
 ) => { matcher: StatMatcher; stat: Stat } | undefined = () => undefined;
 export let STAT_BY_REF: (name: string) => Stat | undefined = () => undefined;
+export let STAT_BY_MATCH_STR_V2: (
+  name: string,
+) => StatOrGroup | undefined = () => undefined;
+export let STAT_BY_REF_V2: (name: string) => StatOrGroup | undefined = () =>
+  undefined;
 export let STATS_ITERATOR: (
   includes: string,
   andIncludes?: string[],
@@ -247,7 +253,47 @@ async function loadStats(language: string) {
     if (start === -1) return undefined;
     start = indexRef[start * INDEX_WIDTH + 1];
     const end = ndjson.indexOf("\n", start);
-    return JSON.parse(ndjson.slice(start, end));
+    const statOrGroup = JSON.parse(ndjson.slice(start, end)) as StatOrGroup;
+    if (!("stats" in statOrGroup)) return statOrGroup;
+    return statOrGroup.stats.find((stat) => stat.ref === ref);
+  };
+
+  STAT_BY_REF_V2 = function (ref: string) {
+    let start = dataBinarySearch(
+      indexRef,
+      Number(fnv1a(ref, { size: 32 })),
+      0,
+      INDEX_WIDTH,
+    );
+    if (start === -1) return undefined;
+    start = indexRef[start * INDEX_WIDTH + 1];
+    const end = ndjson.indexOf("\n", start);
+    return JSON.parse(ndjson.slice(start, end)) as StatOrGroup;
+  };
+
+  STAT_BY_MATCH_STR_V2 = function (matchStr: string) {
+    let start = dataBinarySearch(
+      indexMatcher,
+      Number(fnv1a(matchStr, { size: 32 })),
+      0,
+      INDEX_WIDTH,
+    );
+    if (start === -1) return undefined;
+    start = indexMatcher[start * INDEX_WIDTH + 1];
+    const end = ndjson.indexOf("\n", start);
+    const statOrGroup = JSON.parse(ndjson.slice(start, end)) as StatOrGroup;
+    const stats = "stats" in statOrGroup ? statOrGroup.stats : [statOrGroup];
+    if (
+      !stats.some((stat) =>
+        stat.matchers.some(
+          (m) => m.string === matchStr || m.advanced === matchStr,
+        ),
+      )
+    ) {
+      // fnv1a32 collision
+      return undefined;
+    }
+    return statOrGroup;
   };
 
   STAT_BY_MATCH_STR = function (matchStr: string) {
@@ -260,19 +306,43 @@ async function loadStats(language: string) {
     if (start === -1) return undefined;
     start = indexMatcher[start * INDEX_WIDTH + 1];
     const end = ndjson.indexOf("\n", start);
-    const stat = JSON.parse(ndjson.slice(start, end)) as Stat;
-
-    const matcher = stat.matchers.find(
+    const statOrGroup = JSON.parse(ndjson.slice(start, end)) as StatOrGroup;
+    // a group whose stats share this text: take the first (stat-translations resolves groups through STAT_BY_MATCH_STR_V2)
+    const stat = (
+      "stats" in statOrGroup ? statOrGroup.stats : [statOrGroup]
+    ).find((s) =>
+      s.matchers.some((m) => m.string === matchStr || m.advanced === matchStr),
+    );
+    const matcher = stat?.matchers.find(
       (m) => m.string === matchStr || m.advanced === matchStr,
     );
-    if (!matcher) {
+    if (!stat || !matcher) {
       // console.log('fnv1a32 collision')
       return undefined;
     }
     return { stat, matcher };
   };
 
-  STATS_ITERATOR = ndjsonFindLines<Stat>(ndjson);
+  // stat groups (1.0 data) are yielded as their single stats, so callers still get Stat
+  const groupsOrStats = ndjsonFindLines<StatOrGroup>(ndjson);
+  STATS_ITERATOR = function* (searchString: string, andIncludes: string[] = []) {
+    for (const statOrGroup of groupsOrStats(searchString, andIncludes)) {
+      if (!("stats" in statOrGroup)) {
+        yield statOrGroup;
+        continue;
+      }
+      // a group line matched as a whole: yield only members that match too, once per ref
+      const seen = new Set<string>();
+      for (const stat of statOrGroup.stats) {
+        if (seen.has(stat.ref)) continue;
+        const text = JSON.stringify(stat);
+        if (!text.includes(searchString)) continue;
+        if (!andIncludes.every((s) => text.includes(s))) continue;
+        seen.add(stat.ref);
+        yield stat;
+      }
+    }
+  };
 }
 
 // assertion, to avoid regressions in stats.ndjson

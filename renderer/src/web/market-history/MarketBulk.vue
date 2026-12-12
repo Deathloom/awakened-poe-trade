@@ -66,6 +66,7 @@ import type { NinjaListing } from '@/web/background/Prices'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { useMarket } from './use-market'
 import { useCopyFeedback } from '../pob/market'
+import { offerUndo } from '../undo/undo'
 import { loadBulk, saveBulk, parseExchange, bulkRatio, bulkTotal, compareExchange, askEach, wtsLine, BULK_KEY, type BulkEntry } from './bulk-sell'
 
 const { all, divine, money, open, ninja, unit } = useMarket()
@@ -109,6 +110,8 @@ function remove (key: string) { setList(list.value.filter(e => keyOf(e) !== key)
 const confirmClear = ref(false)
 function clearAll () {
   if (!confirmClear.value) { confirmClear.value = true; setTimeout(() => { confirmClear.value = false }, 3000); return }
+  const was = list.value
+  offerUndo(`Bulk list cleared (${was.length})`, () => { setList(was) })
   setList([])
   confirmClear.value = false
 }

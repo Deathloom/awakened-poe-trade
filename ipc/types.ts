@@ -114,6 +114,8 @@ export interface PobConfig {
   boardPostKey?: string | null
   // W8: hotkey that copies the hovered item and shows which loot filter rule catches it
   lootFilterKey?: string | null
+  // backlog #30: hotkey that adds the hovered item to the value bag (none by default)
+  valueBagKey?: string | null
   // Deathloom fork (2 Dec 2026): shows / hides the passive tree over the game's tree (none by default)
   treeOverlayKey?: string | null
   // Old "Essence scan only" / "Map scan only" keys: only read once, to move them to scanKey (audit 3 Dec 2026)
@@ -132,6 +134,9 @@ export interface PobConfig {
   clicksBackKey?: string | null
   // 4 Dec 2026: Ctrl+K jump to anything (undefined = Ctrl + K, null = none)
   paletteKey?: string | null
+  // backlog #6 (11 Dec 2026): key held over the game for a card of every hotkey
+  // (a uiohook key name such as F1, no modifiers; undefined / null = off)
+  hotkeySheetKey?: string | null
   // Hotkeys that open market search / the friends' trade board in the overlay (none by default)
   marketSearchKey?: string | null
   boardKey?: string | null
@@ -277,6 +282,11 @@ export interface PobTreeMapLayout {
   groups: Record<string, [number, number]>
   links: Array<[number, number]>
   orbitRadii: number[]
+  // Deathloom fork (Gerhard 11 Dec 2026): PoE2 links that curve, as GGG's
+  // export gives them: [from, to, arc centre x, arc centre y]
+  arcs?: Array<[number, number, number, number]>
+  // PoE2 tree: bigger nodes, no group discs (drawn like the game's tree)
+  game?: 'poe2'
 }
 // Deathloom fork: levelling planner ("Next" tab of the Orbhoarder window)
 export interface PobPlanNode {
@@ -547,6 +557,7 @@ export type IpcEvent =
   IpcClientIsActive |
   IpcLogEntry |
   IpcHostConfig |
+  IpcHotkeySheet |
   IpcWidgetAction |
   IpcItemText |
   IpcOcrText |
@@ -750,13 +761,21 @@ type IpcUserReportResult =
 export interface HealthItem { name: string, ok: boolean, warn?: boolean, detail: string }
 export interface RemoteInfo { enabled: boolean, listening: boolean, urls: string[] }
 
+// Deathloom fork (backlog #6): the hotkey card's key is held / let go
+type IpcHotkeySheet =
+  Event<'MAIN->CLIENT::hotkey-sheet', { show: boolean }>
+
 type IpcToolsRequest =
   Event<'CLIENT->MAIN::tools', {
     requestId: number
-    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open'
+    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open' |
+      // backlog #44: copies made before each update
+      'snapshot-save' | 'snapshot-list' | 'snapshot-open'
     enabled?: boolean
-    // backup-save: the backup file's text
+    // backup-save / snapshot-save: the backup file's text; snapshot-open: the copy's name
     text?: string
+    // snapshot-save: the version being installed
+    version?: string
   }>
 
 type IpcToolsResult =
@@ -768,6 +787,8 @@ type IpcToolsResult =
     backup?: { ok: boolean, path?: string, text?: string, error?: string }
     // log-info / log-open: the error log file
     logPath?: string
+    // snapshot-list (newest first)
+    snapshots?: Array<{ name: string, version: string, at: number }>
   }>
 
 // Deathloom fork (Q10): loot filter add-on (Market → Shopping ⋯). Main lists the .filter
@@ -1168,8 +1189,10 @@ export interface Pob2State {
 type IpcPob2Request =
   Event<'CLIENT->MAIN::pob2', {
     // status: just send the state; open: open the window (downloads it first if needed);
-    // import: open it with a pasted build link (or put a PoB code on the clipboard)
-    op: 'status' | 'open' | 'import'
+    // import: open it with a pasted build link (or put a PoB code on the clipboard);
+    // importFile: main asks for an in-game Build Planner file (.build / Mobalytics .zip),
+    // saves it as a PoB-PoE2 build and opens it (the path never comes from the page)
+    op: 'status' | 'open' | 'import' | 'importFile'
     text?: string
   }>
 
@@ -1295,7 +1318,7 @@ export interface AtlasFilesState {
 // player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
 export interface GroupFile {
   player: string
-  kind: 'race' | 'shopping' | 'goals'
+  kind: 'race' | 'shopping' | 'goals' | 'status' | 'week'
   data: Record<string, unknown>
   at: number
   own: boolean
@@ -1310,7 +1333,7 @@ export interface GroupFilesState {
 type IpcGroupFilesRequest =
   Event<'CLIENT->MAIN::group-files', {
     op: 'list' | 'write' | 'remove'
-    kind?: 'race' | 'shopping' | 'goals'
+    kind?: 'race' | 'shopping' | 'goals' | 'status' | 'week'
     data?: Record<string, unknown>
   }>
 type IpcGroupFilesState =

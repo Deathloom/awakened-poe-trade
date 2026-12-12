@@ -18,6 +18,11 @@
         placeholder="Paste a build link (pobb.in, poe.ninja, maxroll…) or a PoB code" @keydown.enter="importBuild()">
       <button class="btn shrink-0" :disabled="busy || !pasted" @click="importBuild()">Open build</button>
     </div>
+    <div class="flex items-center gap-2 mt-1">
+      <button class="btn shrink-0" :disabled="busy" title="A .build file from the game's Build Planner, or the .zip a Mobalytics guide's &quot;Download Build File&quot; gives"
+        @click="importFile()"><i class="fas fa-file-import mr-1" />Open Build Planner file…</button>
+      <span class="text-gray-500 text-sm">.build or Mobalytics .zip: becomes a PoB build (one loadout per file) in your builds' Imported folder</span>
+    </div>
     <template v-if="busy && st">
       <div class="h-2 rounded bg-gray-700 overflow-hidden my-1">
         <div class="h-full bg-blue-500 transition-all" :style="{ width: pct + '%' }" />
@@ -48,6 +53,11 @@ const pct = computed(() => {
 
 function open () {
   Host.sendEvent({ name: 'CLIENT->MAIN::pob2', payload: { op: 'open' } })
+}
+
+function importFile () {
+  if (busy.value) return
+  Host.sendEvent({ name: 'CLIENT->MAIN::pob2', payload: { op: 'importFile' } })
 }
 
 function importBuild () {

@@ -9,6 +9,7 @@ import * as zlib from 'zlib'
 import * as fs from 'fs/promises'
 import * as path from 'path'
 import type { PobImportPreview } from '../../../ipc/types'
+import { guidePageHint } from './guide-link'
 
 export type FetchText = (url: string) => Promise<string>
 
@@ -164,7 +165,7 @@ export class PobImport {
       }
       xml = decodeCode(code)
     } else if (/^https?:\/\//i.test(text)) {
-      throw new Error('Unknown build site. Supported: pobb.in, pastebin.com, poe.ninja, maxroll.gg, pob.codes, rentry.co, poedb.tw — or paste the PoB code itself.')
+      throw new Error(guidePageHint(text, 'poe1') ?? 'Unknown build site. Supported: pobb.in, pastebin.com, poe.ninja, maxroll.gg, pob.codes, rentry.co, poedb.tw — or paste the PoB code itself.')
     } else {
       xml = decodeCode(text)
     }

@@ -13,6 +13,9 @@
     <template #content>
       <div class="text-sm text-gray-900 py-1" style="max-width: 26rem;">
         <div v-if="!list.length" class="px-1">All good: prices are fresh, Path of Building is found and nothing went wrong.</div>
+        <div v-if="!list.length" class="px-1 pt-1.5">
+          <button class="px-2 rounded bg-gray-200 hover:bg-gray-300" @click="openLog"><i class="fas fa-stethoscope mr-1" />Run checks</button>
+        </div>
         <template v-else>
           <div class="px-1 pb-1 font-semibold">{{ list.length === 1 ? 'Something is wrong' : `${list.length} things are wrong` }}</div>
           <div v-for="p of list" :key="p.key + (p.game ?? '')" class="px-1 py-0.5 flex gap-x-2">
@@ -23,7 +26,7 @@
             </div>
           </div>
           <div class="flex gap-x-2 px-1 pt-1.5">
-            <button class="px-2 rounded bg-gray-200 hover:bg-gray-300" @click="openLog"><i class="fas fa-file-alt mr-1" />Error log</button>
+            <button class="px-2 rounded bg-gray-200 hover:bg-gray-300" @click="openLog"><i class="fas fa-stethoscope mr-1" />Run checks and error log</button>
             <button v-if="list.some(p => p.key === 'errors')" class="px-2 rounded bg-gray-200 hover:bg-gray-300" @click="markErrorsSeen">Mark errors as seen</button>
           </div>
         </template>

@@ -81,6 +81,7 @@ import { IS_OTHER_DEVICE } from './price-alerts-store'
 import { Host } from '@/web/background/IPC'
 import { GEAR_OWNED_KEY, gearOwnedKey, parseGearOwned } from '../pob/build-progress'
 import { poe2BuildWants } from './poe2-build-wants'
+import { offerUndo } from '../undo/undo'
 
 const props = defineProps<{ mode?: 'sell' | 'buy' }>()
 const buy = props.mode === 'buy'
@@ -166,6 +167,8 @@ function addFromBuild () {
 const confirmClear = ref(false)
 function clearAll () {
   if (!confirmClear.value) { confirmClear.value = true; setTimeout(() => { confirmClear.value = false }, 3000); return }
+  const was = list.value
+  offerUndo(`Sell list cleared (${was.length})`, () => { list.value = was; save() })
   list.value = []
   save()
   confirmClear.value = false

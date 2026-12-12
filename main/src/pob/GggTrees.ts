@@ -23,7 +23,7 @@ const MAX_BYTES = 40 * 1024 * 1024
 const TIMEOUT = 60_000
 const MAX_ART_BYTES = 12 * 1024 * 1024
 // bump when the converted layout changes shape: older caches are converted again
-const FORMAT = 2
+const FORMAT = 3 // 3: PoE2 arcs (11 Dec 2026)
 
 interface Cached { format?: number, etag?: string, fetchedAt: number, checkedAt: number, layout: unknown }
 

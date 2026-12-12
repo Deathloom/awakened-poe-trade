@@ -78,6 +78,7 @@ import { gameKey } from '../game-storage'
 import { defaultCurrencies, loadCounter, saveCounter, counterTotal, COUNTER_KEY, type CounterState } from './money'
 import { profitTabsFor, type ProfitTab } from './profit-tabs'
 import { contentFocus } from '../content-value/content-nav'
+import { offerUndo } from '../undo/undo'
 
 const LootSplit = defineAsyncComponent(async () => await import('./LootSplit.vue'))
 const DivCards = defineAsyncComponent(async () => await import('./DivCards.vue'))
@@ -161,7 +162,11 @@ function removeExtra (name: string) {
     c.counts = Object.fromEntries(Object.entries(c.counts).filter(([n]) => n !== name))
   })
 }
-function clearAll () { update(c => { c.chaos = 0; c.counts = {} }) }
+function clearAll () {
+  const was = { chaos: counter.value.chaos, counts: { ...counter.value.counts } }
+  offerUndo('Counts cleared', () => { update(c => { c.chaos = was.chaos; c.counts = was.counts }) })
+  update(c => { c.chaos = 0; c.counts = {} })
+}
 
 function money (chaos: number) {
   const d = divine.value

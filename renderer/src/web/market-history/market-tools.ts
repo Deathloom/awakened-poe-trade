@@ -226,6 +226,43 @@ export function setupCost (setup: Pick<StrategySetup, 'items' | 'extra'>, price:
   return { chaos: Math.round(chaos * 100) / 100, missing }
 }
 
+// Deathloom fork (backlog #25): break-even for a set. The loot a map needs to cover
+// what goes in it, against what your own maps of this strategy brought on average.
+// Under BREAK_EVEN_FEW maps the average is too shaky for a verdict.
+export const BREAK_EVEN_FEW = 5
+export const BREAK_EVEN_THIN = 1.2
+export type BreakEvenVerdict = 'pays' | 'thin' | 'loses' | 'unknown'
+export interface BreakEven {
+  // loot a map needs to drop to pay for the set (= cost per map)
+  need: number
+  // your average loot per map with this strategy, and how many maps that is from
+  loot: number | null
+  maps: number
+  // loot per 1 spent
+  ratio: number | null
+  verdict: BreakEvenVerdict
+}
+export function breakEven (cost: number, own: { lootPerMap: number, maps: number } | null | undefined): BreakEven {
+  const need = Math.max(0, cost)
+  const maps = own?.maps ?? 0
+  const loot = own && maps > 0 && Number.isFinite(own.lootPerMap) ? own.lootPerMap : null
+  const ratio = loot != null && need > 0 ? loot / need : null
+  let verdict: BreakEvenVerdict = 'unknown'
+  if (ratio != null && maps >= BREAK_EVEN_FEW) {
+    verdict = ratio < 1 ? 'loses' : ratio < BREAK_EVEN_THIN ? 'thin' : 'pays'
+  }
+  return { need, loot, maps, ratio, verdict }
+}
+
+// Saved sets of other strategies to start this one from (presets), with a cost
+export function otherSets (setups: Record<string, StrategySetup>, current: string): Array<{ name: string, items: number, chaos: number }> {
+  const cur = current.trim()
+  return Object.entries(setups)
+    .filter(([k, v]) => k !== cur && (v.items.length > 0 || v.extra > 0))
+    .map(([name, v]) => ({ name, items: v.items.length, chaos: v.chaos }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
 // the cost a run of this strategy counts: its setup's, else This session's Cost/map
 export function costOf (strategy: string | undefined, fallback: number, setups: Record<string, StrategySetup>): number {
   const s = strategy ? setups[strategy] : undefined

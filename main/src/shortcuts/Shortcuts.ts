@@ -27,6 +27,20 @@ export class Shortcuts {
   private actions: ShortcutAction[] = []
   private stashScroll = false
   private logKeys = false
+  // Deathloom fork (backlog #6): held (no modifiers) over the game, shows every hotkey
+  private _sheetKey: string | null = null
+  get sheetKey () { return this._sheetKey }
+  set sheetKey (key: string | null) {
+    // a changed or removed key: close the card now (its keyup would no longer match)
+    if (key !== this._sheetKey) this.sheetCancel()
+    this._sheetKey = key
+  }
+  private sheetTimer: ReturnType<typeof setTimeout> | undefined
+  private sheetShown = false
+  // Deathloom fork (backlog #8): for the health check
+  private hotkeysTaken: string[] = []
+  private hotkeysReserved: string[] = []
+  private hotkeysTried = false
   private areaTracker: WidgetAreaTracker
   private clipboard: HostClipboard
   // Deathloom fork: set by main once the HUD window exists
@@ -85,6 +99,26 @@ export class Shortcuts {
       }
     })
 
+    // Deathloom fork (backlog #6): hold the sheet key ~0.35 s for the hotkey card. Only
+    // looks at that one key while the game is in front; nothing is sent to the game.
+    uIOhook.on('keydown', (e) => {
+      if (!this.sheetKey || !this.poeWindow.isActive) return
+      const isSheet = UiohookToName[e.keycode] === this.sheetKey && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey
+      if (!isSheet) { this.sheetCancel(); return }
+      // key repeat while held
+      if (this.sheetTimer !== undefined || this.sheetShown) return
+      this.sheetTimer = setTimeout(() => {
+        this.sheetTimer = undefined
+        if (!this.poeWindow.isActive) return
+        this.sheetShown = true
+        this.server.sendEventTo('broadcast', { name: 'MAIN->CLIENT::hotkey-sheet', payload: { show: true } })
+      }, 350)
+    })
+    uIOhook.on('keyup', (e) => {
+      if (this.sheetKey && UiohookToName[e.keycode] === this.sheetKey) this.sheetCancel()
+    })
+    this.poeWindow.on('active-change', (isActive) => { if (!isActive) this.sheetCancel() })
+
     // key logging (debug option) only while the game is active: never keys typed in other apps
     uIOhook.on('keydown', (e) => {
       if (!this.logKeys || !this.poeWindow.isActive) return
@@ -135,8 +169,10 @@ export class Shortcuts {
       'ArrowUp', 'ArrowRight', 'ArrowLeft'
     ])
 
+    this.hotkeysReserved = []
     for (const action of actions) {
       if (allShortcuts.has(action.shortcut) && action.action.type !== 'test-only') {
+        this.hotkeysReserved.push(action.shortcut)
         this.logger.write(`error [Shortcuts] Hotkey "${action.shortcut}" reserved by the game will not be registered.`)
       }
     }
@@ -156,7 +192,26 @@ export class Shortcuts {
       action.action.type === 'toggle-overlay')
   }
 
+  private sheetCancel () {
+    if (this.sheetTimer !== undefined) { clearTimeout(this.sheetTimer); this.sheetTimer = undefined }
+    if (this.sheetShown) {
+      this.sheetShown = false
+      this.server.sendEventTo('broadcast', { name: 'MAIN->CLIENT::hotkey-sheet', payload: { show: false } })
+    }
+  }
+
+  // Deathloom fork (backlog #8): hotkeys for the health check
+  hotkeyState () {
+    return { taken: [...this.hotkeysTaken], reserved: [...this.hotkeysReserved], tried: this.hotkeysTried }
+  }
+
+  async ocrReady (): Promise<boolean> {
+    return await this.ocrWorker.isReady()
+  }
+
   private register () {
+    this.hotkeysTried = true
+    this.hotkeysTaken = []
     for (const entry of this.actions) {
       const isOk = globalShortcut.register(shortcutToElectron(entry.shortcut), () => {
         if (this.logKeys) {
@@ -275,6 +330,7 @@ export class Shortcuts {
       })
 
       if (!isOk) {
+        if (entry.action.type !== 'test-only') this.hotkeysTaken.push(entry.shortcut)
         this.logger.write(`error [Shortcuts] Failed to register a shortcut "${entry.shortcut}". It is already registered by another application.`)
       }
 

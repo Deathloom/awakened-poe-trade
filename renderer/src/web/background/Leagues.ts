@@ -3,6 +3,9 @@ import { createGlobalState } from '@vueuse/core'
 import { AppConfig, poeWebApi, type Config } from '@/web/Config'
 import { Host } from './IPC'
 import { pickDefaultLeague } from '@ipc/game'
+import { leagueState, leagueToMoveTo } from './league-move'
+import { PAST_LEAGUES } from '../market-history/league-compare'
+import { offerUndo } from '../undo/undo'
 
 // pc-ggg, pc-garena
 export const PERMANENT_SC = ['Standard', '標準模式']
@@ -61,6 +64,7 @@ export const useLeagues = createGlobalState(() => {
         if (!tradeLeagues.value.some(league => league.id === selectedId.value)) {
           selectedId.value = pickDefaultLeague(tradeLeagues.value.map(league => league.id))
         }
+        moveOffFinished('poe2').catch(() => {})
         return
       }
 
@@ -87,11 +91,37 @@ export const useLeagues = createGlobalState(() => {
           selectedId.value = tradeLeagues.value[STANDARD].id
         }
       }
+      moveOffFinished('poe1').catch(() => {})
     } catch (e) {
       error.value = (e as Error).message
     } finally {
       isLoading.value = false
     }
+  }
+
+  // Deathloom fork (12 Dec 2026): GGG keeps an ended league on the trade list for a
+  // while, so a copy that had it picked searched it and found nothing (PoE2 Early
+  // Access after 1.0). Move to the listed league of the same kind that hasn't ended,
+  // once per league list, with an Undo. A league moved back by Undo stays this session.
+  const keptFinished = new Set<string>()
+  async function moveOffFinished (game: 'poe1' | 'poe2') {
+    const from = selectedId.value
+    if (!from || keptFinished.has(from)) return
+    let index: unknown = null
+    try {
+      const res = await Host.proxy(`poe.ninja/${game}/api/data/index-state`)
+      if (res.ok) index = await res.json()
+    } catch {}
+    // the game or league changed while poe.ninja answered
+    if (AppConfig().game !== game || selectedId.value !== from) return
+    const to = leagueToMoveTo(from, tradeLeagues.value.map(league => league.id), leagueState(index, PAST_LEAGUES[game]))
+    if (!to) return
+    selectedId.value = to
+    console.info(`[leagues] ${from} has ended: price check now uses ${to}`)
+    offerUndo(`${from} has ended: now using ${to}`, () => {
+      keptFinished.add(from)
+      selectedId.value = from
+    })
   }
 
   // Deathloom fork: PoE2 mode. Switching game swaps the league list; each game

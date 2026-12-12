@@ -19,6 +19,7 @@ import SettingsSwitchboard from './switchboard.vue'
 import SettingsLootFilter from './loot-filter.vue'
 import SettingsCallouts from './callouts.vue'
 import SettingsCredits from './credits.vue'
+import SettingsUsage from './usage.vue'
 import { pageMatches, pageText } from './settings-search'
 
 export interface SettingsPage {
@@ -61,7 +62,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Alerts and chat',
     pages: [
       { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro' },
-      { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken voice text to speech tts sound alert' }
+      { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken voice text to speech tts sound alert chime bell beep mute' }
     ]
   },
   {
@@ -69,6 +70,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     pages: [
       { id: 'tools', component: SettingsTools, src: './tools.vue', keywords: 'backup restore diagnostics phone qr speed crashes tray' },
       { id: 'debug', component: SettingsDebug, src: './debug.vue', keywords: 'debug log developer' },
+      { id: 'usage', component: SettingsUsage, src: './usage.vue', keywords: 'usage stats statistics tab use most used counts privacy local' },
       { id: 'about', component: SettingsAbout, src: './about.vue', keywords: 'version update help tour whats new setup guide licence' },
       { id: 'credits', component: SettingsCredits, src: './credits.vue', keywords: 'credits licence license copyright attribution mit wiki neversink repoe ggg grinding gear path of building poe.ninja exiled exchange awakened sources' }
     ]

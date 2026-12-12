@@ -54,6 +54,7 @@
             </template>
             <span v-else>{{ base }}</span>
           </div>
+          <div v-if="cheapSeen" class="px-2 pt-1 text-yellow-300 text-xs">You price-checked it at {{ cheapSeen }}: cheap enough to hide.</div>
           <div class="px-2 py-1 flex flex-wrap gap-1">
             <button class="btn" title="Hide it (Alt still shows it)" @click="hide"><i class="fas fa-eye-slash mr-1" />Hide</button>
             <button v-if="hit?.vis === 'Hide'" class="btn" title="Show it with the plain look" @click="showPlain"><i class="fas fa-eye mr-1" />Show</button>
@@ -126,7 +127,8 @@ import {
   applyRuleEditsToBlocks, editBlocks, editTarget, isSafeActionLine, lookOf, matchItem, missingRuleEdits, parseFilter, sameTypeTiers, PRESET_LOOKS,
   type FilterBlock, type FilterCond, type FilterLook
 } from '@ipc/loot-filter-edit'
-import { lfEdits, lfLastWants, lfSettings, lfStatus, addLfEdit, removeLfEdit, undoLfEdit } from '../market-history/loot-filter-store'
+import { lfCheap, lfEdits, lfLastWants, lfSettings, lfStatus, addLfEdit, removeLfEdit, undoLfEdit, forgetCheap } from '../market-history/loot-filter-store'
+import { priceText } from '../price-check/instant-card/instant-card'
 import { IS_OTHER_DEVICE } from '../market-history/price-alerts-store'
 import { filterBase, filterRarity, filterState, itemFacts, lastAreaLevel, loadFilter, rarityMatters } from './loot-filter-facts'
 
@@ -200,7 +202,13 @@ const recent = computed(() => status.value && Date.now() - Date.parse(status.val
 
 function hide () {
   addLfEdit({ ...target.value, show: false, style: ['DisableDropSound'], label: 'Hide' })
+  if (!target.value.rarity) forgetCheap(base.value)
 }
+// backlog #31: the price card showed it as cheap
+const cheapSeen = computed(() => {
+  const f = lfCheap.value.find(x => x.base.toLowerCase() === base.value.toLowerCase())
+  return f ? priceText(f.each, f.unit, undefined).main : null
+})
 function showPlain () {
   addLfEdit({ ...target.value, show: true, style: [], label: 'Show (plain)' })
 }

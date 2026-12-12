@@ -34,6 +34,7 @@ import { PobSync } from './pob/PobSync'
 import { PobImport } from './pob/PobImport'
 import { PobInstaller, shouldAutoInstall } from './pob/PobInstaller'
 import { Pob2Lite, pob2Dir } from './pob/Pob2Lite'
+import { pobFor } from './pob/pob-target'
 import { PobUniquePrices } from './pob/PobUniquePrices'
 import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
@@ -46,6 +47,8 @@ import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
 import { applyStartWithWindows } from './StartWithWindows'
 import { asGame } from '../../ipc/game'
 import { Problems } from './problems'
+import { hotkeyHealth, ocrHealth, pob2Health } from './health-extra'
+import { listSnapshots, readSnapshot, saveSnapshot } from './snapshots'
 import { ModTierUpdater } from './ModTierUpdater'
 import { scrubText } from './report-scrub'
 
@@ -68,6 +71,8 @@ if (process.platform !== 'darwin') {
 app.enableSandbox()
 
 let tray: AppTray
+// Deathloom fork (backlog #8): for the health check, once the overlay is up
+let shortcutsRef: Shortcuts | undefined
 
 app.on('ready', async () => {
   denyWebviewPermissions(session.defaultSession)
@@ -77,6 +82,10 @@ app.on('ready', async () => {
   // capped file (3 × 1 MB) in the app's folder; Settings → Tools shows where
   logger.file = new LogFile(path.join(app.getPath('userData'), 'logs'), { home: os.homedir() })
   logger.write(`info [app] Orbhoarder ${app.getVersion()} started (${os.type()} ${os.release()})`)
+  // Deathloom fork (12 Dec 2026): Electron's helper processes (GPU, utility) crashing is logged
+  app.on('child-process-gone', (_e, details) => {
+    if (details.reason !== 'clean-exit') logger.write(`error [app] ${details.type} process stopped (${details.reason}, code ${details.exitCode})`)
+  })
   // Deathloom fork (problem dot, 4 Dec 2026): what is wrong right now, for the dot on
   // the window's top bar and the overlay bar (errors, old prices, scans, PoB)
   const problems = new Problems((list) => {
@@ -115,6 +124,7 @@ app.on('ready', async () => {
   modTierUpdater.addRoutes(server)
   modTierUpdater.start()
   const pobImpact = new PobImpact(eventPipe, logger)
+  pobImpact.gameRunning = () => poeWindow.attachedTitle !== undefined
   // Deathloom fork (4 Dec 2026): GGG's tree data exports, kept up to date on this PC
   pobImpact.gggTrees = new GggTrees(eventPipe, logger)
   const healthWatch = new HealthWatch(eventPipe, logger)
@@ -156,6 +166,23 @@ app.on('ready', async () => {
   // eslint-disable-next-line no-new
   new BuildNotes(eventPipe, logger, async () => await pobImpact.activeBuild(), () => { pobSync.schedulePush() })
   errorReporter.enabled = () => pobImpact.resolved()?.errorReports !== false
+  // Deathloom fork: health check (Settings → Tools; also in the diagnostics .zip).
+  // Backlog #8: plus hotkeys another program holds, screen reading and PoB-PoE2.
+  const runHealthCheck = async () => {
+    const base = await healthCheck({
+      clientLog: () => gameLogWatcher.actualPath,
+      gameConfig: () => gameConfig.actualPath,
+      pobDir: () => pobImpact.pobDir(),
+      pobStatus: () => pobInstaller.statusText(),
+      signedIn: () => pobSync.signedIn,
+      updater: () => appUpdater.info
+    })
+    const ocr = shortcutsRef ? await shortcutsRef.ocrReady().catch(() => false) : null
+    const pobAt = base.findIndex(h => h.name === 'Path of Building')
+    base.splice(pobAt < 0 ? base.length : pobAt + 1, 0, pob2Health(pob2.state))
+    return [...base, hotkeyHealth(shortcutsRef?.hotkeyState() ?? null), ocrHealth(ocr)]
+  }
+  const snapshotDir = path.join(app.getPath('userData'), 'settings-before-update')
   // Deathloom fork: Settings → Tools
   eventPipe.onEventAnyClient('CLIENT->MAIN::tools', (req) => {
     const send = eventPipe.replyTo()
@@ -165,14 +192,7 @@ app.on('ready', async () => {
     void (async () => {
       switch (req.op) {
         case 'health': reply({
-          health: await healthCheck({
-            clientLog: () => gameLogWatcher.actualPath,
-            gameConfig: () => gameConfig.actualPath,
-            pobDir: () => pobImpact.pobDir(),
-            pobStatus: () => pobInstaller.statusText(),
-            signedIn: () => pobSync.signedIn,
-            updater: () => appUpdater.info
-          })
+          health: await runHealthCheck()
         }); break
         case 'remote-info': reply({ remote: remoteInfo() }); break
         case 'remote-set': reply({ remote: setRemote(req.enabled === true) }); break
@@ -182,6 +202,16 @@ app.on('ready', async () => {
         case 'backup-save': reply({ backup: await saveBackup(req.text ?? '') }); break
         case 'backup-open': reply({ backup: await openBackup() }); break
         // Deathloom fork (error log): where the log file is, and open its folder
+        // backlog #44: settings copy before each update (newest 3, app folder)
+        case 'snapshot-save': {
+          const res = await saveSnapshot(snapshotDir, req.version ?? '', req.text ?? '', Date.now())
+          if (res.name) logger.write(`info [tools] settings copy saved before update ${req.version ?? ''}`)
+          else if (!res.ok) logger.write(`warn [tools] settings copy before update not saved: ${res.error ?? ''}`)
+          reply({ backup: { ok: res.ok, error: res.error } })
+          break
+        }
+        case 'snapshot-list': reply({ snapshots: await listSnapshots(snapshotDir) }); break
+        case 'snapshot-open': reply({ backup: await readSnapshot(snapshotDir, req.text ?? '') }); break
         case 'log-info': reply({ logPath: logger.file?.file }); break
         case 'log-open': {
           const dir = logger.file?.dir
@@ -194,14 +224,7 @@ app.on('ready', async () => {
           backup: await saveDiagnostics({
             log: () => logger.history,
             logFile: () => logger.file?.readAll() ?? '',
-            health: async () => await healthCheck({
-              clientLog: () => gameLogWatcher.actualPath,
-              gameConfig: () => gameConfig.actualPath,
-              pobDir: () => pobImpact.pobDir(),
-              pobStatus: () => pobInstaller.statusText(),
-              signedIn: () => pobSync.signedIn,
-              updater: () => appUpdater.info
-            })
+            health: runHealthCheck
           })
         }); break
       }
@@ -233,6 +256,7 @@ app.on('ready', async () => {
   eventPipe.onEventAnyClient('CLIENT->MAIN::pob-unique-prices', ({ game, text }) => { pobPrices.write(game, text) })
   // Deathloom fork (PoE2 wave P4): the build tools in PoE2 run on PoB-PoE2
   pobImpact.pob2Prepare = async () => await pob2.prepareForBuildTools()
+  pob2.convertBuildPlanner = async (files) => await pobImpact.buildPlanner(files)
   pob2.beforeReplace = () => { if (pobImpact.isPoe2()) pobImpact.stop() }
   pob2.onReady = () => { if (pobImpact.isPoe2()) pobImpact.refreshDefaults() }
   let currentGame = asGame(undefined)
@@ -362,7 +386,10 @@ app.on('ready', async () => {
               if (full.startsWith(root + path.sep) && existsSync(full)) file = full
             } catch {}
           }
-          void tray.openPob(file)
+          // Deathloom fork: a PoE2 build (root <PathOfBuilding2>) must open in PoB-PoE2;
+          // PoE1's PoB fails on it with "'PathOfBuilding' root element missing"
+          if (pobFor(pobImpact.isPoe2() ? 'poe2' : 'poe1') === 'pob2') void pob2.openBuild(file)
+          else void tray.openPob(file)
           return
         }
         if (e.action === 'open-window-view') {
@@ -376,6 +403,7 @@ app.on('ready', async () => {
         if (!ok) logger.write('warn [desktop] open-trade-tab ignored: not a trade site page')
       })
       const shortcuts = await Shortcuts.create(logger, overlay, poeWindow, gameConfig, eventPipe)
+      shortcutsRef = shortcuts
       shortcuts.hud = hud
       // Deathloom fork (W15): safety key / tray item, the game gets every click back
       const giveClicksBack = () => {
@@ -385,7 +413,7 @@ app.on('ready', async () => {
       shortcuts.giveClicksBack = giveClicksBack
       tray.giveClicksBack = giveClicksBack
       // the Open Path of Building hotkey opens the PoB of the game you're playing
-      shortcuts.openPob = () => { if (currentGame === 'poe2') void pob2.open(); else void tray.openPob() }
+      shortcuts.openPob = () => { if (pobFor(currentGame) === 'pob2') void pob2.open(); else void tray.openPob() }
       shortcuts.openWindowView = (view) => {
         desktop.openView(view, (v) => {
           eventPipe.sendEventTo('broadcast', { name: 'MAIN->CLIENT::desktop-view', payload: { view: v } })
@@ -438,6 +466,8 @@ app.on('ready', async () => {
       eventPipe.onEventAnyClient('CLIENT->MAIN::update-host-config', (cfg) => {
         overlay.updateOpts(cfg.overlayKey, gameSwitch.configure(cfg))
         shortcuts.updateActions(cfg.shortcuts, cfg.stashScroll, cfg.logKeys, cfg.restoreClipboard, cfg.language)
+        // backlog #6: hold for the hotkey card (null = off)
+        shortcuts.sheetKey = cfg.pob?.hotkeySheetKey || null
         // PoB's game first: the new log's existing lines pick that game's character
         pobImpact.setGame(asGame(cfg.game))
         gameLogWatcher.restart(cfg.clientLog ?? '', asGame(cfg.game))

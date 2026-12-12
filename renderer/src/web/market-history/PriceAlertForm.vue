@@ -3,18 +3,19 @@
   <div class="text-xs py-1">
     <div v-for="r of rules" :key="r.id" class="flex items-center gap-2 py-px">
       <i class="fas fa-bell text-gray-500 w-4 text-center" />
-      <span class="flex-1 text-gray-300">Alert when {{ ruleText(r) }}<span v-if="r.armed === false" class="text-gray-500"> · fired, waits for the price to come back</span></span>
+      <span class="flex-1 text-gray-300">Alert when {{ coreOnly ? '1 div goes ' : '' }}{{ ruleText(r) }}<span v-if="r.armed === false" class="text-gray-500"> · fired, waits for the price to come back</span></span>
       <button v-if="!IS_OTHER_DEVICE" class="ui-btn ui-btn-quiet" title="Remove this alert" @click="alerts.remove(r.id)"><i class="fas fa-times" /></button>
     </div>
     <div v-if="IS_OTHER_DEVICE" class="text-gray-500 py-px">Add or remove price alerts on the PC.</div>
     <div v-else class="flex flex-wrap items-center gap-1 py-px">
-      <span class="text-gray-400">Tell me when it goes</span>
+      <span class="text-gray-400">{{ lead ?? 'Tell me when it goes' }}</span>
       <select v-model="dir" class="rounded px-1">
         <option value="above">above</option>
         <option value="below">below</option>
       </select>
       <input v-model.number="value" type="number" min="0" step="any" class="rounded px-1 w-20" @keydown.enter="add">
-      <select v-model="unitPick" class="rounded px-1">
+      <span v-if="coreOnly" class="text-gray-400">{{ unit.word }}</span>
+      <select v-else v-model="unitPick" class="rounded px-1">
         <option :value="coreUnit">{{ unit.word }}</option>
         <option value="div">divine</option>
       </select>
@@ -39,6 +40,10 @@ const props = defineProps<{
   item: { type?: string, name: string, variant?: string, label: string }
   // poe.ninja price now (chaos; PoE2: exalted)
   chaos?: number | null
+  // Deathloom fork (backlog #26): the divine ratio alert. Only the core unit (a
+  // divine priced in divines is always 1) and its own lead-in text.
+  coreOnly?: boolean
+  lead?: string
 }>()
 
 const alerts = usePriceAlerts()
@@ -52,7 +57,7 @@ const divine = computed(() => ninja.xchgRate.value)
 const poe2 = AppConfig().game === 'poe2'
 const unit = computed(() => coreUnitFor(poe2 ? 'poe2' : 'poe1'))
 const coreUnit: PriceAlertUnit = poe2 ? 'exalted' : 'chaos'
-const unitPick = ref<PriceAlertUnit>(props.chaos != null && divine.value && props.chaos >= divine.value ? 'div' : coreUnit)
+const unitPick = ref<PriceAlertUnit>(!props.coreOnly && props.chaos != null && divine.value && props.chaos >= divine.value ? 'div' : coreUnit)
 const dir = ref<PriceAlertDir>('above')
 const value = ref<number | ''>('')
 

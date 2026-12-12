@@ -458,6 +458,7 @@ function upgradeConfig (_config: Config): Config {
   priceCheck.rememberListingType ??= false
   priceCheck.savedAugments ??= {}
   priceCheck.instantCard ??= true
+  priceCheck.claudeLink ??= false
 
   for (const widget of config.widgets) {
     if (widget.wmType === 'stash-search') {
@@ -627,7 +628,7 @@ function upgradeConfig (_config: Config): Config {
   if (config.pob.stash) config.pob.stash.enabled = false
   // live character data off (character-window endpoints are outside GGG's official API)
   config.pob.liveGear = false
-  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'essence-scan', 'tree-overlay', ...PANEL_WIDGET_TYPES]) {
+  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'level-ping', 'essence-scan', 'tree-overlay', ...PANEL_WIDGET_TYPES]) {
     if (!config.widgets.some(w => w.wmType === type)) {
       config.widgets.push({
         ...defaultConfig().widgets.find(w => w.wmType === type)!,
@@ -646,7 +647,7 @@ function upgradeConfig (_config: Config): Config {
   return config as unknown as Config
 }
 
-function getConfigForHost (): HostConfig {
+export function getConfigForHost (): HostConfig {
   const actions: ShortcutAction[] = []
 
   const config = AppConfig()
@@ -760,6 +761,13 @@ function getConfigForHost (): HostConfig {
     actions.push({
       shortcut: config.pob.lootFilterKey,
       action: { type: 'copy-item', target: 'loot-filter', focusOverlay: true }
+    })
+  }
+  // Deathloom fork (backlog #30): add the hovered item to the value bag (card beside the item)
+  if (config.pob?.valueBagKey) {
+    actions.push({
+      shortcut: config.pob.valueBagKey,
+      action: { type: 'copy-item', target: 'value-bag', focusOverlay: false }
     })
   }
   // Deathloom fork (hotkey consolidation): one Scan key, map scan first, else essence scan

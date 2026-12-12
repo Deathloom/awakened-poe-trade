@@ -63,6 +63,8 @@ export interface PriceCheckWidget extends Widget {
   savedAugments: { [key: string]: Array<string | null> }
   // Deathloom fork (W1): exchange items show a small poe.ninja card first
   instantCard: boolean
+  // Deathloom fork (backlog W17): Copy for Claude in the price check (off by default)
+  claudeLink?: boolean
 }
 
 export interface DelveGridWidget extends Widget {

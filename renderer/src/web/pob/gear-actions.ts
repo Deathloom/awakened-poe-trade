@@ -4,7 +4,7 @@
 
 import { Host } from '@/web/background/IPC'
 import { openTradeLink } from '@/web/desktop/trade-tab'
-import { tradeSitePages } from '@/web/desktop/trade-links'
+import { tradeSitePages, tradeTypeSearchUrl } from '@/web/desktop/trade-links'
 import { loadPoe2Data } from '@/web/price-check/poe2-data'
 import { poe2GearTradeRequest } from './poe2-gear-trade'
 import { AppConfig } from '@/web/Config'
@@ -125,8 +125,8 @@ function openPoe2TradeSearch (text: string, upgrade: boolean): string | null {
 export function openTradeByType (type: string): string | null {
   const league = useLeagues().selectedId.value
   if (!league) return 'Pick a league first (price check window title).'
-  const query = { query: { status: { option: 'online' }, type, stats: [{ type: 'and', filters: [] }] }, sort: { price: 'asc' } }
-  openTradeLink(`https://${getTradeEndpoint()}/trade/search/${league}?q=${JSON.stringify(query)}`)
+  // PoE2: the trade2 site (this went to PoE1's trade site before, 11 Dec 2026)
+  openTradeLink(tradeTypeSearchUrl(AppConfig().game === 'poe2' ? 'poe2' : 'poe1', league, type, getTradeEndpoint()))
   return null
 }
 

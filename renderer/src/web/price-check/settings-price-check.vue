@@ -66,6 +66,15 @@
       <ui-checkbox v-model="instantCard">Instant price card</ui-checkbox>
       <div class="text-gray-500 mt-1">Currency, cards and other exchange items show a small poe.ninja card beside the item, with no trade search. Press the key again for live offers. PoE1 and PoE2.</div>
     </div>
+    <!-- Deathloom fork (backlog W17): opt-in, with what it shares and the risk -->
+    <div class="mb-4">
+      <ui-checkbox v-model="claudeLink">Copy for Claude</ui-checkbox>
+      <div class="text-gray-500 mt-1">Adds a <b>Copy for Claude…</b> button under the price check. It shows a preview, then copies the item text (as the game copied it, including any note), the trade prices and search link, and if you tick it, the names and prices of your earlier checks this session. PoE1 and PoE2.</div>
+      <div v-if="claudeLink" class="mt-1 p-2 rounded border border-yellow-700 text-gray-300">
+        Orbhoarder never sends this anywhere. Once you paste it into Claude, it goes to Anthropic and is kept with that chat, and may be used to train models if your Claude privacy settings allow it.
+        It holds no account name, session id, stash or character data, but check the preview first: an item note or a private league name is included as shown.
+      </div>
+    </div>
     <div class="mb-4" :class="{ 'p-2 bg-orange-600 rounded': builtinBrowser }">
       <ui-checkbox v-model="builtinBrowser">{{ t(':enable_browser') }}</ui-checkbox>
       <div v-if="builtinBrowser" class="mt-1">{{ t(':builtin_browser_warning') }}</div>
@@ -138,6 +147,7 @@ export default defineComponent({
       showCursor: configModelValue(() => configWidget.value, 'showCursor'),
       builtinBrowser: configModelValue(() => configWidget.value, 'builtinBrowser'),
       instantCard: configModelValue(() => configWidget.value, 'instantCard'),
+      claudeLink: configModelValue(() => configWidget.value, 'claudeLink'),
       requestPricePrediction: configModelValue(() => configWidget.value, 'requestPricePrediction'),
       collapseListings: configModelValue(() => configWidget.value, 'collapseListings'),
       hotkeyQuick: computed(() => configWidget.value.hotkey

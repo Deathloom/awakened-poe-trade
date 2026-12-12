@@ -16,10 +16,12 @@ import { computed, ref } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { LazyCampaignGuide, LazyPobNext } from '../companion/LazyLevelling'
 import SplitGutter from './SplitGutter.vue'
+import { guideRunsPlanner } from './all-panels'
 import { useSplit } from './split'
 
 const box = ref<HTMLElement>()
-const poe2 = computed(() => AppConfig().game === 'poe2')
+// the All tab runs the planner hidden when this pane has none (all-panels.ts)
+const poe2 = computed(() => !guideRunsPlanner(AppConfig().game === 'poe2' ? 'poe2' : 'poe1'))
 // the guide only needs the current zone and a few steps: smaller by default
 const { sizes, drag, save, reset } = useSplit('levelling', [0.3, 0.7])
 </script>

@@ -9,7 +9,7 @@
           <span class="text-yellow-300 text-sm">{{ money(total.chaos) }}</span>
           <span v-if="divine && total.chaos >= divine" class="text-gray-500">({{ Math.round(total.chaos) }} c)</span>
           <span v-if="total.missing.length" class="text-gray-500">· no price: {{ total.missing.join(', ') }}</span>
-          <button v-if="rows.length" class="ui-btn ui-btn-quiet ml-auto" @click="setRows([])"><i class="fas fa-undo mr-1" />Clear</button>
+          <button v-if="rows.length" class="ui-btn ui-btn-quiet ml-auto" @click="clearRows"><i class="fas fa-undo mr-1" />Clear</button>
         </div>
         <div v-for="(r, i) of rows" :key="r.name" class="flex items-center gap-2 py-0.5">
           <span class="flex-1 truncate">{{ r.name }}</span>
@@ -47,12 +47,18 @@
 import { computed, ref } from 'vue'
 import PriceSpark from './PriceSpark.vue'
 import { useMarket } from './use-market'
+import { offerUndo } from '../undo/undo'
 import { CRAFT_CURRENCY, craftTotal, loadCraftRows, saveCraftRows, type CraftRow } from './market-tools'
 
 const { itemIndex, itemPrice, money, divine, ninja } = useMarket()
 ninja.queuePricesFetch()
 const rows = ref<CraftRow[]>(loadCraftRows())
 function setRows (r: CraftRow[]) { rows.value = r; saveCraftRows(r) }
+function clearRows () {
+  const was = rows.value
+  offerUndo('Crafting list cleared', () => { setRows(was) })
+  setRows([])
+}
 function setCount (i: number, n: number) {
   setRows(rows.value.map((r, j) => j === i ? { ...r, count: Number.isFinite(n) && n > 0 ? n : 0 } : r))
 }

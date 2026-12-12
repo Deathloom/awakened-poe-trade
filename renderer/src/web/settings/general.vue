@@ -116,7 +116,7 @@
       <ui-toggle :modelValue="pob.patchNotesAlert !== false" @update:modelValue="pob.patchNotesAlert = $event">Tell me when new patch notes are out</ui-toggle>
       <div class="text-gray-500 text-sm mt-1">
         Every 30 minutes while Orbhoarder runs, it reads GGG's public Patch Notes forum page (PC). New notes show a
-        Windows notification (click to read them) and a dot on <b>Patch notes</b> in Cheat sheets and Settings. PoE1 only.
+        Windows notification (click to read them) and a dot on <b>Patch notes</b> in Cheat sheets and Settings. Each game reads its own forum (PoE1 or PoE2 patch notes, whichever you play).
       </div>
     </div>
     <div class="mb-4">
