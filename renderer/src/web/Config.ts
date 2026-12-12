@@ -49,11 +49,13 @@ export function surfaceAppearance (cfg: Config): AppearanceConfig {
   return (IS_DESKTOP2 && cfg.window2Appearance) ? cfg.window2Appearance : cfg.appearance
 }
 
-export function saveConfig (opts?: { isTemporary: boolean }) {
+export function saveConfig (opts?: { isTemporary?: boolean, force?: boolean }) {
   // Deathloom fork: the HUD window only reads settings; the overlay owns them
   if (IS_HUD) return
   const rawConfig = toRaw(_config.value!)
-  if (rawConfig.widgets.some(w => w.wmZorder === 'exclusive' && w.wmWants === 'show')) {
+  // force (review 12 Dec 2026): a game switch is saved even while Settings is open,
+  // so the other windows don't keep (and push back) the old game
+  if (!opts?.force && rawConfig.widgets.some(w => w.wmZorder === 'exclusive' && w.wmWants === 'show')) {
     return
   }
 
@@ -651,6 +653,8 @@ export function getConfigForHost (): HostConfig {
   const actions: ShortcutAction[] = []
 
   const config = AppConfig()
+  // review 12 Dec 2026: PoE1-only tools don't take keys while PoE2 is played
+  const poe2 = config.game === 'poe2'
   const priceCheck = AppConfig('price-check') as widget.PriceCheckWidget
   if (priceCheck.hotkey) {
     actions.push({
@@ -677,7 +681,7 @@ export function getConfigForHost (): HostConfig {
       action: { type: 'copy-item', target: 'open-wiki' }
     })
   }
-  if (itemCheck.craftOfExileKey) {
+  if (itemCheck.craftOfExileKey && !poe2) {
     actions.push({
       shortcut: itemCheck.craftOfExileKey,
       action: { type: 'copy-item', target: 'open-craft-of-exile' }
@@ -702,7 +706,7 @@ export function getConfigForHost (): HostConfig {
     })
   }
   const delveGrid = AppConfig('delve-grid') as widget.DelveGridWidget
-  if (delveGrid.toggleKey) {
+  if (delveGrid.toggleKey && !poe2) {
     actions.push({
       shortcut: delveGrid.toggleKey,
       action: { type: 'trigger-event', target: 'delve-grid' },
@@ -794,7 +798,7 @@ export function getConfigForHost (): HostConfig {
   }
   // Deathloom fork: hotkeys of the panels added in 1.0.63 (tree map, atlas, …)
   for (const [panel, key] of Object.entries(config.pob?.panelKeys ?? {})) {
-    if (key) {
+    if (key && !(poe2 && POE1_ONLY_PANELS.has(panel))) {
       actions.push({
         shortcut: key,
         action: { type: 'trigger-event', target: `panel:${panel}` },
@@ -829,7 +833,7 @@ export function getConfigForHost (): HostConfig {
           })
         }
       }
-    } else if (widget.wmType === 'item-search') {
+    } else if (widget.wmType === 'item-search' && !poe2) {
       const itemSearch = widget as ItemSearchWidget
       if (itemSearch.ocrGemsKey) {
         actions.push({

@@ -67,6 +67,7 @@ import Widget from './Widget.vue'
 import ProblemDot from '@/web/problems/ProblemDot.vue'
 import { useI18nNs } from '@/web/i18n'
 import { AppConfig } from '@/web/Config'
+import { POE1_ONLY_WIDGETS } from '@ipc/game'
 import type { PriceCheckWidget } from './widgets'
 import { PANEL_HINTS, PANEL_NAMES, WIDGET_PANEL, widgetOrder, type NamedPanel } from '@/web/desktop/panel-names'
 
@@ -130,6 +131,8 @@ export default defineComponent({
       // app review S3: panels in the order of the window's tabs, then the rest
       return wm.widgets.value.filter(widget =>
         !widget.wmFlags.includes('menu::skip') &&
+        // review 12 Dec 2026: PoE1 tools aren't offered while PoE2 is played
+        !(AppConfig().game === 'poe2' && POE1_ONLY_WIDGETS.has(widget.wmType)) &&
         (props.config.alwaysShow || (widget.wmWants === 'hide'))
       ).map((widget, i) => ({ widget, i })).sort((a, b) => widgetOrder(a.widget.wmType) - widgetOrder(b.widget.wmType) || a.i - b.i).map(({ widget }) => {
         const regexMatch = widget.wmTitle

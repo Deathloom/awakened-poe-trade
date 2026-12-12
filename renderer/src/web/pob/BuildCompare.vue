@@ -67,7 +67,7 @@
           <li>Save with <b class="text-gray-300">Ctrl+S</b>, come back here and click <b class="text-gray-300">Compare gear</b>. The Gems tab can use it too: <b class="text-gray-300">Equipped from → my character</b>.</li>
         </ol>
         <div class="mt-1 text-gray-400"><b class="text-gray-300">Gear changed?</b> Click <b class="text-gray-300">Update gear in Path of Building</b>, then steps 2, 4 and 5. Path of Building remembers your account, so it's a few clicks.</div>
-        <div class="mt-1 text-gray-400"><b class="text-gray-300">Opening Path of Building yourself:</b> the button above, right-click the Orbhoarder tray icon → <b class="text-gray-300">Open Path of Building</b>, or set a key in Settings → Hotkeys → <b class="text-gray-300">Open Path of Building</b>. Use this one rather than another install, so it sees the same builds folder.</div>
+        <div class="mt-1 text-gray-400"><b class="text-gray-300">Opening Path of Building yourself:</b> the button above, right-click the Orbhoarder tray icon → <b class="text-gray-300">Open Path of Building (PoE1)</b> or <b class="text-gray-300">(PoE2)</b>, or set a key in Settings → Hotkeys → <b class="text-gray-300">Open Path of Building</b>. Use this one rather than another install, so it sees the same builds folder.</div>
       </div>
       <div class="mt-0.5 text-gray-500">Left (blue) = your character, right (yellow) = the build you follow. The import happens in Path of Building when you click it; Orbhoarder only reads the saved file.</div>
     </div>

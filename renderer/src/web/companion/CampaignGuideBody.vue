@@ -137,6 +137,7 @@ import { type RoutePart, type BanditFlag, BANDIT_KEY, OPTIONAL_KEY, showOptional
 import { loadQuestGemData, planQuestGems, type QuestGemData, type QuestGemStep } from './quest-gems'
 import { currentPlan } from '../pob/plan-store'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels, progressOf } from './char-level'
+import { gameKey } from '@/web/game-storage'
 import { LAB_LABEL, isIzaroDefeat, labBannerAscendancy, labBannerOnArea, labsDone, trialDone, type LabBanner } from './lab-helper'
 import { labManualAll } from './lab-store'
 import { treeLayout } from '../pob/plan-store'
@@ -178,7 +179,7 @@ const passivesTotal = computed(() => questPassivesTotal(bandit.value))
 
 // quests whose reward arrived and bosses met (game log, recorded by the overlay)
 const levels = ref(loadCharLevels())
-const onLevels = (e: StorageEvent) => { if (e.key === CHAR_LEVELS_KEY) levels.value = loadCharLevels() }
+const onLevels = (e: StorageEvent) => { if (e.key === gameKey(CHAR_LEVELS_KEY)) levels.value = loadCharLevels() }
 window.addEventListener('storage', onLevels)
 onUnmounted(() => { window.removeEventListener('storage', onLevels) })
 const progress = computed(() => progressOf(levels.value, currentChar(levels.value)?.name ?? ''))

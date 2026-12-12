@@ -923,6 +923,12 @@ export class PobImpact {
     return Object.keys(clean).length ? JSON.stringify(clean) : ''
   }
 
+  // review 12 Dec 2026: the folders of the game being played (PoE2: PoB-PoE2's build
+  // folder and BuildSync player), for files that each game keeps on its own
+  resolvedForGame (): PobConfig | undefined {
+    return this.cfg
+  }
+
   // Settings with defaults filled in (undefined before the first settings arrive)
   resolved (): PobConfig | undefined {
     return this.rawCfg && withDefaults(this.rawCfg, this.defaults())

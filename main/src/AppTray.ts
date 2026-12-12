@@ -86,7 +86,7 @@ export class AppTray {
         }
       },
       {
-        label: 'Open Path of Building',
+        label: 'Open Path of Building (PoE1)',
         click: () => { void this.openPob() }
       },
       {

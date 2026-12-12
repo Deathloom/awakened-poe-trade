@@ -44,8 +44,10 @@ export class GameWindow extends EventEmitter {
     super()
     // first 'attach' listener, so onAttach callbacks see the new title
     OverlayController.events.on('attach', (e: PatchedAttachEvent) => {
-      const i = typeof e.titleIndex === 'number' && e.titleIndex >= 0 ? e.titleIndex : 0
-      this._attachedTitle = this._titles[i] ?? this._titles[0]
+      // review 12 Dec 2026: with several titles and no index (older native library),
+      // don't guess "Path of Exile": a PoE2 window would switch everything to PoE1
+      const i = typeof e.titleIndex === 'number' && e.titleIndex >= 0 ? e.titleIndex : (this._titles.length === 1 ? 0 : -1)
+      this._attachedTitle = i >= 0 ? this._titles[i] : undefined
     })
     OverlayController.events.on('detach', () => { this._attachedTitle = undefined })
   }

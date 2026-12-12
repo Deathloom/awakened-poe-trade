@@ -47,7 +47,8 @@ const ICONS: Record<ProblemKey, string> = {
   prices: 'fa-coins',
   scan: 'fa-eye',
   pob: 'fa-hammer',
-  errors: 'fa-exclamation-triangle'
+  errors: 'fa-exclamation-triangle',
+  game: 'fa-gamepad'
 }
 
 const list = useProblems()
