@@ -188,6 +188,7 @@ const MODULES = {
   'level-ping': 'renderer/src/web/companion/level-ping.ts',
   'act-gaps': 'renderer/src/web/companion/act-gaps.ts',
   'weapon-sets': 'renderer/src/web/pob/weapon-sets.ts',
+  'starter-picker': 'renderer/src/web/pob/starter-picker.ts',
   'shopping-flag': 'renderer/src/web/price-check/shopping-flag/shopping-flag.ts',
   'price-staleness': 'renderer/src/web/background/price-staleness.ts',
   'notice-log': 'renderer/src/web/notice-log/notice-log.ts',
