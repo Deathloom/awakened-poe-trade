@@ -104,7 +104,7 @@ import {
   ALL_PANELS, PRESETS, layout, saveLayout, resetLayout, applyPreset, panelDef, shownBySettings, inLayout,
   removePanel, addPanel, movePanel, resize, useSettingsSync, type AllPanelId, type DropTarget, type PresetId
 } from './all-layout'
-import { panelForGame } from './all-panels'
+import { panelForGame, needsHiddenPlanner } from './all-panels'
 
 // wave S2: tools that were only inside a tab, as their own panels (loaded when shown)
 const LevelsPanel = defineAsyncComponent(() => import('./LevelsPanel.vue'))
@@ -122,8 +122,8 @@ const emit = defineEmits<{ (e: 'done'): void }>()
 useSettingsSync()
 // the tree map and Build progress (Q17) follow the levelling planner: keep one running when the guide isn't shown
 // (wave S2: and the Lab trials panel, for this tree's ascendancy notables)
-const needPlanner = computed(() => ((inLayout('tree') && shownBySettings('tree')) || inLayout('progress') || (inLayout('lab') && shownBySettings('lab'))) &&
-  !(inLayout('guide') && shownBySettings('guide')))
+// (12 Dec 2026: PoE2's guide panel has no planner, so it runs hidden there too)
+const needPlanner = computed(() => needsHiddenPlanner(id => inLayout(id) && (id === 'progress' || shownBySettings(id)), AppConfig().game === 'poe2' ? 'poe2' : 'poe1'))
 
 const BODIES: Record<AllPanelId, Component> = {
   gear: PobGearBody,

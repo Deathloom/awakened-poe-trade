@@ -58,6 +58,20 @@ export function panelForGame (id: AllPanelId, game: Game): boolean {
   return game !== 'poe2' || !allPanelDef(id).poe1Only
 }
 
+// Deathloom fork (Gerhard 12 Dec 2026: "can no longer follow the passive tree step
+// by step"): the tree map, Build progress and Lab trials step along the levelling
+// plan, which only the levelling planner (PobNext) loads. PoE1's Levelling guide
+// panel has the planner in it; PoE2's is the campaign guide alone. So in PoE2 the
+// planner runs hidden whenever one of those panels shows, guide or not.
+export function guideRunsPlanner (game: Game): boolean {
+  return game !== 'poe2'
+}
+// shows(id): the panel is in the layout and shown in this window
+export function needsHiddenPlanner (shows: (id: AllPanelId) => boolean, game: Game): boolean {
+  const wants = shows('tree') || shows('progress') || shows('lab')
+  return wants && !(guideRunsPlanner(game) && shows('guide'))
+}
+
 export interface LayoutItem { id: AllPanelId, h: number }
 export interface LayoutCol { w: number, items: LayoutItem[] }
 export interface AllLayout { v: 1, cols: LayoutCol[] }

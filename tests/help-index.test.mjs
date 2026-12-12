@@ -129,3 +129,23 @@ test('overlay menu follows the window tab order', () => {
   assert.equal(names.widgetOrder('settings'), names.PANEL_ORDER.length)
   for (const p of Object.values(names.WIDGET_PANEL)) assert.ok(p in names.PANEL_NAMES)
 })
+
+// Gerhard 12 Dec 2026: the PoE2 tree map stopped stepping along the levelling
+// order in the Levelling layout. PoE2's guide panel has no levelling planner, so
+// the All tab must run it hidden there (PoE1's guide panel has it built in).
+test('All tab: the levelling planner runs for the tree map in both games', () => {
+  const shows = ids => id => ids.includes(id)
+  for (const game of ['poe1', 'poe2']) {
+    const lev = panels.presetLayout('levelling', game)
+    const inLev = lev.cols.flatMap(c => c.items.map(it => it.id))
+    assert.ok(inLev.includes('tree'), `${game} Levelling has the tree map`)
+    const hidden = panels.needsHiddenPlanner(shows(inLev), game)
+    const guideHasIt = inLev.includes('guide') && panels.guideRunsPlanner(game)
+    assert.ok(hidden || guideHasIt, `${game} Levelling layout: the tree map gets the plan`)
+  }
+  assert.equal(panels.needsHiddenPlanner(shows(['guide', 'tree', 'progress']), 'poe2'), true)
+  assert.equal(panels.needsHiddenPlanner(shows(['guide', 'tree', 'progress']), 'poe1'), false)
+  assert.equal(panels.needsHiddenPlanner(shows(['gear', 'tree']), 'poe1'), true)
+  assert.equal(panels.needsHiddenPlanner(shows(['gear', 'lab']), 'poe2'), true)
+  assert.equal(panels.needsHiddenPlanner(shows(['guide', 'cheats']), 'poe2'), false)
+})
