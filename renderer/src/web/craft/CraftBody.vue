@@ -6,7 +6,9 @@
         <i class="fas mr-1.5" :class="t.icon" />{{ t.label }}</button>
     </div>
     <div class="flex-1 min-h-0">
-      <CraftSimulator v-if="tab === 'craft'" />
+      <!-- PoE2 since 13 Dec 2026: its own simulator (no Alteration, Chaos swaps one mod, desecration) -->
+      <CraftSimulatorPoe2 v-if="tab === 'craft' && isPoe2" />
+      <CraftSimulator v-else-if="tab === 'craft'" />
       <TimelessExplorer v-else-if="tab === 'timeless'" />
       <!-- Codex tools 1/3: Divine Orb re-roll odds (PoE2 too) -->
       <DivineReroll v-else-if="tab === 'divine'" />
@@ -28,6 +30,7 @@ import TimelessExplorer from './TimelessExplorer.vue'
 import JewelFinders from '../pob/JewelFinders.vue'
 import { CRAFT_TABS } from '../desktop/tabs'
 
+const CraftSimulatorPoe2 = defineAsyncComponent(async () => await import('./CraftSimulatorPoe2.vue'))
 const DivineReroll = defineAsyncComponent(async () => await import('./DivineReroll.vue'))
 const MarketCrafting = defineAsyncComponent(async () => await import('../market-history/MarketCrafting.vue'))
 
@@ -37,8 +40,8 @@ const KEY = 'deathloom.craft-tab.v1'
 const tab = ref<Tab>((() => {
   try { const v = localStorage.getItem(KEY); return TABS.some(t => t.id === v) ? v as Tab : 'craft' } catch { return 'craft' }
 })())
-// PoE2: the simulator, crafting costs (PoE1 crafting currency) and timeless jewels
-// use PoE1 data; Divine re-roll and the jewel finders work in both
+// PoE2: crafting costs (PoE1 crafting currency) and timeless jewels use PoE1 data;
+// the simulator (own PoE2 version), Divine re-roll and the jewel finders work in both
 const isPoe2 = computed(() => AppConfig().game === 'poe2')
 const shownTabs = computed(() => isPoe2.value ? TABS.filter(t => !('poe1Only' in t && t.poe1Only)) : TABS)
 // a PoE1-only tab while PoE2 is played: Divine re-roll (the saved tab is kept for PoE1)

@@ -51,10 +51,10 @@ export const BUILD_TABS = [
   { id: 'get', label: 'Get a build', icon: 'fa-file-import', title: "Import a build, build sites for the game you play (PoE1 or PoE2) and friends' builds" }
 ] as const satisfies readonly SubTabDef[]
 
-// PoE2: the simulator, crafting costs (PoE1 crafting currency) and timeless jewels
+// PoE2: crafting costs (PoE1 crafting currency) and timeless jewels use PoE1 data; the simulator has a PoE2 version (13 Dec 2026)
 // use PoE1 data; Divine re-roll and the jewel finders work in both
 export const CRAFT_TABS = [
-  { id: 'craft', label: 'Crafting simulator', icon: 'fa-dice', title: 'Crafting simulator: try a craft on an item step by step', poe1Only: true },
+  { id: 'craft', label: 'Crafting simulator', icon: 'fa-dice', title: 'Crafting simulator: try a craft on an item step by step' },
   { id: 'divine', label: 'Divine re-roll', icon: 'fa-percentage', title: 'Odds of hitting the rolls you want with Divine Orbs' },
   { id: 'costs', label: 'Crafting costs', icon: 'fa-coins', title: "Crafting currency prices with a week's trend, and what your craft costs", poe1Only: true },
   { id: 'timeless', label: 'Timeless jewels', icon: 'fa-gem', title: 'Timeless jewel explorer: seeds and what they give in your sockets', poe1Only: true },
