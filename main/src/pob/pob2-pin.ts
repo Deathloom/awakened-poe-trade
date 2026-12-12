@@ -53,7 +53,11 @@ export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, by
   { path: 'src/Modules/BuildSyncCore.lua', sha256: 'e8d43bfd324503fe38fca12c1d97dc6073411302eeafe7ae1af480fc4a1d80df', bytes: 10908 },
   { path: 'src/Modules/BuildSyncAuth.lua', sha256: 'bb93eb6e50181b18ff9bfda8c5cf7ef0fb07c47e82a1059bc6ada190ea6c0bc5', bytes: 5382 },
   { path: 'src/Modules/BuildSyncWorker.lua', sha256: '38ebe497628277a9b4342367e131060b64836bfc2e7cceee072325d148a44ee7', bytes: 9835 },
-  { path: 'src/Modules/BuildImportPoE2.lua', sha256: '15016bc22f485c77e217c9f0444cb02f571044b6aa7de0978c1494e39c0ccb06', bytes: 18393 }
+  { path: 'src/Modules/BuildImportPoE2.lua', sha256: '15016bc22f485c77e217c9f0444cb02f571044b6aa7de0978c1494e39c0ccb06', bytes: 18393 },
+  // 13 Dec: Build Planner export (fork #15: ImpactServer buildPlannerExport; SkillsTab / ImportTab keep unknown gem ids)
+  { path: 'src/Modules/BuildExportPoE2.lua', sha256: 'e11a3c0d218b1852aabe9267530fee1ee48ece85326a9f3f1eafd1d37d9667a7', bytes: 21504 },
+  { path: 'src/Classes/SkillsTab.lua', sha256: 'aeb4d8bd5278e509f8bd025177d0bb8332a2892015775bb915c92b00b34fcc42', bytes: 81683 },
+  { path: 'src/Classes/ImportTab.lua', sha256: 'de3e4232dda4c3bf60953af294c252eb5fa56bb7b3173c7cddc1c78340a74381', bytes: 69234 }
 ]
 export function pob2HelperUrl (file: { path: string }): string {
   return `${POB2_HELPER_BASE}${POB2_HELPER_REF}/${file.path}`
