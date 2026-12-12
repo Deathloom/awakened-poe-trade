@@ -26,8 +26,9 @@ const PREF_KEY = 'deathloom.all-layout.pref.v1'
 const PHASE_KEY = 'deathloom.all-layout.phase.v1'
 const MAP_TREE_KEY = 'deathloom.all-layout.mapping.tree.v1'
 const MAP_GEAR_KEY = 'deathloom.all-layout.mapping.gear.v1'
-// 11 Dec: new key so layouts moved to the 10 Dec default move on once more
-const MAP_DEC10_KEY = 'deathloom.all-layout.mapping.dec11.v1'
+// 11 Dec: new key so layouts moved to the 10 Dec default move on once more;
+// v2 (PoE2 1.0): untouched #517 PoE2 Mapping layouts move to the PoE1-shaped one
+const MAP_DEC10_KEY = 'deathloom.all-layout.mapping.dec11.v2'
 
 // app review wave S2: ready-made layouts per game (all-panels.ts)
 const game = (): Game => (AppConfig() as Config | null)?.game === 'poe2' ? 'poe2' : 'poe1'
@@ -63,13 +64,14 @@ function readStr (key: string): string | null {
 }
 
 export const layoutPref = ref<LayoutPref>((['auto', 'levelling', 'mapping'] as const).find(p => p === readStr(PREF_KEY)) ?? 'auto')
-const phase = ref<LayoutMode>(readStr(PHASE_KEY) === 'mapping' ? 'mapping' : 'levelling')
-export const layoutMode = () => effectiveMode(layoutPref.value, phase.value)
-
 // 11 Dec 2026: each game keeps its own Levelling and Mapping layouts (PoE1 under
 // the old keys, PoE2 under key + '.poe2'), so PoE2 gets its own ready-made
 // layout instead of PoE1's with the PoE1-only panels missing.
 const gk = (key: string) => game() === 'poe2' ? `${key}.poe2` : key
+// the Auto phase is per game too (PoE1 mapping while a PoE2 character levels)
+const readPhase = (): LayoutMode => readStr(gk(PHASE_KEY)) === 'mapping' ? 'mapping' : 'levelling'
+const phase = ref<LayoutMode>(readPhase())
+export const layoutMode = () => effectiveMode(layoutPref.value, phase.value)
 const ids = (l: AllLayout) => JSON.stringify(l.cols.map(c => c.items.map(it => it.id)))
 
 // PoE2, nothing saved for it yet: keep a layout the player arranged before (then
@@ -136,8 +138,12 @@ export function saveLayout () {
   try { localStorage.setItem(windowKey(gk(shownMode === 'mapping' ? MAP_KEY : KEY)), JSON.stringify(layout.value)) } catch {}
 }
 
-// game switched (PoE1 ↔ PoE2): show that game's layout
-watch(game, () => { layout.value = load(shownMode) })
+// game switched (PoE1 ↔ PoE2): that game's Auto phase and layout
+watch(game, () => {
+  phase.value = readPhase()
+  shownMode = layoutMode()
+  layout.value = load(shownMode)
+})
 
 // Edit layout → Layout: put a ready-made layout in place of the one shown (the
 // Levelling or Mapping slot, whichever is showing)
@@ -167,7 +173,7 @@ export function setLayoutPref (p: LayoutPref) {
 function setPhase (p: LayoutMode) {
   if (phase.value === p) return
   phase.value = p
-  try { localStorage.setItem(windowKey(PHASE_KEY), p) } catch {}
+  try { localStorage.setItem(windowKey(gk(PHASE_KEY)), p) } catch {}
   showMode()
 }
 
@@ -180,7 +186,9 @@ export function useLayoutPhase () {
   check()
   const onStorage = (e: StorageEvent) => { if (e.key === gameKey(PLAY_SESSION_KEY)) check() }
   window.addEventListener('storage', onStorage)
-  return () => window.removeEventListener('storage', onStorage)
+  // game switched: follow that game's last zone
+  const stop = watch(game, check)
+  return () => { window.removeEventListener('storage', onStorage); stop() }
 }
 
 export const panelDef = allPanelDef
