@@ -348,6 +348,9 @@ export interface PobTreeAlloc {
   clusterNodes: number
   // Deathloom fork: jewels socketed in the tree (read from the build file by main)
   jewels?: PobTreeJewel[]
+  // Deathloom fork (backlog #36, PoE2): passives that only work with weapon set 1 / 2
+  // (read from the build file by main); the rest of the points work with both
+  weaponSets?: { set1: number[], set2: number[] }
   points: number
   ascendancyPoints: number
   className?: string

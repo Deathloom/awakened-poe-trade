@@ -12,7 +12,7 @@ import * as path from 'path'
 import * as os from 'os'
 import { applyBuildOp, realFileInside, type BuildFileOp } from './BuildFiles'
 import { BuildHistory } from './build-history'
-import { parseBuildXml, treeJewels } from './build-xml'
+import { parseBuildXml, treeJewels, treeWeaponSets } from './build-xml'
 import { parseTreeSprites } from './tree-art'
 import { lootGoblinUserAgent } from '../proxy'
 import { app, net, dialog, BrowserWindow } from 'electron'
@@ -1457,7 +1457,11 @@ export class PobImpact {
     // (read-only; PoB's headless server doesn't report them)
     if (alloc) {
       try {
-        alloc.jewels = treeJewels(await fs.readFile(await this.resolveActiveBuild(), 'utf8'), alloc.ids)
+        const xml = await fs.readFile(await this.resolveActiveBuild(), 'utf8')
+        alloc.jewels = treeJewels(xml, alloc.ids)
+        // Deathloom fork (backlog #36): weapon set passives (PoE2 builds only have them)
+        const ws = treeWeaponSets(xml, alloc.ids)
+        if (ws.set1.length || ws.set2.length) alloc.weaponSets = ws
       } catch {}
     }
     return {
