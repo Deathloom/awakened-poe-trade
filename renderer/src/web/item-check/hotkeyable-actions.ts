@@ -1,6 +1,7 @@
 import { Host } from '@/web/background/IPC'
 import { AppConfig, Config } from '@/web/Config'
 import { ParsedItem, parseClipboard } from '@/parser'
+import { poe1DataReady, withPoe1Data } from '@/assets/data'
 import { poedbUrl, refNameFromText, wikiUrl, itemNameFromText } from '@ipc/check-route'
 
 const POEDB_LANGS: Record<Config['language'], string> = {
@@ -11,8 +12,10 @@ const POEDB_LANGS: Record<Config['language'], string> = {
 }
 
 export function registerActions () {
-  Host.onEvent('MAIN->CLIENT::item-text', (e) => {
+  Host.onEvent('MAIN->CLIENT::item-text', function onItemText (e) {
     if (!['open-wiki', 'open-craft-of-exile', 'open-poedb', 'search-similar'].includes(e.target)) return
+    // review item 8: the PoE1 item data may still be loading (first item after a switch from PoE2)
+    if (AppConfig().game !== 'poe2' && !poe1DataReady()) { withPoe1Data(() => onItemText(e)); return }
     // Deathloom fork (hotkey consolidation): PoE2 items (and anything the PoE1 parser
     // can't read) still open by the name in the copied text
     const parsed = AppConfig().game === 'poe2' ? null : parseClipboard(e.clipboard).unwrapOr(null)

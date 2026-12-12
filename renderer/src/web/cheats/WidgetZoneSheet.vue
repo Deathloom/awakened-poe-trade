@@ -17,23 +17,11 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
+import { ZONE_SHEET_SPEC } from '../overlay/widget-specs'
 import type { Widget as WidgetT, Anchor } from '../overlay/widgets'
 
 export default {
-  widget: {
-    type: 'zone-sheet',
-    instances: 'single',
-    initInstance: (): WidgetT & { anchor: Anchor } => ({
-      wmId: 0,
-      wmType: 'zone-sheet',
-      wmTitle: '{icon=fa-book}',
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: ['menu::skip'],
-      anchor: { pos: 'tr', x: 98, y: 18 }
-    })
-  } satisfies WidgetSpec
+  widget: ZONE_SHEET_SPEC
 }
 </script>
 

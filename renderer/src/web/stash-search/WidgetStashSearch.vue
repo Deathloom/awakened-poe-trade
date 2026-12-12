@@ -19,58 +19,11 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces.js'
+import { STASH_SEARCH_SPEC } from '../overlay/widget-specs'
 import type { StashSearchWidget } from './widget.js'
 
 export default {
-  widget: {
-    type: 'stash-search',
-    instances: 'multi',
-    trNameKey: 'stash_search.name',
-    defaultInstances: (): StashSearchWidget[] => {
-      return [{
-        wmId: 0,
-        wmType: 'stash-search',
-        wmTitle: 'Map rolling',
-        wmWants: 'hide',
-        wmZorder: null,
-        wmFlags: ['invisible-on-blur'],
-        anchor: {
-          pos: 'tl',
-          x: 35,
-          y: 46
-        },
-        enableHotkeys: true,
-        entries: [
-          { id: 1, name: '', text: '"Pack Size: +3"', hotkey: null },
-          { id: 2, name: '', text: 'Reflect', hotkey: null },
-          { id: 3, name: '', text: '"Cannot Leech Life"', hotkey: null },
-          { id: 4, name: '', text: '"Cannot Leech Mana"', hotkey: null }
-        ]
-      }, {
-        wmId: 0,
-        wmType: 'stash-search',
-        wmTitle: 'Dump sorting',
-        wmWants: 'hide',
-        wmZorder: null,
-        wmFlags: ['invisible-on-blur'],
-        anchor: {
-          pos: 'tl',
-          x: 34,
-          y: 56
-        },
-        enableHotkeys: true,
-        entries: [
-          { id: 1, name: '', text: 'Currency', hotkey: null },
-          { id: 2, name: '', text: '"Divination Card"', hotkey: null },
-          { id: 3, name: '', text: 'Fossil', hotkey: null },
-          { id: 4, name: '', text: '"Map Tier"', hotkey: null },
-          { id: 5, name: '', text: '"Map Device" "Rarity: Normal"', hotkey: null },
-          { id: 6, name: '', text: 'Tane Laboratory', hotkey: null }
-        ]
-      }]
-    }
-  } satisfies WidgetSpec
+  widget: STASH_SEARCH_SPEC
 }
 </script>
 

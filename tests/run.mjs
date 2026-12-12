@@ -204,7 +204,10 @@ const MODULES = {
   'panel-defs': 'renderer/src/web/desktop/panel-defs.ts',
   'panels-where': 'renderer/src/web/desktop/panels.ts',
   'help-index': 'renderer/src/web/help/help-index.ts',
-  'palette-index': 'renderer/src/web/palette/palette-index.ts'
+  'palette-index': 'renderer/src/web/palette/palette-index.ts',
+  'widget-specs': 'renderer/src/web/overlay/widget-specs.ts',
+  'poe1-data-policy': 'renderer/src/assets/data/poe1-data-policy.ts',
+  'shared-window': 'renderer/src/web/hud/shared-window.ts'
 }
 
 // renderer imports the tested code doesn't use at runtime

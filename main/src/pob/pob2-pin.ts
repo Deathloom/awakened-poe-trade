@@ -8,11 +8,12 @@
 // Pure logic only (no Electron), tested in tests/pob2-lite.test.mjs. Named pob2-pin.ts
 // (audit 3 Dec): pob2-lite.ts clashed with Pob2Lite.ts on case-insensitive disks.
 
-// Deathloom/PathOfBuilding-PoE2 master f66fdd2 ("Release for Orbhoarder: manifest for
-// dev@133a10b"): upstream 0.25.0 (PoE2 1.0 passive tree) + fork PR #11 (GGG node ids, Build
-// Planner import), #14 (ImpactServer supports: best support gems) and #15 (Build Planner
-// export; unknown gem ids kept on import). Moved with test build beta.21 on Gerhard's go.
-export const POB2_PIN = 'f66fdd29853ab864d944b30407fc4f61acddf6fe'
+// Deathloom/PathOfBuilding-PoE2 master aac25ec ("Release for Orbhoarder: manifest for
+// dev@128978d"): upstream 0.25.0 (PoE2 1.0 passive tree) + fork PR #11 (GGG node ids, Build
+// Planner import), #14 (ImpactServer supports: best support gems), #15 (Build Planner
+// export; unknown gem ids kept on import) and #16 (PoE2 crafting data, cap craftMods.poe2).
+// Moved for test build beta.22 on Gerhard's yes (13 Dec 2026).
+export const POB2_PIN = 'aac25ec70c2023d831c1f84776980b3d163a2168'
 export const POB2_VERSION = '0.25.0'
 export const POB2_RAW_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/'
 // as named in PoB-PoE2's manifest (its own installer renames it with real spaces)
@@ -46,7 +47,7 @@ export const POB2_HELPER_REF = POB2_PIN
 export const POB2_HELPER_BASE = POB2_RAW_BASE
 export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, bytes: number }> = [
   { path: 'src/HeadlessWrapper.lua', sha256: 'c23402983ee99e683108f3da7182a67837fd76bf3594ae5cb91906ce691e16ad', bytes: 2494 },
-  { path: 'src/ImpactServer.lua', sha256: 'd17001ee0cd49d127f1ad7f1761d3deee90dbd5863a0fa19f9f0d4b2aeb51655', bytes: 101301 },
+  { path: 'src/ImpactServer.lua', sha256: '81b05668ca508e1a3aed7802ee1e3e39a0b62c6254dc6735dffa9a3501ade79b', bytes: 103972 },
   { path: 'runtime/PoBHeadless.exe', sha256: '2d8ed1766a51d511d206481d47934594937ec33e9c44cf61dab8df4459f4ae09', bytes: 41472 },
   { path: 'src/SyncServer.lua', sha256: 'cb8e648e19fb85590fdec2add1c845788de7e4d1cfbbab07dd34c7dcad7a0e0b', bytes: 22509 },
   { path: 'src/Modules/BuildSync.lua', sha256: 'b8d7ef020c3028bec0900a8278907d907f0ede060ed507be6dc723cb47b0613c', bytes: 42564 },

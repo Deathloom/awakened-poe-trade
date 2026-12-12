@@ -2,6 +2,8 @@ import { createApp, watch } from 'vue'
 import App from './web/App.vue'
 import * as I18n from './web/i18n'
 import * as Data from './assets/data'
+import { wantsPoe1Data } from './assets/data/poe1-data-policy'
+import { IS_HUD, IS_HUD_SHARED, HUD_PANEL } from './web/hud/is-hud'
 import { initConfig, AppConfig } from './web/Config'
 import { Host } from './web/background/IPC'
 import { startLevelRecorder } from './web/companion/char-level'
@@ -17,8 +19,15 @@ import { iconUrl, currencyIcon, installIconFallback } from './web/ui/icons'
   if (keyless !== undefined) history.replaceState(null, '', keyless)
   await initConfig()
   const i18nPlugin = await I18n.init(AppConfig().language)
-  await Data.init(AppConfig().language)
+  // review item 8: the PoE1 item/stat data only where it's needed (poe1-data-policy.ts)
+  const dataWindow = { hudPanel: IS_HUD ? (IS_HUD_SHARED ? 'all' : HUD_PANEL) : null }
+  await Data.init(AppConfig().language, { items: wantsPoe1Data(dataWindow, AppConfig().game) })
   await Host.init()
+
+  // a switch to PoE1 (Auto follows the focused game) loads it in the background
+  watch(() => AppConfig().game, (game) => {
+    if (wantsPoe1Data(dataWindow, game)) Data.ensurePoe1Data().catch(console.error)
+  })
 
   watch(() => AppConfig().language, async () => {
     await Data.loadForLang(AppConfig().language)

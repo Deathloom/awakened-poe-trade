@@ -20,39 +20,11 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
+import { ITEM_CHECK_SPEC } from '../overlay/widget-specs'
 import type { ItemCheckWidget } from './widget.js'
 
 export default {
-  widget: {
-    type: 'item-check',
-    instances: 'single',
-    initInstance: (): ItemCheckWidget => {
-      return {
-        wmId: 0,
-        wmType: 'item-check',
-        wmTitle: '',
-        wmWants: 'hide',
-        wmZorder: 'exclusive',
-        wmFlags: ['hide-on-blur', 'menu::skip'],
-        hotkey: null,
-        wikiKey: null,
-        poedbKey: null,
-        craftOfExileKey: null,
-        stashSearchKey: null,
-        maps: {
-          profile: 1,
-          showNewStats: false,
-          selectedStats: [
-            { matcher: 'Players have #% to all maximum Resistances', decision: 'w--' },
-            { matcher: 'Monsters reflect #% of Physical Damage', decision: 'd--' },
-            { matcher: 'Monsters reflect #% of Elemental Damage', decision: 'd--' },
-            { matcher: 'Area contains two Unique Bosses', decision: 'g--' }
-          ]
-        }
-      }
-    }
-  } satisfies WidgetSpec
+  widget: ITEM_CHECK_SPEC
 }
 </script>
 
@@ -72,6 +44,7 @@ import OpenAs from './OpenAs.vue'
 import CheckTextInfo from './CheckTextInfo.vue'
 import CheckNextHint from './CheckNextHint.vue'
 import { AppConfig } from '@/web/Config'
+import { poe1DataReady, withPoe1Data } from '@/assets/data'
 import { toggleKind, type ToggleKind } from '@ipc/check-route'
 
 const props = defineProps<{
@@ -90,8 +63,11 @@ const textKind = ref<ToggleKind | null>(null)
 
 registerActions()
 
-MainProcess.onEvent('MAIN->CLIENT::item-text', (e) => {
+MainProcess.onEvent('MAIN->CLIENT::item-text', function onItemText (e) {
   if (e.target !== 'item-check' && e.target !== 'loot-filter') return
+  // review item 8: the item is read with the PoE1 data (also in PoE2 mode), which a
+  // window may not have loaded yet: the first item waits for it
+  if (!poe1DataReady()) { withPoe1Data(() => onItemText(e)); return }
 
   scan.value = null
   mode.value = e.target === 'loot-filter' ? 'loot-filter' : 'info'

@@ -48,7 +48,8 @@ const ICONS: Record<ProblemKey, string> = {
   scan: 'fa-eye',
   pob: 'fa-hammer',
   errors: 'fa-exclamation-triangle',
-  game: 'fa-gamepad'
+  game: 'fa-gamepad',
+  hotkeys: 'fa-keyboard'
 }
 
 const list = useProblems()

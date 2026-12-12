@@ -254,21 +254,11 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec, Widget as WidgetT } from '../overlay/interfaces'
+import { SETUP_GUIDE_SPEC } from '../overlay/widget-specs'
+import type { Widget as WidgetT } from '../overlay/interfaces'
 
 export default {
-  widget: {
-    type: 'setup-guide',
-    instances: 'single',
-    initInstance: (): WidgetT => ({
-      wmId: 0,
-      wmType: 'setup-guide',
-      wmTitle: '{icon=fa-magic}',
-      wmWants: 'hide',
-      wmZorder: 'exclusive',
-      wmFlags: ['invisible-on-blur', 'menu::skip']
-    })
-  } satisfies WidgetSpec
+  widget: SETUP_GUIDE_SPEC
 }
 </script>
 

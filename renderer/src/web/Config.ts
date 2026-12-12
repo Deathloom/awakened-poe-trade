@@ -10,16 +10,20 @@ import type { StashSearchWidget } from './stash-search/widget'
 import type { SavedSearchString } from '@ipc/types'
 import type { ItemCheckWidget } from './item-check/widget'
 import type { ItemSearchWidget } from './item-search/widget'
-import { registry as widgetRegistry } from './overlay/widget-registry.js'
+// review item 8: the specs only, not the widget components (they stay in the overlay's chunk)
+import { defaultWidgets } from './overlay/widget-specs'
 import { PANEL_WIDGET_TYPES } from './desktop/panel-defs'
 import type { QuickWhisper } from './companion/quick-whispers'
 import { setStorageGame } from './game-storage'
 import { filterActions, moduleOn, upgradeModulesOff, type ModuleId } from './settings/modules'
 import { sheetKeyAfterClash } from './overlay/hotkey-sheet'
 import { DEFAULT_PALETTE_KEY } from './palette/palette-index'
+import { NEW_SETTINGS_SHARED_WINDOW, savedSharedWindow } from './hud/shared-window'
 
 // Deathloom fork (W15)
-export const DEFAULT_CLICKS_BACK_KEY = 'Ctrl + Alt + Space'
+// 12 Dec 2026: was Ctrl + Alt + Space, which Claude's own hotkey takes. Only people who
+// never set this key themselves (clicksBackKey undefined) move to the new default.
+export const DEFAULT_CLICKS_BACK_KEY = 'Ctrl + Alt + X'
 export function moduleEnabled (id: ModuleId): boolean {
   return moduleOn(_config.value?.pob?.modulesOff, id)
 }
@@ -216,19 +220,7 @@ export const defaultConfig = (): Config => ({
   realm: 'pc-ggg',
   useIntlSite: false,
   fontSize: 16,
-  widgets: widgetRegistry.widgets.reduce<widget.Widget[]>((widgets, { widget }) => {
-    const res: widget.Widget[] = []
-    if (widget.instances === 'single') {
-      res.push(widget.initInstance!())
-    } else if (widget.instances === 'multi' && widget.defaultInstances != null) {
-      res.push(...widget.defaultInstances())
-    }
-    for (const config of res) {
-      config.wmId = widgets.length + 1
-      widgets.push(config)
-    }
-    return widgets
-  }, [])
+  widgets: defaultWidgets()
 })
 
 function upgradeConfig (_config: Config): Config {
@@ -508,6 +500,9 @@ function upgradeConfig (_config: Config): Config {
     config.gameConfigPoe2 = config.gameConfig
     config.gameConfig = null
   }
+  // review item 8: one window for all pinned panels is the default for new settings
+  // only; saved settings without the choice keep one window per panel
+  const savedShared = savedSharedWindow(config.pob?.hud?.sharedWindow)
   config.pob ??= defaultPobConfig()
   config.appearance = { ...defaultAppearance(), ...config.appearance }
   if (config.window2Appearance) config.window2Appearance = { ...defaultAppearance(), ...config.window2Appearance }
@@ -529,6 +524,7 @@ function upgradeConfig (_config: Config): Config {
   config.pob = { ...defaultPobConfig(), ...config.pob }
   config.pob.stash = { ...defaultPobConfig().stash, ...config.pob.stash }
   config.pob.hud = { ...defaultHudConfig(), ...config.pob.hud }
+  config.pob.hud.sharedWindow = savedShared
   config.pob.panelKeys ??= {}
   if (typeof config.pob.hud.x === 'number' && typeof config.pob.hud.y === 'number') {
     // one HUD window per panel now: the old shared spot goes to the guide, trades below it
@@ -911,6 +907,8 @@ export function defaultHudConfig (): PobHudConfig {
     clickThroughPanels: { guide: false, trades: false, gear: false, tree: false, atlas: false, session: false, market: false, overview: false, cheats: false, money: false, board: false, search: false, progress: false },
     autoHideTrades: true,
     opaque: false,
+    // review item 8: new settings start with one window for all pinned panels
+    sharedWindow: NEW_SETTINGS_SHARED_WINDOW,
     opacity: 90,
     pos: {
       guide: { x: 10, y: 90 },

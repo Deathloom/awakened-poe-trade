@@ -58,6 +58,7 @@ export interface PobHudConfig {
   opaque: boolean
   // Deathloom fork (idea 16 step 2, test): all pinned panels in one see-through
   // window over the game instead of one window each. Off/absent = one window each.
+  // On in new settings (review item 8); saved settings without it stay off.
   sharedWindow?: boolean
   // 30-100
   opacity: number
@@ -132,7 +133,7 @@ export interface PobConfig {
   modulesOff?: string[]
   // set once modulesOff was upgraded for the Levelling guide's own module (12 Dec 2026)
   modulesV2?: boolean
-  // W15: hotkey that gives every click back to the game (undefined = Ctrl + Alt + Space, null = none)
+  // W15: hotkey that gives every click back to the game (undefined = Ctrl + Alt + X, null = none; was Ctrl + Alt + Space until 12 Dec 2026, which Claude's own hotkey uses)
   clicksBackKey?: string | null
   // 4 Dec 2026: Ctrl+K jump to anything (undefined = Ctrl + K, null = none)
   paletteKey?: string | null
@@ -2034,7 +2035,7 @@ type IpcHealthWarning =
   Event<'MAIN->CLIENT::health-warning', { k: HealthKind, text: string, fix: string }>
 
 // Deathloom fork (problem dot, 4 Dec 2026): what is wrong right now (main/src/problems.ts)
-export type ProblemKey = 'prices' | 'scan' | 'pob' | 'errors' | 'game'
+export type ProblemKey = 'prices' | 'scan' | 'pob' | 'errors' | 'game' | 'hotkeys'
 export interface Problem {
   key: ProblemKey
   // only about this game (shown only while it is played); none: both
@@ -2046,6 +2047,8 @@ export interface Problem {
   text: string
   // what to do about it
   fix?: string
+  // hotkeys: the keys another program holds (Settings marks them)
+  keys?: string[]
 }
 
 type IpcProblemsRequest =

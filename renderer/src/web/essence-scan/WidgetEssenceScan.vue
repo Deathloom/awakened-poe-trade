@@ -48,23 +48,11 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
+import { ESSENCE_SCAN_SPEC } from '../overlay/widget-specs'
 import type { Widget as WidgetT, Anchor } from '../overlay/widgets'
 
 export default {
-  widget: {
-    type: 'essence-scan',
-    instances: 'single',
-    initInstance: (): WidgetT & { anchor: Anchor } => ({
-      wmId: 0,
-      wmType: 'essence-scan',
-      wmTitle: '{icon=fa-gem}',
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: ['menu::skip'],
-      anchor: { pos: 'tr', x: 97, y: 22 }
-    })
-  } satisfies WidgetSpec
+  widget: ESSENCE_SCAN_SPEC
 }
 </script>
 

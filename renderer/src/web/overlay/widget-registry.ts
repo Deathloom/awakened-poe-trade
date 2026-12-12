@@ -21,7 +21,7 @@ import WidgetDeathRecap from '../companion/WidgetDeathRecap.vue'
 import WidgetLevelPing from '../companion/WidgetLevelPing.vue'
 import WidgetTreeOverlay from '../pob/WidgetTreeOverlay.vue'
 import WidgetEssenceScan from '../essence-scan/WidgetEssenceScan.vue'
-import { panelWidgetSpecs } from './panel-widgets'
+import { WIDGET_SPECS, panelWidgetSpecs } from './widget-specs'
 
 // Deathloom fork: upstream widgets replaced by Orbhoarder panels. Still
 // registered (upstream merges stay simple) but can't be added any more, and
@@ -41,34 +41,40 @@ export const registry = {
   }
 }
 
-// Core
-registry.widgets.push(WidgetMenu as unknown as WidgetComponent)
-registry.widgets.push(WidgetSettings as unknown as WidgetComponent)
-// Extra
-registry.widgets.push(WidgetItemSearch as unknown as WidgetComponent)
-registry.widgets.push(WidgetStashSearch as unknown as WidgetComponent)
-registry.widgets.push(PriceCheckWindow as unknown as WidgetComponent)
-registry.widgets.push(WidgetItemCheck as unknown as WidgetComponent)
-registry.widgets.push(WidgetImageStrip as unknown as WidgetComponent)
-registry.widgets.push(WidgetDelveGrid as unknown as WidgetComponent)
-// Deathloom fork
-registry.widgets.push(WidgetPobGear as unknown as WidgetComponent)
-registry.widgets.push(WidgetTradeCompanion as unknown as WidgetComponent)
-registry.widgets.push(WidgetCampaignGuide as unknown as WidgetComponent)
-registry.widgets.push(WidgetMarketHistory as unknown as WidgetComponent)
-registry.widgets.push(WidgetSetupGuide as unknown as WidgetComponent)
-registry.widgets.push(WidgetMarketSearch as unknown as WidgetComponent)
-registry.widgets.push(WidgetTradeBoard as unknown as WidgetComponent)
-// N2: matching cheat sheet on zone entry
-registry.widgets.push(WidgetZoneSheet as unknown as WidgetComponent)
-registry.widgets.push(WidgetDeathRecap as unknown as WidgetComponent)
-// backlog #11: level-up card
-registry.widgets.push(WidgetLevelPing as unknown as WidgetComponent)
-// passive tree over the game's own tree (screen only)
-registry.widgets.push(WidgetTreeOverlay as unknown as WidgetComponent)
-// essence scan card (screen reading)
-registry.widgets.push(WidgetEssenceScan as unknown as WidgetComponent)
-// tree map, atlas tree, this session, market overview (one widget type each)
-for (const spec of panelWidgetSpecs()) {
-  registry.widgets.push({ ...(WidgetPanel as object), widget: spec } as unknown as WidgetComponent)
+// review item 8: the order (and the default settings) come from widget-specs.ts;
+// each component's `widget` is its spec from there
+const COMPONENTS: Record<string, unknown> = {
+  [WidgetMenu.widget.type]: WidgetMenu,
+  [WidgetSettings.widget.type]: WidgetSettings,
+  [WidgetItemSearch.widget.type]: WidgetItemSearch,
+  [WidgetStashSearch.widget.type]: WidgetStashSearch,
+  [PriceCheckWindow.widget.type]: PriceCheckWindow,
+  [WidgetItemCheck.widget.type]: WidgetItemCheck,
+  [WidgetImageStrip.widget.type]: WidgetImageStrip,
+  [WidgetDelveGrid.widget.type]: WidgetDelveGrid,
+  // Deathloom fork
+  [WidgetPobGear.widget.type]: WidgetPobGear,
+  [WidgetTradeCompanion.widget.type]: WidgetTradeCompanion,
+  [WidgetCampaignGuide.widget.type]: WidgetCampaignGuide,
+  [WidgetMarketHistory.widget.type]: WidgetMarketHistory,
+  [WidgetSetupGuide.widget.type]: WidgetSetupGuide,
+  [WidgetMarketSearch.widget.type]: WidgetMarketSearch,
+  [WidgetTradeBoard.widget.type]: WidgetTradeBoard,
+  // N2: matching cheat sheet on zone entry
+  [WidgetZoneSheet.widget.type]: WidgetZoneSheet,
+  [WidgetDeathRecap.widget.type]: WidgetDeathRecap,
+  // backlog #11: level-up card
+  [WidgetLevelPing.widget.type]: WidgetLevelPing,
+  // passive tree over the game's own tree (screen only)
+  [WidgetTreeOverlay.widget.type]: WidgetTreeOverlay,
+  // essence scan card (screen reading)
+  [WidgetEssenceScan.widget.type]: WidgetEssenceScan
+}
+// tree map, atlas tree, this session, market overview… (one widget type each)
+const PANEL_TYPES = new Set(panelWidgetSpecs().map(spec => spec.type))
+for (const spec of WIDGET_SPECS) {
+  const component = COMPONENTS[spec.type] ??
+    (PANEL_TYPES.has(spec.type) ? { ...(WidgetPanel as object), widget: spec } : undefined)
+  if (!component) throw new Error(`No component for widget ${spec.type}`)
+  registry.widgets.push(component as WidgetComponent)
 }

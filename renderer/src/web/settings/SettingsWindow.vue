@@ -32,11 +32,12 @@
 </template>
 
 <script lang="ts">
+import { SETTINGS_SPEC } from '../overlay/widget-specs'
 import { defineComponent, shallowRef, computed, Component, PropType, nextTick, inject, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig, updateConfig, saveConfig, pushHostConfig, Config } from '@/web/Config'
 import { Host } from '@/web/background/IPC'
-import type { Widget, WidgetManager, WidgetSpec } from '@/web/overlay/interfaces'
+import type { Widget, WidgetManager } from '@/web/overlay/interfaces'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import SettingsHotkeys from './hotkeys.vue'
 import SettingsPricecheck from '../price-check/settings-price-check.vue'
@@ -56,20 +57,7 @@ function quit () {
 }
 
 export default defineComponent({
-  widget: {
-    type: 'settings',
-    instances: 'single',
-    initInstance: () => {
-      return {
-        wmId: 0,
-        wmType: 'settings',
-        wmTitle: '{icon=fa-cog}',
-        wmWants: 'hide',
-        wmZorder: 'exclusive',
-        wmFlags: ['invisible-on-blur', 'ignore-ui-visibility']
-      }
-    }
-  } satisfies WidgetSpec,
+  widget: SETTINGS_SPEC,
   components: { AppTitleBar, SettingsMenu },
   props: {
     config: {

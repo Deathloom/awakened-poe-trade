@@ -64,35 +64,16 @@
 </template>
 
 <script lang="ts">
+import { ITEM_SEARCH_SPEC } from '../overlay/widget-specs'
 import { ref } from 'vue'
 import { distance } from 'fastest-levenshtein'
-import { BaseType, ITEM_BY_TRANSLATED, CLIENT_STRINGS as _$, ALTQ_GEM_NAMES, REPLICA_UNIQUE_NAMES } from '@/assets/data'
+import { BaseType, ITEM_BY_TRANSLATED, CLIENT_STRINGS as _$, ALTQ_GEM_NAMES, REPLICA_UNIQUE_NAMES, poe1DataReady, withPoe1Data } from '@/assets/data'
 import { AppConfig } from '@/web/Config'
 import { CurrencyValue } from '@/web/background/Prices'
-import type { WidgetSpec } from '../overlay/interfaces'
 import { ItemSearchWidget } from './widget.js'
 
 export default {
-  widget: {
-    type: 'item-search',
-    instances: 'single',
-    initInstance: (): ItemSearchWidget => {
-      return {
-        wmId: 0,
-        wmType: 'item-search',
-        wmTitle: '{icon=fa-search}',
-        wmWants: 'hide',
-        wmZorder: null,
-        wmFlags: ['invisible-on-blur'],
-        anchor: {
-          pos: 'tl',
-          x: 10,
-          y: 20
-        },
-        ocrGemsKey: null
-      }
-    }
-  } satisfies WidgetSpec
+  widget: ITEM_SEARCH_SPEC
 }
 
 interface SelectedItem {
@@ -217,8 +198,10 @@ const { items: selected, addItem, clearItems } = useSelectedItems()
 
 const typeFilter = shallowRef<'gem' | 'replica'>('gem')
 
-Host.onEvent('MAIN->CLIENT::ocr-text', (e) => {
+Host.onEvent('MAIN->CLIENT::ocr-text', function onOcrText (e) {
   if (e.target !== 'heist-gems') return
+  // review item 8: the gem names come from the PoE1 item data, which may still be loading
+  if (!poe1DataReady()) { withPoe1Data(() => onOcrText(e)); return }
 
   for (const para of e.paragraphs) {
     const res = fuzzyFindHeistGem(para)
