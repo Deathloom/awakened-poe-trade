@@ -46,7 +46,7 @@ export class Problems {
   ) {}
 
   // game: a problem about one game only (one slot per game)
-  set (key: ProblemKey, p: { level: Problem['level'], text: string, fix?: string } | null, game?: 'poe1' | 'poe2') {
+  set (key: ProblemKey, p: { level: Problem['level'], text: string, fix?: string, keys?: string[] } | null, game?: 'poe1' | 'poe2') {
     const slot = `${key}/${game ?? '*'}`
     const was = this.fixed.get(slot)
     if (!p) this.fixed.delete(slot)
