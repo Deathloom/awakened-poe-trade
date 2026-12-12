@@ -10,6 +10,7 @@
 // starts, and a quiet Push a few seconds after Orbhoarder changes a file in
 // the player folder (import, active build).
 
+import * as os from 'os'
 import { spawn } from 'child_process'
 import * as fs from 'fs'
 import * as path from 'path'
@@ -473,6 +474,8 @@ export class PobSync {
     if (process.env.APT_POB_SYNC_TEST_BASE) args.push('--test-base', process.env.APT_POB_SYNC_TEST_BASE)
     const cmd = launcher ?? exe
     const proc = spawn(cmd, launcher ? [exe, ...args] : args, { cwd: srcDir, windowsHide: true })
+    // review 12 Dec 2026: like the impact helper, below the game's priority
+    if (proc.pid) { try { os.setPriority(proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL) } catch {} }
 
     return await new Promise<any[]>((resolve, reject) => {
       const replies: any[] = []
