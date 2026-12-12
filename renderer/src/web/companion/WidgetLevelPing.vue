@@ -22,6 +22,12 @@
         <div v-if="ping.swap.add.length" class="text-green-400">+ {{ ping.swap.add.join(', ') }}</div>
         <div v-if="ping.swap.drop.length" class="text-red-300">− {{ ping.swap.drop.join(', ') }}</div>
       </div>
+      <!-- backlog #14: resistances now and after the next campaign penalty -->
+      <div v-if="gaps && (gaps.now.length || gaps.next)" class="mt-1">
+        <div v-if="gaps.now.length" class="text-red-300">Resistances under {{ RES_CAP }}% now: {{ fmtGaps(gaps.now) }}</div>
+        <div v-if="gaps.next" class="text-yellow-300">{{ gaps.next.label[0].toUpperCase() + gaps.next.label.slice(1) }}: {{ fmtGaps(gaps.next.gaps) }}</div>
+        <div v-if="gaps.first" class="text-gray-300">Fix {{ gaps.first.toLowerCase() }} resistance first.</div>
+      </div>
       <div class="text-gray-600 mt-1">{{ fromPlan ? 'From your Path of Building build and the game log.' : 'From the game log.' }} Off: Levelling tab, top right.</div>
     </div>
   </Widget>
@@ -58,6 +64,8 @@ import { currentChar, loadCharLevels, progressOf } from './char-level'
 import { loadCampaignStep, questPassivesBefore } from './campaign-route'
 import { loadQuestGemData, planQuestGems } from './quest-gems'
 import { levelPing, levelPingOn, pingWorthShowing, spentPassives, LEVEL_PING_ON_KEY, type LevelPing } from './level-ping'
+import { actGaps, fmtGaps, gapKey, gapShown, hasGaps, markGapShown, poe1Penalty, poe2Penalty, RES_CAP, type ActGaps } from './act-gaps'
+import { fetchBuildProfile } from '../pob/build-notes'
 import Widget from '../overlay/Widget.vue'
 import type { WidgetManager } from '../overlay/interfaces'
 
@@ -67,6 +75,7 @@ const wm = inject<WidgetManager>('wm')!
 const SHOW_MS = 15_000
 const ping = ref<LevelPing | null>(null)
 const fromPlan = ref(false)
+const gaps = ref<ActGaps | null>(null)
 let applied: 'show' | 'hide' = 'hide'
 let hideTimer: ReturnType<typeof setTimeout> | undefined
 let buildTimer: ReturnType<typeof setTimeout> | undefined
@@ -141,10 +150,25 @@ async function onLevel (name: string, level: number, from: number) {
   if (plan?.className && game() === 'poe1') {
     try { quests = planQuestGems(await loadQuestGemData(), plan.className, plan.gems) } catch {}
   }
+  // backlog #14: resistance gaps from the build's saved stats (PoE2 only when the act is known)
+  let g: ActGaps | null = null
+  const act = p?.lastAct ?? null
+  const nowPen = game() === 'poe1' ? poe1Penalty(p?.kitava) : poe2Penalty(act, Boolean(p?.endgame))
+  if (game() === 'poe1' || act != null || p?.endgame) {
+    try {
+      const prof = await fetchBuildProfile()
+      g = actGaps(prof?.profile?.stats, game(), prof?.profile?.resPenalty, nowPen, act, Boolean(p?.endgame))
+    } catch {}
+  }
   if (ask !== asked || !levelPingOn()) return
   const next = levelPing(level, from, questPoints == null ? null : level - 1 + questPoints, spentPassives(p), plan, quests)
-  if (!pingWorthShowing(next)) return
+  // the gaps make a card of their own once per character and penalty step
+  const key = g && hasGaps(g) ? gapKey(name, nowPen, g.next?.penalty ?? null) : ''
+  const newGaps = key !== '' && !gapShown(key)
+  if (!pingWorthShowing(next) && !newGaps) return
+  if (newGaps) markGapShown(key)
   ping.value = next
+  gaps.value = hasGaps(g) ? g : null
   fromPlan.value = plan != null
   set('show')
   clearTimeout(hideTimer)
