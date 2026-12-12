@@ -17,7 +17,7 @@ GITHUB_OWNER = "POE-Builds"
 GITHUB_REPO = "poe-builds"
 GITHUB_BRANCH = "main"
 # Discord user id -> builds folder, for friends whose folder isn't their Discord username
-FOLDER_MAP = "{}"
+FOLDER_MAP = '{"219820285749100554":"Deathloom"}'
 
 [[durable_objects.bindings]]
 name = "DEVICES"
