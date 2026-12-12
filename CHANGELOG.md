@@ -71,6 +71,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Orbhoarder uses less memory and CPU when features aren't in use (PoE1 + PoE2), from the full review: the Path of Building helper stops after 20 min idle, the screen reader loads on first use, hidden panels load when first opened (#545)
 - **Path of Building (PoE2) update for best support gems and Build Planner export** (PoE2): Orbhoarder's PoB-PoE2 moves to the fork release that adds the best support gems command and the Build Planner export, so Build → Gems → Best support gems works. Same upstream 0.25.0. (#546)
 - **Save a PoB build as PoE2 Build Planner files** (PoE2 only; PoE1 has no in-game build planner): Settings → Path of Building → Path of Building (PoE2) → *Save as Build Planner files…* turns a saved PoB-PoE2 build (for example a maxroll guide imported into PoB) into one in-game Build Planner file per loadout, or per passive tree, in Documents\My Games\Path of Exile 2\BuildPlanner, never over an existing file. Gems PoB doesn't know yet keep their game id. (#543)
+- Switchboard (PoE1 + PoE2), from the full review: the Mapper and Levelling presets no longer switch off keys their layouts use (the Levelling guide is now its own toggle, so Mapper keeps Ctrl+G, Tree map and Ctrl+P, and Levelling keeps Cheat sheets and Trade companion). If you picked one of those presets before, pick it again. F5 and F9 are no longer offered for "hold to show all hotkeys". (#548)
 
 ## [1.0.108] - 2026-12-04
 

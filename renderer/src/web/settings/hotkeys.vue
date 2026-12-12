@@ -41,7 +41,7 @@
         <span class="flex-1">Hold to show all hotkeys over the game <span class="text-gray-500 text-sm">(optional; hold it, let go to close)</span></span>
         <select class="w-48 p-1 rounded bg-gray-900 border border-gray-700" :value="pob.hotkeySheetKey ?? ''" @change="pob.hotkeySheetKey = ($event.target as HTMLSelectElement).value || null">
           <option value="">Off</option>
-          <option v-for="k of SHEET_KEYS" :key="k" :value="k">{{ k === 'Backquote' ? '` (Backquote)' : k }}</option>
+          <option v-for="k of sheetKeys" :key="k" :value="k">{{ k === 'Backquote' ? '` (Backquote)' : k }}</option>
         </select>
       </div>
       <div v-if="paletteClash" class="text-yellow-500 text-sm mb-1 -mt-0.5">
@@ -176,6 +176,11 @@ const delveGrid = computed(() => findWidget<DelveGridWidget>('delve-grid', props
 const poe2 = computed(() => props.config.game === 'poe2')
 // Deathloom fork (4 Dec 2026): Jump to anything (undefined = Ctrl + K)
 const paletteKey = computed(() => pob.value.paletteKey === undefined ? DEFAULT_PALETTE_KEY : pob.value.paletteKey)
+// a saved key the picker no longer offers (F5 / F9 with no chat command on it) still shows
+const sheetKeys = computed(() => {
+  const k = pob.value.hotkeySheetKey
+  return k && !SHEET_KEYS.includes(k) ? [...SHEET_KEYS, k] : SHEET_KEYS
+})
 const paletteClash = computed(() => hotkeyClash(props.config, paletteKey.value))
 // PoE1-only panels (atlas) have no key row while PoE2 is the active game
 const extraPanels = computed(() => HOTKEY_EXTRA_PANELS.filter(p => !(poe2.value && POE1_ONLY_PANELS.has(p.panel))))

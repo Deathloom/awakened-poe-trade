@@ -77,5 +77,13 @@ export function hotkeySheet (actions: ShortcutAction[], panelName: (panel: strin
   return ORDER.map(group => ({ group, lines: lines.filter(l => l.group === group) })).filter(g => g.lines.length)
 }
 
-// keys that can be held for the card: no modifiers, not the game's usual keys
-export const SHEET_KEYS = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'Backquote', 'ScrollLock']
+// keys that can be held for the card: no modifiers, not the game's usual keys.
+// F5 and F9 left out (12 Dec 2026): they are the default /hideout and /exit chat keys.
+export const SHEET_KEYS = ['F1', 'F2', 'F3', 'F4', 'F6', 'F7', 'F8', 'F10', 'F11', 'F12', 'Backquote', 'ScrollLock']
+
+// A saved key the picker no longer offers (F5 / F9) that a chat command also uses
+// goes back to the picker's default (off); any other saved key is kept.
+export function sheetKeyAfterClash (key: string | null | undefined, chatKeys: ReadonlyArray<string | null | undefined>): string | null | undefined {
+  if (!key || SHEET_KEYS.includes(key)) return key
+  return chatKeys.includes(key) ? null : key
+}
