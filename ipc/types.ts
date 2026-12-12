@@ -607,6 +607,8 @@ export type IpcEvent =
   IpcPobTimelessResult |
   IpcPobRunesRequest |
   IpcPobRunesResult |
+  IpcPobSupportsRequest |
+  IpcPobSupportsResult |
   IpcPobCraftRequest |
   IpcPobCraftResult |
   IpcPobSyncRequest |
@@ -1779,6 +1781,42 @@ type IpcPobRunesResult =
     ok: boolean
     error?: string
     result?: PobRunesReply
+  }>
+
+// Deathloom fork (#35, 12 Dec 2026): PoE2 best support gems. Path of Building tries each
+// support gem that fits a skill group (the main one by default) for one calculation and
+// returns the ones that raise the skill's DPS (minion DPS for minion builds), best first.
+export interface PobSupportOption {
+  name: string
+  lineage?: boolean
+  // already socketed in another group (a character can use one copy of each support)
+  usedElsewhere?: boolean
+  old: number
+  new: number
+  pct?: number
+  summary: PobImpactCompare['summary']
+}
+export interface PobSupportsReply {
+  group: number
+  skill?: string
+  stat: 'CombinedDPS' | 'MinionDPS'
+  base: number
+  tried: number
+  options: PobSupportOption[]
+}
+
+type IpcPobSupportsRequest =
+  Event<'CLIENT->MAIN::pob-supports', {
+    requestId: number
+    group?: number
+  }>
+
+type IpcPobSupportsResult =
+  Event<'MAIN->CLIENT::pob-supports', {
+    requestId: number
+    ok: boolean
+    error?: string
+    result?: PobSupportsReply
   }>
 
 // Deathloom fork (16 Nov 2026): crafting simulator (mod pool from PoB's data)

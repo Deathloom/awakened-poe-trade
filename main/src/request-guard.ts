@@ -139,6 +139,7 @@ export const FROM_OTHER_DEVICES = new Set([
   'CLIENT->MAIN::pob-pull-diff',
   'CLIENT->MAIN::pob-timeless',
   'CLIENT->MAIN::pob-runes',
+  'CLIENT->MAIN::pob-supports',
   'CLIENT->MAIN::pob-tree',
   'CLIENT->MAIN::pob-tree-map',
   'CLIENT->MAIN::read-game-log',

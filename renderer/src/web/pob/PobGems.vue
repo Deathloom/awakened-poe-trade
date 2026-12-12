@@ -179,6 +179,8 @@
         On your character but not in the build:
         <div v-for="g of comparison.unmatched" :key="g.index">{{ g.slot ?? 'No slot' }}: {{ g.gems.map(x => x.name).join(', ') }}</div>
       </div>
+      <!-- backlog #35: PoE2 best support gems for a skill group -->
+      <BestSupports v-if="poe2" :groups="groups" />
       <button class="px-1 pt-1 text-xs text-gray-600 hover:text-gray-300" @click="helpOpen = !helpOpen"><i class="fas fa-question-circle mr-1" />What the marks mean</button>
       <div v-if="helpOpen" class="px-1 text-xs text-gray-500">
         ✓ have · ◐ you have it lower (level/quality) · ○ missing · 🔒 your level is too low yet.
@@ -201,6 +203,8 @@ import { gemStages, stageFor } from './gem-stages'
 import { NO_SLOT, compareGems, bySlot, parseSockets, needsText, checkText, coloursText, bonusText, type GroupRow } from './gems'
 import { mergedRows, changeNow, countStatus, gemKey, gemStatus, type MergedGem, type MergedStatus, type Source } from './gems-merged'
 import { useMyCharacter, fileLabel } from './use-my-character'
+import { AppConfig } from '@/web/Config'
+import BestSupports from './BestSupports.vue'
 
 // --- level (Client.txt, or typed in) ---
 const levels = ref<CharLevels>(loadCharLevels())
@@ -256,6 +260,7 @@ function openPob () { Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payloa
 const loading = ref(false)
 const error = ref<string | null>(null)
 const groups = shallowRef<PobSocketGroup[] | null>(null)
+const poe2 = computed(() => AppConfig().game === 'poe2')
 const items = shallowRef<PobSocketedItem[]>([])
 let gemsId = 800_000
 const lsGems = Host.onEvent('MAIN->CLIENT::pob-gems', (e) => {
