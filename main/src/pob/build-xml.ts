@@ -127,6 +127,14 @@ export function parseBuildXml (xml: string, sel: PobSetSelection = {}): PobBuild
     if (items.length >= MAX_ITEMS) break
   }
 
+  // Deathloom fork (backlog #14): Configuration tab resistance penalty (active config set)
+  const configEl = block(xml, 'Config')
+  const cfgSets = blocks(configEl?.body ?? '', 'ConfigSet')
+  const cfgBody = cfgSets.length ? (cfgSets.find(c => c.attrs.id === configEl?.attrs.activeConfigSet) ?? cfgSets[0]).body : (configEl?.body ?? '')
+  const penaltyEl = blocks(cfgBody, 'Input').find(i => i.attrs.name === 'resistancePenalty')
+  const penalty = penaltyEl ? Number(penaltyEl.attrs.number) : NaN
+  const resPenalty = Number.isFinite(penalty) && penalty <= 0 && penalty >= -100 ? penalty : undefined
+
   return {
     className: b?.attrs.className || undefined,
     ascendancy: b?.attrs.ascendClassName && b.attrs.ascendClassName !== 'None' ? b.attrs.ascendClassName : undefined,
@@ -143,6 +151,7 @@ export function parseBuildXml (xml: string, sel: PobSetSelection = {}): PobBuild
       classId: spec?.attrs.classId != null ? Number(spec.attrs.classId) : undefined,
       ascendClassId: spec?.attrs.ascendClassId != null ? Number(spec.attrs.ascendClassId) : undefined
     },
+    ...(resPenalty != null ? { resPenalty } : {}),
     sets: { spec: spec?.attrs.title || undefined, itemSet: set?.attrs.title || undefined, skillSet: skillTitle }
   }
 }
@@ -225,7 +234,8 @@ export function buildMapProfile (sum: PobBuildSummary): BuildMapProfile {
     itemMods,
     className: sum.className?.slice(0, 40),
     ascendancy: sum.ascendancy?.slice(0, 40),
-    treeNodes: sum.tree.nodes.filter(n => Number.isInteger(n)).slice(0, MAX_PROFILE_NODES)
+    treeNodes: sum.tree.nodes.filter(n => Number.isInteger(n)).slice(0, MAX_PROFILE_NODES),
+    ...(sum.resPenalty != null ? { resPenalty: sum.resPenalty } : {})
   }
 }
 
