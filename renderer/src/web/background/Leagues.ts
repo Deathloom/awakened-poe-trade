@@ -64,7 +64,7 @@ export const useLeagues = createGlobalState(() => {
         if (!tradeLeagues.value.some(league => league.id === selectedId.value)) {
           selectedId.value = pickDefaultLeague(tradeLeagues.value.map(league => league.id))
         }
-        void moveOffFinished('poe2')
+        moveOffFinished('poe2').catch(() => {})
         return
       }
 
@@ -91,7 +91,7 @@ export const useLeagues = createGlobalState(() => {
           selectedId.value = tradeLeagues.value[STANDARD].id
         }
       }
-      void moveOffFinished('poe1')
+      moveOffFinished('poe1').catch(() => {})
     } catch (e) {
       error.value = (e as Error).message
     } finally {
