@@ -15,6 +15,7 @@ const TARGETS: Record<string, string> = {
   'search-similar': 'Find similar items in your stash',
   'loot-filter': 'Loot filter rule for the item',
   'board-post': 'Post the item to the friends\' board',
+  'value-bag': 'Add the item to the value bag',
   'delve-grid': 'Delve grid',
   'pob-gear': 'Build gear panel',
   'campaign-guide': 'Campaign guide',

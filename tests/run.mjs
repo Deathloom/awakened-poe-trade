@@ -32,6 +32,7 @@ const MODULES = {
   'league-compare': 'renderer/src/web/market-history/league-compare.ts',
   'vendor-trash': 'renderer/src/web/market-history/vendor-trash.ts',
   'instant-card': 'renderer/src/web/price-check/instant-card/instant-card.ts',
+  'value-bag': 'renderer/src/web/price-check/value-bag/value-bag.ts',
   'build-files': 'main/src/pob/BuildFiles.ts',
   'pob-target': 'main/src/pob/pob-target.ts',
   'report-scrub': 'main/src/report-scrub.ts',
