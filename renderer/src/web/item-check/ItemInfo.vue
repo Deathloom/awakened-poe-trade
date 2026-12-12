@@ -20,7 +20,7 @@
         </template>
         <template v-if="item.dustEquivalent">
           <div>{{ t('item.disenchanting') }}</div>
-          <div class="flex gap-1 items-center">{{ item.dustEquivalent.toLocaleString() }} <img src="/images/dust.png" class="w-5" /></div>
+          <div class="flex gap-1 items-center">{{ item.dustEquivalent.toLocaleString() }} <img src="/icons/dust.svg" class="w-5" /></div>
         </template>
       </div>
     </div>

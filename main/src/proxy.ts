@@ -3,10 +3,12 @@ import { app, net, session } from 'electron'
 import { existsSync, mkdirSync, readFileSync, promises as fsp } from 'fs'
 import { join } from 'path'
 import type { Logger } from './RemoteLogger'
+import type { NinjaResult } from './problems'
 import {
   isCacheableProxyRequest, ResponseCache, LastGoodStore, staleResponse,
   type CachedResponse, type LastGood, type LastGoodBackend
 } from './proxy-cache'
+import { forwardedRequestHeaders, sharedListRequestHeaders } from './proxy-headers'
 
 // Deathloom fork: identify the tool on every request it forwards (GGG asks third-party
 // tools to say who they are). Keeps Electron's browser string so nothing breaks.
@@ -106,8 +108,13 @@ export class HttpProxy {
     server: Server,
     logger: Logger,
     // Deathloom fork (Q6): told about each fresh poe.ninja price list (price alerts)
-    onNinjaDownload?: (target: string, res: CachedResponse) => void
+    onNinjaDownload?: (target: string, res: CachedResponse) => void,
+    // Deathloom fork (problem dot): how each poe.ninja price list request ended
+    onNinjaResult?: (target: string, res: NinjaResult) => void
   ) {
+    const told = (target: string, res: NinjaResult) => {
+      try { onNinjaResult?.(target, res) } catch {}
+    }
     server.addListener('request', (req, res) => {
       if (!req.url?.startsWith('/proxy/')) return
       const host = req.url.split('/', 3)[2]
@@ -122,11 +129,14 @@ export class HttpProxy {
       }
 
       const target = req.url.slice('/proxy/'.length)
+      // shared poe.ninja lists: always asked for in full, never a bodiless 304
+      const shared = isCacheableProxyRequest(req.method, target)
       const requestOptions: Electron.ClientRequestConstructorOptions = {
         url: 'https://' + target,
         method: req.method,
         headers: {
-          ...req.headers,
+          // allow-list: never the remote-access key's cookie, referer or authorization
+          ...(shared ? sharedListRequestHeaders(req.headers) : forwardedRequestHeaders(req.headers)),
           // Deathloom fork (17 Nov 2026): GGG's sites get exactly the same browser
           // string as the "Browser" window. Cloudflare ties its check (cf_clearance)
           // to that string: a different one meant passing the check in the Browser
@@ -139,7 +149,7 @@ export class HttpProxy {
 
       // Deathloom fork (F4a): poe.ninja's full price list is shared by all windows
       // for a few minutes instead of each one downloading it (see proxy-cache.ts)
-      if (isCacheableProxyRequest(req.method, target)) {
+      if (shared) {
         req.resume()
         ninjaCache.fetch(target, () => downloadToMemory(requestOptions).then((fresh) => {
           // only real downloads (not cache hits): the alerts follow the same refresh, no extra requests
@@ -152,12 +162,14 @@ export class HttpProxy {
         }))
           // Deathloom fork (N17): poe.ninja down or erroring: the last good copy, marked as old
           .then((res) => {
-            if (res.statusCode === 200) return res
+            if (res.statusCode === 200) { told(target, { ok: true }); return res }
             const old = lastGood.stale(target)
             if (old) logger.write(`warn [cors-proxy] poe.ninja answered ${res.statusCode}: last good prices used (${host})`)
+            told(target, { ok: false, staleAt: old?.at, error: `poe.ninja answered ${res.statusCode}` })
             return old ? staleResponse(old) : res
           }, (err: Error) => {
             const old = lastGood.stale(target)
+            told(target, { ok: false, staleAt: old?.at, error: err.message })
             if (!old) throw err
             logger.write(`warn [cors-proxy] ${err.message}: last good prices used (${host})`)
             return staleResponse(old)

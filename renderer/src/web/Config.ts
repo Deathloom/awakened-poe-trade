@@ -14,6 +14,14 @@ import { registry as widgetRegistry } from './overlay/widget-registry.js'
 import { PANEL_WIDGET_TYPES } from './desktop/panel-defs'
 import type { QuickWhisper } from './companion/quick-whispers'
 import { setStorageGame } from './game-storage'
+import { filterActions, moduleOn, type ModuleId } from './settings/modules'
+import { DEFAULT_PALETTE_KEY } from './palette/palette-index'
+
+// Deathloom fork (W15)
+export const DEFAULT_CLICKS_BACK_KEY = 'Ctrl + Alt + Space'
+export function moduleEnabled (id: ModuleId): boolean {
+  return moduleOn(_config.value?.pob?.modulesOff, id)
+}
 
 const _config = shallowRef<Config | null>(null)
 let _lastSavedConfig: Config | null = null
@@ -450,6 +458,7 @@ function upgradeConfig (_config: Config): Config {
   priceCheck.rememberListingType ??= false
   priceCheck.savedAugments ??= {}
   priceCheck.instantCard ??= true
+  priceCheck.claudeLink ??= false
 
   for (const widget of config.widgets) {
     if (widget.wmType === 'stash-search') {
@@ -564,6 +573,14 @@ function upgradeConfig (_config: Config): Config {
     // configs that already got Ctrl+Shift+F keep it (a Direct shortcut).
     config.pob.hotkeysV5 = true
   }
+  // Deathloom fork (audit 3 Dec 2026): the old "Map scan only" / "Essence scan only" keys
+  // fold into the one Scan key (map scan first, else essence scan). A key moves over when
+  // the Scan key is empty; the Scan key already does what both did.
+  if (config.pob.mapScanKey !== undefined || config.pob.essenceScanKey !== undefined) {
+    config.pob.scanKey = config.pob.scanKey || config.pob.mapScanKey || config.pob.essenceScanKey || null
+    delete config.pob.mapScanKey
+    delete config.pob.essenceScanKey
+  }
   // Deathloom fork (2026-11-14): stash tracker removed (GGG rules: no login cookie in shared apps)
   config.widgets = config.widgets.filter(w => w.wmType !== 'stash-tracker')
   // Deathloom fork (2026-11-16): Stopwatch widget removed (This session has a stopwatch)
@@ -611,7 +628,7 @@ function upgradeConfig (_config: Config): Config {
   if (config.pob.stash) config.pob.stash.enabled = false
   // live character data off (character-window endpoints are outside GGG's official API)
   config.pob.liveGear = false
-  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'essence-scan', 'tree-overlay', ...PANEL_WIDGET_TYPES]) {
+  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'level-ping', 'essence-scan', 'tree-overlay', ...PANEL_WIDGET_TYPES]) {
     if (!config.widgets.some(w => w.wmType === type)) {
       config.widgets.push({
         ...defaultConfig().widgets.find(w => w.wmType === type)!,
@@ -630,7 +647,7 @@ function upgradeConfig (_config: Config): Config {
   return config as unknown as Config
 }
 
-function getConfigForHost (): HostConfig {
+export function getConfigForHost (): HostConfig {
   const actions: ShortcutAction[] = []
 
   const config = AppConfig()
@@ -746,28 +763,12 @@ function getConfigForHost (): HostConfig {
       action: { type: 'copy-item', target: 'loot-filter', focusOverlay: true }
     })
   }
-  // Deathloom fork: essence scan (reads the hovered essence monster off the screen)
-  if (config.pob?.essenceScanKey) {
-    actions.push({
-      shortcut: config.pob.essenceScanKey,
-      keepModKeys: true,
-      action: { type: 'ocr-text', target: 'essence-scan' }
-    })
-  }
   // Deathloom fork (hotkey consolidation): one Scan key, map scan first, else essence scan
   if (config.pob?.scanKey) {
     actions.push({
       shortcut: config.pob.scanKey,
       keepModKeys: true,
       action: { type: 'ocr-text', target: 'scan' }
-    })
-  }
-  // Deathloom fork (map scan): read the hovered map / waystone's mods from the screen
-  if (config.pob?.mapScanKey) {
-    actions.push({
-      shortcut: config.pob.mapScanKey,
-      keepModKeys: true,
-      action: { type: 'ocr-text', target: 'map-scan' }
     })
   }
   // Deathloom fork: post the hovered item to the friends' trade board
@@ -821,28 +822,6 @@ function getConfigForHost (): HostConfig {
           })
         }
       }
-    } else if (widget.wmType === 'timer') {
-      const stopwatch = widget as widget.StopwatchWidget
-      if (stopwatch.toggleKey) {
-        actions.push({
-          shortcut: stopwatch.toggleKey,
-          keepModKeys: true,
-          action: {
-            type: 'trigger-event',
-            target: `stopwatch-start-stop:${widget.wmId}`
-          }
-        })
-      }
-      if (stopwatch.resetKey) {
-        actions.push({
-          shortcut: stopwatch.resetKey,
-          keepModKeys: true,
-          action: {
-            type: 'trigger-event',
-            target: `stopwatch-reset:${widget.wmId}`
-          }
-        })
-      }
     } else if (widget.wmType === 'item-search') {
       const itemSearch = widget as ItemSearchWidget
       if (itemSearch.ocrGemsKey) {
@@ -854,9 +833,21 @@ function getConfigForHost (): HostConfig {
       }
     }
   }
+  // Deathloom fork (W15): gives every click back to the game; never switched off
+  // Deathloom fork (4 Dec 2026): jump to anything over the game (the window catches the key itself)
+  const paletteKey = config.pob?.paletteKey === undefined ? DEFAULT_PALETTE_KEY : config.pob.paletteKey
+  // a key another hotkey already has stays with that hotkey (two actions on one key register neither)
+  if (paletteKey && !actions.some(a => a.shortcut === paletteKey)) {
+    actions.push({ shortcut: paletteKey, action: { type: 'trigger-event', target: 'command-palette' }, keepModKeys: true })
+  }
+  const clicksBackKey = config.pob?.clicksBackKey === undefined ? DEFAULT_CLICKS_BACK_KEY : config.pob.clicksBackKey
+  if (clicksBackKey) {
+    actions.push({ shortcut: clicksBackKey, action: { type: 'clicks-back' } })
+  }
 
   return {
-    shortcuts: actions,
+    // Deathloom fork (W15): hotkeys of tools switched off in Settings → Switchboard aren't registered
+    shortcuts: filterActions(actions, config.pob?.modulesOff),
     restoreClipboard: config.restoreClipboard,
     // Deathloom fork: each game's own files; PoE2 never falls back to PoE1's
     clientLog: pathForGame(config.game, config.clientLog, config.clientLogPoe2),

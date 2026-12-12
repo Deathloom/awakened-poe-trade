@@ -8,6 +8,8 @@
         <span class="text-gray-300">{{ classText(tree) }}</span>
         <span class="text-gray-500">{{ tree.points }} points · {{ tree.ascendancyPoints }} ascendancy</span>
         <span class="flex-1" />
+        <!-- Deathloom fork (B1): build card picture for Discord -->
+        <build-card-button />
         <button v-if="live || liveError" class="ui-btn ui-btn-quiet" title="Fetch the character again (rate-limited)"
           :disabled="loading" @click="request(true)"><i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /> character</button>
       </div>
@@ -46,6 +48,7 @@ import { computed, onUnmounted, ref, shallowRef } from 'vue'
 import type { PobTreeNode, PobTreeSummary } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import { compareTrees, type TreeRow } from './tree'
+import BuildCardButton from './BuildCardButton.vue'
 
 const loading = ref(false)
 const error = ref<string | null>(null)

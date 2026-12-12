@@ -15,22 +15,15 @@
 
 <script setup lang="ts">
 import { computed, watch } from 'vue'
-import { notesState, loadNotes, buildLabel } from '@/web/pob/build-notes'
-import { badMods } from '@/web/pob/map-mods'
-import { waystoneWarnings } from '@/web/map-check/poe2-waystone-rules'
+import { notesState, buildLabel } from '@/web/pob/build-notes'
+import { useWaystoneDanger } from '@/web/map-check/waystone-danger'
 import { callout } from '@/web/callouts/callouts-store'
 import { mapCallout } from '@/web/callouts/callouts'
 import { logNotice } from '@/web/notice-log/notice-log'
 
 const props = defineProps<{ rawText: string }>()
-loadNotes()
+const { lines, avoid, risky } = useWaystoneDanger(() => props.rawText)
 const buildName = computed(() => notesState.value ? buildLabel(notesState.value.build) : 'Your build')
-const lines = computed(() => props.rawText.split(/\r?\n/).map(l => l.replace(/ \((implicit|enchant|rune|desecrated|fractured)\)$/, '').trim()).filter(Boolean))
-const avoid = computed(() => badMods(lines.value, notesState.value?.data.mapMods ?? []))
-const risky = computed(() => {
-  const named = new Set(avoid.value.map(w => w.mod))
-  return waystoneWarnings(lines.value, notesState.value?.profile).filter(w => !named.has(w.mod))
-})
 // spoken callout like PoE1's map check (Settings → Spoken callouts)
 watch(() => [props.rawText, avoid.value.length, risky.value.length], () => {
   callout('map', mapCallout(avoid.value.length + risky.value.length))

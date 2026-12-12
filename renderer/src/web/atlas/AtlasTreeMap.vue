@@ -48,6 +48,8 @@
         @click="editMode = !editMode"><i class="fas fa-pen" />{{ editMode ? 'Editing' : 'Edit' }}</button>
       <button v-if="spec" class="ui-btn ui-btn-quiet" :title="nextIds.length ? 'Zoom to the next passives to take' : 'Zoom to this atlas build'" @click="focusTarget"><i class="fas fa-crosshairs" /></button>
       <button class="ui-btn ui-btn-quiet" title="Fit the atlas in the window" @click="fit"><i class="fas fa-expand" /></button>
+      <button v-if="hasArt" class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': artOn }"
+        title="Atlas art from GGG's atlas tree export (off: plain background)" @click="artOn = !artOn"><i class="fas fa-image" /></button>
       <button class="ui-btn" :class="{ 'ui-btn-on': statsOpen }" title="Stats: everything the passives in this build add up to"
         @click="toggleStats"><i class="fas fa-list-ul" />Stats</button>
       <UiMenu :items="menuItems" title="More: add, rename, share, delete" align-right />
@@ -111,7 +113,7 @@
       <button v-if="spec" class="ml-1 ui-btn" @click="setAtlasStep(true); trackOpen = false">I have this whole build</button>
       <button class="ml-1 ui-btn" @click="setAtlasStep(false); trackOpen = false">I have nothing (respecced / new league)</button>
     </div>
-    <div v-if="spec?.unknown" class="px-2 pb-1 text-xs text-gray-500">{{ spec.unknown }} passives in this code aren't on the {{ ATLAS.version }} atlas tree (older or newer tree).</div>
+    <div v-if="spec?.unknown" class="px-2 pb-1 text-xs text-gray-500">{{ spec.unknown }} passives in this code aren't on this version of the atlas tree ({{ ATLAS.version }}) (older or newer tree).</div>
     <div v-if="!store.builds.length && !importOpen && !genOpen" class="px-2 pb-1 text-xs text-gray-500">
       No atlas build yet: <button class="ui-btn ui-btn-primary" @click="importOpen = true; genOpen = false">Add from a link</button> or <button class="ui-btn" @click="genOpen = true; importOpen = false">Ready-made tree</button> (also in the ⋯ menu). Atlas guides (Help tab) link their trees; or start empty with a link to your own tree from pathofexile.com.
     </div>
@@ -120,6 +122,8 @@
     <div ref="boxRef" class="relative flex-1 min-w-0 min-h-0 rounded overflow-hidden" :style="{ background: '#1a2232', minHeight: compact ? '12rem' : '20rem' }"
       @wheel.prevent="onWheel" @mousedown="onDown" @mousemove="onMove" @mouseleave="hover = null" @dblclick="fit">
       <canvas ref="canvasRef" class="absolute inset-0" :style="{ cursor: dragging ? 'grabbing' : editMode ? 'pointer' : 'grab' }" />
+      <!-- Deathloom fork (4 Dec 2026): GGG's tree data export; required notice -->
+      <div v-if="!compact" class="absolute right-2 bottom-1 z-10 pointer-events-none text-[10px] text-gray-500" :title="ATLAS.version">Tree data{{ hasArt && artOn ? ' and art' : '' }} from GGG's atlastree-export. Not affiliated with or endorsed by Grinding Gear Games.</div>
       <div v-if="hover" class="absolute pointer-events-none z-10 max-w-xs px-2 py-1 rounded bg-gray-800 border border-gray-600 text-xs shadow" :style="tipStyle">
         <div class="text-gray-100 font-bold">{{ hover.name }}</div>
         <div v-for="(line, i) of hover.stats" :key="i" class="text-blue-300">{{ line }}</div>
@@ -165,9 +169,10 @@ import { groupDiscs, paintBackdrop, paintGroupDiscs } from '../ui/tree-paint'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { store, activeBuild, activeSpec as storeSpec, addBuild, setActive, renameBuild, deleteBuild, updateCode, synced, lastError, copyToMine, type AtlasBuild } from './atlas-store'
 import { sumStats, cleanStat } from './atlas-stats'
-import { CONTENTS, CONTENT_NOTABLES, SUSTAIN, generateAtlas, type GenResult } from './atlas-generator'
+import { CONTENTS, contentNotables, SUSTAIN, generateAtlas, type GenResult } from './atlas-generator'
 import { contentValues, NINJA_ATLAS_URL } from './atlas-value'
 import { usePoeninja } from '@/web/background/Prices'
+import { Host } from '@/web/background/IPC'
 
 const props = defineProps<{ compact?: boolean }>()
 
@@ -266,7 +271,7 @@ function price (chaos: number) {
 }
 function contentTitle (id: string) {
   const v = values.value[id]
-  const head = `${CONTENT_NOTABLES[id]} notables`
+  const head = `${contentNotables()[id]} notables`
   if (!v) return `${head}\nNo poe.ninja prices for this content's drops.`
   return `${head}\nDearest drops now (poe.ninja):\n` + v.top.map(it => `${it.name}${it.variant ? ` (${it.variant})` : ''}: ${price(it.chaos)}`).join('\n')
 }
@@ -684,7 +689,9 @@ function paint () {
   ctx.clearRect(0, 0, w, h)
   paintBackdrop(ctx, w, h)
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY)
-  paintGroupDiscs(ctx, groupDiscs(ATLAS.nodes, ATLAS.groups), scale)
+  if (!paintArt(ctx, -offX / scale, -offY / scale, (w - offX) / scale, (h - offY) / scale)) {
+    paintGroupDiscs(ctx, groupDiscs(ATLAS.nodes, ATLAS.groups), scale)
+  }
 
   const arcTo = (na: AtlasNode, nb: AtlasNode, cx: number, cy: number) => {
     const r = Math.hypot(na[1] - cx, na[2] - cy)
@@ -790,11 +797,65 @@ watch([searchHits, buildSet, haveSet, nextIds, refundSet, hitIdx], () => draw())
 // switching atlas build or opening the panel: zoom to its target (Gerhard 17 Nov)
 watch(() => store.value.active, () => focusTarget())
 let ro: ResizeObserver | null = null
+// Deathloom fork (Gerhard 4 Dec 2026, tree views only): the atlas background and
+// group art from GGG's atlas tree export, downloaded by the app at run time from
+// GGG's own CDN (main/src/pob/GggTrees.ts). Never bundled.
+const ART_KEY = 'deathloom.atlas-tree-art.v1'
+const artOn = ref((() => { try { return localStorage.getItem(ART_KEY) !== '0' } catch { return true } })())
+watch(artOn, (v) => { try { localStorage.setItem(ART_KEY, v ? '1' : '0') } catch {}; draw() })
+const hasArt = ref(false)
+let artBg: HTMLImageElement | null = null
+let artSheet: HTMLImageElement | null = null
+let artListener: { abort: () => void } | null = null
+function requestArt () {
+  if (!ATLAS.art) return
+  const id = Date.now()
+  const listener = artListener = Host.onEvent('MAIN->CLIENT::ggg-tree', (e) => {
+    if (e.requestId !== id) return
+    listener.abort()
+    const img = (url?: string, set?: (i: HTMLImageElement) => void) => {
+      if (!url?.startsWith('data:image/')) return
+      const i = new Image()
+      i.onload = () => { set?.(i); hasArt.value = true; draw() }
+      i.src = url
+    }
+    img(e.art?.background, (i) => { artBg = i })
+    img(e.art?.group, (i) => { artSheet = i })
+  })
+  Host.sendEvent({ name: 'CLIENT->MAIN::ggg-tree', payload: { requestId: id, kind: 'atlas-art' } })
+}
+// world transform; x0..y1 = the part of the tree in view
+function paintArt (ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number): boolean {
+  const art = ATLAS.art
+  if (!art || !artOn.value || (!artBg && !artSheet)) return false
+  const b = art.background
+  if (artBg && b) {
+    const c = Object.values(b.coords)[0]
+    if (c) ctx.drawImage(artBg, c[0], c[1], c[2], c[3], b.center[0] - b.size / 2, b.center[1] - b.size / 2, b.size, b.size)
+  }
+  const g = art.group
+  if (artSheet && g) {
+    for (const [x, y, name] of art.groups) {
+      const c = g.coords[name]
+      if (!c) continue
+      const W = c[2] / g.zoom; const H = c[3] / g.zoom
+      if (x + W / 2 < x0 || x - W / 2 > x1 || y + H / 2 < y0 || y - H / 2 > y1) continue
+      ctx.drawImage(artSheet, c[0], c[1], c[2], c[3], x - W / 2, y - H / 2, W, H)
+    }
+  }
+  // keep the state colours readable on top of the art
+  ctx.fillStyle = 'rgba(8, 11, 18, 0.3)'
+  ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
+  return true
+}
+requestArt()
+
 onMounted(() => {
   ro = new ResizeObserver(() => { if (fitted) draw(); else focusTarget() })
   if (boxRef.value) ro.observe(boxRef.value)
 })
 onUnmounted(() => {
+  artListener?.abort()
   ro?.disconnect()
   window.removeEventListener('mousemove', onDragMove)
   if (raf) cancelAnimationFrame(raf)

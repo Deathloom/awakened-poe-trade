@@ -8,7 +8,7 @@
       <template v-if="fromOn">
         <span><i class="fas fa-circle text-green-500" /> keep ({{ counts.both }})</span>
         <span><i class="fas fa-circle text-orange-400" /> to take ({{ counts.build }})</span>
-        <button class="text-red-400 hover:text-red-200" title="Passives of the build you switch from that this one doesn't have. Refund them in game (one Orb of Regret each, or refund points), outermost first. Click for the list."
+        <button class="text-red-400 hover:text-red-200" :title="`Passives of the build you switch from that this one doesn't have. ${respec.title} Click for the list.`"
           @click="refundListOpen = !refundListOpen"><i class="fas fa-circle" /> to remove ({{ refundIds.length }})</button>
       </template>
       <template v-else-if="levellingOn && levelPlan">
@@ -40,6 +40,7 @@
       <button v-if="!compact && layout" class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': jewelPanel }"
         title="Jewels: a small map of the whole tree with each jewel's socket numbered, and the list (click one to zoom to it)"
         @click="jewelPanel = !jewelPanel"><i class="fas fa-gem" />{{ treeJewelList.length + clusterSubJewels.length || '' }}</button>
+      <build-card-button v-if="!compact && activePath && alloc" :path="activePath" :layout="layout" />
       <button class="ui-btn ui-btn-quiet" title="Fit the tree in the window" @click="fit"><i class="fas fa-expand" /></button>
       <button class="ui-btn ui-btn-quiet" title="Reload (and fetch the character again, rate-limited)"
         :disabled="loading" @click="request(true)"><i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
@@ -48,12 +49,12 @@
     <div v-if="error" class="px-2 text-gray-400">{{ error }}</div>
     <div v-else-if="liveError && !levelPlan && !fromOn" class="px-2 pb-1 text-xs text-gray-500">{{ liveError }}</div>
     <div v-if="!compact && alloc && otherBuilds.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-1 text-xs shrink-0">
-      <span class="text-gray-400" title="Moving on from another build? Pick it: passives only in that one turn red (refund them: one Orb of Regret each), the ones in both stay green. Fills in by itself when you switch your active build.">Switching from</span>
+      <span class="text-gray-400" title="Moving on from another build? Pick it: passives only in that one turn red (refund them), the ones in both stay green. Fills in by itself when you switch your active build.">Switching from</span>
       <select class="rounded bg-gray-800 px-1 max-w-[16rem]" :value="fromPath ?? ''" @change="setFrom(($event.target as HTMLSelectElement).value || null)">
         <option value="">nothing</option>
         <option v-for="b of otherBuilds" :key="b" :value="b">{{ b.replace(/\.xml$/i, '').replace(/\\/g, '/') }}</option>
       </select>
-      <span v-if="fromOn" class="text-gray-500">{{ refundIds.length }} to remove ({{ refundIds.length }} Orb{{ refundIds.length === 1 ? '' : 's' }} of Regret), {{ counts.build }} to take</span>
+      <span v-if="fromOn" class="text-gray-500" :title="respec.title">{{ refundIds.length }} to remove ({{ respec.text }}), {{ counts.build }} to take</span>
       <span v-else-if="fromError" class="text-red-400">{{ fromError }}</span>
     </div>
     <div v-if="fromOn && refundListOpen && refundIds.length" class="px-2 pb-1 text-xs shrink-0 max-h-24 overflow-y-auto">
@@ -66,6 +67,8 @@
     <div ref="boxRef" class="relative flex-1 min-h-0 rounded overflow-hidden" :style="{ background: '#1a2232', minHeight: compact ? '12rem' : '20rem' }"
       @wheel.prevent="onWheel" @mousedown="onDown" @mousemove="onMove" @mouseleave="hover = null" @dblclick="fit">
       <canvas ref="canvasRef" class="absolute inset-0" :style="{ cursor: dragging ? 'grabbing' : 'grab' }" />
+      <!-- Deathloom fork (4 Dec 2026): who laid the tree out; GGG's data export needs the notice -->
+      <div v-if="!compact && layout" class="absolute right-2 bottom-1 z-10 pointer-events-none text-[10px] text-gray-500">{{ source === 'ggg' ? "Tree data from GGG's passive tree export. Not affiliated with or endorsed by Grinding Gear Games." : 'Tree layout from Path of Building.' }}</div>
       <div v-if="!layout && loading" class="absolute inset-0 flex items-center justify-center text-gray-500">Loading the tree from Path of Building…</div>
       <!-- Deathloom fork (Gerhard 1 Dec): where the jewels sit, like PoB's jewel tooltip map -->
       <div v-if="showJewels" class="absolute left-2 bottom-2 z-10 flex items-end gap-2" @mousedown.stop @wheel.stop @mousemove.stop @dblclick.stop @mouseenter="hover = null">
@@ -111,6 +114,10 @@ import type { PobTreeAlloc, PobTreeArt, PobTreeJewel, PobTreeMapLayout, PobTreeM
 import { groupDiscs, paintBackdrop, paintGroupDiscs } from '../ui/tree-paint'
 import { currentPlan as plan, planStep, stepPlan as stepPlanStore, jumpPlanToLevel, treeLayout } from './plan-store'
 import TreeStepper from '../ui/TreeStepper.vue'
+import BuildCardButton from './BuildCardButton.vue'
+import { AppConfig } from '@/web/Config'
+import { usePoeninja } from '@/web/background/Prices'
+import { respecCost } from './respec'
 
 const props = defineProps<{
   // levelling view: colours from the levelling plan (taken / next / later) and
@@ -120,12 +127,20 @@ const props = defineProps<{
   compact?: boolean
 }>()
 const levellingOn = computed(() => props.levelling === true)
+// Deathloom fork (backlog #20): what the refunds cost (Orbs of Regret priced in PoE1, gold in PoE2)
+const ninja = usePoeninja()
+const respec = computed(() => {
+  const poe2 = AppConfig().game === 'poe2'
+  const regret = poe2 || ninja.dbVersion.value < 0 ? null : ninja.findPriceByQuery({ ns: 'ITEM', name: 'Orb of Regret', variant: undefined })?.chaos
+  return respecCost({ game: poe2 ? 'poe2' : 'poe1', refunds: refundIds.value.length, regretChaos: regret, divineChaos: ninja.xchgRate.value })
+})
 import { Host } from '@/web/background/IPC'
 
 const loading = ref(false)
 const error = ref<string | null>(null)
 const layout = shallowRef<PobTreeMapLayout | null>(null)
 const version = ref<string | undefined>(undefined)
+const source = ref<'ggg' | 'pob'>('pob')
 const alloc = shallowRef<PobTreeAlloc | undefined>(undefined)
 const live = shallowRef<PobTreeAlloc | undefined>(undefined)
 const character = ref('Character')
@@ -147,6 +162,7 @@ const listener = Host.onEvent('MAIN->CLIENT::pob-tree-map', (e) => {
     layout.value = e.layout
     treeLayout.value = e.layout
     version.value = e.version
+    source.value = e.source === 'ggg' ? 'ggg' : 'pob'
   }
   alloc.value = e.alloc
   live.value = e.live
@@ -257,6 +273,16 @@ request()
 
 // ---- node state ----
 const KIND_RADIUS = [10, 16, 22, 14, 14, 30, 16]
+// Deathloom fork (Gerhard 11 Dec 2026): PoE2's tree draws its nodes about three
+// times bigger for the same spacing; without this the small passives vanish
+const nodeScale = computed(() => layout.value?.game === 'poe2' ? 3 : 1)
+function kindR (kind: number) { return (KIND_RADIUS[kind] ?? 10) * nodeScale.value }
+// PoE2 links that curve: pair -> arc centre (GGG's export)
+const arcAt = computed(() => {
+  const m = new Map<string, [number, number]>()
+  for (const [a, b, x, y] of layout.value?.arcs ?? []) m.set(a < b ? `${a},${b}` : `${b},${a}`, [x, y])
+  return m
+})
 
 const byId = computed(() => {
   const m = new Map<number, PobTreeMapNode>()
@@ -621,7 +647,7 @@ function onMove (e: MouseEvent) {
   let bestD = Infinity
   for (const n of layout.value.nodes) {
     if (!visibleNode(n) || n[3] === 5) continue
-    const r = n[3] === 4 ? socketRadius(n) : Math.max(KIND_RADIUS[n[3]] ?? 10, 6 / scale)
+    const r = n[3] === 4 ? socketRadius(n) : Math.max(kindR(n[3]), 6 / scale)
     const d = (n[1] - wx) ** 2 + (n[2] - wy) ** 2
     if (d < r * r && d < bestD) { best = n; bestD = d }
   }
@@ -778,7 +804,7 @@ function paint () {
   paintBackdrop(ctx, w, h)
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY)
   const nodes = byId.value
-  if (!paintArt(ctx, -offX / scale, -offY / scale, (w - offX) / scale, (h - offY) / scale)) {
+  if (!paintArt(ctx, -offX / scale, -offY / scale, (w - offX) / scale, (h - offY) / scale) && lay.game !== 'poe2') {
     paintGroupDiscs(ctx, groupDiscs(lay.nodes, lay.groups, n => !!n[7]), scale)
   }
 
@@ -794,7 +820,17 @@ function paint () {
       if (linkState(a, b) !== st) continue
       const g = lay.groups[String(na[4])]
       const r = lay.orbitRadii[na[5]]
-      if (na[4] === nb[4] && na[5] === nb[5] && na[5] > 0 && g && r) {
+      const c = arcAt.value.get(a < b ? `${a},${b}` : `${b},${a}`)
+      if (c) {
+        // the shorter way round the arc's own centre, as in the game
+        const a1 = Math.atan2(na[2] - c[1], na[1] - c[0])
+        const a2 = Math.atan2(nb[2] - c[1], nb[1] - c[0])
+        let d = a2 - a1
+        while (d > Math.PI) d -= 2 * Math.PI
+        while (d < -Math.PI) d += 2 * Math.PI
+        ctx.moveTo(na[1], na[2])
+        ctx.arc(c[0], c[1], Math.hypot(na[1] - c[0], na[2] - c[1]), a1, a1 + d, d < 0)
+      } else if (na[4] === nb[4] && na[5] === nb[5] && na[5] > 0 && g && r) {
         const a1 = Math.atan2(na[2] - g[1], na[1] - g[0])
         const a2 = Math.atan2(nb[2] - g[1], nb[1] - g[0])
         let d = a2 - a1
@@ -816,7 +852,7 @@ function paint () {
     if (!visibleNode(n)) continue
     const kind = n[3]
     const st = stateOf(n[0])
-    const r = KIND_RADIUS[kind] ?? 10
+    const r = kindR(kind)
     if (kind === 5) {
       ctx.beginPath(); ctx.arc(n[1], n[2], r * 3, 0, Math.PI * 2)
       ctx.strokeStyle = '#7b8aa3'; ctx.lineWidth = 4; ctx.stroke()
@@ -858,7 +894,7 @@ function paint () {
       const x = n[1] * scale + offX; const y = n[2] * scale + offY
       if (x < -50 || y < -20 || x > w + 50 || y > h + 20) continue
       ctx.fillStyle = stateOf(n[0]) === 'none' ? '#a3b1c6' : '#f3f4f6'
-      ctx.fillText(n[6], x, y + (KIND_RADIUS[n[3]] ?? 10) * scale + 12)
+      ctx.fillText(n[6], x, y + kindR(n[3]) * scale + 12)
     }
   }
   // jewel numbers (and names when zoomed in), same numbers as the inset and list
@@ -898,7 +934,7 @@ function paint () {
     for (const [id, i] of nextIndex.value) {
       const n = nodes.get(id)
       if (!n) continue
-      const x = n[1] * scale + offX; const y = n[2] * scale + offY - (KIND_RADIUS[n[3]] ?? 10) * scale - 12
+      const x = n[1] * scale + offX; const y = n[2] * scale + offY - kindR(n[3]) * scale - 12
       ctx.fillStyle = '#0e7490'
       ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill()
       ctx.fillStyle = '#ecfeff'

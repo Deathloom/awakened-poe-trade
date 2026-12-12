@@ -8,8 +8,13 @@ import { startLevelRecorder } from './web/companion/char-level'
 import { startPatchNotesWatch } from './web/patch-notes/patch-notes-store'
 import { startBoardPing } from './web/trade-board/board'
 import { startGroupSharePublisher } from './web/trade-board/group-share-store'
+import { urlWithoutKey } from './web/strip-key'
+import { iconUrl, currencyIcon, installIconFallback } from './web/ui/icons'
 
 ;(async function () {
+  // the phone link's ?key=… was turned into a cookie by the server: drop it from the address
+  const keyless = urlWithoutKey(location.href)
+  if (keyless !== undefined) history.replaceState(null, '', keyless)
   await initConfig()
   const i18nPlugin = await I18n.init(AppConfig().language)
   await Data.init(AppConfig().language)
@@ -44,7 +49,13 @@ import { startGroupSharePublisher } from './web/trade-board/group-share-store'
     startGroupSharePublisher()
   }
 
+  // Deathloom fork: GGG CDN icons that can't load show our own glyph
+  installIconFallback()
+
   const app = createApp(App)
+  // Deathloom fork: icon registry in every template ($icon('delirium'), $cur('divine', 2))
+  app.config.globalProperties.$icon = iconUrl
+  app.config.globalProperties.$cur = currencyIcon
   app.config.errorHandler = (err, instance, info) => {
     console.error(err)
     report(err, `${instance?.$options.name ?? instance?.$options.__name ?? 'component'} ${info}`)

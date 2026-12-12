@@ -313,17 +313,20 @@ export default defineComponent({
       rollTags: computed(() => {
         const out: string[] = []
         for (const source of props.filter.sources) {
+          // Mercenary gems don't have it set, this can't be caught by TS
+          if (!source.stat) return []
+
           if (source.stat.roll?.generation === 'volatile') {
-            out.push('/images/VolatileVaalOrb.png'); break
+            out.push('/icons/volatile.svg'); break
           } else if (source.stat.roll?.generation === 'reflecting') {
-            out.push('/images/ReflectingMist.png'); break
+            out.push('/icons/reflecting.svg'); break
           }
         }
         const increased = props.filter.sources.some(source =>
           source.modifier.info.rollIncr &&
           source.stat.roll && !source.stat.roll.unscalable)
         if (increased) {
-          out.push('/images/increased.png')
+          out.push('/icons/increased.svg')
         }
         return out
       }),
@@ -506,29 +509,29 @@ export default defineComponent({
   }
 }
 .tag-explicit-shaper::before {
-  background-image: url('/images/influence-Shaper.png'); }
+  background-image: url('/icons/influence-shaper.svg'); }
 .tag-explicit-elder::before {
-  background-image: url('/images/influence-Elder.png'); }
+  background-image: url('/icons/influence-elder.svg'); }
 .tag-explicit-crusader::before {
-  background-image: url('/images/influence-Crusader.png'); }
+  background-image: url('/icons/influence-crusader.svg'); }
 .tag-explicit-hunter::before {
-  background-image: url('/images/influence-Hunter.png'); }
+  background-image: url('/icons/influence-hunter.svg'); }
 .tag-explicit-redeemer::before {
-  background-image: url('/images/influence-Redeemer.png'); }
+  background-image: url('/icons/influence-redeemer.svg'); }
 .tag-explicit-warlord::before {
-  background-image: url('/images/influence-Warlord.png'); }
+  background-image: url('/icons/influence-warlord.svg'); }
 .tag-explicit-delve::before {
-  background-image: url('/images/delve.png'); }
+  background-image: url('/icons/delve.svg'); }
 .tag-explicit-veiled::before {
-  background-image: url('/images/veiled.png'); }
+  background-image: url('/icons/veiled.svg'); }
 .tag-explicit-incursion::before {
-  background-image: url('/images/incursion.png'); }
+  background-image: url('/icons/incursion.svg'); }
 .tag-explicit-infamous::before {
-  background-image: url('/images/mercenary.png'); }
+  background-image: url('/icons/infamous.svg'); }
 .tag-explicit-essence::before {
-  background-image: url('/images/essence.png'); }
+  background-image: url('/icons/essence.svg'); }
 .tag-explicit-rareonly::before {
-  background-image: url('/images/rareonly.png'); }
+  background-image: url('/icons/rareonly.svg'); }
 
 .tag-corrupted,
 .tag-brick {

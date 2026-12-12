@@ -9,13 +9,14 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'child_process'
 import * as fs from 'fs/promises'
 import { readFileSync, readdirSync } from 'fs'
 import * as path from 'path'
+import * as os from 'os'
 import { applyBuildOp, realFileInside, type BuildFileOp } from './BuildFiles'
 import { BuildHistory } from './build-history'
 import { parseBuildXml, treeJewels } from './build-xml'
 import { parseTreeSprites } from './tree-art'
 import { lootGoblinUserAgent } from '../proxy'
 import { app, net, dialog, BrowserWindow } from 'electron'
-import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobTreeArt, PobPlan, PobBuildSummary, PobSetSelection } from '../../../ipc/types'
+import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobTreeArt, PobPlan, PobBuildSummary, PobSetSelection, PobRunesReply, PobRuneCompare } from '../../../ipc/types'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { CharacterBuilds, scanLog, type LogScanState } from './ActiveCharacter'
@@ -24,10 +25,15 @@ import { pobDefaults, withDefaults, isLegacyPobSetting, type PobDefaults } from 
 import { findExistingBuilds, copyBuilds } from './ExistingPob'
 import { isCodeError } from '../ErrorReporter'
 import { pobCapsFromReady, pobCapFor, pobSupports, pobNeedsUpdate, type PobCaps } from '../../../ipc/pob-caps'
+import { parseBuildPlannerReply, type BuildPlannerFile, type BuildPlannerReport } from './build-planner'
 import { shouldAnnounce } from './announce'
 import { pob2Dir, pob2BuildsFolder, pob2HelperReady, pob2UserDir } from './Pob2Lite'
 import { poe2SyncPlayer } from './poe2-sync'
 import type { Game } from '../../../ipc/game'
+import type { GggTrees } from './GggTrees'
+import { latestPobTreeVersion, layoutCovers } from './ggg-tree'
+
+const GGG_SUFFIX = '+ggg'
 
 // Deathloom fork (PoE2 wave 5): a folder with a PoB build in it (or one level down)
 function hasXml (dir: string, depth = 0): boolean {
@@ -49,6 +55,9 @@ interface Pending {
   reject: (err: Error) => void
   timer: NodeJS.Timeout
 }
+
+// Deathloom fork (11 Dec 2026): background warm-up delay when Orbhoarder starts mid-game
+const WARM_UP_IN_GAME_MS = 60_000
 
 export class PobImpact {
   private cfg: PobConfig | undefined
@@ -89,6 +98,10 @@ export class PobImpact {
   onCodeError: (message: string, detail?: string) => void = () => {}
   // Deathloom fork (Q26): start / answer times and crashes for the local health watch
   onHealth: (s: { k: 'pob-start' | 'pob-call' | 'pob-crash', ms: number, ok: boolean, what?: string, timeout?: boolean }) => void = () => {}
+  // Deathloom fork (11 Dec 2026): set by main; true while a game window is attached. Orbhoarder
+  // starting mid-game then waits before the background warm-up, so the helper's ~1.5 GB load
+  // doesn't land on top of the game's at the same moment as the app's own startup.
+  gameRunning: () => boolean = () => false
   // Deathloom fork: Orbhoarder wrote a file in the player folder (auto sync pushes it)
   onPlayerFilesChanged: () => void = () => {}
   // Deathloom fork: why Orbhoarder's PoB isn't usable yet (null = it is), from PobInstaller
@@ -203,6 +216,9 @@ export class PobImpact {
     this.server.onEventAnyClient('CLIENT->MAIN::pob-timeless', (req) => {
       this.reply('MAIN->CLIENT::pob-timeless', req.requestId, async () => await this.timeless(req))
     })
+    this.server.onEventAnyClient('CLIENT->MAIN::pob-runes', (req) => {
+      this.reply('MAIN->CLIENT::pob-runes', req.requestId, async () => ({ result: await this.runes(req) }))
+    })
     this.server.onEventAnyClient('CLIENT->MAIN::pob-craft', (req) => {
       this.reply('MAIN->CLIENT::pob-craft', req.requestId, async () => await this.craft(req))
     })
@@ -232,7 +248,7 @@ export class PobImpact {
     })
   }
 
-  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-friend-builds' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-craft'> (
+  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-friend-builds' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-runes' | 'MAIN->CLIENT::pob-craft'> (
     name: N, requestId: number, work: () => Promise<Record<string, unknown>>
   ) {
     const send = this.server.replyTo()
@@ -362,15 +378,24 @@ export class PobImpact {
   private warmUp () {
     this.warmedUp = true
     if (this.warmTimer) clearTimeout(this.warmTimer)
-    this.warmTimer = setTimeout(() => {
+    let deferred = false
+    const run = () => {
       this.warmTimer = null
       if (!this.cfg?.enabled) return
+      // game already running: warm up a minute later instead (a real request still starts it at once)
+      if (!deferred && !this.ready && this.gameRunning()) {
+        deferred = true
+        this.logger.write(`info [PoB] game running: warm-up in ${WARM_UP_IN_GAME_MS / 1000} s`)
+        this.warmTimer = setTimeout(run, WARM_UP_IN_GAME_MS)
+        return
+      }
       const t0 = Date.now()
       this.queue = this.queue
         .then(async () => { await this.ensureBuild() })
         .then(() => { this.logger.write(`info [PoB] warmed up in ${Math.round((Date.now() - t0) / 1000)} s`) })
         .catch((err: Error) => { this.logger.write(`warn [PoB] warm-up: ${err.message}`) })
-    }, 4000)
+    }
+    this.warmTimer = setTimeout(run, 4000)
   }
 
   private liveTarget () {
@@ -528,7 +553,8 @@ export class PobImpact {
     if (this.proc) {
       this.proc.kill()
     }
-    this.cleanup(new Error('Path of Building stopped'))
+    // on purpose (a PoB update, a settings change): not counted as a failed answer
+    this.cleanup(Object.assign(new Error('Path of Building stopped'), { pobStopped: true }))
   }
 
   private cleanup (err: Error) {
@@ -572,6 +598,10 @@ export class PobImpact {
 
       const proc = spawn(cmd, args, { cwd: srcDir, windowsHide: true })
       this.proc = proc
+      // Deathloom fork (11 Dec 2026): the game gets the CPU first while the helper loads
+      if (proc.pid !== undefined) {
+        try { os.setPriority(proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL) } catch {}
+      }
       this.logger.write(`info [PoB] starting ${cmd} in ${srcDir}`)
 
       proc.on('error', (err) => {
@@ -633,8 +663,11 @@ export class PobImpact {
             if (reply.ok) p.resolve(reply)
             else {
               const msg = String(reply.error ?? 'Unknown error')
-              if (isCodeError(msg)) this.onCodeError(msg)
-              p.reject(new Error(msg))
+              const codeError = isCodeError(msg)
+              if (codeError) this.onCodeError(msg)
+              // Deathloom fork (11 Dec 2026): PoB answered, just not with a result (no
+              // build, an item it can't use): that's not a failed answer in Speed and crashes
+              p.reject(Object.assign(new Error(msg), { pobAnswered: !codeError }))
             }
           }
         }
@@ -660,7 +693,11 @@ export class PobImpact {
       }, timeout)
       this.pending.set(id, {
         resolve: (r) => { took(true); resolve(r) },
-        reject: (e) => { took(false); reject(e) },
+        reject: (e) => {
+          const why = e as Error & { pobAnswered?: boolean, pobStopped?: boolean }
+          if (!why.pobStopped) took(why.pobAnswered === true)
+          reject(e)
+        },
         timer
       })
       proc.stdin.write(JSON.stringify({ id, cmd, ...params }) + '\n')
@@ -774,6 +811,16 @@ export class PobImpact {
       }
     }
     return {}
+  }
+
+  // Deathloom fork (11 Dec 2026): in-game Build Planner files (Mobalytics' .zip) -> a
+  // PoB-PoE2 build; needs PoB-PoE2's headless server, not a loaded build
+  async buildPlanner (files: BuildPlannerFile[]): Promise<{ xml: string, report: BuildPlannerReport }> {
+    if (this.game !== 'poe2') throw new Error('Build Planner files are PoE2 builds: switch Orbhoarder to PoE2 first (Settings → General → Game).')
+    if (!this.cfg?.enabled) throw new Error('Path of Building is turned off in settings (Path of Building page)')
+    if (!this.cfg.pobDir && await this.pob2Prepare()) this.configure(this.rawCfg)
+    if (!this.cfg?.pobDir) throw new Error('Path of Building (PoE2) is needed for this: Settings → Path of Building → Path of Building (PoE2) → Open (downloads it once).')
+    return parseBuildPlannerReply(await this.call('buildPlanner', { files }, 60_000))
   }
 
   // Start PoB if needed and make sure it holds the current active build
@@ -1378,15 +1425,32 @@ export class PobImpact {
     }
     const live = await this.syncLiveGear(refreshGear)
     if (live.error) liveError = live.error
-    const reply = await this.call('treeMap', haveVersion ? { haveVersion } : {})
+    // Deathloom fork (Gerhard 4 Dec 2026): GGG's own tree export (GggTrees, fetched
+    // at most daily) draws the tree when the build is on the newest tree this PoB
+    // knows and GGG's tree has every node it (and the character) allocate; else
+    // PoB's layout for the build's version, as before. The window's cache key for
+    // GGG's layout is "<version>+ggg".
+    const ggg = await this.gggTreeFor()
+    const pobHave = haveVersion?.endsWith(GGG_SUFFIX) ? undefined : haveVersion
+    let reply = await this.call('treeMap', ggg ? { haveVersion: ggg.version } : (pobHave ? { haveVersion: pobHave } : {}))
+    const useGgg = ggg != null && reply.version === ggg.version &&
+      layoutCovers(ggg.layout, reply.alloc?.ids, reply.live?.ids)
+    if (ggg && !useGgg && !reply.layout && pobHave !== reply.version) {
+      // PoB left its layout out for GGG's version, but GGG's doesn't fit this build
+      reply = await this.call('treeMap', pobHave ? { haveVersion: pobHave } : {})
+    }
+    if (useGgg) {
+      reply.layout = haveVersion === `${reply.version as string}${GGG_SUFFIX}` ? undefined : ggg.layout
+    }
     // PoB's JSON encoder writes empty lists/maps as {}
     const list = (v: unknown) => Array.isArray(v) ? v : []
     const fixAlloc = (a: any): PobTreeAlloc | undefined => a ? { ...a, ids: list(a.ids), masteries: (a.masteries && !Array.isArray(a.masteries)) ? a.masteries : {} } : undefined
-    const layout = reply.layout ? {
+    const layout = useGgg ? reply.layout as PobTreeMapLayout | undefined : reply.layout ? {
       nodes: list(reply.layout.nodes).map((n: any[]) => { const c = [...n]; c[8] = list(n[8]); return c }),
       groups: Array.isArray(reply.layout.groups) ? {} : reply.layout.groups,
       links: list(reply.layout.links),
-      orbitRadii: list(reply.layout.orbitRadii)
+      orbitRadii: list(reply.layout.orbitRadii),
+      ...(this.game === 'poe2' ? { game: 'poe2' } : {})
     } as PobTreeMapLayout : undefined
     const alloc = fixAlloc(reply.alloc)
     // Deathloom fork (Gerhard 1 Dec): jewels in the tree, from the build file
@@ -1398,13 +1462,28 @@ export class PobImpact {
     }
     return {
       build: reply.build as PobBuildInfo,
-      version: reply.version,
+      version: useGgg ? `${reply.version as string}${GGG_SUFFIX}` : reply.version,
+      source: useGgg ? 'ggg' : 'pob',
       layout,
       art: layout && typeof reply.version === 'string' ? await this.treeArt(reply.version) : undefined,
       alloc,
       live: fixAlloc(reply.live),
       character: reply.character,
       liveError: reply.live ? undefined : (liveError ?? this.passivesError)
+    }
+  }
+
+  // Deathloom fork (Gerhard 4 Dec 2026): GGG's passive tree for the game being
+  // played, tagged with the newest tree version of this PoB (src/GameVersions.lua)
+  gggTrees?: GggTrees
+  private async gggTreeFor (): Promise<{ version: string, layout: PobTreeMapLayout } | undefined> {
+    if (!this.gggTrees || !this.cfg?.pobDir) return undefined
+    try {
+      const version = latestPobTreeVersion(await fs.readFile(path.join(this.cfg.pobDir, 'src', 'GameVersions.lua'), 'utf8'))
+      const tree = await this.gggTrees.passive(this.game === 'poe2' ? 'poe2' : 'poe1')
+      return version && tree ? { version, layout: tree.layout } : undefined
+    } catch {
+      return undefined
     }
   }
 
@@ -1473,8 +1552,28 @@ export class PobImpact {
       itemSet: String(reply.itemSet ?? ''),
       // PoB's JSON encoder writes empty lists as {}
       items: (Array.isArray(reply.items) ? reply.items as PobGearItem[] : [])
-        .map(item => ({ ...item, mods: Array.isArray(item.mods) ? item.mods : [] }))
+        .map(item => ({
+          ...item,
+          mods: Array.isArray(item.mods) ? item.mods : [],
+          runes: Array.isArray(item.runes) ? item.runes.filter(r => typeof r === 'string') : undefined
+        }))
     }
+  }
+
+  // Deathloom fork (P3, 3 Dec 2026): PoE2 rune / soul core planner, one slot per call
+  // (a full PoB calculation per socket or option, so a long timeout)
+  async runes (req: { slot?: unknown, socket?: unknown, names?: unknown }): Promise<PobRunesReply> {
+    await this.ensureBuild()
+    if (typeof req.slot !== 'string' || !req.slot || req.slot.length > 40) throw new Error('No gear slot given')
+    const params: Record<string, unknown> = { slot: req.slot }
+    if (typeof req.socket === 'number' && Number.isInteger(req.socket) && req.socket >= 1 && req.socket <= 6) {
+      params.socket = req.socket
+      params.names = (Array.isArray(req.names) ? req.names : [])
+        .filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80)
+        .slice(0, 200)
+    }
+    const reply = await this.call('runes', params, 300_000)
+    return parseRunesReply(reply)
   }
 
   // Deathloom fork (19 Nov 2026): "vs character" from your character's file. Path of Building's
@@ -1571,4 +1670,22 @@ function timelessWants (v: unknown): Array<{ label: string, node?: number, min?:
     out.push(want)
   }
   return out
+}
+
+// Deathloom fork (P3): PoB's JSON encoder writes empty lists as {}
+export function parseRunesReply (reply: any): PobRunesReply {
+  const list = (v: unknown): any[] => Array.isArray(v) ? v : []
+  const compare = (c: any): PobRuneCompare => ({
+    header: typeof c?.header === 'string' ? c.header : '',
+    summary: list(c?.summary)
+  })
+  return {
+    slot: String(reply?.slot ?? ''),
+    sockets: Number(reply?.sockets) || 0,
+    runes: list(reply?.runes).map(r => typeof r === 'string' ? r : 'None'),
+    current: list(reply?.current).map(compare),
+    options: list(reply?.options)
+      .filter(o => typeof o?.name === 'string')
+      .map(o => ({ ...compare(o), name: o.name as string }))
+  }
 }

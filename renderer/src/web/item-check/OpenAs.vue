@@ -18,7 +18,8 @@ import * as actions from './hotkeyable-actions'
 const props = defineProps<{
   clipboard: string
   item: ParsedItem | null
-  current: OpenAsId
+  // 'info': the Check key's second view of a waystone / essence (not in the list)
+  current: OpenAsId | 'info'
   position: { x: number, y: number }
 }>()
 // before another card opens: the parent keeps the overlay up (the player is on it)

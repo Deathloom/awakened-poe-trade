@@ -7,7 +7,7 @@
       <price-spark v-if="series.length > 1" :series="series" :width="36" />
       <span v-if="wallet.chaos > 0" class="text-gray-400">· {{ money(wallet.chaos) }}</span>
     </button>
-    <div v-if="open && divine" class="absolute right-0 z-50 mt-1 w-64 rounded bg-gray-800 border border-gray-600 shadow-lg p-2 text-xs space-y-2">
+    <div v-if="open && divine" class="absolute right-0 z-50 mt-1 w-80 rounded bg-gray-800 border border-gray-600 shadow-lg p-2 text-xs space-y-2">
       <div>
         <div class="text-gray-400 mb-0.5">Divine Orb, last {{ series.length }} days</div>
         <div class="flex items-center gap-2">
@@ -24,6 +24,12 @@
           <span class="text-yellow-300">{{ converted }}</span>
         </div>
       </div>
+      <!-- Deathloom fork (backlog #26): ratio alert, a normal price alert on the Divine Orb -->
+      <div>
+        <div class="text-gray-400 mb-0.5">Ratio alert</div>
+        <price-alert-form :item="ratioItem" :chaos="divine" core-only lead="Tell me when 1 div goes" />
+        <div class="text-gray-500">Checked each time poe.ninja prices refresh (about every half hour while the price check, Market or Profit is in use). It joins your Price lines and pings a paired phone or Windows.</div>
+      </div>
       <!-- wave R: the Currency counter works in PoE2 too (own list per game) -->
       <div>
         <div class="text-gray-400 mb-0.5">Wallet (Profit → Currency counter)</div>
@@ -38,6 +44,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import PriceSpark from './PriceSpark.vue'
+import PriceAlertForm from './PriceAlertForm.vue'
 import { useMarket } from './use-market'
 import { convert, divineSeries } from './market-tools'
 import { COUNTER_KEY, counterTotal, loadCounter } from '../money/money'
@@ -45,6 +52,7 @@ import { gameKey } from '../game-storage'
 
 const { divine, itemIndex, itemPrice, money, unit } = useMarket()
 const open = ref(false)
+const ratioItem = computed(() => ({ type: 'Currency', name: 'Divine Orb', label: `Divine Orb ratio (${unit.value.short} per div)` }))
 const amount = ref(100)
 const from = ref<'chaos' | 'div'>('chaos')
 const series = computed(() => divineSeries(itemIndex.value.get('Divine Orb') ?? null))

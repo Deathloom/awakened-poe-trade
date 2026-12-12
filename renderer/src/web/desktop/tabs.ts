@@ -19,7 +19,7 @@ export const VIEWS = [
   { key: 'build', label: 'Build', icon: 'fa-hammer', title: 'Gear, gems and tree of the active build, Build progress and Get a build' },
   { key: 'craft', label: 'Craft', icon: 'fa-flask', title: "Crafting simulator, Divine Orb re-roll odds, crafting costs, timeless jewel explorer and jewel finders (Megalomaniac, Watcher's Eye, Forbidden pair)" },
   { key: 'market', label: 'Market', icon: 'fa-chart-line', title: 'Prices: watched items, all poe.ninja prices, shopping and sell lists, bulk sell' },
-  { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Currency tools: currency counter, gem levelling, divination card flips, disenchanting' },
+  { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Currency tools: strategy advisor, currency counter, gem levelling, divination card flips, disenchanting' },
   { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: whispers and ledger, Market search, GGG's trade site" },
   { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: "Friends' trade board, build sharing and your group's activity" },
   { key: 'web', label: 'Web', icon: 'fa-window-maximize', title: 'poe.ninja in the window: stash tracker (PoE1), builds, economy; sign in to poe.ninja there (Orbhoarder never sees the page)' },
@@ -78,6 +78,8 @@ export const FRIENDS_TABS = [
   // N13: one line per thing your group did
   // N12, N14: race card and friends' Shopping lists (opt-in, through build sharing)
   { id: 'group', label: 'Group', icon: 'fa-flag-checkered', title: 'League race card and what friends still need (shared through build sharing, opt-in)' },
+  // league goal board: goals and progress for the group, entered by hand
+  { id: 'goals', label: 'Goals', icon: 'fa-bullseye', title: "League goals for your group and everyone's progress (entered by hand; shared through build sharing or a share string)" },
   { id: 'activity', label: 'Activity', icon: 'fa-stream', title: "Friends' activity: board posts and replies, builds your Pulls brought in" }
 ] as const satisfies readonly SubTabDef[]
 
@@ -118,4 +120,21 @@ export function subTabsFor (view: string, game: Game): SubTabDef[] {
   if (game !== 'poe2') return all
   const shown = all.filter(t => !t.poe1Only)
   return shown.length ? shown : all
+}
+
+// Deathloom fork (4 Dec 2026): tab bar art from Orbhoarder's own icon set
+// (renderer/public/icons, original art); unknown tabs get the plain glyph
+export const TAB_ART: Record<string, string> = {
+  overview: 'stash',
+  levelling: 'levelling',
+  mapping: 'map',
+  build: 'build',
+  craft: 'craft',
+  market: 'market',
+  profit: 'profit',
+  trade: 'trade',
+  friends: 'friends',
+  web: 'web',
+  reference: 'reference',
+  settings: 'settings'
 }

@@ -4,9 +4,7 @@
        from or copied off the page. Links to other sites open in your browser. -->
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800">
     <div class="flex items-center gap-x-1 px-2 py-1 border-b border-gray-700 shrink-0 text-sm">
-      <button class="px-2 rounded hover:bg-gray-700 disabled:opacity-40" :disabled="!canBack" title="Back" @click="view?.goBack()"><i class="fas fa-arrow-left" /></button>
-      <button class="px-2 rounded hover:bg-gray-700 disabled:opacity-40" :disabled="!canForward" title="Forward" @click="view?.goForward()"><i class="fas fa-arrow-right" /></button>
-      <button class="px-2 rounded hover:bg-gray-700" title="Reload" @click="view?.reload()"><i class="fas fa-redo" /></button>
+      <site-nav-buttons :view="view" :can-back="canBack" :can-forward="canForward" />
       <button class="px-2 rounded hover:bg-gray-700" title="poelab.com home (today's layouts)" @click="go(HOME)"><i class="fas fa-home" /></button>
       <div class="flex-1 min-w-0 truncate px-2 text-gray-400" :title="url">{{ shortUrl }}</div>
       <i v-if="loading" class="fas fa-circle-notch fa-spin text-gray-500" />
@@ -39,23 +37,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { useNow } from '@/web/ui/use-now'
+import { computed, onUnmounted, ref } from 'vue'
 import { Host } from '@/web/background/IPC'
 import { parseLogLine } from '@/web/companion/game-log'
+import { useSiteView } from './site-view'
+import SiteNavButtons from './SiteNavButtons.vue'
 
 // must match main/src/windowing/trade-tab.ts (main refuses any other partition)
 const PARTITION = 'persist:loot-goblin-poelab'
 const HOME = 'https://www.poelab.com/'
-
-interface WebviewTag extends HTMLElement {
-  getURL: () => string
-  loadURL: (url: string) => Promise<void>
-  canGoBack: () => boolean
-  canGoForward: () => boolean
-  goBack: () => void
-  goForward: () => void
-  reload: () => void
-}
 
 // ---- lab run checklist (stored per window in localStorage) ----------------
 const IZARO = ['Izaro 1', 'Izaro 2', 'Izaro 3']
@@ -79,9 +70,8 @@ function setIzaro (i: number, on: boolean) {
   saveRun()
 }
 function shrine (d: number) { run.value.shrines = Math.max(0, Math.min(20, run.value.shrines + d)); saveRun() }
-const now = ref(Date.now())
 // (only while the window is shown; the time is worked out from the start, F4)
-const tick = setInterval(() => { if (document.visibilityState === 'visible') now.value = Date.now() }, 1000)
+const now = useNow(1000)
 const elapsed = computed(() => {
   const r = run.value
   if (!r.start) return ''
@@ -96,40 +86,9 @@ const logListener = Host.onEvent('MAIN->CLIENT::game-log', (e) => {
 })
 const onStorage = (e: StorageEvent) => { if (e.key === RUN_KEY) run.value = loadRun() }
 window.addEventListener('storage', onStorage)
-onUnmounted(() => { clearInterval(tick); logListener.abort(); window.removeEventListener('storage', onStorage) })
+onUnmounted(() => { logListener.abort(); window.removeEventListener('storage', onStorage) })
 
-const webviewEl = shallowRef<WebviewTag>()
-const ready = ref(false)
-const view = computed(() => ready.value ? webviewEl.value : undefined)
-const url = ref(HOME)
-const loading = ref(false)
-const canBack = ref(false)
-const canForward = ref(false)
+const { webviewEl, view, url, loading, canBack, canForward, go, openExternal } = useSiteView(HOME)
 const shortUrl = computed(() => url.value.replace(/^https:\/\/(www\.)?/, ''))
 
-function refresh () {
-  const w = webviewEl.value
-  if (!w || !ready.value) return
-  url.value = w.getURL()
-  canBack.value = w.canGoBack()
-  canForward.value = w.canGoForward()
-}
-
-function go (to: string) {
-  if (!ready.value) return
-  webviewEl.value?.loadURL(to).catch(() => {})
-}
-
-function openExternal () {
-  window.open(url.value)
-}
-
-onMounted(() => {
-  const w = webviewEl.value!
-  w.addEventListener('dom-ready', () => { ready.value = true; refresh() }, { once: true })
-  w.addEventListener('did-start-loading', () => { loading.value = true })
-  w.addEventListener('did-stop-loading', () => { loading.value = false; refresh() })
-  w.addEventListener('did-navigate', refresh)
-  w.addEventListener('did-navigate-in-page', refresh)
-})
 </script>

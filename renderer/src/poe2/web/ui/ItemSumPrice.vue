@@ -24,12 +24,12 @@
   >
     <img
       v-if="currency === 'div'"
-      src="/images/divine.png"
+      :src="$cur('divine', 2)"
       class="max-w-full max-h-full"
     />
     <img
       v-else-if="currency === 'chaos'"
-      src="/images/chaos.png"
+      :src="$cur('chaos', 2)"
       class="max-w-full max-h-full"
     />
     <!-- <img
@@ -37,7 +37,7 @@
         src="/images/poe2-missing.svg"
         class="max-w-full max-h-full"
       /> -->
-    <img v-else src="/images/exa.png" class="max-w-full max-h-full" />
+    <img v-else :src="$cur('exalted', 2)" class="max-w-full max-h-full" />
   </div>
 </template>
 

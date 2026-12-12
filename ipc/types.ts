@@ -2,6 +2,7 @@ import type { Game, GameMode } from './game'
 import type { PriceAlertInput, PriceAlertState, PriceAlertFired } from './price-alerts'
 import type { LootFilterWants } from './loot-filter'
 import type { LfEdit } from './loot-filter-edit'
+import type { NsTable } from './neversink-tiers'
 import type { HealthKind, HealthKindSummary, HealthHint, HealthSample } from './health-watch'
 
 export interface HostConfig {
@@ -115,9 +116,8 @@ export interface PobConfig {
   lootFilterKey?: string | null
   // Deathloom fork (2 Dec 2026): shows / hides the passive tree over the game's tree (none by default)
   treeOverlayKey?: string | null
-  // Essence scan: read the essences of the hovered essence monster off the screen (none by default)
+  // Old "Essence scan only" / "Map scan only" keys: only read once, to move them to scanKey (audit 3 Dec 2026)
   essenceScanKey?: string | null
-  // Map scan: hotkey that reads the hovered map / waystone tooltip's mods from the screen (OCR)
   mapScanKey?: string | null
   // Hotkey consolidation (2 Dec 2026): one Scan key, map scan first then essence scan (none by default)
   scanKey?: string | null
@@ -125,6 +125,16 @@ export interface PobConfig {
   // Search strings), with an optional hotkey that types it into the game's search.
   // Took over the upstream Stash search widget's entries (16 Nov 2026).
   searchStrings?: SavedSearchString[]
+  // W15 (3 Dec 2026): Switchboard. Modules turned off (ids in renderer settings/modules.ts):
+  // their hotkeys aren't registered and their background checks stop. undefined = all on
+  modulesOff?: string[]
+  // W15: hotkey that gives every click back to the game (undefined = Ctrl + Alt + Space, null = none)
+  clicksBackKey?: string | null
+  // 4 Dec 2026: Ctrl+K jump to anything (undefined = Ctrl + K, null = none)
+  paletteKey?: string | null
+  // backlog #6 (11 Dec 2026): key held over the game for a card of every hotkey
+  // (a uiohook key name such as F1, no modifiers; undefined / null = off)
+  hotkeySheetKey?: string | null
   // Hotkeys that open market search / the friends' trade board in the overlay (none by default)
   marketSearchKey?: string | null
   boardKey?: string | null
@@ -270,6 +280,11 @@ export interface PobTreeMapLayout {
   groups: Record<string, [number, number]>
   links: Array<[number, number]>
   orbitRadii: number[]
+  // Deathloom fork (Gerhard 11 Dec 2026): PoE2 links that curve, as GGG's
+  // export gives them: [from, to, arc centre x, arc centre y]
+  arcs?: Array<[number, number, number, number]>
+  // PoE2 tree: bigger nodes, no group discs (drawn like the game's tree)
+  game?: 'poe2'
 }
 // Deathloom fork: levelling planner ("Next" tab of the Orbhoarder window)
 export interface PobPlanNode {
@@ -366,32 +381,6 @@ export interface PobSocketedItem {
   sockets: string
 }
 
-// Stash tracker
-export interface StashTabInfo {
-  index: number
-  name: string
-  type: string
-  colour?: string
-}
-
-export interface StashItem {
-  id: string
-  tab: number
-  name: string
-  typeLine: string
-  baseType: string
-  frameType: number
-  stackSize?: number
-  ilvl?: number
-  icon?: string
-  x: number
-  y: number
-  // Game Ctrl+C style text isn't available from the website; these help price it
-  gemLevel?: number
-  links?: number
-  corrupted?: boolean
-}
-
 // Build gear panel: one item of the build's active item set
 export interface PobGearItem {
   slot: string
@@ -417,6 +406,9 @@ export interface PobGearItem {
   searchText: string
   // The item in the game's Ctrl+C format
   text: string
+  // PoE2 (P3): rune / soul core sockets and what's in them ("None" = empty)
+  sockets?: number
+  runes?: string[]
 }
 
 // How the equipped gear compares to the build's gear, plus what was loaded
@@ -500,10 +492,10 @@ export interface ShortcutAction {
     target: string
   } | {
     type: 'ocr-text'
-    // Deathloom fork: essence-scan (screen reading, prices added in the overlay),
-    // map-scan = mod lines of the hovered map / waystone
-    // scan = one Scan key: map scan, else essence scan (hotkey consolidation)
-    target: 'heist-gems' | 'essence-scan' | 'map-scan' | 'scan'
+    // Deathloom fork: scan = one Scan key: mod lines of the hovered map / waystone,
+    // else the essence monster's essences (hotkey consolidation; the separate
+    // map-scan / essence-scan keys were folded in, audit 3 Dec 2026)
+    target: 'heist-gems' | 'scan'
   } | {
     type: 'trigger-event'
     target: string
@@ -516,6 +508,9 @@ export interface ShortcutAction {
     type: 'paste-in-chat'
     text: string
     send: boolean
+  } | {
+    // Deathloom fork (W15): overlay and every panel over the game stop taking clicks
+    type: 'clicks-back'
   } | {
     type: 'test-only'
   }
@@ -560,6 +555,7 @@ export type IpcEvent =
   IpcClientIsActive |
   IpcLogEntry |
   IpcHostConfig |
+  IpcHotkeySheet |
   IpcWidgetAction |
   IpcItemText |
   IpcOcrText |
@@ -570,6 +566,7 @@ export type IpcEvent =
   IpcPobGearRequest |
   IpcPobGearResult |
   IpcWriteClipboard |
+  IpcPobUniquePrices |
   IpcPobPickFolderRequest |
   IpcPobPickFolderResult |
   IpcPobDefaultsRequest |
@@ -601,6 +598,8 @@ export type IpcEvent =
   IpcPobPullDiffResult |
   IpcPobTimelessRequest |
   IpcPobTimelessResult |
+  IpcPobRunesRequest |
+  IpcPobRunesResult |
   IpcPobCraftRequest |
   IpcPobCraftResult |
   IpcPobSyncRequest |
@@ -609,21 +608,22 @@ export type IpcEvent =
   IpcBoardState |
   IpcAtlasFilesRequest |
   IpcAtlasFilesState |
+  IpcGggTreeRequest |
+  IpcGggTreeResult |
   IpcGroupFilesRequest |
   IpcGroupFilesState |
   IpcBuildNotesRequest |
   IpcBuildNotesResult |
   IpcPobImportRequest |
   IpcPobImportResult |
-  IpcStashRequest |
-  IpcStashResult |
-  IpcStashSession |
   IpcPriceAlertsRequest |
   IpcPriceAlertsState |
   IpcPriceAlertFired |
   IpcHealthRequest |
   IpcHealthReport |
   IpcHealthWarning |
+  IpcProblemsRequest |
+  IpcProblems |
   IpcHudSize |
   IpcHudDrag |
   IpcHudMoved |
@@ -647,12 +647,15 @@ export type IpcEvent =
   IpcHudDims |
   IpcHudTyping |
   IpcReportError |
+  IpcScanMisread |
   IpcUserReport |
   IpcUserReportResult |
   IpcToolsRequest |
   IpcToolsResult |
   IpcLootFilterRequest |
-  IpcLootFilterResult
+  IpcLootFilterResult |
+  IpcNeverSinkRequest |
+  IpcNeverSinkResult
 
 export type IpcEventPayload<Name extends IpcEvent['name'], T extends IpcEvent = IpcEvent> =
   T extends { name: Name, payload: infer P } ? P : never
@@ -721,6 +724,16 @@ type IpcReportError =
     where?: string
   }>
 
+// Deathloom fork (error log): scan lines that matched nothing, written to the log file
+type IpcScanMisread =
+  Event<'CLIENT->MAIN::scan-misread', {
+    target: 'map-scan' | 'essence-scan'
+    game: 'poe1' | 'poe2'
+    // every line read from the screen (OCR), and the ones not recognized
+    read: string[]
+    unrecognized: string[]
+  }>
+
 // Deathloom fork: Report a bug / Suggest a feature (desktop window)
 type IpcUserReport =
   Event<'CLIENT->MAIN::user-report', {
@@ -746,13 +759,21 @@ type IpcUserReportResult =
 export interface HealthItem { name: string, ok: boolean, warn?: boolean, detail: string }
 export interface RemoteInfo { enabled: boolean, listening: boolean, urls: string[] }
 
+// Deathloom fork (backlog #6): the hotkey card's key is held / let go
+type IpcHotkeySheet =
+  Event<'MAIN->CLIENT::hotkey-sheet', { show: boolean }>
+
 type IpcToolsRequest =
   Event<'CLIENT->MAIN::tools', {
     requestId: number
-    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save'
+    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open' |
+      // backlog #44: copies made before each update
+      'snapshot-save' | 'snapshot-list' | 'snapshot-open'
     enabled?: boolean
-    // backup-save: the backup file's text
+    // backup-save / snapshot-save: the backup file's text; snapshot-open: the copy's name
     text?: string
+    // snapshot-save: the version being installed
+    version?: string
   }>
 
 type IpcToolsResult =
@@ -762,6 +783,10 @@ type IpcToolsResult =
     remote?: RemoteInfo
     // also diagnostics-save's result
     backup?: { ok: boolean, path?: string, text?: string, error?: string }
+    // log-info / log-open: the error log file
+    logPath?: string
+    // snapshot-list (newest first)
+    snapshots?: Array<{ name: string, version: string, at: number }>
   }>
 
 // Deathloom fork (Q10): loot filter add-on (Market → Shopping ⋯). Main lists the .filter
@@ -780,6 +805,22 @@ type IpcLootFilterRequest =
     knownMtime?: number
     // Q11: automatic update (also writes when nothing is left to buy)
     auto?: boolean
+  }>
+
+// Deathloom fork (NeverSink tiers): the tier lists of NeverSink's loot filter for a game
+// (main downloads them at most once a day; null: none yet, the window uses its bundled copy)
+type IpcNeverSinkRequest =
+  Event<'CLIENT->MAIN::neversink-tiers', {
+    requestId: number
+    game: 'poe1' | 'poe2'
+  }>
+
+type IpcNeverSinkResult =
+  Event<'MAIN->CLIENT::neversink-tiers', {
+    requestId: number
+    game: 'poe1' | 'poe2'
+    table: NsTable | null
+    checkedAt?: number
   }>
 
 type IpcLootFilterResult =
@@ -1033,6 +1074,14 @@ type IpcPobGearResult =
     items?: PobGearItem[]
   }>
 
+// Deathloom fork (B4): poe.ninja unique prices for PoB's unique list; main writes the
+// text to runtime\orbhoarder-unique-prices.txt of that game's PoB (fixed name, size-capped)
+type IpcPobUniquePrices =
+  Event<'CLIENT->MAIN::pob-unique-prices', {
+    game: 'poe1' | 'poe2'
+    text: string
+  }>
+
 // Deathloom fork: put text on the clipboard (Copy buttons). Never sent to the game.
 type IpcWriteClipboard =
   Event<'CLIENT->MAIN::write-clipboard', {
@@ -1138,8 +1187,10 @@ export interface Pob2State {
 type IpcPob2Request =
   Event<'CLIENT->MAIN::pob2', {
     // status: just send the state; open: open the window (downloads it first if needed);
-    // import: open it with a pasted build link (or put a PoB code on the clipboard)
-    op: 'status' | 'open' | 'import'
+    // import: open it with a pasted build link (or put a PoB code on the clipboard);
+    // importFile: main asks for an in-game Build Planner file (.build / Mobalytics .zip),
+    // saves it as a PoB-PoE2 build and opens it (the path never comes from the page)
+    op: 'status' | 'open' | 'import' | 'importFile'
     text?: string
   }>
 
@@ -1261,11 +1312,11 @@ export interface AtlasFilesState {
   // name the save / rename ended up with
   saved?: string
 }
-// Deathloom fork (N12, N14): group files (league race card, shopping list) in the
+// Deathloom fork (N12, N14): group files (league race card, shopping list, league goals) in the
 // player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
 export interface GroupFile {
   player: string
-  kind: 'race' | 'shopping'
+  kind: 'race' | 'shopping' | 'goals' | 'status' | 'week'
   data: Record<string, unknown>
   at: number
   own: boolean
@@ -1280,7 +1331,7 @@ export interface GroupFilesState {
 type IpcGroupFilesRequest =
   Event<'CLIENT->MAIN::group-files', {
     op: 'list' | 'write' | 'remove'
-    kind?: 'race' | 'shopping'
+    kind?: 'race' | 'shopping' | 'goals' | 'status' | 'week'
     data?: Record<string, unknown>
   }>
 type IpcGroupFilesState =
@@ -1296,6 +1347,25 @@ type IpcAtlasFilesRequest =
   }>
 type IpcAtlasFilesState =
   Event<'MAIN->CLIENT::atlas-files', AtlasFilesState>
+
+// Deathloom fork (Gerhard 4 Dec 2026): GGG's newest Atlas tree export, fetched and
+// cached by the app (main/src/pob/GggTrees.ts); layout = renderer atlas-tree.ts AtlasLayout
+type IpcGggTreeRequest =
+  Event<'CLIENT->MAIN::ggg-tree', {
+    requestId: number
+    // atlas-art: the atlas export's art sheets (Gerhard 4 Dec 2026, tree views only)
+    kind: 'atlas' | 'atlas-art'
+  }>
+type IpcGggTreeResult =
+  Event<'MAIN->CLIENT::ggg-tree', {
+    requestId: number
+    ok: boolean
+    layout?: unknown
+    // when this PC last got it from GGG's export (ms)
+    fetchedAt?: number
+    // atlas-art: data: URLs of the background and group-art sheets
+    art?: { background?: string, group?: string }
+  }>
 
 // Deathloom fork: notes per build, in the player folder so build sync shares them:
 // <player>/Build notes/<build path>.txt (readable text with ## sections)
@@ -1671,6 +1741,37 @@ type IpcPobTimelessResult =
     canFind?: boolean
   }>
 
+// Deathloom fork (P3, 3 Dec 2026): PoE2 rune / soul core planner. One gear slot of the
+// build: what each socketed augment is worth (that socket emptied: the compare is
+// negative), and with socket + names what each named augment would do in that socket.
+export interface PobRuneCompare {
+  header: string
+  summary: PobImpactCompare['summary']
+}
+export interface PobRunesReply {
+  slot: string
+  sockets: number
+  runes: string[]
+  current: PobRuneCompare[]
+  options: Array<PobRuneCompare & { name: string }>
+}
+
+type IpcPobRunesRequest =
+  Event<'CLIENT->MAIN::pob-runes', {
+    requestId: number
+    slot: string
+    socket?: number
+    names?: string[]
+  }>
+
+type IpcPobRunesResult =
+  Event<'MAIN->CLIENT::pob-runes', {
+    requestId: number
+    ok: boolean
+    error?: string
+    result?: PobRunesReply
+  }>
+
 // Deathloom fork (16 Nov 2026): crafting simulator (mod pool from PoB's data)
 export interface CraftBase {
   name: string
@@ -1793,6 +1894,8 @@ type IpcPobTreeMapResult =
     error?: string
     build?: PobBuildInfo
     version?: string
+    // Deathloom fork (4 Dec 2026): who laid the tree out: GGG's tree export or PoB
+    source?: 'ggg' | 'pob'
     layout?: PobTreeMapLayout
     art?: PobTreeArt
     alloc?: PobTreeAlloc
@@ -1818,32 +1921,6 @@ type IpcPobTreeResult =
     live?: PobTreeSummary
     character?: string
     liveError?: string
-  }>
-
-// Deathloom fork: stash tracker (personal opt-in, POESESSID)
-type IpcStashRequest =
-  Event<'CLIENT->MAIN::stash', {
-    requestId: number
-    action: 'tabs' | 'refresh'
-  }>
-
-type IpcStashResult =
-  Event<'MAIN->CLIENT::stash', {
-    requestId: number
-    ok: boolean
-    error?: string
-    tabs?: StashTabInfo[]
-    items?: StashItem[]
-    // ids of items that weren't there at the previous refresh
-    newIds?: string[]
-    fetchedAt?: number
-    hasSession: boolean
-  }>
-
-// Save or forget the POESESSID (stored encrypted with Windows DPAPI via Electron safeStorage)
-type IpcStashSession =
-  Event<'CLIENT->MAIN::stash-session', {
-    sessionId: string | null
   }>
 
 // Deathloom fork (Q6): price alerts (ipc/price-alerts.ts). Only 'list' and 'ack' are allowed
@@ -1894,3 +1971,27 @@ type IpcHealthReport =
 // a crash / PoB timeout / very slow answer just happened (shown over the game)
 type IpcHealthWarning =
   Event<'MAIN->CLIENT::health-warning', { k: HealthKind, text: string, fix: string }>
+
+// Deathloom fork (problem dot, 4 Dec 2026): what is wrong right now (main/src/problems.ts)
+export type ProblemKey = 'prices' | 'scan' | 'pob' | 'errors'
+export interface Problem {
+  key: ProblemKey
+  // only about this game (shown only while it is played); none: both
+  game?: 'poe1' | 'poe2'
+  // when it started (ms)
+  at: number
+  // error: lights the dot red (needs fixing); warn: amber (works, but not fully)
+  level: 'error' | 'warn'
+  text: string
+  // what to do about it
+  fix?: string
+}
+
+type IpcProblemsRequest =
+  Event<'CLIENT->MAIN::problems', {
+    // status: just send the list; seen: the errors were looked at, clear them
+    op: 'status' | 'seen'
+  }>
+
+type IpcProblems =
+  Event<'MAIN->CLIENT::problems', { list: Problem[] }>

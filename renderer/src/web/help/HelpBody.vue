@@ -144,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+import { DEFAULT_PALETTE_KEY } from '../palette/palette-index'
 import { computed, nextTick, ref, watch } from 'vue'
 import { EXTRA_PANELS } from '@/web/desktop/panel-defs'
 import { POE1_ONLY_PANELS } from '@ipc/game'
@@ -176,8 +177,8 @@ const keys = computed(() => {
     {
       key: pc?.hotkey ? `${pc.hotkeyHold} + ${pc.hotkey}` : '',
       label: poe2.value
-        ? 'Check the item under the mouse: price card; Open as… on the card for loot filter, board post, wiki, poedb, find similar'
-        : 'Check the item under the mouse: price card, or the map check for maps; Open as… on the card for the rest'
+        ? 'Check the item under the mouse: price card (again on a waystone / essence: its mods / info); Open as… on the card for loot filter, board post, wiki, poedb, find similar'
+        : 'Check the item under the mouse: price card (again on a map / essence: map check / essence info); Open as… on the card for the rest'
     },
     { key: pc?.hotkeyLocked ?? '', label: 'Check, focused (full window)' },
     { key: pob?.scanKey ?? '', label: 'Scan (Windows): hovered map / waystone mods, else the essence monster' },
@@ -185,6 +186,7 @@ const keys = computed(() => {
     { key: pob?.guideKey, label: 'Campaign guide' },
     { key: pob?.tradesKey, label: 'Trade companion' },
     { key: pob?.openPobKey, label: 'Open Path of Building' },
+    { key: pob?.paletteKey === undefined ? DEFAULT_PALETTE_KEY : (pob.paletteKey ?? ''), label: 'Jump to anything: type a tab, tool or setting (in the Orbhoarder window too)' },
     // panels added in 1.0.63: no hotkey until the player sets one
     ...EXTRA_PANELS.filter(p => !p.ownHotkey && !(poe2.value && POE1_ONLY_PANELS.has(p.panel))).map(p => ({ key: pob?.panelKeys?.[p.panel] ?? '', label: p.label }))
   ]

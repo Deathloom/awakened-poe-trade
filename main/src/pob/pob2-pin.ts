@@ -1,0 +1,97 @@
+// Deathloom fork (B3): "PoB lite" for PoE2. Orbhoarder downloads Path of Building for
+// PoE2 from the Deathloom fork (Deathloom/PathOfBuilding-PoE2 = upstream
+// PathOfBuildingCommunity/PathOfBuilding-PoE2, MIT, plus Orbhoarder's headless files) at a
+// pinned release into its own folder and opens its window. PoB's own updater stays on the
+// same commit (the installed manifest names it), so a release reaches friends when a
+// PR here moves the pin. Builds and settings stay where PoB-PoE2 always keeps them
+// (Documents\Path of Building (PoE2)), so an existing PoB-PoE2 install shares them.
+// Pure logic only (no Electron), tested in tests/pob2-lite.test.mjs. Named pob2-pin.ts
+// (audit 3 Dec): pob2-lite.ts clashed with Pob2Lite.ts on case-insensitive disks.
+
+// Deathloom/PathOfBuilding-PoE2 master 1db2b8c ("Release for Orbhoarder: manifest for
+// dev@7eb0ef1"): upstream 0.25.0 (PoE2 1.0 passive tree) + fork PR #11 (GGG node ids for
+// the 1.0 tree, Build Planner import: ImpactServer buildPlanner + Modules/BuildImportPoE2.lua).
+export const POB2_PIN = '1db2b8c61daca0fa5f98e42ed615f97d7338fe9d'
+export const POB2_VERSION = '0.25.0'
+export const POB2_RAW_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/'
+// as named in PoB-PoE2's manifest (its own installer renames it with real spaces)
+export const POB2_EXE_NAMES = ['Path of Building-PoE2.exe', 'Path{space}of{space}Building-PoE2.exe']
+
+import { guidePageHint } from './guide-link'
+
+// What PoB-PoE2 accepts as its first argument: pob2://<site id>/<build id>
+// (BuildSiteTools.lua: it downloads that build and opens it). Site ids and the
+// part of the link that is the build id, from the same file.
+const SITES: Array<{ id: string, re: RegExp }> = [
+  { id: 'maxroll', re: /^https?:\/\/(?:www\.)?maxroll\.gg\/poe2\/pob\/([\w-]+)\/?$/i },
+  { id: 'pobbin', re: /^https?:\/\/(?:www\.)?pobb\.in\/([\w-]+)\/?$/i },
+  { id: 'poeninja', re: /^https?:\/\/(?:poe\.ninja\/poe2|poe2\.ninja)\/pob\/([\w-]+)\/?$/i },
+  { id: 'poe2db', re: /^https?:\/\/(?:www\.)?poe2db\.tw\/pob\/([\w-]+)\/?$/i },
+  { id: 'pastebin', re: /^https?:\/\/(?:www\.)?pastebin\.com\/(\w+)\/?$/i },
+  { id: 'rentry', re: /^https?:\/\/(?:www\.)?rentry\.co\/(\w+)\/?$/i }
+]
+
+// Deathloom fork (PoE2 wave P4): Orbhoarder's headless PoB server for PoE2
+// (src/ImpactServer.lua + console host runtime/PoBHeadless.exe) and build sharing
+// (SyncServer.lua + the BuildSync modules; PoB-PoE2's own runtime has the dkjson / sha1 /
+// base64 / lcurl they need; run with --user <PoB-PoE2 user folder>, so PoE2 has its own
+// BuildSync.json, root "poe2" in the same repos, see poe2-sync.ts). Since the PoB-PoE2
+// fork they live in its repo and its manifest.xml lists them (HeadlessWrapper.lua too,
+// the 1.0.100 "cannot open HeadlessWrapper.lua" gap), so the normal download brings them.
+// This list stays as a hash check + self-heal for installs from before the fork (their
+// files came from the PoE1 PoB fork): every file from the fork at POB2_PIN. Update the
+// hashes whenever POB2_PIN moves.
+export const POB2_HELPER_REF = POB2_PIN
+export const POB2_HELPER_BASE = POB2_RAW_BASE
+export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, bytes: number }> = [
+  { path: 'src/HeadlessWrapper.lua', sha256: 'c23402983ee99e683108f3da7182a67837fd76bf3594ae5cb91906ce691e16ad', bytes: 2494 },
+  { path: 'src/ImpactServer.lua', sha256: '46eac0b0408d3d5f2c96017916c255fdfb252b661e2ca4348d13f793ab682fed', bytes: 95600 },
+  { path: 'runtime/PoBHeadless.exe', sha256: '2d8ed1766a51d511d206481d47934594937ec33e9c44cf61dab8df4459f4ae09', bytes: 41472 },
+  { path: 'src/SyncServer.lua', sha256: 'cb8e648e19fb85590fdec2add1c845788de7e4d1cfbbab07dd34c7dcad7a0e0b', bytes: 22509 },
+  { path: 'src/Modules/BuildSync.lua', sha256: 'b8d7ef020c3028bec0900a8278907d907f0ede060ed507be6dc723cb47b0613c', bytes: 42564 },
+  { path: 'src/Modules/BuildSyncCore.lua', sha256: 'e8d43bfd324503fe38fca12c1d97dc6073411302eeafe7ae1af480fc4a1d80df', bytes: 10908 },
+  { path: 'src/Modules/BuildSyncAuth.lua', sha256: 'bb93eb6e50181b18ff9bfda8c5cf7ef0fb07c47e82a1059bc6ada190ea6c0bc5', bytes: 5382 },
+  { path: 'src/Modules/BuildSyncWorker.lua', sha256: '38ebe497628277a9b4342367e131060b64836bfc2e7cceee072325d148a44ee7', bytes: 9835 },
+  { path: 'src/Modules/BuildImportPoE2.lua', sha256: '0eadb64abed9008163be97b8be9696d966a4564a46383ebaeb4cc3c19071ba4f', bytes: 18001 }
+]
+export function pob2HelperUrl (file: { path: string }): string {
+  return `${POB2_HELPER_BASE}${POB2_HELPER_REF}/${file.path}`
+}
+
+// PoB-PoE2's build folder: <Documents>\Path of Building (PoE2)\Builds unless its
+// Settings.xml names another (Options → Build save path: <Misc buildPath="…"/>).
+// settingsXml: that file's text, or '' when there is none.
+export function pob2BuildsDir (documents: string, settingsXml: string, join: (...p: string[]) => string): string {
+  const m = /<Misc\b[^>]*\sbuildPath="([^"]+)"/.exec(settingsXml)
+  const custom = m?.[1].replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim()
+  // PoB writes it with a trailing slash; ignore relative or odd values
+  if (custom && /^[A-Za-z]:[\\/]|^\\\\/.test(custom)) return custom.replace(/[\\/]+$/, '')
+  return join(documents, 'Path of Building (PoE2)', 'Builds')
+}
+
+export const POB2_SITES_TEXT = 'pobb.in, poe.ninja (PoE2), maxroll.gg (PoE2), poe2db.tw, pastebin.com, rentry.co'
+
+export type Pob2Paste =
+  | { kind: 'link', uri: string, site: string }
+  | { kind: 'code', code: string }
+  | { kind: 'bad', reason: string }
+
+// A pasted build link or PoB code. Links become a pob2:// argument for PoB; a code
+// (PoB's export: base64url of zlib) can't be passed on the command line, so the
+// caller puts it on the clipboard for PoB's Import box.
+export function parsePob2Paste (raw: string): Pob2Paste {
+  const text = (raw ?? '').trim()
+  if (!text) return { kind: 'bad', reason: 'Paste a build link or a PoB code first.' }
+  if (text.length > 200_000) return { kind: 'bad', reason: 'That is too long for a build code.' }
+  if (/^https?:\/\//i.test(text)) {
+    if (/\s/.test(text)) return { kind: 'bad', reason: 'Paste one link only.' }
+    for (const site of SITES) {
+      const m = site.re.exec(text)
+      if (m) return { kind: 'link', uri: `pob2://${site.id}/${m[1]}`, site: site.id }
+    }
+    return { kind: 'bad', reason: guidePageHint(text, 'poe2') ?? `Unknown build site. Supported: ${POB2_SITES_TEXT}, or paste the PoB code itself.` }
+  }
+  const code = text.replace(/\s+/g, '')
+  if (code.length >= 50 && /^[A-Za-z0-9_\-+/=]+$/.test(code)) return { kind: 'code', code }
+  return { kind: 'bad', reason: 'That doesn\'t look like a build link or a PoB code.' }
+}

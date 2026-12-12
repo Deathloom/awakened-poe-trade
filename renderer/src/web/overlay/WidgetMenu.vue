@@ -29,6 +29,8 @@
           title="Setup guide (run it again)" @click="openSetup"><i class="fas fa-magic"></i></button>
         <button class="rounded px-2 py-1 leading-none" :class="showHelp ? 'text-gray-100' : 'text-gray-600'"
           title="How to use the overlay" @click="showHelp = !showHelp"><i class="fas fa-question-circle"></i></button>
+        <!-- Deathloom fork (4 Dec 2026): lights up when something is wrong -->
+        <ProblemDot @open-log="openErrorLog" />
       </div>
       <div v-if="showHelp" class="px-2 pb-2 text-sm text-gray-300 leading-snug" style="max-width: 34rem;">
         <div class="text-gray-100 mb-1">How to use it</div>
@@ -62,6 +64,7 @@ import { Widget as IWidget, WidgetManager, WidgetMenu, WidgetSpec } from './inte
 import { registry, REMOVED_WIDGETS } from './widget-registry'
 import { Host } from '@/web/background/IPC'
 import Widget from './Widget.vue'
+import ProblemDot from '@/web/problems/ProblemDot.vue'
 import { useI18nNs } from '@/web/i18n'
 import { AppConfig } from '@/web/Config'
 import type { PriceCheckWidget } from './widgets'
@@ -84,7 +87,6 @@ function hintFor (type: string): string | undefined {
     case 'image-strip': return 'Image strip'
     case 'delve-grid': return 'Delve grid'
     case 'tree-overlay': return `Tree over the game: your build's passives drawn over the game's passive tree${key(pob?.treeOverlayKey)}`
-    case 'timer': return 'Stopwatch'
     default: {
       // app review S3: the other panels by their one name (panel-names.ts)
       const p = WIDGET_PANEL[type]
@@ -114,7 +116,7 @@ export default defineComponent({
       }
     }
   } satisfies WidgetSpec,
-  components: { Widget, UiToggle, UiPopover },
+  components: { Widget, UiToggle, UiPopover, ProblemDot },
   props: {
     config: {
       type: Object as PropType<WidgetMenu>,
@@ -149,6 +151,10 @@ export default defineComponent({
     function openFullHelp () {
       Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'help' } })
     }
+    // the problem dot: Settings → Tools (Error log) in the Orbhoarder window
+    function openErrorLog () {
+      Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'settings/tools' } })
+    }
     const help = computed(() => {
       const pob = AppConfig().pob
       const pc = AppConfig<PriceCheckWidget>('price-check')
@@ -166,6 +172,7 @@ export default defineComponent({
       t,
       showHelp,
       openFullHelp,
+      openErrorLog,
       help,
       widgets,
       instantiableWidgets: computed(() => {

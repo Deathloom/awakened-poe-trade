@@ -41,3 +41,29 @@ test('unid gamble: nothing to sum up for one unique or no prices', () => {
   assert.equal(m.gambleSummary([{ name: 'A', chaos: 5 }]), null)
   assert.equal(m.gambleSummary([{ name: 'A', chaos: null }, { name: 'B', chaos: null }]), null)
 })
+
+test('identified spread: versions of one unique (W6 rest)', () => {
+  const W = [
+    { ns: 'UNIQUE', name: "Watcher's Eye", variant: 'Precision, Haste', chaos: 900 },
+    { ns: 'UNIQUE', name: "Watcher's Eye", variant: 'Grace', chaos: 15 },
+    { ns: 'UNIQUE', name: "Watcher's Eye", variant: 'Discipline', chaos: 40 },
+    { ns: 'UNIQUE', name: "Watcher's Eye", variant: 'Wrath', chaos: 120 },
+    { ns: 'UNIQUE', name: 'Other', variant: 'x', chaos: 5000 }
+  ]
+  const s = m.identifiedSpread("Watcher's Eye", W)
+  assert.equal(s.low, 15)
+  assert.equal(s.high, 900)
+  assert.equal(s.versions, 4)
+  assert.deepEqual(s.top.map(t => t.variant), ['Precision, Haste', 'Wrath', 'Discipline'])
+  // one version, or all about the same price: nothing to show
+  assert.equal(m.identifiedSpread("Watcher's Eye", W.slice(0, 1)), null)
+  assert.equal(m.identifiedSpread('A', [
+    { ns: 'UNIQUE', name: 'A', variant: '1', chaos: 10 },
+    { ns: 'UNIQUE', name: 'A', variant: '2', chaos: 12 }
+  ]), null)
+  // linked / relic copies don't count
+  assert.equal(m.identifiedSpread('B', [
+    { ns: 'UNIQUE', name: 'B', variant: 'Base', chaos: 10 },
+    { ns: 'UNIQUE', name: 'B', variant: 'Base, 6L', chaos: 500 }
+  ]), null)
+})

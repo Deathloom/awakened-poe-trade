@@ -58,6 +58,32 @@ test('map scan: item text for the PoE1 map check', () => {
   assert.equal(text, 'Item Class: Maps\nRarity: Rare\nMap scan\nMap\n--------\n{ Prefix Modifier }\nMonsters reflect 18% of Elemental Damage')
 })
 
+test('map scan: a line split in two is read as one mod', () => {
+  const idx = m.buildModIndex(['Monsters gain #% of their Physical Damage as Extra Damage of a random Element', 'Monsters reflect #% of Physical Damage'])
+  const r = m.matchScannedLines(['Monsters gain 30% of their Physical Damage as Extra Damage of a', 'random Element', 'Monsters reflect 18% of Physical Damage'], idx)
+  assert.deepEqual(r.map(l => l.text), ['Monsters gain 30% of their Physical Damage as Extra Damage of a random Element', 'Monsters reflect 18% of Physical Damage'])
+})
+
+test('map scan: a mod whose numbers do not fit is skipped for one that does', () => {
+  const idx = m.buildModIndex(['Monsters have # to Maximum Power Charges', 'Monsters have #% to Maximum Power Charges', 'Players are Cursed with Enfeeble'])
+  assert.equal(m.matchScannedLine('Monsters have +1 to Maximum Power Charges', idx).text, 'Monsters have +1 to Maximum Power Charges')
+  // no number read: the mod without numbers nearby isn't guessed either
+  assert.equal(m.matchScannedLine('Monsters have to Maximum Power Charges', idx).text, null)
+})
+
+test('map scan: earlier (map) mods win a tie over later (other) mods', () => {
+  const idx = m.buildModIndex(['Monsters reflect #% of Physical Damage', 'Monsters reflect #% of Physical Darnage'])
+  assert.equal(m.matchScannedLine('Monsters reflect 18% of Physical Damagf', idx).text, 'Monsters reflect 18% of Physical Damage')
+})
+
+test('map scan: the lines of a multi-line mod share one mod header', () => {
+  const idx = m.buildModIndex(['Players are Marked for Death for # seconds\nafter killing a Rare or Unique monster', 'Monsters are Armoured'])
+  const r = m.matchScannedLines(['Players are Marked for Death for 10 seconds', 'after killing a Rare or Unique monster', 'Monsters are Armoured'], idx)
+  assert.deepEqual(r.map(l => !!l.continues), [false, true, false])
+  const text = m.scanItemText(r, { itemClass: 'Item Class: ', rarity: 'Rarity: ', rare: 'Rare', mapBase: 'Map', name: 'Map scan', modLine: 'Prefix Modifier' })
+  assert.equal(text.split('\n').slice(5).join('|'), '{ Prefix Modifier }|Players are Marked for Death for 10 seconds|after killing a Rare or Unique monster|{ Prefix Modifier }|Monsters are Armoured')
+})
+
 function drawMask (w, h, rects) {
   const mask = new Uint8Array(w * h)
   for (const [x, y, rw, rh] of rects) {
@@ -65,6 +91,35 @@ function drawMask (w, h, rects) {
   }
   return mask
 }
+
+// Deathloom fork (scan fixes): one-click fixes for misread lines
+test('scan fixes: suggestions put the closest mod first, with the numbers read', () => {
+  const s = m.suggestMods('Monstrs rflct 22% of Elmntal Dmg', index)
+  assert.ok(s.length >= 1)
+  assert.equal(s[0].template, 'Monsters reflect #% of Elemental Damage')
+  assert.equal(s[0].text, 'Monsters reflect 22% of Elemental Damage')
+})
+
+test('scan fixes: a picked fix is used next time, with the new numbers', () => {
+  const bad = 'Mxnstxrs dxxl 30% xxtra Phxsxcxl as Fxre'
+  assert.equal(m.matchScannedLine(bad, index).text, null)
+  const fixes = { [m.fixKey(bad)]: 'Monsters deal #% extra Physical Damage as Fire' }
+  const r = m.matchScannedLine(bad.replace('30', '45'), index, fixes)
+  assert.equal(r.text, 'Monsters deal 45% extra Physical Damage as Fire')
+  assert.equal(r.fixed, true)
+  assert.equal(m.needsCheck(r), false)
+  // a wrong match can be overridden too
+  const wrong = { [m.fixKey('Monsters reflect 18% of Physical Damage')]: 'Monsters reflect #% of Elemental Damage' }
+  assert.equal(m.matchScannedLines(['Monsters reflect 18% of Physical Damage'], index, wrong)[0].text,
+    'Monsters reflect 18% of Elemental Damage')
+})
+
+test('scan fixes: typed search and which lines need a check', () => {
+  assert.deepEqual(m.searchMods('reflect elem', index, 'x 12% y').map(s => s.text), ['Monsters reflect 12% of Elemental Damage'])
+  assert.equal(m.needsCheck({ read: 'x', text: null, score: 0 }), true)
+  assert.equal(m.needsCheck({ read: 'x', text: 'x', score: 0.9 }), true)
+  assert.equal(m.needsCheck({ read: 'x', text: 'x', score: 1 }), false)
+})
 
 test('text bands: finds centred lines, drops short marks and far-off text', () => {
   const W = 400; const H = 300
