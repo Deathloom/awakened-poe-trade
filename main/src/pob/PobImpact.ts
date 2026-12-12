@@ -25,7 +25,7 @@ import { pobDefaults, withDefaults, isLegacyPobSetting, type PobDefaults } from 
 import { findExistingBuilds, copyBuilds } from './ExistingPob'
 import { isCodeError } from '../ErrorReporter'
 import { pobCapsFromReady, pobCapFor, pobSupports, pobNeedsUpdate, type PobCaps } from '../../../ipc/pob-caps'
-import { parseBuildPlannerReply, type BuildPlannerFile, type BuildPlannerReport } from './build-planner'
+import { parseBuildPlannerReply, parseBuildPlannerExportReply, type BuildPlannerFile, type BuildPlannerReport, type BuildPlannerOutFile } from './build-planner'
 import { shouldAnnounce } from './announce'
 import { pob2Dir, pob2BuildsFolder, pob2HelperReady, pob2UserDir } from './Pob2Lite'
 import { poe2SyncPlayer } from './poe2-sync'
@@ -824,6 +824,26 @@ export class PobImpact {
     if (!this.cfg.pobDir && await this.pob2Prepare()) this.configure(this.rawCfg)
     if (!this.cfg?.pobDir) throw new Error('Path of Building (PoE2) is needed for this: Settings → Path of Building → Path of Building (PoE2) → Open (downloads it once).')
     return parseBuildPlannerReply(await this.call('buildPlanner', { files }, 60_000))
+  }
+
+  // Deathloom fork (12 Dec 2026): a PoB-PoE2 build -> in-game Build Planner files. The
+  // server loads that build to export it, so the active build is loaded again (and live
+  // gear sent again) on the next build command.
+  async buildPlannerExport (xml: string, name: string): Promise<BuildPlannerOutFile[]> {
+    if (this.game !== 'poe2') throw new Error('Build Planner files are for PoE2: switch Orbhoarder to PoE2 first (Settings → General → Game).')
+    if (!this.cfg?.enabled) throw new Error('Path of Building is turned off in settings (Path of Building page)')
+    if (!this.cfg.pobDir && await this.pob2Prepare()) this.configure(this.rawCfg)
+    if (!this.cfg?.pobDir) throw new Error('Path of Building (PoE2) is needed for this: Settings → Path of Building → Path of Building (PoE2) → Open (downloads it once).')
+    try {
+      return parseBuildPlannerExportReply(await this.call('buildPlannerExport', { xml, name: name.slice(0, 100) }, 60_000))
+    } finally {
+      this.loadedKey = null
+      this.loadedBuild = null
+      this.appliedLoadout = ''
+      this.sentGearAt = 0
+      this.pobHasGear = false
+      this.fileGearKey = ''
+    }
   }
 
   // Start PoB if needed and make sure it holds the current active build

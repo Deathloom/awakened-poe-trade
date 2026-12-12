@@ -164,3 +164,44 @@ export function importSummary (rel: string, rep: BuildPlannerReport, opened = tr
   parts.push('Items in these files are text only: they are on each slot as a note.')
   return parts.join(' ')
 }
+
+// Deathloom fork (12 Dec 2026, Gerhard: "build a build planner file based on a POB build"):
+// the other way round. PoB-PoE2's headless server turns a PoB-PoE2 build into in-game
+// Build Planner files (fork BuildExportPoE2.ExportAll: one per loadout, else per tree);
+// Orbhoarder checks them here and writes them to PoE2's BuildPlanner folder.
+export interface BuildPlannerOutFile { fileName: string, text: string }
+export const MAX_EXPORT_FILES = 30
+export const MAX_PICKED_BUILD_BYTES = 32 * 1024 * 1024
+
+// A safe Windows file name ending in .build (no folders, reserved names or characters)
+export function plannerFileName (name: string): string {
+  let base = baseName(String(name)).replace(/\.build$/i, '')
+  base = base.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').replace(/^\.+/, '')
+  if (!base || /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base)) base = 'Build'
+  return Array.from(base).slice(0, 120).join('') + '.build'
+}
+
+// PoB's reply -> checked files (JSON objects with a name, at most MAX_FILE_BYTES each)
+export function parseBuildPlannerExportReply (reply: unknown): BuildPlannerOutFile[] {
+  const r = (reply != null && typeof reply === 'object') ? reply as Record<string, unknown> : {}
+  const list = Array.isArray(r.files) ? r.files : []
+  const files: BuildPlannerOutFile[] = []
+  for (const f of list.slice(0, MAX_EXPORT_FILES)) {
+    const o = (f != null && typeof f === 'object') ? f as Record<string, unknown> : {}
+    const text = typeof o.text === 'string' ? o.text : ''
+    if (!text || Buffer.byteLength(text, 'utf8') > MAX_FILE_BYTES) continue
+    let parsed: unknown
+    try { parsed = JSON.parse(text) } catch { continue }
+    if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed) || typeof (parsed as { name?: unknown }).name !== 'string') continue
+    files.push({ fileName: plannerFileName(typeof o.fileName === 'string' ? o.fileName : 'Build'), text })
+  }
+  if (!files.length) throw new Error('Path of Building (PoE2) did not return any Build Planner files.')
+  return files
+}
+
+// "Saved 3 files to …" for the player
+export function exportSummary (folderLabel: string, written: string[]): string {
+  const names = written.map(n => n.replace(/\.build$/i, ''))
+  const shown = names.slice(0, 6).join(', ') + (names.length > 6 ? ', …' : '')
+  return `Saved ${written.length} Build Planner file${written.length === 1 ? '' : 's'} to ${folderLabel}: ${shown}. Path of Exile 2 picks up new files in that folder by itself; open the Build Planner in game to choose one.`
+}

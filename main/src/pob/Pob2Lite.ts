@@ -15,7 +15,7 @@ import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { syncPob, readLocalManifest, type FetchFn } from './PobDownload'
 import { APP_DOCS_FOLDER } from './defaults'
-import { readBuildPlannerFiles, importedBuildName, importSummary, MAX_PICKED_BYTES, type BuildPlannerFile, type BuildPlannerReport } from './build-planner'
+import { readBuildPlannerFiles, importedBuildName, importSummary, exportSummary, plannerFileName, MAX_PICKED_BYTES, MAX_PICKED_BUILD_BYTES, type BuildPlannerFile, type BuildPlannerReport, type BuildPlannerOutFile } from './build-planner'
 import { POB2_PIN, POB2_RAW_BASE, POB2_EXE_NAMES, POB2_VERSION, POB2_HELPER_FILES, pob2HelperUrl, pob2BuildsDir, parsePob2Paste } from './pob2-pin'
 
 export function pob2Dir (): string {
@@ -71,6 +71,10 @@ export class Pob2Lite {
   convertBuildPlanner: (files: BuildPlannerFile[]) => Promise<{ xml: string, report: BuildPlannerReport }> =
     async () => { throw new Error('Not ready yet') }
 
+  // Deathloom fork (12 Dec 2026): a PoB-PoE2 build -> Build Planner files (set by main.ts)
+  exportBuildPlanner: (xml: string, name: string) => Promise<BuildPlannerOutFile[]> =
+    async () => { throw new Error('Not ready yet') }
+
   constructor (
     private server: ServerEvents,
     private logger: Logger
@@ -88,6 +92,7 @@ export class Pob2Lite {
       if (e.op === 'open') void this.open()
       else if (e.op === 'import') void this.open(typeof e.text === 'string' ? e.text : '')
       else if (e.op === 'importFile') void this.importFile()
+      else if (e.op === 'exportFile') void this.exportFile()
       else this.publish()
     })
   }
@@ -218,6 +223,57 @@ export class Pob2Lite {
       this.publish({ error: `Couldn't import that file: ${(err as Error).message}`, message: undefined })
     } finally {
       this.importing = false
+    }
+  }
+
+  // Deathloom fork (12 Dec 2026, Gerhard: "build a build planner file based on a POB build"):
+  // the player picks a PoB-PoE2 build (.xml); PoB-PoE2's headless server makes one in-game
+  // Build Planner file per loadout (else per passive tree), written to PoE2's own
+  // "Documents\My Games\Path of Exile 2\BuildPlanner" folder, never over an existing file.
+  private exporting = false
+  async exportFile () {
+    if (this.exporting) return
+    this.exporting = true
+    try {
+      const picked = await dialog.showOpenDialog({
+        title: 'Pick a Path of Building (PoE2) build to save as Build Planner files',
+        defaultPath: pob2BuildsFolder(),
+        properties: ['openFile'],
+        filters: [{ name: 'Path of Building (PoE2) builds', extensions: ['xml'] }]
+      })
+      const file = picked.filePaths[0]
+      if (picked.canceled || !file) return
+      const stat = await fs.promises.stat(file)
+      if (!stat.isFile() || stat.size > MAX_PICKED_BUILD_BYTES) throw new Error('That file is too large for a build.')
+      const xml = (await fs.promises.readFile(file, 'utf8')).replace(/^\uFEFF/, '')
+      if (!/<PathOfBuilding2[\s>]/.test(xml.slice(0, 4096))) {
+        throw new Error('That is not a Path of Building (PoE2) build. PoE1 builds can\'t go in PoE2\'s Build Planner.')
+      }
+      this.publish({ error: undefined, message: 'Making Build Planner files…' })
+      if (!await this.ensure()) throw new Error('Path of Building (PoE2) isn\'t ready: open it once from Settings → Path of Building.')
+      const files = await this.exportBuildPlanner(xml, path.basename(file).replace(/\.xml$/i, ''))
+      const folder = path.join(app.getPath('documents'), 'My Games', 'Path of Exile 2', 'BuildPlanner')
+      await fs.promises.mkdir(folder, { recursive: true })
+      const written: string[] = []
+      for (const f of files) {
+        const base = plannerFileName(f.fileName).replace(/\.build$/i, '')
+        for (let n = 1; n < 100; n++) {
+          const name = n === 1 ? `${base}.build` : `${base} (${n}).build`
+          try {
+            await fs.promises.writeFile(path.join(folder, name), f.text, { encoding: 'utf8', flag: 'wx' })
+            written.push(name)
+            break
+          } catch (err) {
+            if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
+          }
+        }
+      }
+      this.logger.write(`info [PoB PoE2] Build Planner export: ${written.length} files`)
+      this.publish({ error: undefined, message: exportSummary(path.join('Documents', 'My Games', 'Path of Exile 2', 'BuildPlanner'), written) })
+    } catch (err) {
+      this.publish({ error: `Couldn't make Build Planner files: ${(err as Error).message}`, message: undefined })
+    } finally {
+      this.exporting = false
     }
   }
 

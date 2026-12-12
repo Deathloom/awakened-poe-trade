@@ -86,3 +86,25 @@ test('build planner: PoB reply is checked', () => {
   assert.match(b.importSummary('Imported\\X.xml', r.report, false), /open it from Path of Building/)
   assert.equal(b.gemLabel('Metadata/Items/Gems/SupportGemRageThree'), 'Rage III')
 })
+
+test('build planner export: PoB reply checked, file names made safe', () => {
+  assert.equal(b.plannerFileName('..\\..\\Windows\\evil.build'), 'evil.build')
+  assert.equal(b.plannerFileName('Cyclone: Lvl 1-23?'), 'Cyclone- Lvl 1-23-.build')
+  assert.equal(b.plannerFileName('CON'), 'Build.build')
+  assert.equal(b.plannerFileName('...'), 'Build.build')
+  assert.equal(b.plannerFileName('x'.repeat(300)).length, 126)
+  const files = b.parseBuildPlannerExportReply({
+    files: [
+      { fileName: 'Cyclone - Endgame.build', text: build('Cyclone - Endgame') },
+      { fileName: 'bad.build', text: 'not json' },
+      { fileName: 'array.build', text: '[1]' },
+      { fileName: '../up.build', text: build('Up') },
+    ]
+  })
+  assert.deepEqual(files.map(f => f.fileName), ['Cyclone - Endgame.build', 'up.build'])
+  assert.throws(() => b.parseBuildPlannerExportReply({ files: [] }), /did not return/)
+  assert.throws(() => b.parseBuildPlannerExportReply(null), /did not return/)
+  const line = b.exportSummary('Documents\\My Games\\Path of Exile 2\\BuildPlanner', ['A.build', 'B (2).build'])
+  assert.match(line, /Saved 2 Build Planner files/)
+  assert.match(line, /A, B \(2\)/)
+})

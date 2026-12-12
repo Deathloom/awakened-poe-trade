@@ -23,6 +23,11 @@
         @click="importFile()"><i class="fas fa-file-import mr-1" />Open Build Planner file…</button>
       <span class="text-gray-500 text-sm">.build or Mobalytics .zip: becomes a PoB build (one loadout per file) in your builds' Imported folder</span>
     </div>
+    <div class="flex items-center gap-2 mt-1">
+      <button class="btn shrink-0" :disabled="busy" title="For guides without Build Planner files (maxroll and others): import the guide into PoB first, save it, then pick it here"
+        @click="exportFile()"><i class="fas fa-file-export mr-1" />Save as Build Planner files…</button>
+      <span class="text-gray-500 text-sm">A PoB build becomes in-game Build Planner files (one per loadout, or per passive tree) in Documents\My Games\Path of Exile 2\BuildPlanner</span>
+    </div>
     <template v-if="busy && st">
       <div class="h-2 rounded bg-gray-700 overflow-hidden my-1">
         <div class="h-full bg-blue-500 transition-all" :style="{ width: pct + '%' }" />
@@ -58,6 +63,11 @@ function open () {
 function importFile () {
   if (busy.value) return
   Host.sendEvent({ name: 'CLIENT->MAIN::pob2', payload: { op: 'importFile' } })
+}
+
+function exportFile () {
+  if (busy.value) return
+  Host.sendEvent({ name: 'CLIENT->MAIN::pob2', payload: { op: 'exportFile' } })
 }
 
 function importBuild () {
