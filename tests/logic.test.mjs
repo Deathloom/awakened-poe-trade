@@ -1227,6 +1227,67 @@ test('proxy cache: only poe.ninja dense overview GETs are cached', () => {
   assert.equal(ok('GET', 'x@poe.ninja/poe1/api/economy/current/dense/overviews'), false)
 })
 
+// review item 9: GGG's PoE2 trade item / stat lists, kept 2 h for all windows
+test('proxy cache: only the two exact PoE2 trade data GETs are shared game data', () => {
+  const ok = pc.isSharedGameDataRequest
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/items'), true)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/stats'), true)
+  // other methods
+  assert.equal(ok('POST', 'www.pathofexile.com/api/trade2/data/items'), false)
+  assert.equal(ok('HEAD', 'www.pathofexile.com/api/trade2/data/stats'), false)
+  assert.equal(ok(undefined, 'www.pathofexile.com/api/trade2/data/items'), false)
+  // PoE1 trade data and other trade2 paths stay uncached
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade/data/items'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade/data/stats'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/leagues'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/static'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/filters'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/search/Standard'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/fetch/abc?query=x'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/items/'), false)
+  // query strings, fragments, traversal, encoding, case
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/items?x=1'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/items#x'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/x/../items'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/%69tems'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/API/trade2/data/items'), false)
+  // other hosts, ports, user info
+  assert.equal(ok('GET', 'ru.pathofexile.com/api/trade2/data/items'), false)
+  assert.equal(ok('GET', 'pathofexile.com/api/trade2/data/items'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com.evil.com/api/trade2/data/items'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com:443/api/trade2/data/items'), false)
+  assert.equal(ok('GET', 'x@www.pathofexile.com/api/trade2/data/items'), false)
+  assert.equal(ok('GET', ''), false)
+  // and they are not poe.ninja lists (no price alerts, poe.ninja status or last good copy)
+  assert.equal(pc.isCacheableProxyRequest('GET', 'www.pathofexile.com/api/trade2/data/items'), false)
+  assert.equal(pc.isCacheableProxyRequest('GET', 'www.pathofexile.com/api/trade2/data/stats'), false)
+})
+
+test('proxy cache: PoE2 trade data kept 2 h, 200s only, one download for all windows', async () => {
+  assert.equal(pc.GAME_DATA_CACHE_TTL_MS, 2 * 60 * 60 * 1000)
+  let t = 0
+  const cache = new pc.ResponseCache(pc.GAME_DATA_CACHE_TTL_MS, pc.GAME_DATA_CACHE_MAX_ENTRIES, () => t)
+  const res = (statusCode, body) => ({ statusCode, statusMessage: '', headers: {}, body: new TextEncoder().encode(body) })
+  const key = 'www.pathofexile.com/api/trade2/data/items'
+  let loads = 0
+  const load = (r) => () => { loads++; return new Promise(resolve => setTimeout(() => resolve(r), 5)) }
+  // a Cloudflare check or rate limit is passed on, not kept
+  assert.equal((await cache.fetch(key, load(res(403, 'cf')))).statusCode, 403)
+  assert.equal((await cache.fetch(key, load(res(429, 'slow')))).statusCode, 429)
+  assert.equal(loads, 2)
+  // three windows at once: one download
+  const got = await Promise.all([1, 2, 3].map(() => cache.fetch(key, load(res(200, 'items')))))
+  assert.equal(loads, 3)
+  assert.ok(got.every(g => g === got[0]))
+  // still kept just before 2 h, downloaded again at 2 h
+  t = pc.GAME_DATA_CACHE_TTL_MS - 1
+  assert.equal(await cache.fetch(key, load(res(200, 'x'))), got[0])
+  assert.equal(loads, 3)
+  t = pc.GAME_DATA_CACHE_TTL_MS
+  await cache.fetch(key, load(res(200, 'new')))
+  assert.equal(loads, 4)
+})
+
 test('proxy cache: keeps 200s for the TTL, bounded size, shares one download', async () => {
   let t = 0
   const cache = new pc.ResponseCache(1000, 2, () => t)
