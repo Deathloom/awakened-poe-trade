@@ -81,6 +81,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Path of Building (PoE2) moves to fork release aac25ec, which adds the PoE2 crafting data, so Craft → Crafting simulator works in PoE2. Orbhoarder updates PoB-PoE2 by itself (a few files). (#555)
 - **Sign in with Discord for build sharing** (PoE1 + PoE2): friends with the Orbhoarder role in the group's Discord server can Pull / Push builds and use the trade board without a GitHub account, through Orbhoarder's own login service. GitHub sign-in stays available ("Use GitHub instead"). Turns on with the next Path of Building update, which keeps the Discord sign-in apart from the PoB window's own. (#556)
 - Build Planner files in one click (PoE2): a save button next to Build on the Build panel saves the build you have picked as Build Planner files, with no file dialog. The Settings button (now "Build file → Build Planner files…") is for any other build file; its dialog said Open, which read as opening a file. (#558)
+- Path of Building (PoE1 and PoE2) moves to the fork releases that keep Orbhoarder's Discord sign-in apart from the PoB window's own, so Sign in with Discord for build sharing works. Orbhoarder updates PoB by itself. (#559)
 
 ## [1.0.108] - 2026-12-04
 
