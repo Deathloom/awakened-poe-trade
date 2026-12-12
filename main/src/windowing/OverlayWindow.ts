@@ -56,6 +56,15 @@ export class OverlayWindow {
     ]))
 
     this.window.webContents.on('before-input-event', this.handleExtraCommands)
+    // Deathloom fork (12 Dec 2026): a crashed overlay page left an empty see-through window that
+    // still took focus on Shift+Space ("overlay opens but isn't visible"). Log it and load the page again.
+    this.window.webContents.on('render-process-gone', (_e, details) => {
+      if (details.reason === 'clean-exit') return
+      this.logger.write(`error [Overlay] page stopped (${details.reason}, code ${details.exitCode}): reloading`)
+      setTimeout(() => {
+        if (this.window && !this.window.isDestroyed()) this.window.webContents.reload()
+      }, 1000)
+    })
     this.window.webContents.on('did-attach-webview', (_, webviewWebContents) => {
       webviewWebContents.on('before-input-event', this.handleExtraCommands)
       // Deathloom fork: pop-ups open in the browser; the page itself only goes to web links
