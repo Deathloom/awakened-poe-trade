@@ -1848,6 +1848,8 @@ export interface CraftEssence {
   type: 'Prefix' | 'Suffix'
   group: string
   text: string[]
+  // PoE2: Perfect essences go on a rare and remove a random mod first
+  perfect?: boolean
 }
 export interface CraftPool {
   base: string
@@ -1857,6 +1859,10 @@ export interface CraftPool {
   maxAffixes: number
   mods: CraftMod[]
   essences: CraftEssence[]
+  // PoE2 (13 Dec 2026): the desecrated mods an Abyssal bone can add, and which bone
+  game?: 'poe2'
+  desecrated?: CraftMod[]
+  bone?: string
 }
 
 type IpcPobCraftRequest =

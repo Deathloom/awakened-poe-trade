@@ -1441,10 +1441,18 @@ export class PobImpact {
   // Deathloom fork: crafting simulator (Craft tab): bases, or the mod pool of one
   async craft (req: { base?: string, ilvl?: number, influences?: string[] }): Promise<Record<string, unknown>> {
     const list = (v: unknown): any[] => Array.isArray(v) ? v : []
+    // PoE2 (13 Dec 2026): older PoB-PoE2 copies have the PoE1 crafting code, which fails there
+    const poe2Check = () => {
+      if (this.game === 'poe2' && !pobSupports(this.caps, 'craftMods.poe2')) {
+        throw new Error('The PoE2 crafting simulator comes with the next Path of Building (PoE2) update. Orbhoarder installs it by itself once it is out.')
+      }
+    }
     if (typeof req.base !== 'string' || !req.base) {
       const reply = await this.call('craftBases')
+      poe2Check()
       return { bases: list(reply.bases) }
     }
+    poe2Check()
     const reply = await this.call('craftMods', {
       base: req.base.slice(0, 80),
       ilvl: Number(req.ilvl) || 84,
@@ -1458,7 +1466,14 @@ export class PobImpact {
         influences: list(reply.influences),
         maxAffixes: reply.maxAffixes,
         mods: list(reply.mods).map((m: any) => ({ ...m, text: list(m.text), tags: list(m.tags) })),
-        essences: list(reply.essences).map((e: any) => ({ ...e, text: list(e.text) }))
+        essences: list(reply.essences).map((e: any) => ({ ...e, text: list(e.text), perfect: e.perfect === true })),
+        ...(reply.game === 'poe2'
+          ? {
+              game: 'poe2',
+              bone: typeof reply.bone === 'string' ? reply.bone.slice(0, 20) : 'Jawbone',
+              desecrated: list(reply.desecrated).map((m: any) => ({ ...m, text: list(m.text), tags: list(m.tags) }))
+            }
+          : {})
       }
     }
   }
