@@ -1,8 +1,6 @@
 // Deathloom fork: overlay widgets for the panels added in 1.0.63 (one widget
 // type each, all drawn by WidgetPanel.vue), and the bodies the HUD shows.
 import type { Component } from 'vue'
-import type { WidgetSpec } from './interfaces'
-import type { Widget as WidgetT, Anchor } from './widgets'
 import { LazyPobTreeMap as PobTreeMap } from '../pob/LazyPobPanels'
 import AtlasTreeMap from '../atlas/LazyAtlasTreeMap'
 import {
@@ -50,20 +48,4 @@ for (const p of EXTRA_PANELS) {
   const b: PanelBody = { panel: p.panel, label: p.label, icon: p.icon, ...BODIES[p.panel] }
   PANEL_BODY_BY_PANEL[p.panel] = b
   if (p.widget) PANEL_BODIES[p.widget] = b
-}
-
-export function panelWidgetSpecs (): WidgetSpec[] {
-  return EXTRA_PANELS.filter(p => p.widget).map((p, i) => ({
-    type: p.widget,
-    instances: 'single',
-    initInstance: (): WidgetT & { anchor: Anchor } => ({
-      wmId: 0,
-      wmType: p.widget,
-      wmTitle: `{icon=${p.icon}}`,
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: ['invisible-on-blur'],
-      anchor: { pos: 'tc', x: 40 + i * 4, y: 12 + i * 2 }
-    })
-  }))
 }

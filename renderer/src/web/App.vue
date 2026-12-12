@@ -16,7 +16,6 @@ const DesktopApp = defineAsyncComponent(async () => await import('./desktop/Desk
 import { IS_HUD, IS_DESKTOP } from './hud/is-hud'
 import { Host } from './background/IPC'
 import { AppConfig, saveConfig, pushHostConfig } from './Config'
-import { openTradeSearch, openPriceCheck } from './pob/gear-actions'
 
 // Deathloom fork: the HUD window was dragged; the overlay owns the settings file
 // (only the overlay window does these, not the HUD or desktop window)
@@ -35,11 +34,14 @@ if (!IS_HUD && !IS_DESKTOP) {
     saveConfig()
   })
   // build gear panel pinned in the HUD window: Trade / price check / loadout choice
-  Host.onEvent('MAIN->CLIENT::hud-gear-action', (e) => {
+  // review item 8: gear-actions (item parser, trade query) loads when used, not in every window
+  Host.onEvent('MAIN->CLIENT::hud-gear-action', async (e) => {
     if ((e.action === 'trade' || e.action === 'upgrade') && e.text) {
+      const { openTradeSearch } = await import('./pob/gear-actions')
       const err = openTradeSearch(e.text, e.action === 'upgrade')
       if (err) console.warn('[HUD gear] ' + err)
     } else if (e.action === 'price-check' && e.text) {
+      const { openPriceCheck } = await import('./pob/gear-actions')
       openPriceCheck(e.text, { x: Math.round(window.innerWidth / 2), y: Math.round(window.innerHeight / 3) })
     } else if (e.action === 'loadouts' && e.loadouts) {
       AppConfig().pob.loadouts = e.loadouts

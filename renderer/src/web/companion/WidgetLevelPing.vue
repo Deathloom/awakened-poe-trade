@@ -34,23 +34,11 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
+import { LEVEL_PING_SPEC } from '../overlay/widget-specs'
 import type { Widget as WidgetT, Anchor } from '../overlay/widgets'
 
 export default {
-  widget: {
-    type: 'level-ping',
-    instances: 'single',
-    initInstance: (): WidgetT & { anchor: Anchor } => ({
-      wmId: 0,
-      wmType: 'level-ping',
-      wmTitle: '{icon=fa-arrow-circle-up}',
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: ['menu::skip'],
-      anchor: { pos: 'tl', x: 2, y: 30 }
-    })
-  } satisfies WidgetSpec
+  widget: LEVEL_PING_SPEC
 }
 </script>
 

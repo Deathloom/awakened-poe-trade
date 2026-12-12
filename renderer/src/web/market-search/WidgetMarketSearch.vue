@@ -8,27 +8,10 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
-import type { Widget as WidgetT, Anchor } from '../overlay/widgets'
-
-export interface MarketSearchWidget extends WidgetT {
-  anchor: Anchor
-}
+import { MARKET_SEARCH_SPEC, type MarketSearchWidget } from '../overlay/widget-specs'
 
 export default {
-  widget: {
-    type: 'market-search',
-    instances: 'single',
-    initInstance: (): MarketSearchWidget => ({
-      wmId: 0,
-      wmType: 'market-search',
-      wmTitle: '{icon=fa-search-dollar}',
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: ['invisible-on-blur'],
-      anchor: { pos: 'tc', x: 50, y: 10 }
-    })
-  } satisfies WidgetSpec
+  widget: MARKET_SEARCH_SPEC
 }
 </script>
 
