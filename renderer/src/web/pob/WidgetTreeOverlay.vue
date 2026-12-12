@@ -38,22 +38,10 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
-import type { Widget as WidgetT } from '../overlay/widgets'
+import { TREE_OVERLAY_SPEC } from '../overlay/widget-specs'
 
 export default {
-  widget: {
-    type: 'tree-overlay',
-    instances: 'single',
-    initInstance: (): WidgetT => ({
-      wmId: 0,
-      wmType: 'tree-overlay',
-      wmTitle: '{icon=fa-project-diagram}',
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: []
-    })
-  } satisfies WidgetSpec
+  widget: TREE_OVERLAY_SPEC
 }
 </script>
 

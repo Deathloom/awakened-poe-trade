@@ -37,23 +37,11 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
+import { DEATH_RECAP_SPEC } from '../overlay/widget-specs'
 import type { Widget as WidgetT, Anchor } from '../overlay/widgets'
 
 export default {
-  widget: {
-    type: 'death-recap',
-    instances: 'single',
-    initInstance: (): WidgetT & { anchor: Anchor } => ({
-      wmId: 0,
-      wmType: 'death-recap',
-      wmTitle: '{icon=fa-skull}',
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: ['menu::skip'],
-      anchor: { pos: 'tc', x: 50, y: 12 }
-    })
-  } satisfies WidgetSpec
+  widget: DEATH_RECAP_SPEC
 }
 </script>
 

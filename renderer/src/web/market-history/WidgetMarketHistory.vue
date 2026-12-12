@@ -6,27 +6,10 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
-import type { Widget as WidgetT, Anchor } from '../overlay/widgets'
-
-export interface MarketHistoryWidget extends WidgetT {
-  anchor: Anchor
-}
+import { MARKET_HISTORY_SPEC, type MarketHistoryWidget } from '../overlay/widget-specs'
 
 export default {
-  widget: {
-    type: 'market-history',
-    instances: 'single',
-    initInstance: (): MarketHistoryWidget => ({
-      wmId: 0,
-      wmType: 'market-history',
-      wmTitle: '{icon=fa-chart-line}',
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: ['invisible-on-blur'],
-      anchor: { pos: 'tl', x: 40, y: 15 }
-    })
-  } satisfies WidgetSpec
+  widget: MARKET_HISTORY_SPEC
 }
 </script>
 

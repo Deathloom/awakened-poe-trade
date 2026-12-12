@@ -6,27 +6,10 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
-import type { Widget as WidgetT, Anchor } from '../overlay/widgets'
-
-export interface TradeCompanionWidget extends WidgetT {
-  anchor: Anchor
-}
+import { TRADE_COMPANION_SPEC, type TradeCompanionWidget } from '../overlay/widget-specs'
 
 export default {
-  widget: {
-    type: 'trade-companion',
-    instances: 'single',
-    initInstance: (): TradeCompanionWidget => ({
-      wmId: 0,
-      wmType: 'trade-companion',
-      wmTitle: '{icon=fa-handshake}',
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: ['invisible-on-blur'],
-      anchor: { pos: 'tr', x: 98, y: 20 }
-    })
-  } satisfies WidgetSpec
+  widget: TRADE_COMPANION_SPEC
 }</script>
 
 <script setup lang="ts">

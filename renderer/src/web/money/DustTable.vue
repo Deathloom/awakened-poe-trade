@@ -74,16 +74,20 @@ function set (patch: Partial<DustSettings>) {
   settings.value = clampSettings({ ...settings.value, ...patch })
 }
 
-// uniques with a disenchant value, read once from the app's item data
-const uniques: DustUnique[] = []
-for (const u of ITEMS_ITERATOR('"disenchantValue"')) {
-  const v = u.unique?.disenchantValue
-  if (u.namespace !== 'UNIQUE' || !u.unique || v == null) continue
-  uniques.push({ refName: u.refName, name: u.name, base: u.unique.base, disenchantValue: v })
-}
+// uniques with a disenchant value, read once from the app's item data (a computed:
+// review item 8, a window may load that data only when this is first shown)
+const uniques = computed(() => {
+  const out: DustUnique[] = []
+  for (const u of ITEMS_ITERATOR('"disenchantValue"')) {
+    const v = u.unique?.disenchantValue
+    if (u.namespace !== 'UNIQUE' || !u.unique || v == null) continue
+    out.push({ refName: u.refName, name: u.name, base: u.unique.base, disenchantValue: v })
+  }
+  return out
+})
 
 const query = ref('')
-const rows = computed(() => dustRows(uniques, props.items, settings.value))
+const rows = computed(() => dustRows(uniques.value, props.items, settings.value))
 const shown = computed(() => {
   const words = query.value.toLowerCase().split(/\s+/).filter(Boolean)
   const list = words.length

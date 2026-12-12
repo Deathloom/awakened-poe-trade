@@ -58,6 +58,7 @@ export interface PobHudConfig {
   opaque: boolean
   // Deathloom fork (idea 16 step 2, test): all pinned panels in one see-through
   // window over the game instead of one window each. Off/absent = one window each.
+  // On in new settings (review item 8); saved settings without it stay off.
   sharedWindow?: boolean
   // 30-100
   opacity: number
