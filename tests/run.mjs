@@ -24,6 +24,7 @@ const MODULES = {
   'proxy-headers': 'main/src/proxy-headers.ts',
   'strip-key': 'renderer/src/web/strip-key.ts',
   'ninja-poe2': 'renderer/src/poe2/web/background/ninja-poe2.ts',
+  'ninja-poe2-lists': 'renderer/src/poe2/web/background/ninja-poe2-lists.ts',
   'trade-cache': 'renderer/src/web/price-check/trade/Cache.ts',
   'listing-quality': 'renderer/src/web/price-check/trade/listing-quality.ts',
   'claude-link': 'renderer/src/web/price-check/claude-link/claude-link.ts',
