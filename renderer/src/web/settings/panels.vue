@@ -2,7 +2,7 @@
   <!-- Deathloom fork: where the app's panels show (overlay, over the game, Orbhoarder window) -->
   <div class="max-w-2xl p-2">
     <div class="text-gray-500 text-sm mb-2">
-      Panel hotkeys are in Settings → Hotkeys.
+      Panel hotkeys are in Settings → Hotkeys; the trade companion's chat buttons (copy or send) in Settings → Chat.
     </div>
     <div class="mb-2">
       <div class="mb-1">Where panels show</div>
@@ -32,20 +32,22 @@
     <div class="mt-6 mb-2">
       <div class="mb-1">Show while playing</div>
       <div class="text-gray-500 text-sm mb-2">
-        Pinned panels stay on screen while the game has focus, in a small window of their own that never
+        Panels set to <b>In game</b> above are pinned: they stay on screen while the game has focus, in a small window of their own that never
         takes focus from the game. Drag the grip at the top to move it. Unpinned panels only show with
         the overlay active (Shift+Space). If the game crashes with a panel pinned, try "Solid background",
         and make sure the game's Display mode is <b>Windowed Fullscreen</b>.
       </div>
-      <table class="mb-2">
+      <!-- review 12 Dec 2026: pinning is the In game column above (it was here too) -->
+      <table v-if="HUD_PANELS.some(p => pob.hud[p.key])" class="mb-2">
         <tr class="text-gray-500 text-sm">
-          <td class="pr-4"></td><td class="pr-4">Pinned</td><td>Clicks go through while playing</td>
+          <td class="pr-4">Pinned</td><td>Clicks go through while playing</td>
         </tr>
-        <tr v-for="p of HUD_PANELS" :key="p.key">
-          <td class="pr-4 py-0.5">{{ p.label }} <span class="text-gray-500 text-sm">({{ hotkeyOf(p) || 'no hotkey' }})</span></td>
-          <td class="pr-4"><ui-toggle :modelValue="Boolean(pob.hud[p.key])" @update:modelValue="v => { pob.hud[p.key] = v }" /></td>
-          <td><ui-toggle v-if="pob.hud[p.key]" v-model="pob.hud.clickThroughPanels[p.key]" /></td>
-        </tr>
+        <template v-for="p of HUD_PANELS" :key="p.key">
+          <tr v-if="pob.hud[p.key]">
+            <td class="pr-4 py-0.5">{{ p.label }} <span class="text-gray-500 text-sm">({{ hotkeyOf(p) || 'no hotkey' }})</span></td>
+            <td><ui-toggle v-model="pob.hud.clickThroughPanels[p.key]" /></td>
+          </tr>
+        </template>
       </table>
       <div class="text-gray-500 text-sm mb-2">
         Pinned panels start closed: open and close them with their hotkey. Clicks going through means you can't
@@ -60,7 +62,7 @@
       <div class="text-gray-500 text-sm mb-2">
         Uses less memory with several panels pinned. Clicks outside a panel go to the game; panels set to let clicks
         through still do. Always see-through. If clicks stop reaching the game or a panel, turn this off.
-        <template v-if="!HUD_PANELS.some(p => pob.hud[p.key])">Pin a panel in the table above to use it.</template>
+        <template v-if="!HUD_PANELS.some(p => pob.hud[p.key])">Pin a panel (In game, above) to use it.</template>
       </div>
       <template v-if="HUD_PANELS.some(p => pob.hud[p.key])">
         <ui-toggle v-if="!pob.hud.sharedWindow" v-model="pob.hud.opaque" class="mb-1">Solid background (no see-through window)</ui-toggle>
@@ -92,18 +94,6 @@
         <span v-if="applied === p.name" class="text-green-400 text-sm">put back</span>
         <button type="button" class="ui-btn" @click="applyPresetNow(p)">Use</button>
         <button type="button" class="ui-btn" title="Delete this preset" @click="deletePreset(p.name)"><i class="fas fa-trash-alt" /></button>
-      </div>
-    </div>
-
-    <div class="mt-6 mb-2">
-      <div class="mb-1">Chat buttons (trade companion)</div>
-      <select v-model="pob.chatButtons" class="rounded bg-gray-900 px-1">
-        <option value="copy">Copy the command (paste it in chat yourself)</option>
-        <option value="send">Send it to game chat</option>
-      </select>
-      <div class="text-gray-500 text-sm mt-1">
-        Send: each click focuses the game and sends exactly one chat command (e.g. <code>/invite name</code>),
-        the same as a chat hotkey. Nothing is ever sent without a click.
       </div>
     </div>
 

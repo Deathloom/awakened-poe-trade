@@ -124,7 +124,7 @@ import CommandPalette from '../palette/CommandPalette.vue'
 import UndoToast from '../undo/UndoToast.vue'
 import ProblemDot from '../problems/ProblemDot.vue'
 import { DEFAULT_PALETTE_KEY, keyMatches, routeOf } from '../palette/palette-index'
-import { allSubTabs } from './tabs'
+import { allSubTabs, movedSubTab } from './tabs'
 import { layoutPref, layoutMode, setLayoutPref, useLayoutPhase } from './all-layout'
 import type { LayoutPref } from './layout-phase'
 import PriceAlertBanner from '../market-history/PriceAlertBanner.vue'
@@ -175,8 +175,9 @@ function isView (v: string) { return VIEWS.some(x => x.key === v) }
 function viewFromHotkey (v: string) {
   // Jump to anything from over the game: 'view/sub', 'settings/<page>', 'tool/<id>'
   if (v.includes('/')) { goTo(v); return }
-  const r = resolveView(v, isView)
-  if (!r) return
+  const r0 = resolveView(v, isView)
+  if (!r0) return
+  const r = movedSubTab(r0.view, r0.sub)
   if (r.sub) setSub(r.view, r.sub)
   setView(r.view as View)
 }
@@ -197,8 +198,9 @@ function goTo (go: string) {
   if (!r) return
   if (r.helpKey) { openHelpFor(r.helpKey); return }
   if (r.settingsPage) settingsPageRequest.value = r.settingsPage
-  if (r.sub) setSub(r.view, r.sub)
-  setView(r.view as View)
+  const m = movedSubTab(r.view, r.sub)
+  if (m.sub) setSub(m.view, m.sub)
+  setView(m.view as View)
 }
 function onPaletteKey (e: KeyboardEvent) {
   if (e.repeat || !keyMatches(paletteKey.value, e)) return
@@ -213,7 +215,11 @@ watch(viewRequest, (v) => {
   if (!v) return
   viewRequest.value = null
   const [top, sub] = v.split('/')
-  if (sub && isView(top)) { setSub(top, sub); setView(top as View) } else viewFromHotkey(top)
+  if (sub && isView(top)) {
+    const m = movedSubTab(top, sub)
+    if (m.sub) setSub(m.view, m.sub)
+    setView(m.view as View)
+  } else viewFromHotkey(top)
 })
 const askedView = new URLSearchParams(window.location.search).get('view')
 if (askedView) viewFromHotkey(askedView)

@@ -14,8 +14,8 @@ export interface SubTabDef { id: string, label: string, icon?: string, title?: s
 // place: view-route.ts
 export const VIEWS = [
   { key: 'overview', label: 'All', icon: 'fa-th-large', title: 'Everything at once: Levelling, Mapping or Trader layout' },
-  { key: 'levelling', label: 'Levelling', icon: 'fa-route', title: "Campaign guide, quest gems, gem swaps, the next passives, today's Lab and bench recipes" },
-  { key: 'mapping', label: 'Mapping', icon: 'fa-globe', title: 'Atlas tree, This session (map timer, loot), Map mods, Farming (profit per hour) and Loot split' },
+  { key: 'levelling', label: 'Levelling', icon: 'fa-route', title: "Campaign guide, quest gems, gem swaps, the next passives and today's Lab" },
+  { key: 'mapping', label: 'Mapping', icon: 'fa-globe', title: 'Atlas tree, This session (map timer, loot), Map mods, Farming and advisor (profit per hour, Top 3 strategies) and Loot split' },
   { key: 'build', label: 'Build', icon: 'fa-hammer', title: 'Gear, gems and tree of the active build, Build progress and Get a build' },
   { key: 'craft', label: 'Craft', icon: 'fa-flask', title: "Crafting simulator, Divine Orb re-roll odds, crafting costs, timeless jewel explorer and jewel finders (Megalomaniac, Watcher's Eye, Forbidden pair)" },
   { key: 'market', label: 'Market', icon: 'fa-chart-line', title: 'Prices: watched items, all poe.ninja prices, shopping and sell lists, bulk sell' },
@@ -30,15 +30,18 @@ export type ViewKey = typeof VIEWS[number]['key']
 
 export const LEVELLING_TABS = [
   { id: 'guide', label: 'Guide', icon: 'fa-route', title: 'Campaign guide, quest gems, gem swaps and the next passives' },
-  { id: 'lab', label: 'Lab', icon: 'fa-dungeon', title: "Today's labyrinth layouts on poelab.com (community site, shown as-is) and your run checklist", poe1Only: true },
-  { id: 'bench', label: 'Bench recipes', icon: 'fa-hammer', title: 'Crafting bench recipes to pick up on the campaign, by act (also Reference → Recipes)', poe1Only: true }
+  { id: 'lab', label: 'Lab', icon: 'fa-dungeon', title: "Today's labyrinth layouts on poelab.com (community site, shown as-is) and your run checklist", poe1Only: true }
+  // review 12 Dec 2026: Bench recipes went (Reference → Recipes, Cheat sheets and the All tab
+  // panel have them); a saved or linked Levelling → Bench opens Reference → Recipes (MOVED_SUBS)
 ] as const satisfies readonly SubTabDef[]
 
 export const MAPPING_TABS = [
   { id: 'atlas', label: 'Atlas tree', icon: 'fa-globe', title: 'Your atlas tree builds: step along one, edit and share', poe1Only: true },
   { id: 'session', label: 'This session', icon: 'fa-stopwatch', title: 'Map timer, maps run and loot this session' },
   { id: 'mods', label: 'Map mods', icon: 'fa-skull-crossbones', title: 'Map mods to colour in the map check (the same as Settings → Maps)', poe1Only: true },
-  { id: 'farm', label: 'Farming', icon: 'fa-seedling', title: 'Profit per map and per hour, by strategy or league mechanic' },
+  // review 12 Dec 2026: "Farming" elsewhere (Profit panel, All tab) is the table alone;
+  // this one also has the advisor's Top 3, so its label says so (id kept for saved places)
+  { id: 'farm', label: 'Farming and advisor', icon: 'fa-seedling', title: "Profit per map and per hour, by strategy or league mechanic, under the Strategy advisor's Top 3 right now" },
   { id: 'split', label: 'Loot split', icon: 'fa-users', title: 'Party loot split: who gets what of a drop, as a line for party chat' }
 ] as const satisfies readonly SubTabDef[]
 
@@ -48,14 +51,15 @@ export const BUILD_TABS = [
   { id: 'get', label: 'Get a build', icon: 'fa-file-import', title: "Import a build, build sites for the game you play (PoE1 or PoE2) and friends' builds" }
 ] as const satisfies readonly SubTabDef[]
 
-// PoE2: the simulator, crafting costs (PoE1 crafting currency), timeless jewels and
-// finders use PoE1 data; Divine re-roll works in both
+// PoE2: the simulator, crafting costs (PoE1 crafting currency) and timeless jewels
+// use PoE1 data; Divine re-roll and the jewel finders work in both
 export const CRAFT_TABS = [
   { id: 'craft', label: 'Crafting simulator', icon: 'fa-dice', title: 'Crafting simulator: try a craft on an item step by step', poe1Only: true },
   { id: 'divine', label: 'Divine re-roll', icon: 'fa-percentage', title: 'Odds of hitting the rolls you want with Divine Orbs' },
   { id: 'costs', label: 'Crafting costs', icon: 'fa-coins', title: "Crafting currency prices with a week's trend, and what your craft costs", poe1Only: true },
   { id: 'timeless', label: 'Timeless jewels', icon: 'fa-gem', title: 'Timeless jewel explorer: seeds and what they give in your sockets', poe1Only: true },
-  { id: 'jewels', label: 'Jewel finders', icon: 'fa-search', title: "Megalomaniac, Watcher's Eye and Forbidden pair searches for your build (also Build → Progress)", poe1Only: true }
+  // review 12 Dec 2026: in PoE2 too (Megalomaniac by name), like under Build → Progress
+  { id: 'jewels', label: 'Jewel finders', icon: 'fa-search', title: "Megalomaniac, Watcher's Eye and Forbidden pair searches for your build (also Build → Progress)" }
 ] as const satisfies readonly SubTabDef[]
 
 export const MARKET_TABS = [
@@ -103,6 +107,16 @@ const STATIC_SUBS: Partial<Record<ViewKey, readonly SubTabDef[]>> = {
   trade: TRADE_TABS,
   friends: FRIENDS_TABS,
   reference: REFERENCE_TABS
+}
+
+// review 12 Dec 2026: sub-tabs that went away → where the same thing is now. A link,
+// hotkey or saved place still naming one opens the new place instead of a blank view.
+export const MOVED_SUBS: Readonly<Record<string, readonly [string, string]>> = {
+  'levelling/bench': ['reference', 'recipes']
+}
+export function movedSubTab (view: string, sub: string | undefined): { view: string, sub?: string } {
+  const to = sub ? MOVED_SUBS[`${view}/${sub}`] : undefined
+  return to ? { view: to[0], sub: to[1] } : { view, sub }
 }
 
 // every sub-tab of a top tab, both games (poe1Only marked)

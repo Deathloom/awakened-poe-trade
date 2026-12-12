@@ -216,7 +216,7 @@ watch(game, () => {
 
 async function run () {
   if (!picked.value || busy.value) return
-  if (!league.value) { error.value = 'Pick a league first (Settings → Price check).'; return }
+  if (!league.value) { error.value = 'Pick a league first (Settings → General).'; return }
   busy.value = true
   error.value = ''
   try {

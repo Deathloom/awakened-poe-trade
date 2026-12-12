@@ -18,7 +18,7 @@ export const PROGRESS: ProgressGroup[] = [
   {
     title: 'League start: at launch',
     items: [
-      { id: 'ls-league', label: 'Pick the new league for prices and trade', hint: 'Settings → Price check → League' },
+      { id: 'ls-league', label: 'Pick the new league for prices and trade', hint: 'Settings → General → League' },
       { id: 'ls-theme', label: 'Optional: follow the current league\'s look', hint: 'Settings → Appearance' },
       { id: 'ls-filter', label: "Get a loot filter for the new league (NeverSink's on FilterBlade), tune it for your build and pick it in game", hint: 'Options → UI → Loot filter' },
       { id: 'ls-buildnotes', label: "Put the filter link and the map mods you can't run in the build's notes", hint: 'Build panel → Notes' }

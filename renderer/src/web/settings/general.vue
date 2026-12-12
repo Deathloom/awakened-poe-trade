@@ -17,6 +17,7 @@
         </template>
       </div>
     </div>
+    <LeaguePicker :config="config" />
     <div class="mb-2">
       <div class="flex-1 mb-1">{{ t(':language') }}</div>
       <select v-model="language" class="p-1 rounded bg-gray-700 w-24">
@@ -136,6 +137,7 @@ import { useI18nNs } from '@/web/i18n'
 import UiRadio from '@/web/ui/UiRadio.vue'
 import UiCheckbox from '@/web/ui/UiCheckbox.vue'
 import UiToggle from '@/web/ui/UiToggle.vue'
+import LeaguePicker from './LeaguePicker.vue'
 import { Host } from '@/web/background/IPC'
 import { usePobConfig } from './pob-config'
 import { configModelValue, configProp } from './utils'
@@ -144,7 +146,7 @@ import { applyGameSwitch, isDefaultWindowTitle, type GameMode } from '@ipc/game'
 
 export default defineComponent({
   name: 'settings.general',
-  components: { UiRadio, UiCheckbox, UiToggle },
+  components: { UiRadio, UiCheckbox, UiToggle, LeaguePicker },
   props: configProp(),
   setup (props) {
     const { t } = useI18nNs('settings')

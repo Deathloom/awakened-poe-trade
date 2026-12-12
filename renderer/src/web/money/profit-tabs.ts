@@ -29,7 +29,7 @@ export const PROFIT_TABS: readonly ProfitTabDef[] = [
   { id: 'cards', label: 'Div cards', title: 'Divination card sets vs their reward (poe.ninja)', poe1Only: true },
   { id: 'dust', label: 'Disenchant', title: 'Uniques by Thaumaturgic Dust per chaos', poe1Only: true },
   { id: 'split', label: 'Loot split', title: 'Party loot split (also Mapping → Loot split in the Orbhoarder window)', panelOnly: true },
-  { id: 'farm', label: 'Farming', title: 'Profit per map and per hour (also Mapping → Farming in the Orbhoarder window)', panelOnly: true }
+  { id: 'farm', label: 'Farming', title: 'Profit per map and per hour (also Mapping → Farming and advisor in the Orbhoarder window, with the advisor\'s Top 3)', panelOnly: true }
 ]
 
 export function profitTabsFor (game: Game, where: 'tab' | 'panel'): ProfitTabDef[] {

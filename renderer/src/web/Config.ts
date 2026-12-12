@@ -593,6 +593,12 @@ function upgradeConfig (_config: Config): Config {
     delete config.pob.mapScanKey
     delete config.pob.essenceScanKey
   }
+  // Deathloom fork (review 12 Dec 2026): the default image strip was titled "Cheat sheets"
+  // with no images, next to the real Cheat sheets panel in the menu. An empty one keeps
+  // its place and becomes "Image strip"; a strip you put images in keeps its title.
+  for (const w of config.widgets) {
+    if (w.wmType === 'image-strip' && w.wmTitle === 'Cheat sheets' && !(w.images as unknown[] | undefined)?.length) w.wmTitle = 'Image strip'
+  }
   // Deathloom fork (2026-11-14): stash tracker removed (GGG rules: no login cookie in shared apps)
   config.widgets = config.widgets.filter(w => w.wmType !== 'stash-tracker')
   // Deathloom fork (2026-11-16): Stopwatch widget removed (This session has a stopwatch)

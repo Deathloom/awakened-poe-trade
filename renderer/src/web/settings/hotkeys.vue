@@ -73,6 +73,8 @@
         The other panels have no hotkey until you set one (pick keys the game doesn't use).
       </div>
       <div class="text-gray-500 text-sm">Chat command hotkeys are with their commands in Settings → Chat.</div>
+      <!-- review 12 Dec 2026: the saved search strings keep their keys where the strings are -->
+      <div class="text-gray-500 text-sm">Saved stash and vendor search strings and their hotkeys are in Build panel → Notes → Search strings.</div>
     </div>
     <!-- Deathloom fork (hotkey consolidation): one key per job, all optional; open when one is set -->
     <details class="mb-8" :open="directOpen">

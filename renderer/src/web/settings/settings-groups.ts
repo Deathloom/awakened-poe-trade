@@ -8,7 +8,6 @@ import SettingsChat from './chat.vue'
 import SettingsGeneral from './general.vue'
 import SettingsAbout from './about.vue'
 import SettingsPricecheck from '../price-check/settings-price-check.vue'
-import SettingsItemcheck from '../item-check/settings-item-check.vue'
 import SettingsDebug from './debug.vue'
 import SettingsMaps from '../map-check/settings-maps.vue'
 import SettingsPob from './pob.vue'
@@ -20,7 +19,7 @@ import SettingsLootFilter from './loot-filter.vue'
 import SettingsCallouts from './callouts.vue'
 import SettingsCredits from './credits.vue'
 import SettingsUsage from './usage.vue'
-import { pageMatches, pageText } from './settings-search'
+import { movedSettingsPage, pageMatches, pageText } from './settings-search'
 
 export interface SettingsPage {
   id: string
@@ -38,7 +37,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     pages: [
       { id: 'general', component: SettingsGeneral, src: './general.vue', keywords: 'game poe1 poe2 path of exile 2 league language client.txt folder window title overlay startup' },
       { id: 'pob', component: SettingsPob, src: './pob.vue', keywords: 'path of building pob builds folder import character impact headless' },
-      { id: 'hotkeys', component: SettingsHotkeys, src: './hotkeys.vue', keywords: 'keys shortcut keyboard ctrl alt shift space price check hotkey' },
+      { id: 'hotkeys', component: SettingsHotkeys, src: './hotkeys.vue', keywords: 'keys shortcut keyboard ctrl alt shift space price check hotkey item info wiki poedb craft of exile find in stash' },
       { id: 'switchboard', component: SettingsSwitchboard, src: './switchboard.vue', keywords: 'modules turn off disable tools presets mapper levelling leveling trader price check only clicks stuck mouse safety' }
     ]
   },
@@ -53,7 +52,6 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Checks over the game',
     pages: [
       { id: 'price', component: SettingsPricecheck, src: '../price-check/settings-price-check.vue', keywords: 'price check trade listings poe.ninja instant card bulk exchange' },
-      { id: 'item', component: SettingsItemcheck, src: '../item-check/settings-item-check.vue', keywords: 'item check wiki poedb craft of exile' },
       { id: 'maps', component: SettingsMaps, src: '../map-check/settings-maps.vue', keywords: 'map mods waystone warn dangerous mapping' },
       { id: 'filter', component: SettingsLootFilter, src: './loot-filter.vue', keywords: 'loot filter neversink filterblade add-on shopping' }
     ]
@@ -61,7 +59,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     title: 'Alerts and chat',
     pages: [
-      { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro' },
+      { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro chat buttons copy send trade companion' },
       { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken voice text to speech tts sound alert chime bell beep mute' }
     ]
   },
@@ -79,11 +77,15 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
 
 export const SETTINGS_PAGES = SETTINGS_GROUPS.flatMap(g => g.pages)
 
+// a page by id; a page that went away opens where its settings are now
+export function findSettingsPage (id: string): SettingsPage | undefined {
+  return SETTINGS_PAGES.find(p => p.id === movedSettingsPage(id))
+}
+
 // each page's .vue source as text, loaded on first search
 const SOURCES = import.meta.glob([
   './*.vue',
   '../price-check/settings-price-check.vue',
-  '../item-check/settings-item-check.vue',
   '../map-check/settings-maps.vue'
 ], { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>
 

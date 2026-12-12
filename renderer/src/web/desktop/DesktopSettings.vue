@@ -31,7 +31,7 @@ import SettingsHotkeys from '../settings/hotkeys.vue'
 import SettingsAbout from '../settings/about.vue'
 import SettingsMenu from '../settings/SettingsMenu.vue'
 import PatchNotesLink from '../patch-notes/PatchNotesLink.vue'
-import { SETTINGS_PAGES } from '../settings/settings-groups'
+import { findSettingsPage } from '../settings/settings-groups'
 import { settingsPageRequest } from '../help/help-nav'
 
 const { t } = useI18n()
@@ -42,7 +42,7 @@ const selected = shallowRef<Component>(SettingsHotkeys)
 watch(settingsPageRequest, (id) => {
   if (!id) return
   settingsPageRequest.value = null
-  const page = SETTINGS_PAGES.find(p => p.id === id)
+  const page = findSettingsPage(id)
   if (page) selected.value = page.component
 }, { immediate: true })
 const clone = () => reactive(JSON.parse(JSON.stringify(AppConfig()))) as Config

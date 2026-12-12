@@ -16,7 +16,7 @@ export type ThemeId = 'hoard' | 'clean' | 'classic' | 'midnight' | 'ember' | 'ab
   // leagues: colour moods named after the league, nothing more
   'covens'
 export type UiFont = 'poe-sc' | 'poe' | 'system'
-// fixed = the picked theme; seasonal = by today's date; league = by the league in Price check settings
+// fixed = the picked theme; seasonal = by today's date; league = by the league in Settings → General
 export type ThemeMode = 'fixed' | 'seasonal' | 'league'
 
 export interface AppearanceConfig {
@@ -328,7 +328,7 @@ export const THEME_GROUPS: Array<{ id: ThemeGroup, name: string }> = [
 
 export const themeGroup = (id: ThemeId): ThemeGroup => THEMES[id]?.group ?? 'standard'
 
-// League id (Price check → League, e.g. "Covens", "Hardcore Covens", "SSF Covens") → theme.
+// League id (Settings → General → League, e.g. "Covens", "Hardcore Covens", "SSF Covens") → theme.
 // To add a league: a colour-mood theme above plus one line here. No match → the picked theme.
 export const LEAGUE_THEMES: Array<{ match: RegExp, theme: ThemeId, league: string }> = [
   { match: /\bcovens\b/i, theme: 'covens', league: 'Covens' }

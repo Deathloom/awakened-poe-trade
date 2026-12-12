@@ -24,7 +24,7 @@
         <ui-toggle v-model="a.holidays" class="mt-1">Holidays for a few days (Valentine's, Easter, Halloween, festive season, New Year)</ui-toggle>
       </div>
       <div v-if="a.themeMode === 'league'" class="text-gray-500 text-sm mb-2">
-        Uses the league picked in Settings → Price check. Leagues without a theme yet use the theme you pick below.
+        Uses the league picked in Settings → General. Leagues without a theme yet use the theme you pick below.
       </div>
       <div class="text-sm mb-2">
         <span class="text-gray-500">Now:</span> {{ active.why }}

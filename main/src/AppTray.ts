@@ -18,7 +18,9 @@ export class AppTray {
   installUpdate: () => void = () => {}
   // Deathloom fork: desktop window (all panels, for a second screen)
   openDesktop: () => void = () => {}
-  // Deathloom fork: optional second window (Settings → Path of Building)
+  // Deathloom fork (review 12 Dec 2026): the Orbhoarder window on its Settings tab
+  openSettings: () => void = () => { this.openDesktop() }
+  // Deathloom fork: optional second window (Settings → General)
   openDesktop2: (() => void) | null = null
   // Deathloom fork (B3): PoB lite for PoE2
   openPob2: () => void = () => {}
@@ -71,13 +73,9 @@ export class AppTray {
         click: () => { this.giveClicksBack() }
       },
       {
+        // Deathloom fork (review 12 Dec 2026): was a box saying to use the overlay's cog
         label: 'Settings/League',
-        click: () => {
-          dialog.showMessageBox({
-            title: 'Settings',
-            message: `Open Path of Exile and press "${this.overlayKey}". Click on the button with cog icon there.`
-          })
-        }
+        click: () => { this.openSettings() }
       },
       {
         label: 'Open in Browser',
