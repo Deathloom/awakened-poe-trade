@@ -68,8 +68,8 @@ const listener = Host.onEvent('MAIN->CLIENT::user-report', (e) => {
   } else if (e.sent) {
     done.value = kind.value === 'bug' ? 'Thanks, the bug report is sent.' : 'Thanks, your idea is sent.'
   } else {
-    error.value = e.reason === 'not signed in to GitHub'
-      ? 'Not sent: you\'re not signed in to GitHub in Orbhoarder (Build sync). Use Open on GitHub instead.'
+    error.value = e.reason === 'not signed in'
+      ? 'Not sent: you\'re not signed in under Build sharing in Orbhoarder. Use Open on GitHub instead.'
       : `Not sent (${e.reason ?? 'unknown'}). Try Open on GitHub instead.`
   }
 })

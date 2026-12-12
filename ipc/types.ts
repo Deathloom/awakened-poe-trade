@@ -1264,6 +1264,8 @@ export interface PobSyncState {
   // Deathloom fork (PoE2 wave 5): PoE2 builds lying loose in PoB-PoE2's build folder
   // (Push uploads only your player folder); undefined outside PoE2 / without a player
   loose?: number
+  // Deathloom fork: which sign-in build sharing uses; available = the Discord login service is set up
+  login?: { mode: 'github' | 'discord', available: boolean }
 }
 
 // Deathloom fork (Q22): a friend's build a Pull changed (old copy kept by main)
@@ -1279,7 +1281,9 @@ export interface PullChange {
 
 type IpcPobSyncRequest =
   Event<'CLIENT->MAIN::pob-sync', {
-    op: 'status' | 'signIn' | 'cancelSignIn' | 'signOut' | 'pull' | 'push' | 'syncNow' | 'configure' | 'clearChanges' | 'shareLoose'
+    op: 'status' | 'signIn' | 'cancelSignIn' | 'signOut' | 'pull' | 'push' | 'syncNow' | 'configure' | 'clearChanges' | 'shareLoose' | 'setLogin'
+    // setLogin: sign in with Discord (Orbhoarder login service) or GitHub
+    login?: 'github' | 'discord'
     // configure
     player?: string
     autoSync?: boolean

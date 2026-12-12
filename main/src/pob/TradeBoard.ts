@@ -64,11 +64,11 @@ export class TradeBoard {
         reason: req.reason
       })
       if (reply.signedIn === false) {
-        this.publish({ busy: null, signedIn: false, error: String(reply.reason ?? 'Not signed in to GitHub') })
+        this.publish({ busy: null, signedIn: false, error: String(reply.reason ?? 'Not signed in (Build sharing)') })
         return
       }
       if (reply.success !== true) {
-        this.publish({ busy: null, error: String(reply.reason ?? 'GitHub said no') })
+        this.publish({ busy: null, error: String(reply.reason ?? 'The server said no') })
         return
       }
       this.logger.write(`info [board] ${req.op}${req.number ? ` #${req.number}` : ''} done`)
@@ -90,7 +90,7 @@ export class TradeBoard {
         return
       }
       if (reply.success !== true) {
-        this.publish({ busy: null, signedIn: true, login: reply.login, error: String(reply.reason ?? 'GitHub said no') })
+        this.publish({ busy: null, signedIn: true, login: reply.login, error: String(reply.reason ?? 'The server said no') })
         return
       }
       const listings = Array.isArray(reply.listings) ? reply.listings : []

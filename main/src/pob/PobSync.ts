@@ -27,6 +27,7 @@ import { parseBuildXml } from './build-xml'
 import { pob2UserDir, pob2BuildsFolder } from './Pob2Lite'
 import { pobUserDir } from './defaults'
 import { poe2SyncFile, looseBuildMoves } from './poe2-sync'
+import { pickLogin, syncArgs, signInHost, discordLoginAvailable, type SyncLogin } from './discord-login'
 
 const REPLY_PREFIX = '@pob '
 const START_TIMEOUT = 30_000
@@ -60,6 +61,11 @@ export class PobSync {
   private diffs2 = new PullDiffStore(path.join(app.getPath('userData'), 'pull-diff-poe2'))
   private get diffs () { return this.impact.isPoe2() ? this.diffs2 : this.diffs1 }
   private changesLoaded = false
+  // Deathloom fork: Discord or GitHub sign-in (discord-login.ts); undefined = not picked yet
+  private loginFile = path.join(app.getPath('userData'), 'sync-login.json')
+  private loginSaved: SyncLogin | undefined = this.readLogin()
+  // the repoPrefix (private builds) GitHub sign-in had before switching to Discord
+  private githubPrefix: string | undefined = this.readLoginFile()?.githubPrefix
 
   constructor (
     private server: ServerEvents,
@@ -75,6 +81,69 @@ export class PobSync {
         (r) => { send({ name: 'MAIN->CLIENT::pob-pull-diff', payload: { requestId, ok: true, ...r } }) },
         (err: Error) => { send({ name: 'MAIN->CLIENT::pob-pull-diff', payload: { requestId, ok: false, error: err.message } }) })
     })
+  }
+
+  private readLoginFile (): { login?: unknown, githubPrefix?: string } | undefined {
+    try {
+      const v = JSON.parse(fs.readFileSync(this.loginFile, 'utf8'))
+      if (!v || typeof v !== 'object') return undefined
+      return { login: v.login, githubPrefix: v.githubPrefix === '' || v.githubPrefix === 'builds-' ? v.githubPrefix : undefined }
+    } catch { return undefined }
+  }
+
+  private readLogin (): SyncLogin | undefined {
+    const v = this.readLoginFile()?.login
+    return v === 'github' || v === 'discord' ? v : undefined
+  }
+
+  private saveLogin (login: SyncLogin) {
+    this.loginSaved = login
+    try { fs.writeFileSync(this.loginFile, JSON.stringify({ login, githubPrefix: this.githubPrefix })) } catch (err) {
+      this.logger.write(`warn [PoB sync] couldn't save the sign-in choice: ${(err as Error).message}`)
+    }
+  }
+
+  private get login (): SyncLogin {
+    const st = this.state.status
+    return pickLogin(this.loginSaved, st?.signedIn === true || st?.usingToken === true, this.discordReady())
+  }
+
+  // Discord sign-in needs the login service and a Path of Building whose SyncServer.lua keeps
+  // the Discord sign-in apart from the PoB window's GitHub one (--session-target)
+  private sessionTargetOk = new Map<string, boolean>()
+  private discordReady (): boolean {
+    if (!discordLoginAvailable()) return false
+    const pobDir = this.pobDir()
+    if (!pobDir) return false
+    const file = path.join(pobDir, 'src', 'SyncServer.lua')
+    let key = file
+    try { key += ':' + String(fs.statSync(file).mtimeMs) } catch { return false }
+    let ok = this.sessionTargetOk.get(key)
+    if (ok === undefined) {
+      try { ok = fs.readFileSync(file, 'utf8').includes('--session-target') } catch { ok = false }
+      this.sessionTargetOk.set(key, ok)
+    }
+    return ok
+  }
+
+  // First run with Discord sign-in available. The status here comes from the GitHub sign-in
+  // (run() passes no Discord options until a pick is saved), so a GitHub user keeps GitHub
+  private firstPick () {
+    const login = this.login
+    if (login === 'discord') this.githubPrefix = this.state.status?.settings.repoPrefix === '' ? '' : 'builds-'
+    this.saveLogin(login)
+  }
+
+  private loginInfo () {
+    return { mode: this.login, available: this.discordReady() }
+  }
+
+  // Discord: one shared repo (access is the Discord role), so no per-player repos
+  private async sharedRepoForDiscord () {
+    if (this.login !== 'discord' || !this.state.status?.settings.repoPrefix) return
+    const [reply] = await this.run([{ cmd: 'configure', repoPrefix: '' }])
+    this.setStatus(reply)
+    this.impact.refreshDefaults()
   }
 
   // Deathloom fork (Q22): the builds folder Pull writes to, and your own folder (left out)
@@ -111,6 +180,7 @@ export class PobSync {
 
   private publish (patch: Partial<PobSyncState> = {}) {
     this.state = { ...this.state, ...patch }
+    this.state.login = this.loginInfo()
     this.server.sendEventTo('broadcast', {
       name: 'MAIN->CLIENT::pob-sync-state',
       payload: this.state
@@ -132,7 +202,10 @@ export class PobSync {
       await this.loadChanges()
       await this.refreshStatus()
       const st = this.state.status
-      if (st && game === 'poe1') await this.privateByDefault(st)
+      // first run with Discord sign-in available: remember the pick (GitHub if signed in already)
+      if (st && this.loginSaved === undefined && this.discordReady()) this.firstPick()
+      if (st && game === 'poe1' && this.login === 'github') await this.privateByDefault(st)
+      if (st) await this.sharedRepoForDiscord()
       if (!this.startupDone.has(game) && st) {
         this.startupDone.add(game)
         if (st.signedIn && st.prefs.autoSync) {
@@ -193,10 +266,32 @@ export class PobSync {
           this.publish({ notice: undefined })
         })
         return
+      case 'setLogin':
+        if (req.login !== 'github' && req.login !== 'discord') return
+        this.stopDevice()
+        await this.enqueue(async () => {
+          if (req.login === this.login) return
+          // Discord is only offered with a Path of Building that keeps the two sign-ins apart
+          // (discordReady), so switching signs nobody out; each sign-in stays for switching back
+          if (req.login === 'discord') this.githubPrefix = this.state.status?.settings.repoPrefix === '' ? '' : 'builds-'
+          this.saveLogin(req.login!)
+          await this.sharedRepoForDiscord()
+          // back to GitHub: private builds again if they were on before
+          if (req.login === 'github' && this.githubPrefix !== undefined && this.state.status?.settings.repoPrefix !== this.githubPrefix) {
+            const [r2] = await this.run([{ cmd: 'configure', repoPrefix: this.githubPrefix }])
+            this.setStatus(r2)
+            this.impact.refreshDefaults()
+          }
+          const [r3] = await this.run([{ cmd: 'status' }])
+          this.setStatus(r3)
+          this.logger.write(`info [PoB sync] sign-in switched to ${req.login!}`)
+          this.publish({ signIn: null, busy: null, notice: undefined })
+        })
+        return
       case 'configure':
         await this.enqueue(async () => {
           const repoPrefix = req.repoPrefix === undefined ? undefined
-            : (req.repoPrefix === '' || req.repoPrefix === 'builds-') ? req.repoPrefix : undefined
+            : req.repoPrefix === '' ? '' : (req.repoPrefix === 'builds-' && this.login === 'github') ? 'builds-' : undefined
           const [reply] = await this.run([{ cmd: 'configure', player: req.player, autoSync: req.autoSync, repoPrefix }])
           this.setStatus(reply)
           this.impact.refreshDefaults()
@@ -359,7 +454,7 @@ export class PobSync {
 
   // Problem report (ErrorReporter): only when signed in; runs after any sync job
   async report (r: { key: string, title: string, body: string, seen: string }): Promise<{ sent: boolean, reason?: string }> {
-    if (!this.state.status?.signedIn) return { sent: false, reason: 'not signed in to GitHub' }
+    if (!this.state.status?.signedIn) return { sent: false, reason: 'not signed in' }
     let out: { sent: boolean, reason?: string } = { sent: false, reason: 'not run' }
     await this.enqueue(async () => {
       const [reply] = await this.run([{ cmd: 'report', ...r }])
@@ -383,7 +478,8 @@ export class PobSync {
   // ---- Sign in with GitHub (device flow) --------------------------------
   private async startSignIn () {
     this.stopDevice()
-    this.publish({ busy: 'Contacting GitHub…', notice: undefined })
+    if (this.loginSaved === undefined && this.discordReady()) this.firstPick()
+    this.publish({ busy: this.login === 'discord' ? 'Contacting the sign-in service…' : 'Contacting GitHub…', notice: undefined })
     const [reply] = await this.run([{ cmd: 'signInStart' }])
     const expiresAt = Date.now() + Number(reply.expiresIn ?? 900) * 1000
     this.device = { code: reply.deviceCode, interval: Number(reply.interval ?? 5), expiresAt, timer: null }
@@ -391,9 +487,9 @@ export class PobSync {
       busy: null,
       signIn: { userCode: reply.userCode, verificationUri: reply.verificationUri, expiresAt }
     })
-    // like PoB: the code is on the clipboard and GitHub opens in the browser
+    // like PoB: the code is on the clipboard and GitHub (or the Discord sign-in page) opens in the browser
     await clipboard.writeText(String(reply.userCode)).catch(() => { /* code is shown in the panel too */ })
-    openWebLink(String(reply.verificationUri), 'github.com')
+    openWebLink(String(reply.verificationUri), signInHost(this.login))
     this.schedulePoll()
   }
 
@@ -471,7 +567,10 @@ export class PobSync {
       this.preparePoe2SyncFile()
       args.push('--user', pob2UserDir() + path.sep)
     }
+    // Discord sign-in: every sign-in and GitHub call of the sync goes to the login service
     if (process.env.APT_POB_SYNC_TEST_BASE) args.push('--test-base', process.env.APT_POB_SYNC_TEST_BASE)
+    // not picked yet: the status that decides the pick is the PoB window's GitHub sign-in
+    else if (this.loginSaved !== undefined) args.push(...syncArgs(this.login))
     const cmd = launcher ?? exe
     const proc = spawn(cmd, launcher ? [exe, ...args] : args, { cwd: srcDir, windowsHide: true })
     // review 12 Dec 2026: like the impact helper, below the game's priority
