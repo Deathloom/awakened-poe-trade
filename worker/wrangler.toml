@@ -1,6 +1,7 @@
 # Orbhoarder login service: Discord sign-in in front of the private builds repo.
 # Deployed by .github/workflows/login-worker.yml. Secrets (never in this file) come from the
-# overlay repo's Actions secrets: DISCORD_CLIENT_SECRET, BUILDS_GITHUB_TOKEN, ORB_SESSION_SECRET.
+# overlay repo's Actions secrets: DISCORD_CLIENT_SECRET, BUILDS_GITHUB_TOKEN, ORB_SESSION_SECRET,
+# ORB_ACCOUNT_SECRET (private sharing).
 name = "orbhoarder-login"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
@@ -17,7 +18,28 @@ GITHUB_OWNER = "POE-Builds"
 GITHUB_REPO = "poe-builds"
 GITHUB_BRANCH = "main"
 # Discord user id -> builds folder, for friends whose folder isn't their Discord username
+# (old GitHub-backed sharing only; private sharing keeps no Discord IDs anywhere)
 FOLDER_MAP = '{"219820285749100554":"Deathloom"}'
+
+# ---- private sharing (v2, /v2/*) ----
+# Who may sign in: "role" = members with DISCORD_ROLE_ID only (as today), "open" = anyone with a
+# Discord account at least MIN_DISCORD_ACCOUNT_DAYS old. Changing this is Gerhard's call.
+ACCESS_GATE = "role"
+MIN_DISCORD_ACCOUNT_DAYS = "14"
+# Opaque account ids (a_...) that may not sign in, comma separated. Shown in the account's own
+# Orbhoarder settings; never a Discord id or name.
+BLOCKED_ACCOUNTS = ""
+# "off" stops the old GitHub-backed sharing for older Orbhoarder versions
+LEGACY_GITHUB = "on"
+
+# Encrypted builds, access requests and the trade board live here (Cloudflare D1, free plan).
+# Gerhard creates it once (wrangler d1 create orbhoarder-private), puts its id below and
+# removes the # marks; until then /v2 answers "Private sync is not set up yet".
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "orbhoarder-private"
+# database_id = "<from wrangler d1 create>"
+# migrations_dir = "migrations"
 
 [[durable_objects.bindings]]
 name = "DEVICES"
@@ -26,3 +48,7 @@ class_name = "DeviceStore"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DeviceStore"]
+
+# No request logs or traces on Cloudflare: they would hold IP addresses and URLs.
+[observability]
+enabled = false

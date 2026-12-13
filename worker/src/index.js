@@ -20,6 +20,8 @@ import {
   signToken, verifyToken, seal, unseal, folderFor, hasRole, writablePath, addAuthor, readAuthor, mapPost,
   issueQuery, escapeHtml, parseForm, folderMap, reservedFolder, validFolder
 } from './lib.js'
+import { accountId, oldEnough, blockedSet, rateLimiter, validAccount, limits } from './v2/ids.js'
+import { v2api, ApiError } from './v2/api.js'
 
 const DISCORD = 'https://discord.com/api/v10'
 const GITHUB = 'https://api.github.com'
@@ -109,19 +111,19 @@ export class DeviceStore {
       }
       // a few sign-ins at a time per address, so nobody can fill the list and lock the group out
       if (fromIp >= 5 || pending >= 2000) return json({ ok: false })
-      await this.storage.put('d:' + d.deviceCode, { uc: d.userCode, ip: d.ip, exp: t + DEVICE_SECONDS, status: 'pending' })
+      await this.storage.put('d:' + d.deviceCode, { uc: d.userCode, ip: d.ip, exp: t + DEVICE_SECONDS, status: 'pending', v: d.v === 2 ? 2 : 1 })
       await this.storage.put('u:' + d.userCode, d.deviceCode)
       return json({ ok: true })
     }
     if (op === 'lookup') {
       const dc = await this.storage.get('u:' + d.userCode)
       const v = dc && await this.storage.get('d:' + dc)
-      return json({ ok: Boolean(v && v.exp > t && v.status === 'pending') })
+      return json({ ok: Boolean(v && v.exp > t && v.status === 'pending'), v: v?.v ?? 1 })
     }
     if (op === 'finish') {
       const dc = await this.storage.get('u:' + d.userCode)
       const v = dc && await this.storage.get('d:' + dc)
-      if (!v || v.exp <= t || v.status !== 'pending') return json({ ok: false })
+      if (!v || v.exp <= t || v.status !== 'pending' || (v.v ?? 1) !== (d.v ?? 1)) return json({ ok: false })
       await this.storage.put('d:' + dc, { ...v, status: d.status, result: d.result })
       return json({ ok: true })
     }
@@ -129,6 +131,7 @@ export class DeviceStore {
       const key = 'd:' + d.deviceCode
       const v = await this.storage.get(key)
       if (!v || v.exp <= t) return json({ status: 'expired' })
+      if ((v.v ?? 1) !== (d.v ?? 1)) return json({ status: 'expired' })
       if (v.status === 'pending') return json({ status: 'pending' })
       // kept a minute after the first answer, in case that answer got lost on the way
       if (v.takenAt && t - v.takenAt > 60) return json({ status: 'expired' })
@@ -235,18 +238,19 @@ function ipv6Prefix (ip) {
   return groups.slice(0, 4).map(g => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':') + '::/64'
 }
 // The caller's address, hashed (only used to cap pending sign-ins per address for 15 minutes)
-async function ipKey (request) {
+async function ipKey (request, env) {
   let ip = request.headers.get('cf-connecting-ip') ?? ''
   if (!ip) return ''
   // IPv6: one home or server gets a whole /64, so count the /64
   if (ip.includes(':')) ip = ipv6Prefix(ip)
-  return (await sha('orb-ip:' + ip)).slice(0, 24)
+  // keyed with the service secret, so the stored value can't be turned back into the address
+  return (await sha('orb-ip:' + env.ORB_SESSION_SECRET + ':' + ip)).slice(0, 24)
 }
-async function deviceCode (request, env) {
+async function deviceCode (request, env, v = 1) {
   const deviceCode = randomCode()
   const userCode = randomUserCode()
-  const ip = await ipKey(request)
-  const r = await store(env)('create', { deviceCode, userCode, ip })
+  const ip = await ipKey(request, env)
+  const r = await store(env)('create', { deviceCode, userCode, ip, v })
   if (!r.ok) return json({ error: 'slow_down', error_description: 'Too many sign-ins at once. Try again in a few minutes.' })
   const verify = new URL('/device?code=' + userCode, request.url).toString()
   return json({ device_code: deviceCode, user_code: userCode, verification_uri: verify, verification_uri_complete: verify, expires_in: DEVICE_SECONDS, interval: 5 })
@@ -254,23 +258,28 @@ async function deviceCode (request, env) {
 
 async function devicePage (request, env) {
   const code = new URL(request.url).searchParams.get('code') ?? ''
-  if (!validUserCode(code) || !(await store(env)('lookup', { userCode: code })).ok) {
+  const found = validUserCode(code) ? await store(env)('lookup', { userCode: code }) : { ok: false }
+  if (!found.ok) {
     return page('Sign-in code expired', '<p>This sign-in link has expired or was already used. Start the sign-in again in Orbhoarder.</p>', 404)
   }
   // The Discord answer must come back to this browser: a nonce in a cookie, its hash in the
   // state, so a sign-in link someone else started can't take your Discord account
   const nonce = randomCode()
-  const state = await signToken(env.ORB_SESSION_SECRET, { t: 's', uc: code, n: await sha('orb-nonce:' + nonce), exp: now() + DEVICE_SECONDS })
+  const v2 = found.v === 2
+  const state = await signToken(env.ORB_SESSION_SECRET, { t: 's', uc: code, n: await sha('orb-nonce:' + nonce), exp: now() + DEVICE_SECONDS, v: v2 ? 2 : 1 })
+  const roleGate = !v2 || gate(env) === 'role'
   const auth = new URL('https://discord.com/oauth2/authorize')
   auth.searchParams.set('client_id', env.DISCORD_CLIENT_ID)
   auth.searchParams.set('response_type', 'code')
   auth.searchParams.set('redirect_uri', new URL('/callback', request.url).toString())
-  auth.searchParams.set('scope', 'identify guilds.members.read')
+  auth.searchParams.set('scope', roleGate ? 'identify guilds.members.read' : 'identify')
   auth.searchParams.set('state', state)
   auth.searchParams.set('prompt', 'consent')
   return page('Sign in to Orbhoarder',
     `<p>Orbhoarder on your PC asked to sign in with the code</p><p><code>${escapeHtml(code)}</code></p>` +
-    '<p>Only continue if Orbhoarder showed you this code just now. Discord will ask you to share your username and your membership of the group\'s server.</p>' +
+    (v2
+      ? '<p>Only continue if Orbhoarder showed you this code just now. Orbhoarder only uses your Discord account to know it is you: it keeps no Discord name or ID, only a one-way code made from it.</p>'
+      : '<p>Only continue if Orbhoarder showed you this code just now. Discord will ask you to share your username and your membership of the group\'s server.</p>') +
     `<p><a class="btn" href="${escapeHtml(auth.toString())}">Continue with Discord</a></p>`, 200,
     { 'Set-Cookie': `orb_dev=${nonce}; Path=/callback; Max-Age=${DEVICE_SECONDS}; HttpOnly; Secure; SameSite=Lax` })
 }
@@ -283,7 +292,8 @@ async function callback (request, env) {
   if (!nonce || typeof st.n !== 'string' || await sha('orb-nonce:' + nonce) !== st.n) {
     return page('Sign-in failed', '<p>This sign-in wasn\'t started in this browser. Open the link Orbhoarder shows you, in this browser, and continue from there.</p>', 400)
   }
-  const finish = (status, result) => store(env)('finish', { userCode: st.uc, status, result })
+  const v2 = st.v === 2
+  const finish = (status, result) => store(env)('finish', { userCode: st.uc, status, result, v: v2 ? 2 : 1 })
   if (url.searchParams.get('error') || !url.searchParams.get('code')) {
     await finish('denied')
     return page('Sign-in cancelled', '<p>Nothing was shared. You can close this tab.</p>')
@@ -294,6 +304,8 @@ async function callback (request, env) {
     redirect_uri: new URL('/callback', request.url).toString()
   })
   if (!tok) return page('Sign-in failed', '<p>Discord didn\'t accept the sign-in. Start it again in Orbhoarder.</p>', 400)
+  if (v2) return await callbackV2(env, tok, finish)
+  if (legacyOff(env)) return page('Update Orbhoarder', '<p>This version of Orbhoarder is too old for build sharing. Update Orbhoarder and sign in again.</p>', 410)
   const member = await discordMember(env, tok.access_token)
   if (!member || !hasRole(member, env.DISCORD_ROLE_ID)) {
     await finish('norole')
@@ -358,7 +370,137 @@ async function tokenEndpoint (request, env) {
   return json({ error: 'unsupported_grant_type' })
 }
 
-// ---- GitHub part -------------------------------------------------------------
+
+// ---- private sync (v2) sign-in ------------------------------------------------
+// Who may sign in: 'role' = only members with the group's role (as before), 'open' = anyone with
+// a Discord account (old enough, not blocked). The Discord id is used once to make the opaque
+// account id and is then dropped: it is not stored, logged or put in any token.
+function gate (env) {
+  return env.ACCESS_GATE === 'open' ? 'open' : 'role'
+}
+function legacyOff (env) {
+  return env.LEGACY_GITHUB === 'off'
+}
+const NOT_ALLOWED_V2 = 'This Discord account can\'t use Orbhoarder\'s build sharing. If you think that is wrong, ask in the Orbhoarder Discord.'
+const TOO_NEW = 'Your Discord account is too new to use build sharing yet. Try again in a few days.'
+
+async function discordUserId (env, accessToken) {
+  const res = await fetch(`${DISCORD}/users/@me`, { headers: { Authorization: 'Bearer ' + accessToken } })
+  if (res.status >= 500 || res.status === 429) throw new HttpError(503, 'Discord is busy, try again in a minute')
+  if (!res.ok) return null
+  const u = await res.json().catch(() => null)
+  return typeof u?.id === 'string' ? u.id : null
+}
+
+// { account } when this Discord sign-in may use private sync, else { status, message }
+async function admitV2 (env, accessToken) {
+  let discordId
+  if (gate(env) === 'role') {
+    const member = await discordMember(env, accessToken)
+    if (!member || !hasRole(member, env.DISCORD_ROLE_ID)) return { status: 'norole', message: NOT_IN_GROUP }
+    discordId = member.user?.id
+  } else {
+    discordId = await discordUserId(env, accessToken)
+  }
+  if (!discordId) return { status: 'error', message: 'Discord didn\'t say who you are. Sign in again.' }
+  if (!oldEnough(discordId, env.MIN_DISCORD_ACCOUNT_DAYS, Date.now())) return { status: 'error', message: TOO_NEW }
+  const account = await accountId(env.ORB_ACCOUNT_SECRET, discordId)
+  if (blockedSet(env.BLOCKED_ACCOUNTS).has(account)) return { status: 'error', message: NOT_ALLOWED_V2 }
+  return { account }
+}
+
+async function issueTokensV2 (env, account, discordRefresh, accessSeconds = ACCESS_SECONDS) {
+  const t = now()
+  return {
+    access_token: await signToken(env.ORB_SESSION_SECRET, { t: 'a2', sub: account, exp: t + accessSeconds }),
+    token_type: 'bearer',
+    expires_in: accessSeconds,
+    refresh_token: await signToken(env.ORB_SESSION_SECRET, { t: 'r2', sub: account, v: t, exp: t + REFRESH_SECONDS, d: await seal(env.ORB_SESSION_SECRET, discordRefresh) }),
+    refresh_token_expires_in: REFRESH_SECONDS
+  }
+}
+
+async function callbackV2 (env, tok, finish) {
+  const who = await admitV2(env, tok.access_token)
+  if (!who.account) {
+    await finish(who.status === 'norole' ? 'norole' : 'error', { message: who.message })
+    return page('No access', `<p>${escapeHtml(who.message)}</p>`, 403)
+  }
+  const ok = await finish('approved', await issueTokensV2(env, who.account, tok.refresh_token))
+  if (!ok.ok) return page('Sign-in code expired', '<p>Start the sign-in again in Orbhoarder.</p>', 400)
+  return page('Signed in', '<p>Signed in. Go back to Orbhoarder; it finishes by itself. You can close this tab.</p>')
+}
+
+async function tokenEndpointV2 (request, env) {
+  const f = parseForm(await readBody(request))
+  if (f.grant_type === 'urn:ietf:params:oauth:grant-type:device_code') {
+    if (typeof f.device_code !== 'string' || f.device_code.length > 100) return json({ error: 'expired_token' })
+    const r = await store(env)('take', { deviceCode: f.device_code, v: 2 })
+    if (r.status === 'pending') return json({ error: 'authorization_pending' })
+    if (r.status === 'approved') return json(r.result)
+    if (r.status === 'denied') return json({ error: 'access_denied' })
+    if (r.status === 'norole') return json({ error: 'not_in_group', error_description: NOT_IN_GROUP })
+    if (r.status === 'error') return json({ error: 'sign_in_failed', error_description: r.result?.message ?? 'Sign-in failed' })
+    return json({ error: 'expired_token' })
+  }
+  if (f.grant_type === 'refresh_token') {
+    const rt = await verifyToken(env.ORB_SESSION_SECRET, f.refresh_token, 'r2', now())
+    const discordRefresh = rt && await unseal(env.ORB_SESSION_SECRET, rt.d)
+    const runOut = { error: 'bad_refresh_token', error_description: 'Your Discord sign-in has run out. Sign in again.' }
+    if (!discordRefresh || !validAccount(rt.sub)) return json(runOut)
+    const tok = await discordToken(env, { grant_type: 'refresh_token', refresh_token: discordRefresh })
+    if (!tok) return json(runOut)
+    let who
+    try {
+      who = await admitV2(env, tok.access_token)
+    } catch (e) {
+      // Discord busy after it already replaced the refresh token: a short sign-in if the last
+      // check is recent, so the new refresh token isn't lost
+      if (!(e instanceof HttpError) || e.status !== 503 || typeof rt.v !== 'number' || now() - rt.v > ACCESS_SECONDS) throw e
+      if (blockedSet(env.BLOCKED_ACCOUNTS).has(rt.sub)) return json({ error: 'sign_in_failed', error_description: NOT_ALLOWED_V2 })
+      return json({ ...(await issueTokensV2(env, rt.sub, tok.refresh_token, 600)), refresh_token: await signToken(env.ORB_SESSION_SECRET, { t: 'r2', sub: rt.sub, v: rt.v, exp: now() + REFRESH_SECONDS, d: await seal(env.ORB_SESSION_SECRET, tok.refresh_token) }) })
+    }
+    if (!who.account) return json({ error: who.status === 'norole' ? 'not_in_group' : 'sign_in_failed', error_description: who.message })
+    if (who.account !== rt.sub) return json(runOut)
+    return json(await issueTokensV2(env, who.account, tok.refresh_token))
+  }
+  return json({ error: 'unsupported_grant_type' })
+}
+
+const callsPerMinute = rateLimiter()
+
+function v2Problem (env) {
+  if (!secretOk(env.ORB_SESSION_SECRET)) return 'ORB_SESSION_SECRET'
+  if (!secretOk(env.ORB_ACCOUNT_SECRET)) return 'ORB_ACCOUNT_SECRET'
+  if (!env.DISCORD_CLIENT_SECRET || !env.DISCORD_CLIENT_ID) return 'Discord application'
+  if (gate(env) === 'role' && (!env.DISCORD_GUILD_ID || !env.DISCORD_ROLE_ID)) return 'Discord IDs in wrangler.toml'
+  if (!env.DB) return 'D1 database'
+  return null
+}
+
+async function routeV2 (request, env, p) {
+  const missing = v2Problem(env)
+  if (p === '/v2/info' && request.method === 'GET') {
+    const L = limits(env)
+    return json({ version: 2, ready: !missing, gate: gate(env), limits: { fileBytes: L.fileBytes, accountBytes: L.accountBytes, files: L.accountObjects } })
+  }
+  if (missing) return json({ error: 'server_error', error_description: 'Private sync is not set up yet', message: 'Private sync is not set up yet' }, 503)
+  if (p === '/v2/login/device/code' && request.method === 'POST') return await deviceCode(request, env, 2)
+  if (p === '/v2/login/oauth/access_token' && request.method === 'POST') return await tokenEndpointV2(request, env)
+  const token = /^Bearer (\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1]
+  const who = await verifyToken(env.ORB_SESSION_SECRET, token, 'a2', now())
+  if (!who || !validAccount(who.sub)) return json({ message: 'Bad credentials (sign in again)' }, 401)
+  if (blockedSet(env.BLOCKED_ACCOUNTS).has(who.sub)) return json({ message: NOT_ALLOWED_V2 }, 403)
+  if (!callsPerMinute(who.sub, limits(env).callsPerMinute, Date.now())) return json({ message: 'Too many requests, slow down' }, 429)
+  try {
+    return await v2api(request, env, who.sub, Date.now())
+  } catch (e) {
+    if (e instanceof ApiError) return json({ message: e.message }, e.status)
+    throw e
+  }
+}
+
+// ---- GitHub part (v1, older Orbhoarder versions) ----------------------------
 let serviceLogin = null
 async function getServiceLogin (env) {
   if (serviceLogin) return serviceLogin
@@ -503,9 +645,14 @@ async function route (request, env) {
   if (p === '/' && request.method === 'GET') {
     return new Response('Orbhoarder login service\n', { headers: { 'Content-Type': 'text/plain' } })
   }
+  if (p.startsWith('/v2/')) return await routeV2(request, env, p)
   const missing = setupProblem(env)
   if (missing) return json({ error: 'server_error', error_description: `Login service not set up yet (${missing})`, message: `Login service not set up yet (${missing})` }, 503)
 
+  // /device and /callback serve both versions; the rest of v1 can be switched off
+  if (legacyOff(env) && !(p === '/device' || p === '/callback')) {
+    return json({ error: 'server_error', error_description: 'Update Orbhoarder to keep using build sharing', message: 'Update Orbhoarder to keep using build sharing' }, 410)
+  }
   if (p === '/login/device/code' && request.method === 'POST') return await deviceCode(request, env)
   if (p === '/device' && request.method === 'GET') return await devicePage(request, env)
   if (p === '/callback' && request.method === 'GET') return await callback(request, env)
@@ -524,6 +671,7 @@ export default {
       return await route(request, env)
     } catch (e) {
       if (e instanceof HttpError) return json({ message: e.message }, e.status)
+      // the stack only: never the request, its headers or who made it
       console.log('error', e && e.stack)
       return json({ message: 'Login service error' }, 500)
     }

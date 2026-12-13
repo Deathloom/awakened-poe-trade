@@ -134,7 +134,8 @@ export class ErrorReporter {
       this.sentCount += 1
       const version = app.getVersion()
       const firstLine = scrub(message.split('\n')[0]).slice(0, 110)
-      const log = scrub(this.logger.history.trimEnd().split('\n').filter(l => !l.includes('debug [Shortcuts]')).slice(-LOG_LINES).join('\n'))
+      // privacy pass 13 Dec 2026: no log lines in automatic reports (they can hold player,
+      // character and build names); only the error itself, scrubbed
       const body = [
         `**Orbhoarder** ${version} · ${os.type()} ${os.release()} · ${source}${where ? ` (${where})` : ''}`,
         '',
@@ -142,14 +143,6 @@ export class ErrorReporter {
         scrub(message),
         scrub(stack ?? '').trim(),
         '```',
-        '',
-        '<details><summary>Last log lines</summary>',
-        '',
-        '```',
-        log,
-        '```',
-        '',
-        '</details>',
         '',
         '_Sent automatically by Orbhoarder. Turn off in Settings → Path of Building._'
       ].join('\n')

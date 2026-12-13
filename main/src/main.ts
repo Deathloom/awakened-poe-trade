@@ -145,6 +145,7 @@ app.on('ready', async () => {
   setTimeout(() => { appUpdater.checkAtStartup() }, 90_000)
   // Deathloom fork: build sync (sign in, Pull / Push) and PoB-code import from the overlay
   const pobSync = new PobSync(eventPipe, logger, pobImpact)
+  app.on('will-quit', () => { pobSync.privateSharing.stop() })
   pobImpact.onPlayerFilesChanged = () => { pobSync.schedulePush() }
   // Deathloom fork: automatic problem reports (GitHub issues in the builds repo, via the sign-in)
   const errorReporter = new ErrorReporter(logger, pobSync, eventPipe)
@@ -166,7 +167,8 @@ app.on('ready', async () => {
   // Deathloom fork: notes per build (in the player folder, synced like builds)
   // eslint-disable-next-line no-new
   new BuildNotes(eventPipe, logger, async () => await pobImpact.activeBuild(), () => { pobSync.schedulePush() })
-  errorReporter.enabled = () => pobImpact.resolved()?.errorReports !== false
+  // privacy pass 13 Dec 2026: automatic problem reports only when the player turned them on
+  errorReporter.enabled = () => pobImpact.resolved()?.errorReports === true
   // Deathloom fork: health check (Settings → Tools; also in the diagnostics .zip).
   // Backlog #8: plus hotkeys another program holds, screen reading and PoB-PoE2.
   const runHealthCheck = async () => {

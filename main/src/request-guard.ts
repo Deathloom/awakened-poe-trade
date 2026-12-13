@@ -187,7 +187,9 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // Deathloom fork (error log): only this PC's scans write to its log file
   'CLIENT->MAIN::scan-misread',
   // Deathloom fork (problem dot): only this PC marks its errors as seen
-  'CLIENT->MAIN::problems'
+  'CLIENT->MAIN::problems',
+  // Deathloom fork: private sharing keys, recovery code and approvals stay on this PC
+  'CLIENT->MAIN::pob-private'
 ])
 const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-trade-tab', 'open-window-view'])
 const POB_SYNC_FROM_OTHER_DEVICES = new Set(['status', 'pull', 'push', 'syncNow'])
