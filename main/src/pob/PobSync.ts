@@ -396,15 +396,20 @@ export class PobSync {
     const file = game === 'poe2'
       ? path.join(pob2UserDir(), 'BuildSync.json')
       : path.join(pobUserDir({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, documents: app.getPath('documents') }, this.impact.pobDir()), 'BuildSync.json')
-    let text: string | null = null
-    try { text = fs.readFileSync(file, 'utf8') } catch {}
-    const next = withoutSyncState(text)
-    if (next != null) {
-      fs.writeFileSync(file + '.lg-tmp', next, 'utf8')
-      fs.renameSync(file + '.lg-tmp', file)
-      this.logger.write(`info [PoB sync] first private sync (${game}): cleared the old GitHub sync record, so your builds upload`)
+    try {
+      let text: string | null = null
+      try { text = fs.readFileSync(file, 'utf8') } catch {}
+      const next = withoutSyncState(text)
+      if (next != null) {
+        fs.writeFileSync(file + '.lg-tmp', next, 'utf8')
+        fs.renameSync(file + '.lg-tmp', file)
+        this.logger.write(`info [PoB sync] first private sync (${game}): cleared the old GitHub sync record, so your builds upload`)
+      }
+      fs.writeFileSync(marker, new Date().toISOString())
+    } catch (err) {
+      // tried again on the next run (no marker)
+      this.logger.write(`warn [PoB sync] couldn't clear the old GitHub sync record: ${(err as Error).message}`)
     }
-    fs.writeFileSync(marker, new Date().toISOString())
   }
 
   // PoE2: PoB-PoE2's BuildSync.json (first time from PoE1's sync settings; root "poe2")
