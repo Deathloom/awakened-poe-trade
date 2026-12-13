@@ -79,8 +79,8 @@ async function asAccount (discordId) {
   return { acct, h: { Authorization: 'Bearer ' + t } }
 }
 const jsonReq = (method, h, body) => ({ method, headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-const KEY_A = 'A'.repeat(43)
-const KEY_B = 'B'.repeat(43)
+const KEY_A = 'A'.repeat(1651)
+const KEY_B = 'B'.repeat(1651)
 const b64 = (s) => Buffer.from(s).toString('base64url')
 
 test('ids: opaque, stable, not the Discord id; account age; share codes', async () => {

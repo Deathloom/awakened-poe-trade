@@ -4,6 +4,7 @@ import { autoUpdater } from 'electron-updater'
 import type { ServerEvents } from './server'
 import type { UpdateInfo } from '../../ipc/types'
 import type { Logger } from './RemoteLogger'
+import { UPDATE_PUBLIC_KEY, fileSha512, signatureUrl, verifyUpdate } from './update-signature'
 
 export class AppUpdater {
   private _checkedAtStartup = false
@@ -95,6 +96,14 @@ export class AppUpdater {
       }
     })
 
+    // Deathloom fork (hardening 13 Dec 2026): before installing, the downloaded installer must
+    // carry Gerhard's Ed25519 signature (update-signature.ts). electron-updater calls
+    // verifySignature after every download and refuses the update when it returns a reason.
+    if (process.platform === 'win32') {
+      (autoUpdater as unknown as { verifySignature: (file: string) => Promise<string | null> })
+        .verifySignature = async (file) => await this.checkOwnSignature(file)
+    }
+
     // https://www.electron.build/configuration/nsis.html#portable
     autoUpdater.autoDownload = !process.env.PORTABLE_EXECUTABLE_DIR
 
@@ -126,6 +135,7 @@ export class AppUpdater {
       this.info = { state: 'checking-for-update' }
     })
     autoUpdater.on('update-available', (info: { version: string }) => {
+      this.downloadingVersion = info.version
       this.info = { state: 'update-available', version: info.version, noDownloadReason: this.noAutoUpdatesReason }
       if (this.noAutoUpdatesReason == null && this._notifiedVersion !== info.version) {
         this.notify('Orbhoarder update', `Downloading version ${info.version} in the background…`)
@@ -148,6 +158,29 @@ export class AppUpdater {
       this.installWhenGameClosed()
     })
     // on('download-progress') https://github.com/electron-userland/electron-builder/issues/2521
+  }
+
+  // the version being downloaded (the signature names it)
+  private downloadingVersion: string | null = null
+
+  // null = signed by Gerhard's key (or no key set up yet); otherwise why it's refused
+  private async checkOwnSignature (file: string): Promise<string | null> {
+    if (!UPDATE_PUBLIC_KEY) return null
+    const version = this.downloadingVersion
+    if (!version) return 'unknown version'
+    try {
+      const res = await fetch(signatureUrl(version), { signal: AbortSignal.timeout(30_000) })
+      if (!res.ok) return `no signature (${res.status})`
+      const sig = (await res.text()).slice(0, 200)
+      const sha = await fileSha512(file)
+      if (verifyUpdate(UPDATE_PUBLIC_KEY, version, sha, sig)) {
+        this.logger?.write(`info [updater] ${version}: signature checked`)
+        return null
+      }
+      return 'signature does not match'
+    } catch (e) {
+      return `signature check failed (${(e as Error).message})`
+    }
   }
 
   // Deathloom fork: update channel (Settings → Path of Building → Updates).

@@ -51,6 +51,29 @@ test('approvals and notes are sealed to one person', () => {
   assert.equal(c.decryptForSelf(owner, c.encryptForSelf(owner, 'note')), 'note')
 })
 
+test('post-quantum: hybrid key and seal (X25519 + ML-KEM-768); both halves count', () => {
+  assert.ok(c.postQuantumAvailable())
+  const owner = c.newKeys()
+  const friend = c.newKeys()
+  assert.equal(friend.publicKey.length, c.PUBLIC_KEY_CHARS)
+  const sealed = c.sealGrant(friend.publicKey, A, B, { k: owner.vaultKeys[0], kv: 0, name: 'G' })
+  assert.equal(sealed[0], 2)
+  // header: version, ephemeral X25519, ML-KEM-768 ciphertext
+  assert.ok(sealed.length > 1 + 32 + 1088 + 28)
+  // a flipped bit in the ML-KEM ciphertext or the X25519 key breaks it (implicit rejection)
+  for (const at of [1 + 5, 1 + 32 + 100]) {
+    const bad = Buffer.from(sealed); bad[at] ^= 1
+    assert.throws(() => c.openGrant(friend, A, B, bad))
+  }
+  // a friend's key with someone else's ML-KEM half can't be opened by the friend
+  const other = c.newKeys()
+  const mixed = Buffer.concat([Buffer.from(friend.publicKey, 'base64url').subarray(0, 32), Buffer.from(other.publicKey, 'base64url').subarray(32)]).toString('base64url')
+  assert.throws(() => c.openGrant(friend, A, B, c.sealGrant(mixed, A, B, { k: 'x', kv: 0, name: 'G' })))
+  // old X25519-only keys are refused
+  assert.throws(() => c.sealTo('A'.repeat(43), Buffer.from('x'), 'ctx'), /update Orbhoarder/)
+  assert.ok(!c.validKeys({ ...owner, v: 1 }))
+})
+
 test('recovery code backs the keys up and only that code restores them', () => {
   const code = c.newRecoveryCode()
   assert.match(code, /^([0-9A-HJKMNP-TV-Z]{4}-){7}[0-9A-HJKMNP-TV-Z]{4}$/)

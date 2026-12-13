@@ -3,7 +3,8 @@
 //
 // Every build is encrypted on the player's PC before it leaves, so the login service (and
 // whoever runs it) only ever stores ciphertext:
-//   - each player has an identity key pair (X25519) and a vault key (AES-256-GCM, versioned)
+//   - each player has a hybrid identity key pair (X25519 + ML-KEM-768, post-quantum) and a
+//     vault key (AES-256-GCM, versioned)
 //   - files and their names are encrypted with the vault key; the server sees an opaque id
 //   - approving a friend seals the vault key to the friend's public key
 //   - access-request notes are sealed to the owner's public key
@@ -12,9 +13,12 @@ import * as crypto from 'crypto'
 import * as zlib from 'zlib'
 
 export interface VaultKeys {
-  v: 1
-  // X25519 identity: private key as PKCS#8 DER (base64), public key raw 32 bytes (base64url)
+  v: 2
+  // X25519 identity: private key as PKCS#8 DER (base64)
   privateKey: string
+  // ML-KEM-768 (FIPS 203) identity: private key as PKCS#8 DER (base64, seed form)
+  pqPrivateKey: string
+  // the public key others seal to: base64url of X25519 raw (32 bytes) + ML-KEM-768 SPKI DER (1206)
   publicKey: string
   // HMAC key for file ids (owner only: never shared)
   idKey: string
@@ -37,12 +41,32 @@ const unb64url = (s: string) => Buffer.from(s, 'base64url')
 
 // ---- keys ------------------------------------------------------------------
 
+// Electron 45's Node (24.x) has ML-KEM in its crypto module; older Node doesn't
+export function postQuantumAvailable (): boolean {
+  try {
+    crypto.generateKeyPairSync('ml-kem-768' as any)
+    return typeof (crypto as any).encapsulate === 'function'
+  } catch {
+    return false
+  }
+}
+
+const X_LEN = 32
+const PQ_SPKI_LEN = 1206
+const PQ_CT_LEN = 1088
+export const PUBLIC_KEY_CHARS = Math.ceil((X_LEN + PQ_SPKI_LEN) * 4 / 3) // 1651
+const PUBLIC_KEY_RE = new RegExp(`^[A-Za-z0-9_-]{${PUBLIC_KEY_CHARS}}$`)
+
 export function newKeys (): VaultKeys {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('x25519')
+  const pq = crypto.generateKeyPairSync('ml-kem-768' as any) as unknown as crypto.KeyPairKeyObjectResult
+  const pqSpki = pq.publicKey.export({ type: 'spki', format: 'der' })
+  if (pqSpki.length !== PQ_SPKI_LEN) throw new Error('Unexpected ML-KEM key size')
   return {
-    v: 1,
+    v: 2,
     privateKey: privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64'),
-    publicKey: rawPublic(publicKey),
+    pqPrivateKey: pq.privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64'),
+    publicKey: b64url(Buffer.concat([unb64url(rawPublic(publicKey)), pqSpki])),
     idKey: crypto.randomBytes(32).toString('base64'),
     vaultKeys: { 0: crypto.randomBytes(32).toString('base64') },
     keyVersion: 0
@@ -51,7 +75,8 @@ export function newKeys (): VaultKeys {
 
 export function validKeys (k: unknown): k is VaultKeys {
   const o = k as VaultKeys
-  return Boolean(o) && o.v === 1 && typeof o.privateKey === 'string' && /^[A-Za-z0-9_-]{43}$/.test(o.publicKey) &&
+  return Boolean(o) && o.v === 2 && typeof o.privateKey === 'string' && typeof o.pqPrivateKey === 'string' &&
+    typeof o.publicKey === 'string' && PUBLIC_KEY_RE.test(o.publicKey) &&
     typeof o.idKey === 'string' && typeof o.vaultKeys === 'object' && o.vaultKeys !== null &&
     Number.isInteger(o.keyVersion) && typeof o.vaultKeys[o.keyVersion] === 'string'
 }
@@ -72,8 +97,22 @@ function publicFromRaw (raw: string): crypto.KeyObject {
   return crypto.createPublicKey({ key: { kty: 'OKP', crv: 'X25519', x: raw }, format: 'jwk' })
 }
 
+// a hybrid public key: its X25519 and ML-KEM-768 parts
+function splitPublic (pub: string): { x: crypto.KeyObject, pq: crypto.KeyObject } {
+  if (!PUBLIC_KEY_RE.test(pub)) throw new Error('Bad public key (update Orbhoarder)')
+  const raw = unb64url(pub)
+  if (raw.length !== X_LEN + PQ_SPKI_LEN) throw new Error('Bad public key')
+  const pq = crypto.createPublicKey({ key: raw.subarray(X_LEN), format: 'der', type: 'spki' })
+  if (pq.asymmetricKeyType !== ('ml-kem-768' as any)) throw new Error('Bad public key')
+  return { x: publicFromRaw(b64url(raw.subarray(0, X_LEN))), pq }
+}
+
 function privateFrom (k: VaultKeys): crypto.KeyObject {
   return crypto.createPrivateKey({ key: Buffer.from(k.privateKey, 'base64'), format: 'der', type: 'pkcs8' })
+}
+
+function pqPrivateFrom (k: VaultKeys): crypto.KeyObject {
+  return crypto.createPrivateKey({ key: Buffer.from(k.pqPrivateKey, 'base64'), format: 'der', type: 'pkcs8' })
 }
 
 // ---- file ids ----------------------------------------------------------------
@@ -143,23 +182,41 @@ export function decryptForSelf (k: VaultKeys, data: Uint8Array): string {
   return gcmOpen(crypto.createHash('sha256').update('orb-self:').update(Buffer.from(k.idKey, 'base64')).digest(), data, 'orb1|self').toString('utf8')
 }
 
-// ---- sealed box (X25519 + HKDF-SHA256 + AES-256-GCM) ------------------------
+// ---- sealed box: hybrid X25519 + ML-KEM-768, HKDF-SHA256, AES-256-GCM ----------
+//
+// Both shared secrets go into one HKDF, so the sealed key stays safe as long as either X25519
+// or ML-KEM-768 holds (the X-Wing style "KEM combiner"; the salt binds both ciphertexts and the
+// recipient's whole public key). Layout: 0x02 | ephemeral X25519 (32) | ML-KEM ciphertext (1088)
+// | nonce (12) | ciphertext | tag (16).
+const SEAL_V2 = 2
+const SEAL_HEAD = 1 + X_LEN + PQ_CT_LEN
+
+function sealKey (xShared: Buffer, pqShared: Buffer, ephPub: Buffer, pqCt: Buffer, recipientPublic: string, context: string): Buffer {
+  const salt = crypto.createHash('sha256').update('orb-seal-v2').update(ephPub).update(pqCt).update(unb64url(recipientPublic)).digest()
+  return Buffer.from(crypto.hkdfSync('sha256', Buffer.concat([pqShared, xShared]), salt, 'orb-seal-v2|' + context, 32))
+}
 
 export function sealTo (recipientPublic: string, plain: Uint8Array, context: string): Buffer {
+  const r = splitPublic(recipientPublic)
   const eph = crypto.generateKeyPairSync('x25519')
-  const ephPub = Buffer.from(rawPublic(eph.publicKey), 'base64url')
-  const shared = crypto.diffieHellman({ privateKey: eph.privateKey, publicKey: publicFromRaw(recipientPublic) })
-  const key = Buffer.from(crypto.hkdfSync('sha256', shared, Buffer.concat([ephPub, unb64url(recipientPublic)]), 'orb-seal-v1|' + context, 32))
-  return Buffer.concat([ephPub, gcmSeal(key, plain, 'orb-seal-v1|' + context)])
+  const ephPub = unb64url(rawPublic(eph.publicKey))
+  const xShared = crypto.diffieHellman({ privateKey: eph.privateKey, publicKey: r.x })
+  const enc = (crypto as any).encapsulate(r.pq) as { sharedKey: Buffer, ciphertext: Buffer }
+  const pqCt = Buffer.from(enc.ciphertext)
+  if (pqCt.length !== PQ_CT_LEN) throw new Error('Unexpected ML-KEM ciphertext size')
+  const key = sealKey(xShared, Buffer.from(enc.sharedKey), ephPub, pqCt, recipientPublic, context)
+  return Buffer.concat([Buffer.from([SEAL_V2]), ephPub, pqCt, gcmSeal(key, plain, 'orb-seal-v2|' + context)])
 }
 
 export function openSealed (k: VaultKeys, data: Uint8Array, context: string): Buffer {
   const buf = Buffer.from(data)
-  if (buf.length < 32 + 28) throw new Error('Sealed data too short')
-  const ephPub = buf.subarray(0, 32)
-  const shared = crypto.diffieHellman({ privateKey: privateFrom(k), publicKey: publicFromRaw(b64url(ephPub)) })
-  const key = Buffer.from(crypto.hkdfSync('sha256', shared, Buffer.concat([ephPub, unb64url(k.publicKey)]), 'orb-seal-v1|' + context, 32))
-  return gcmOpen(key, buf.subarray(32), 'orb-seal-v1|' + context)
+  if (buf.length < SEAL_HEAD + 28 || buf[0] !== SEAL_V2) throw new Error('Sealed data not readable (update Orbhoarder)')
+  const ephPub = buf.subarray(1, 1 + X_LEN)
+  const pqCt = buf.subarray(1 + X_LEN, SEAL_HEAD)
+  const xShared = crypto.diffieHellman({ privateKey: privateFrom(k), publicKey: publicFromRaw(b64url(ephPub)) })
+  const pqShared = Buffer.from((crypto as any).decapsulate(pqPrivateFrom(k), pqCt))
+  const key = sealKey(xShared, pqShared, ephPub, pqCt, k.publicKey, context)
+  return gcmOpen(key, buf.subarray(SEAL_HEAD), 'orb-seal-v2|' + context)
 }
 
 // What an approval carries to the friend: the owner's vault key and the name they go by

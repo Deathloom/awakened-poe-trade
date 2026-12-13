@@ -46,6 +46,8 @@ permissions:
 jobs:
   release:
     runs-on: windows-2022
+    # environment secrets (UPDATE_SIGNING_KEY) are only given to jobs in this environment
+    environment: release
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       with:
@@ -145,6 +147,27 @@ jobs:
         test -f main/dist/latest.yml || { echo "latest.yml not built"; exit 1; }
         if [[ ! -f main/dist/beta.yml ]]; then cp main/dist/latest.yml main/dist/beta.yml; fi
         gh release upload "v$V" main/dist/beta.yml --clobber
+    # Deathloom fork (hardening 13 Dec 2026): the app installs an update only with this
+    # signature once its public key is set (main/src/update-signature.ts). The key is the
+    # environment secret UPDATE_SIGNING_KEY (Ed25519 PEM) of the "release" environment.
+    - name: Sign installer for app updates
+      shell: bash
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        V: ${{ steps.v.outputs.full }}
+        UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+      run: |
+        exe="main/dist/Orbhoarder-Setup-$V.exe"
+        test -f "$exe" || { echo "installer not built"; exit 1; }
+        if [[ -z "$UPDATE_SIGNING_KEY" ]]; then
+          if grep -q "UPDATE_PUBLIC_KEY = ''" main/src/update-signature.ts; then
+            echo "::warning::UPDATE_SIGNING_KEY not set: installer not signed (the app doesn't check yet)"
+            exit 0
+          fi
+          echo "UPDATE_SIGNING_KEY not set, but the app checks signatures: not publishing"; exit 1
+        fi
+        node tools/sign-update.mjs "$exe" "$V"
+        gh release upload "v$V" "$exe.sig" --clobber
     - name: Publish release
       if: ${{ !inputs.test_build }}
       shell: bash
@@ -156,6 +179,9 @@ jobs:
         gh release view "v$V" --json assets --jq '.assets[].name' | tee assets.txt
         grep -q '^beta.yml$' assets.txt || { echo "beta.yml missing - not publishing"; exit 1; }
         grep -q 'Setup.*\.exe$' assets.txt || { echo "installer missing - not publishing"; exit 1; }
+        if ! grep -q "UPDATE_PUBLIC_KEY = ''" main/src/update-signature.ts; then
+          grep -q 'Setup.*\.exe\.sig$' assets.txt || { echo "update signature missing - not publishing"; exit 1; }
+        fi
         if [[ "$CHANNEL" == "testing" ]]; then
           # a pre-release, never "Latest": stable copies don't see it
           gh release edit "v$V" --draft=false --prerelease --latest=false

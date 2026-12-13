@@ -79,8 +79,8 @@ export function validObjectId (id) {
 }
 
 export function validPublicKey (k) {
-  // X25519 raw public key, base64url (32 bytes = 43 characters)
-  return typeof k === 'string' && /^[A-Za-z0-9_-]{43}$/.test(k)
+  // hybrid public key, base64url: X25519 raw (32 bytes) + ML-KEM-768 SPKI DER (1206 bytes)
+  return typeof k === 'string' && /^[A-Za-z0-9_-]{1651}$/.test(k)
 }
 
 // A display name a player picks for a board post: short plain text, no markup
@@ -118,8 +118,9 @@ export function limits (env) {
     openListings: n('MAX_OPEN_LISTINGS', 20),
     callsPerMinute: n('MAX_CALLS_PER_MINUTE', 240),
     backupBytes: 64_000,
-    noteBytes: 2_000,
-    wrappedBytes: 512,
+    // sealed data carries a 1,121-byte hybrid header (X25519 + ML-KEM-768)
+    noteBytes: 4_000,
+    wrappedBytes: 2_048,
     metaBytes: 2_000
   }
 }

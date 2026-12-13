@@ -49,6 +49,7 @@ const MODULES = {
   'poe2-sync': 'main/src/pob/poe2-sync.ts',
   'discord-login': 'main/src/pob/discord-login.ts',
   'vault-crypto': 'main/src/pob/vault-crypto.ts',
+  'update-signature': 'main/src/update-signature.ts',
   'private-gateway': 'main/src/pob/private-gateway.ts',
   'poe2-build-wants': 'renderer/src/web/market-history/poe2-build-wants.ts',
   'poe2-waystone-rules': 'renderer/src/web/map-check/poe2-waystone-rules.ts',
