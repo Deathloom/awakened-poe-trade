@@ -84,6 +84,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Path of Building (PoE1 and PoE2) moves to the fork releases that keep Orbhoarder's Discord sign-in apart from the PoB window's own, so Sign in with Discord for build sharing works. Orbhoarder updates PoB by itself. (#559)
 - Build sharing (PoE1 + PoE2): after Orbhoarder updates its Path of Building, the Build sharing panel reads the new version straight away, so **Use Discord instead** shows without restarting Orbhoarder. (#560)
 - Build sharing (PoE2): uses Path of Building (PoE2) instead of PoE1's Path of Building, so **Use Discord instead** shows in PoE2 and the panel no longer warns that Orbhoarder and Path of Building use different builds folders when they don't. (#561)
+- Settings → Path of Building: one card each for **Path of Building (PoE1)** and **Path of Building (PoE2)**, with the same rows in the same order (folder, builds folder, player folder, copy builds, open a build, Build Planner files); a row only one game has says so. Build sharing: with no Builds folder setting, Orbhoarder now reads builds where Path of Building syncs them, and a folder warning only shows for a setting you made, naming that exact field. (#PR)
 
 ## [1.0.108] - 2026-12-04
 

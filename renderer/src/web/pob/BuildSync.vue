@@ -45,7 +45,7 @@
           :disabled="Boolean(state.busy)" @click="send({ op: 'signOut' })">Sign out</button>
       </div>
       <div class="flex items-center gap-x-2" title="Your own folder in the builds folder. Only this folder is uploaded. Letters, numbers, _ - . only.">
-        <span class="text-gray-500 w-14 shrink-0">Folder</span>
+        <span class="text-gray-500 w-24 shrink-0">Player folder</span>
         <input v-if="!hud" v-model="player" class="flex-1 min-w-0 bg-gray-900 rounded px-1" spellcheck="false"
           @keydown.enter="savePlayer" @blur="savePlayer">
         <span v-else class="truncate">{{ status.settings.player || '(not set)' }}</span>
@@ -86,7 +86,7 @@
         {{ showLines ? 'Hide details' : 'Details' }}</button>
       <!-- Deathloom fork (PoE2 wave 5): PoE2 builds share through the "poe2" folder of the same repos -->
       <div v-if="poe2" class="text-xs text-gray-500">
-        PoE2 builds: Path of Building (PoE2)'s build folder, your own in its folder "{{ status.settings.player || '…' }}".
+        PoE2: shares Path of Building (PoE2)'s builds; yours are in Player folder "{{ status.settings.player || '…' }}".
         Same sign-in and repos as PoE1; PoE1 and PoE2 builds stay apart.
       </div>
       <div v-if="poe2 && state.loose" class="flex items-center gap-x-2 text-yellow-300">

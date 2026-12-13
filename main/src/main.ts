@@ -424,7 +424,9 @@ app.on('ready', async () => {
           }
           // Deathloom fork: a PoE2 build (root <PathOfBuilding2>) must open in PoB-PoE2;
           // PoE1's PoB fails on it with "'PathOfBuilding' root element missing"
-          if (pobFor(pobImpact.isPoe2() ? 'poe2' : 'poe1') === 'pob2') void pob2.openBuild(file)
+          const game = e.game ?? (pobImpact.isPoe2() ? 'poe2' : 'poe1')
+          if (e.game) file = undefined // a build file is only checked for the game being played
+          if (pobFor(game) === 'pob2') void pob2.openBuild(file)
           else void tray.openPob(file)
           return
         }
