@@ -3,31 +3,41 @@
 // background checks stop. Presets switch several at once. Same for PoE1 and PoE2.
 // Pure (types only): unit-tested in tests/modules.test.mjs.
 import type { ShortcutAction } from '@ipc/types'
+import { PANEL_NAMES } from '../desktop/panel-names'
 
 export type ModuleId = 'price' | 'item' | 'scan' | 'build' | 'levelling' | 'mapping' | 'trade' | 'friends' | 'filter' | 'chat' | 'patch'
 
 export interface ModuleDef {
   id: ModuleId
   label: string
-  // what turning it off stops
+  // what turning it off stops (PoE1, or both games when offPoe2 is not set)
   off: string
+  // UI review 13 Dec 2026: the same for PoE2, where it differs (no Craft of Exile, Heist,
+  // Atlas tree or Delve grid there)
+  offPoe2?: string
 }
 
+const P = PANEL_NAMES
 export const MODULES: readonly ModuleDef[] = [
-  { id: 'price', label: 'Price and map check', off: 'the Check key (Ctrl+D and its hold / locked keys)' },
-  { id: 'item', label: 'Item info keys', off: 'wiki, poedb, Craft of Exile, find similar and item info keys' },
-  { id: 'scan', label: 'Screen scans', off: 'Scan, map scan, essence scan and Heist gem keys (nothing reads the screen)' },
-  { id: 'build', label: 'Build', off: 'Build, Tree map, Build progress, Tree over the game and Path of Building keys' },
+  { id: 'price', label: 'Price and map check', off: 'the Check key and its hold and focused keys' },
+  { id: 'item', label: 'Item info keys', off: 'wiki, poedb, Craft of Exile, find similar and item info keys', offPoe2: 'wiki, poe2db, find similar and item info keys' },
+  { id: 'scan', label: 'Screen scans', off: 'the Scan key (maps, essences) and the Heist gem key; nothing reads the screen', offPoe2: 'the Scan key (waystones, essences); nothing reads the screen' },
+  { id: 'build', label: 'Build', off: `${P.gear}, ${P.tree}, ${P.progress}, Tree over the game and Path of Building keys` },
   // 12 Dec 2026 (review item 11): split from Build so the Mapper preset can drop the
   // guide but keep Build and the tree map, which its Mapping layout opens
-  { id: 'levelling', label: 'Levelling guide', off: 'the Levelling guide key' },
-  { id: 'mapping', label: 'Mapping', off: 'Atlas tree, This session and delve grid keys' },
-  { id: 'trade', label: 'Trading', off: 'Trade companion, Market, Market overview, Market search, Profit and Cheat sheets keys' },
-  { id: 'friends', label: 'Friends', off: "Friends' trade board keys, its check for new matches and group sharing every few minutes" },
+  { id: 'levelling', label: P.guide, off: `the ${P.guide} key` },
+  { id: 'mapping', label: 'Mapping', off: `${P.atlas}, ${P.session} and Delve grid keys`, offPoe2: `the ${P.session} key` },
+  { id: 'trade', label: 'Trading', off: `${P.trades}, ${P.market}, ${P.search}, ${P.money} and ${P.cheats} keys` },
+  { id: 'friends', label: 'Friends', off: `${P.board} keys, its check for new matches and group sharing every few minutes` },
   { id: 'filter', label: 'Loot filter', off: 'the loot filter rule key' },
-  { id: 'chat', label: 'Chat and search keys', off: 'chat command keys and stash / vendor search string keys' },
-  { id: 'patch', label: 'Patch notes check', off: "the check of GGG's forum for new patch notes" }
+  { id: 'chat', label: 'Chat and search keys', off: 'chat command keys and saved stash and vendor search keys' },
+  { id: 'patch', label: 'Patch notes check', off: "the check of GGG's forum for new patch notes every 30 minutes (each game reads its own forum; new notes show a Windows notification and a dot on Patch notes)" }
 ]
+
+// what turning a module off stops, in the game being played
+export function moduleOffText (m: ModuleDef, game: string | null | undefined): string {
+  return game === 'poe2' && m.offPoe2 ? m.offPoe2 : m.off
+}
 
 export const MODULE_IDS: readonly ModuleId[] = MODULES.map(m => m.id)
 
