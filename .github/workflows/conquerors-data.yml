@@ -1,0 +1,79 @@
+# Deathloom fork (13 Dec 2026): PoE2 Conquerors of Wraeclast data for the
+# Reference → League → Conquerors helpers. Reads the Conquerors* game data tables
+# from GGG's PoE2 patch CDN with pathofexile-dat (SnosMe, MIT) and the community
+# dat schema (MIT), builds renderer/public/data/poe2/conquerors.json and, when it
+# changed, commits it to the branch it ran on (a hand run) or opens a PR to dev
+# (the weekly run). The raw dump is kept as a build artifact for checking labels.
+# Nothing from the game files is run; only table data is read.
+name: Conquerors data
+
+on:
+  schedule:
+    - cron: '43 2 * * 3'   # Wednesdays 04:43 SAST, after the weekly Data refresh
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: 'PoE2 patch version (empty = the RePoE PoE2 export version)'
+        required: false
+  push:
+    branches: [ 'feature/conquerors-helper' ]
+    paths: [ 'tools/gen-conquerors.mjs', 'tools/conquerors-build.mjs', '.github/workflows/conquerors-data.yml' ]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: conquerors-data-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref_name }}
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      with:
+        node-version: 22
+    - name: Tool and patch version
+      env:
+        PATCH_IN: ${{ github.event.inputs.patch }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/pdat"
+        npm install --prefix "$RUNNER_TEMP/pdat" --ignore-scripts --no-audit --no-fund pathofexile-dat@16.1.1
+        PATCH="$PATCH_IN"
+        [ -n "$PATCH" ] || PATCH=$(curl -sfL https://raw.githubusercontent.com/repoe-fork/poe2/master/version.txt | tr -d '[:space:]')
+        echo "$PATCH" | grep -Eq '^[0-9]+(\.[0-9]+){3,4}$' || { echo "Bad patch version '$PATCH'"; exit 1; }
+        echo "PATCH=$PATCH" >> "$GITHUB_ENV"
+    - name: Dump and build
+      run: |
+        node tools/gen-conquerors.mjs dump "$RUNNER_TEMP/pdat" "$PATCH" "$RUNNER_TEMP/out"
+        if [ -f tools/conquerors-build.mjs ]; then
+          node tools/gen-conquerors.mjs build "$RUNNER_TEMP/out/raw.json" renderer/public/data/poe2/conquerors.json
+        fi
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: conquerors-raw-${{ env.PATCH }}
+        path: ${{ runner.temp }}/out/raw.json
+        retention-days: 14
+    - name: Commit or open a PR if the data changed
+      if: github.event_name != 'push'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        git add renderer/public/data/poe2/conquerors.json 2>/dev/null || true
+        if git diff --cached --quiet; then echo "Conquerors data is current (patch $PATCH)."; exit 0; fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+        git commit -m "Conquerors data: PoE2 patch $PATCH"
+        if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF_NAME" != "dev" ]; then
+          git push origin "HEAD:$GITHUB_REF_NAME"; exit 0
+        fi
+        BRANCH="conquerors-data/$(date -u +%Y-%m-%d)"
+        git checkout -b "$BRANCH"
+        git push -f origin "$BRANCH"
+        gh pr list --head "$BRANCH" --json number --jq '.[0].number' | grep -q . ||
+          gh pr create --base dev --head "$BRANCH" --title "Conquerors data: PoE2 patch $PATCH" \
+            --body "Weekly Conquerors data refresh found changes. Check the diff (troops, buildings, battles), open Reference → League → Conquerors in PoE2, then merge."
