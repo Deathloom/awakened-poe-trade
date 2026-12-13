@@ -8,8 +8,8 @@
     <select v-model="pick" class="rounded bg-gray-900 px-1 py-0.5">
       <option v-for="o of options" :key="o.key" :value="o.key">{{ o.label }}{{ o.key === current?.key ? ' (now)' : '' }}</option>
     </select>
-    <button class="px-2 rounded bg-gray-700 hover:bg-gray-600 text-gray-100" @click="use">Use it</button>
-    <button class="ui-btn ui-btn-quiet" title="Build → What changes (route icon) lists what to swap between two loadouts" @click="done">Not now</button>
+    <button class="ui-btn ui-btn-primary" @click="use">Use it</button>
+    <button class="ui-btn ui-btn-quiet" title="Build → Gear, gems and tree → ⋯ → What changes between stages lists what to swap between two loadouts" @click="done">Not now</button>
   </div>
 </template>
 

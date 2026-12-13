@@ -4,6 +4,7 @@
        stepped to (arrows only), pan (drag), zoom (wheel), hover for stats, Edit. -->
   <div class="flex flex-col min-h-0 h-full text-sm">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1 text-xs shrink-0">
+      <GameTag game="poe1" only />
       <select class="rounded bg-gray-800 px-1 max-w-[12rem]" :value="store.active ?? ''" title="Active atlas build" @change="onPick">
         <option value="">No atlas build</option>
         <optgroup v-for="g of groups" :key="g.label" :label="g.label">
@@ -160,6 +161,7 @@
 </template>
 
 <script setup lang="ts">
+import GameTag from '../ui/GameTag.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { ATLAS, ATLAS_ADJ, ATLAS_BY_ID, ATLAS_START, atlasUrl, codeFromInput, decodeAtlas, pointsOf, statsOf, type AtlasNode } from './atlas-tree'
 import { orderKey } from '../pob/tree-step-logic'

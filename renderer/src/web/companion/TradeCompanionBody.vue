@@ -3,7 +3,7 @@
   <div class="widget-default-style flex flex-col text-gray-200 leading-tight text-sm"
     :style="fill ? { width: '100%', height: '100%' } : compact ? { width: 'var(--hud-w, 24rem)', maxHeight: 'var(--hud-h, 32rem)' } : { width: '24rem', maxHeight: '70vh' }">
     <div class="flex items-center gap-x-2 px-2 py-1 bg-gray-900 rounded-t shrink-0">
-      <span class="text-gray-500 shrink-0"><i class="fas fa-handshake mr-1" />Trades</span>
+      <span class="text-gray-500 shrink-0" title="Trade whispers as they arrive, with chat buttons, and a ledger of what you bought and sold"><i class="fas fa-handshake mr-1" />Trade companion</span>
       <div class="flex gap-px shrink-0">
         <button v-for="t of TABS" :key="t.key" class="ui-tab"
           :class="{ 'ui-tab-on': tab === t.key }"

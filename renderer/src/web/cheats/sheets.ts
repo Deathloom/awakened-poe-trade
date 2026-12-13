@@ -189,7 +189,7 @@ export const SHEETS: Sheet[] = [
   // N2 (30 Nov 2026): Temple and Lab, so every zone the zone card knows has a sheet
   {
     id: 'temple',
-    // UI review 13 Dec 2026: not "Temple" alone, next to Reference → League → Temple planner
+    // Deathloom fork: not "Temple" alone, next to Reference → League → Temple planner
     label: 'Incursion and Temple',
     intro: 'Alva\'s Incursions build the Temple of Atzoatl: what you upgrade in the past is what you find in the temple.',
     sections: [

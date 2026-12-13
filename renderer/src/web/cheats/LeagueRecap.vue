@@ -69,7 +69,7 @@ const leagues = useLeagues()
 const current = computed(() => challengeLeague(leagues.selectedId.value, (AppConfig() as Config | null)?.leagueId))
 // Deathloom fork (PoE2 parity P2): PoE2 gets the generic part only (maps, profit in
 // exalted, trades); characters, the checklist and challenges are PoE1 tracking
-// UI review 13 Dec 2026: follows a game switch (the card used to keep the game it opened in)
+// Deathloom fork: follows a game switch (the card used to keep the game it opened in)
 const poe2 = computed(() => (AppConfig() as Config | null)?.game === 'poe2')
 const unit = computed(() => poe2.value ? 'ex' : 'c')
 

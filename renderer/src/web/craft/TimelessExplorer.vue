@@ -249,7 +249,7 @@ function openTrade (query: unknown) {
     error.value = 'Pick a league first (price check window title).'
     return
   }
-  // UI review 13 Dec 2026: the shared trade link helper (your realm's trade site); timeless jewels are PoE1 only
+  // Deathloom fork: the shared trade link helper (your realm's trade site); timeless jewels are PoE1 only
   openTradeLink(tradeSiteUrl(query, league))
 }
 

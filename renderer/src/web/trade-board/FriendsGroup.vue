@@ -47,7 +47,7 @@
           <span v-if="week" class="ml-2 text-gray-400 text-xs">{{ week.rows.length }} player{{ week.rows.length === 1 ? '' : 's' }}, {{ week.maps }} {{ mapWord }}, {{ week.hours.toFixed(1) }} h, <span class="text-yellow-300">{{ money(week.profit) }}</span></span>
           <button v-if="week" class="ui-btn ui-btn-quiet ml-auto text-xs" title="Copy the group week as text for Discord" @click="copyWeek"><i class="fas fa-copy mr-1" />{{ weekCopied ? 'Copied' : 'Copy for Discord' }}</button>
         </div>
-        <div v-if="!week" class="text-gray-500 text-xs">Nobody shares their week for this game yet. Tick Share my week above: the last 7 days of Market → Farming, totals only.</div>
+        <div v-if="!week" class="text-gray-500 text-xs">Nobody shares their week for this game yet. Tick Share my week above: the last 7 days of Mapping → Farming, totals only.</div>
         <template v-else>
           <table class="w-full text-xs">
             <tr class="text-gray-500"><th class="text-left font-normal">Player</th><th class="text-right font-normal">{{ game === 'poe2' ? 'Waystones' : 'Maps' }}</th><th class="text-right font-normal">Hours</th><th class="text-right font-normal">Profit</th><th class="text-right font-normal">Per hour</th><th class="text-left font-normal pl-3">Mostly</th></tr>

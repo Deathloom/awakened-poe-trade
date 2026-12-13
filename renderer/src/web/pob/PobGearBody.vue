@@ -337,7 +337,7 @@ function rowMenu (item: PobGearItem): UiMenuItem[] {
   return [
     { label: 'Copy name for the in-game market', icon: 'far fa-copy', hint: `Copies '${item.searchText}': press / in game, then Ctrl+V`, action: () => copy(item.searchText, item.slot) },
     ...((item.rarity === 'Rare' || item.rarity === 'Magic') && !poe2.value
-      ? [{ label: 'Craft it', icon: 'fas fa-flask', hint: 'Craft tab with this base and mods, and a step-by-step plan', action: () => requestCraft(item) }]
+      ? [{ label: 'Craft it', icon: 'fas fa-flask', hint: 'Craft → Crafting simulator with this base and mods, and a step-by-step plan', action: () => requestCraft(item) }]
       : []),
     { label: 'Stash / vendor search (regex)', icon: 'fas fa-code', checked: regexSlot.value === item.slot, action: () => toggleRegex(item.slot) },
     { label: props.desktop ? 'Price check (opens over the game)' : 'Price check here', icon: 'fas fa-search-dollar', action: () => priceCheck(item, null) }

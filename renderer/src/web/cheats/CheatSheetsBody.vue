@@ -3,7 +3,7 @@
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800 text-sm leading-snug">
     <div class="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-gray-700 shrink-0">
       <span v-if="!only" class="lg-head mr-1"><i class="fas fa-book mr-1 text-gray-500" />Cheat sheets</span>
-      <!-- UI review 13 Dec 2026: the sheets come per game, so the bar says which; tabs in groups -->
+      <!-- Deathloom fork: the sheets come per game, so the bar says which; tabs in groups -->
       <GameTag :game="poe2 ? 'poe2' : 'poe1'" class="mr-1" />
       <template v-for="g of groupedTabs" :key="g.label">
         <span v-if="groupedTabs.length > 1" class="text-xs text-gray-500 ml-1">{{ g.label }}:</span>
@@ -135,7 +135,7 @@ function setTab (id: string) {
   tab.value = id
   try { localStorage.setItem(KEY.value, id) } catch {}
 }
-// UI review 13 Dec 2026: the tab bar in groups (league mechanics, Lab and trials, bosses, atlas;
+// Deathloom fork: the tab bar in groups (league mechanics, Lab and trials, bosses, atlas;
 // in the panel also the league planners and the recipes). An id not listed goes to "Other".
 const TAB_GROUP: Record<string, string> = {
   covens: 'League mechanics',

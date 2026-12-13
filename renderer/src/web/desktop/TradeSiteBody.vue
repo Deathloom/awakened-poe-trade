@@ -9,7 +9,7 @@
       <button class="px-2 rounded hover:bg-gray-700" title="Bulk item exchange" aria-label="Bulk item exchange" @click="go(exchange)"><i class="fas fa-exchange-alt" /></button>
       <!-- Deathloom fork (W14): saved searches -->
       <button class="px-2 rounded hover:bg-gray-700" :class="{ 'text-yellow-300': savedOpen || isSaved }" title="Saved searches: name this search, open a saved one" aria-label="Saved searches" @click="savedOpen = !savedOpen"><i class="fas fa-star" /></button>
-      <!-- UI review 13 Dec 2026: whose trade site this is (it follows the active game) -->
+      <!-- Deathloom fork: whose trade site this is (it follows the active game) -->
       <GameTag :game="siteGame" class="ml-1" />
       <div class="flex-1 min-w-0 truncate px-2 text-gray-400" :title="url">{{ shortUrl }}</div>
       <i v-if="loading" class="fas fa-circle-notch fa-spin text-gray-500" />

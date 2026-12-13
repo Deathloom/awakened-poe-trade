@@ -6,7 +6,7 @@
   <div v-if="compact" class="px-2 py-1 text-xs">
     <div class="p-1.5 rounded border border-gray-700 bg-gray-900">
       <div class="flex items-baseline gap-2">
-        <span class="text-gray-300"><i class="fas fa-compass mr-1 text-gray-500" />Top 3 right now</span>
+        <span class="text-gray-300"><i class="fas fa-compass mr-1 text-gray-500" />Strategy advisor: top 3 right now</span>
         <span class="text-gray-500">best per hour at today's poe.ninja prices</span>
       </div>
       <div v-if="!top.length" class="text-gray-500">{{ emptyText }}</div>
@@ -58,7 +58,7 @@
                 <td class="whitespace-nowrap"><a v-if="d.url" href="#" class="hover:underline" :title="`${d.name} on poe.ninja`" @click.prevent="openUrl(d.url)">{{ d.name }}</a><span v-else>{{ d.name }}</span></td>
                 <td class="pl-2 whitespace-nowrap"><item-icon :name="d.name" :ns="d.card ? 'DIVINATION_CARD' : undefined" size="w-5 h-5 mr-1" /><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[d.kind].rgb }">{{ ITEM_KINDS[d.kind].label }}</span></td>
                 <td class="pl-2 text-gray-400" :title="d.wiki ? `Our note: ${d.how}` : ''">{{ d.wiki ?? d.how }}</td>
-                <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : 'One card; Profit → Div cards shows the full set vs its reward'">{{ d.value == null ? '–' : money(d.value) }}</td>
+                <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : 'One card; Profit → Div card flips shows the full set vs its reward'">{{ d.value == null ? '–' : money(d.value) }}</td>
               </tr>
             </table>
             <div v-else-if="game === 'poe1'" class="text-gray-500">No divination card drops only from {{ m.def.name }}; it drops the general cards any map drops.</div>

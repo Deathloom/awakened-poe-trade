@@ -45,7 +45,7 @@ function openWiki () { actions.openWiki(props.item) }
 function openPoedb () { actions.openPoedb(props.item) }
 function openCoE () { actions.openCoE(props.item) }
 
-// UI review 13 Dec 2026: Craft of Exile (opened as PoE1) and Thaumaturgic Dust are PoE1 only
+// Deathloom fork: Craft of Exile (opened as PoE1) and Thaumaturgic Dust are PoE1 only
 const poe2 = computed(() => AppConfig().game === 'poe2')
 const showCoE = computed(() => {
   const { item } = props

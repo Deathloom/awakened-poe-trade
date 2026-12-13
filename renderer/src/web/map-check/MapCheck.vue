@@ -195,7 +195,7 @@ const profiles = computed(() => {
   const ROMAN_NUMERALS = ['I', 'II', 'III']
   return ROMAN_NUMERALS.map((text, i) => ({
     text,
-    // Deathloom fork (UI review): say what the I / II / III buttons do
+    // Deathloom fork: say what the I / II / III buttons do
     title: `Mod colour profile ${text}${props.config.profile === i + 1 ? ' (in use)' : ''}: a separate set of danger / warning / good marks for the map mods. Set the marks in Mapping → Map mods.`,
     active: (props.config.profile === i + 1),
     select: () => { props.config.profile = i + 1 }

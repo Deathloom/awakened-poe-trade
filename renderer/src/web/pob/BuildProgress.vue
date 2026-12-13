@@ -175,7 +175,7 @@ import {
   cheapestUnique, impactScore, finderCandidates, sortSlotUpgrades, MAX_SLOT_CHECKS, type SlotUpgrade
 } from './build-progress'
 
-// UI review 13 Dec 2026: the rune planner and the help line differ per game
+// Deathloom fork: the rune planner and the help line differ per game
 const poe2 = computed(() => AppConfig().game === 'poe2')
 const levels = ref(loadCharLevels())
 const gemTicks = shallowRef(parseGemTicks(localStorage.getItem(GEM_TICKS_KEY)))
@@ -310,7 +310,7 @@ async function rank () {
       }
       if (!e.result?.equipped) {
         rankError.value = e.result?.equippedError ??
-          "Needs your character's file to compare with: Build → Gems → Your character (Path of Building's Import character)."
+          "Needs your character's file to compare with: Build → Gear, gems and tree → Gems → my character (Path of Building's Import character)."
         return
       }
       out.push({ item, impact: impactScore(e.result.equipped.compares), ...priceOf(item) })

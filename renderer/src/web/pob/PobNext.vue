@@ -44,7 +44,7 @@
           <template v-for="(ph, i) of plan.phases" :key="i">
             <i v-if="i" class="fas fa-angle-right text-gray-600" />
             <button class="px-1 rounded" :class="i + 1 === plan.phase ? 'bg-gray-700 text-gray-100' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800'"
-              :title="(ph.level ? `Levelling tree up to level ${ph.level}` : 'End goal: the loadout picked in the Build tab') + '. Click to use this tree (it doesn\'t change by itself when you level).'"
+              :title="(ph.level ? `Levelling tree up to level ${ph.level}` : 'End goal: the loadout picked in Build → Gear, gems and tree') + '. Click to use this tree (it doesn\'t change by itself when you level).'"
               @click="pickPhase(ph.title)">{{ ph.title }}</button>
           </template>
         </div>

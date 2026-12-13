@@ -22,7 +22,7 @@
       <span v-if="total.missing" class="text-gray-500">({{ total.missing }} without a price)</span>
       <!-- PoE2 wave 5: the PoE2 build's uniques you don't have yet -->
       <button v-if="buy && poe2" class="ui-btn ui-btn-quiet ml-auto" :disabled="fromBuildBusy"
-        title="Adds your PoE2 build's uniques you haven't ticked as got it (Build → Gear) at poe.ninja prices" @click="addFromBuild">
+        title="Adds your PoE2 build's uniques you haven't ticked as got it (Build → Gear, gems and tree → Gear) at poe.ninja prices" @click="addFromBuild">
         <i class="fas mr-1" :class="fromBuildBusy ? 'fa-spinner fa-spin' : 'fa-hammer'" />From build</button>
       <!-- PoE2 parity P3: loot filter add-on from this list (PoE2 Shopping) -->
       <button v-if="buy && poe2" class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': lfOpen }" :disabled="IS_OTHER_DEVICE"

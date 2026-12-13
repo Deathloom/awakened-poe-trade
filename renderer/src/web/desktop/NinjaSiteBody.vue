@@ -9,7 +9,7 @@
       <button v-for="l of links" :key="l.id" class="px-2 rounded hover:bg-gray-700 whitespace-nowrap"
         :class="current === l.id ? 'text-blue-200' : 'text-gray-300'" :title="l.title" @click="go(l.url)">
         <i class="fas mr-1" :class="l.icon" />{{ l.label }}</button>
-      <!-- UI review 13 Dec 2026: poe.ninja's pages for the active game -->
+      <!-- Deathloom fork: poe.ninja's pages for the active game -->
       <GameTag :game="game" class="ml-1" />
       <div class="flex-1 min-w-0 truncate px-2 text-gray-400" :title="url">{{ shortUrl }}</div>
       <i v-if="loading" class="fas fa-circle-notch fa-spin text-gray-500" />

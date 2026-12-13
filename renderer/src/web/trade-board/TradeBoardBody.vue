@@ -16,7 +16,7 @@
       <label class="text-xs shrink-0 cursor-pointer" :class="matches.size ? 'text-yellow-300' : 'text-gray-400'"
         title="Only friends' listings that match your Shopping list (uniques, gems), your Wanted listings, or what you give / sell">
         <input v-model="onlyMatches" type="checkbox" class="mr-1 align-middle">For you<span v-if="matches.size"> {{ matches.size }}</span></label>
-      <!-- UI review 13 Dec 2026: which game's listings show, in both games -->
+      <!-- Deathloom fork: which game's listings show, in both games -->
       <GameTag :game="game === 'poe2' ? 'poe2' : 'poe1'" class="shrink-0"
         :title="game === 'poe2' ? 'Showing Path of Exile 2 listings; PoE1 listings show while you play PoE1' : 'Showing Path of Exile 1 listings; PoE2 listings show while you play PoE2'" />
       <span class="ml-auto text-xs text-gray-500 truncate" :title="statusTitle">{{ statusText }}</span>

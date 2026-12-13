@@ -2756,7 +2756,7 @@ test('play session: drop counter (W11)', async () => {
   assert.equal(Object.keys(s.drops).length, ps.MAX_DROP_KINDS)
 })
 
-// UI review 13 Dec 2026: This session's map cost follows the game's own key
+// Deathloom fork: This session's map cost follows the game's own key
 test('play session: map cost storage key per game', async () => {
   const ps = await import('./.build/play-session.mjs')
   assert.equal(ps.isMapCostKey(ps.MAP_COST_KEY, 'poe1'), true)

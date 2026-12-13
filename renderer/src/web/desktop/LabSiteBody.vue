@@ -13,6 +13,7 @@
     <!-- Deathloom fork (idea 6): your own run checklist; nothing is read from the page.
          A new run starts when Client.txt says you entered Aspirants' Plaza. -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1 border-b border-gray-700 shrink-0 text-sm">
+      <GameTag game="poe1" only />
       <span class="text-gray-500"><i class="fas fa-dungeon mr-1" />This run</span>
       <label v-for="(k, i) of IZARO" :key="k" class="flex items-center gap-1 cursor-pointer">
         <input type="checkbox" :checked="run.izaro[i]" @change="setIzaro(i, ($event.target as HTMLInputElement).checked)" />
@@ -29,7 +30,7 @@
         <i class="fas fa-stopwatch mr-1" />{{ elapsed }}</span>
       <button class="ui-btn ui-btn-quiet ml-auto" title="Clear the checklist (also happens when you enter Aspirants' Plaza)" @click="resetRun(false)">Reset</button>
     </div>
-    <!-- UI review 13 Dec 2026: the trial checklist and the next lab's ascendancy notables
+    <!-- Deathloom fork: the trial checklist and the next lab's ascendancy notables
          (same as Levelling guide → Labyrinth) belong with the lab layouts too -->
     <LabHelper class="mx-1 mt-1 shrink-0 text-sm" :char-name="char?.name ?? ''" :progress="progress" :plan="currentPlan" />
     <div class="px-3 py-0.5 text-xs text-gray-500 bg-gray-900 shrink-0">
@@ -40,6 +41,7 @@
 </template>
 
 <script setup lang="ts">
+import GameTag from '../ui/GameTag.vue'
 import { useNow } from '@/web/ui/use-now'
 import { computed, onUnmounted, ref } from 'vue'
 import { Host } from '@/web/background/IPC'

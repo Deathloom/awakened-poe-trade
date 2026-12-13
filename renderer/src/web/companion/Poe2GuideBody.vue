@@ -13,7 +13,7 @@
         <ui-menu :items="menu" align-right title="More: whole act, optional steps, twink run, start over" />
       </div>
     </div>
-    <!-- UI review 13 Dec 2026: a failed route load says so, with Retry (it used to say Loading for ever) -->
+    <!-- Deathloom fork: a failed route load says so, with Retry (it used to say Loading for ever) -->
     <div v-if="loadFailed" class="p-2 text-xs text-gray-400">Couldn't load the PoE2 campaign route.
       <button class="ui-btn ml-1" @click="loadRoute">Retry</button></div>
     <div v-else-if="!steps.length" class="p-2 text-xs text-gray-500">Loading the route…</div>
