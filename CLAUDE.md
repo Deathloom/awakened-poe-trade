@@ -22,7 +22,7 @@ Read ONLY the Notion page "Orbhoarder handoff — start here (living page)" (htt
 - GGG rules: no character/stash endpoints, no automation, no memory reading. poe.ninja for prices only.
 - Art: GGG art only loaded at runtime, never bundled/committed (icons from web.poecdn.com, tree art from the local PoB copy). Everything else uses Orbhoarder's own original dark-fantasy SVG art.
 - Data sources refresh themselves (runtime fetch + cache + bundled fallback).
-- Allowed data: GGG tree exports (JSON only), RePoE (MIT), NeverSink tiers (MIT), PoE Wiki via Cargo API only (CC BY-NC-SA). NOT Prohibited Library, poedb or poe2db.
+- Allowed data: GGG tree exports (JSON only), RePoE (MIT), NeverSink tiers (MIT), PoE Wiki via Cargo API only (CC BY-NC-SA), and the PoE2 Conquerors* game tables read offline with pathofexile-dat (Gerhard approved 13 Dec 2026; CI only, never from the app). NOT Prohibited Library, poedb or poe2db (reading poe2db by hand to check numbers is fine; never scrape or copy it).
 - New sources go on the in-app Credits page and in CREDITS.md.
 - Moving POB2_PIN: also check the PoB fork smoke-poe2 ref and the POB2_HELPER hashes/files.
 
