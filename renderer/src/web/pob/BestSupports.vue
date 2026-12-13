@@ -26,7 +26,7 @@
         <span v-if="r.usedElsewhere" class="text-gray-500 shrink-0" title="Already in another skill group. A character can use one copy of each support gem.">used elsewhere</span>
         <span v-if="r.costs.length" class="text-red-400 shrink-0 truncate" :title="r.costs.join(', ')">{{ r.costs.join(', ') }}</span>
         <span class="ml-auto shrink-0" :class="r.gainPct == null ? 'text-gray-400' : 'text-green-400'">{{ r.gainPct == null ? 'new' : fmtPct(r.gainPct) }} {{ statLabel(reply.stat) }}</span>
-        <button class="ui-btn ui-btn-quiet shrink-0" :title="`Copy '${r.name}': press / in game, then Ctrl+V`" @click="copy(r.name, 's' + r.name)">
+        <button class="ui-btn ui-btn-quiet shrink-0" :title="`Copy '${r.name}': press / in game, then Ctrl+V`" :aria-label="`Copy '${r.name}': press / in game, then Ctrl+V`" @click="copy(r.name, 's' + r.name)">
           <i class="far" :class="copiedKey === 's' + r.name ? 'fa-check' : 'fa-copy'" /></button>
       </div>
       <div class="lg-sub">{{ reply.tried }} supports fit {{ reply.skill ?? 'this skill' }}. Each one was added to the group for one Path of Building calculation, on top of the supports it has. The build is not changed.</div>

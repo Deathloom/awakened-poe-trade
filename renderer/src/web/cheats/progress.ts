@@ -10,8 +10,8 @@ export const PROGRESS: ProgressGroup[] = [
     items: [
       { id: 'ls-notes', label: 'Read the patch notes: is your skill, its supports, your ascendancy or key unique buffed, nerfed or not mentioned?' },
       { id: 'ls-pick', label: 'Pick a cheap starter build and a backup that fit how you play', hint: 'Help → Get a build' },
-      { id: 'ls-pob', label: 'Make or import the build in Path of Building once it has the new league data; levelling trees for about level 30, 60 and 90', hint: 'Build panel → import' },
-      { id: 'ls-push', label: 'Push the build so friends get it', hint: 'Build panel → cloud' },
+      { id: 'ls-pob', label: 'Make or import the build in Path of Building once it has the new league data; levelling trees for about level 30, 60 and 90', hint: 'Build → Get a build' },
+      { id: 'ls-push', label: 'Push the build so friends get it', hint: 'Friends → Build sharing' },
       { id: 'ls-route', label: 'Check the campaign route still matches (lab timing, gem rewards, campaign changes)', hint: 'Levelling tab' }
     ]
   },
@@ -21,15 +21,15 @@ export const PROGRESS: ProgressGroup[] = [
       { id: 'ls-league', label: 'Pick the new league for prices and trade', hint: 'Settings → General → League' },
       { id: 'ls-theme', label: 'Optional: follow the current league\'s look', hint: 'Settings → Appearance' },
       { id: 'ls-filter', label: "Get a loot filter for the new league (NeverSink's on FilterBlade), tune it for your build and pick it in game", hint: 'Options → UI → Loot filter' },
-      { id: 'ls-buildnotes', label: "Put the filter link and the map mods you can't run in the build's notes", hint: 'Build panel → Notes' }
+      { id: 'ls-buildnotes', label: "Put the filter link and the map mods you can't run in the build's notes", hint: 'Build → Gear, gems and tree → Notes' }
     ]
   },
   {
     title: 'League start: first days',
     items: [
-      { id: 'ls-atlas', label: 'Plan one low-effort atlas strategy that suits the build', hint: 'Atlas tab → ready-made tree' },
+      { id: 'ls-atlas', label: 'Plan one low-effort atlas strategy that suits the build', hint: 'Mapping → Atlas tree → ⋯ → Ready-made atlas tree' },
       { id: 'ls-sell', label: 'Sell early what is worth most at league start, while prices are high', hint: 'Market overview' },
-      { id: 'ls-resist', label: 'After acts 5 and 10, fix resistances (Kitava)', hint: 'Build panel → Gear' },
+      { id: 'ls-resist', label: 'After acts 5 and 10, fix resistances (Kitava)', hint: 'Build → Gear, gems and tree' },
       { id: 'ls-friends', label: 'Post spare uniques and bases for friends', hint: "Friends' board" }
     ]
   },

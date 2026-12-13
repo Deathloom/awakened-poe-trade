@@ -3,7 +3,7 @@
        last 7 days (this PC, this game), newest first. -->
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800 text-xs">
     <div class="flex items-baseline flex-wrap gap-1 px-2 py-1 border-b border-gray-700">
-      <span class="lg-head mr-2"><i class="fas fa-bell mr-1 text-gray-500" />Recent alerts</span>
+      <span class="lg-head mr-2"><i class="fas fa-history mr-1 text-gray-500" />Recent alerts</span>
       <button v-for="k of kinds" :key="k" class="ui-btn ui-btn-quiet px-1"
         :class="filter === k ? 'text-yellow-300' : 'text-gray-400'" @click="filter = filter === k ? null : k">
         <i class="fas mr-0.5" :class="NOTICE_LABELS[k].icon" />{{ NOTICE_LABELS[k].label }} ({{ counts[k] }})</button>

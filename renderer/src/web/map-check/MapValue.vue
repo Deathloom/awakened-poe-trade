@@ -36,7 +36,7 @@
     <div v-if="price" class="mt-1 flex items-center gap-1 text-gray-300">
       <span class="text-gray-400">{{ priceLabel }}</span>
       <span class="font-semibold">{{ price.text }}</span>
-      <button class="ml-auto text-gray-500 hover:text-gray-300" title="Open on poe.ninja" @click="openNinja"><i class="fas fa-external-link-alt" /></button>
+      <button class="ml-auto text-gray-500 hover:text-gray-300" title="Open on poe.ninja" aria-label="Open on poe.ninja" @click="openNinja"><i class="fas fa-external-link-alt" /></button>
     </div>
     <div v-else-if="game === 'poe1' && item" class="mt-1 text-gray-500 text-xs">No poe.ninja price for this map yet.</div>
   </div>

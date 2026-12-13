@@ -4,6 +4,7 @@
        stepped to (arrows only), pan (drag), zoom (wheel), hover for stats, Edit. -->
   <div class="flex flex-col min-h-0 h-full text-sm">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1 text-xs shrink-0">
+      <GameTag game="poe1" only />
       <select class="rounded bg-gray-800 px-1 max-w-[12rem]" :value="store.active ?? ''" title="Active atlas build" @change="onPick">
         <option value="">No atlas build</option>
         <optgroup v-for="g of groups" :key="g.label" :label="g.label">
@@ -46,10 +47,10 @@
       <button v-if="activeBuild?.own && !preview" class="ui-btn" :class="{ 'ui-btn-on': editMode }"
         title="Edit: click a passive to take it (with the path to it) or refund it (with what hangs off it)"
         @click="editMode = !editMode"><i class="fas fa-pen" />{{ editMode ? 'Editing' : 'Edit' }}</button>
-      <button v-if="spec" class="ui-btn ui-btn-quiet" :title="nextIds.length ? 'Zoom to the next passives to take' : 'Zoom to this atlas build'" @click="focusTarget"><i class="fas fa-crosshairs" /></button>
-      <button class="ui-btn ui-btn-quiet" title="Fit the atlas in the window" @click="fit"><i class="fas fa-expand" /></button>
+      <button v-if="spec" class="ui-btn ui-btn-quiet" :title="nextIds.length ? 'Zoom to the next passives to take' : 'Zoom to this atlas build'" :aria-label="nextIds.length ? 'Zoom to the next passives to take' : 'Zoom to this atlas build'" @click="focusTarget"><i class="fas fa-crosshairs" /></button>
+      <button class="ui-btn ui-btn-quiet" title="Fit the atlas in the window" aria-label="Fit the atlas in the window" @click="fit"><i class="fas fa-expand" /></button>
       <button v-if="hasArt" class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': artOn }"
-        title="Atlas art from GGG's atlas tree export (off: plain background)" @click="artOn = !artOn"><i class="fas fa-image" /></button>
+        title="Atlas art from GGG's atlas tree export (off: plain background)" aria-label="Atlas art from GGG's atlas tree export (off: plain background)" @click="artOn = !artOn"><i class="fas fa-image" /></button>
       <button class="ui-btn" :class="{ 'ui-btn-on': statsOpen }" title="Stats: everything the passives in this build add up to"
         @click="toggleStats"><i class="fas fa-list-ul" />Stats</button>
       <UiMenu :items="menuItems" title="More: add, rename, share, delete" align-right />
@@ -111,11 +112,11 @@
     <div v-if="trackOpen" class="px-2 pb-1 text-xs text-gray-400 shrink-0">
       Step along the build with the arrows as you take passives in game. Or jump:
       <button v-if="spec" class="ml-1 ui-btn" @click="setAtlasStep(true); trackOpen = false">I have this whole build</button>
-      <button class="ml-1 ui-btn" @click="setAtlasStep(false); trackOpen = false">I have nothing (respecced / new league)</button>
+      <button class="ml-1 ui-btn" @click="setAtlasStep(false); trackOpen = false">I have nothing (respecced or new league)</button>
     </div>
     <div v-if="spec?.unknown" class="px-2 pb-1 text-xs text-gray-500">{{ spec.unknown }} passives in this code aren't on this version of the atlas tree ({{ ATLAS.version }}) (older or newer tree).</div>
     <div v-if="!store.builds.length && !importOpen && !genOpen" class="px-2 pb-1 text-xs text-gray-500">
-      No atlas build yet: <button class="ui-btn ui-btn-primary" @click="importOpen = true; genOpen = false">Add from a link</button> or <button class="ui-btn" @click="genOpen = true; importOpen = false">Ready-made tree</button> (also in the ⋯ menu). Atlas guides (Help tab) link their trees; or start empty with a link to your own tree from pathofexile.com.
+      No atlas build yet: <button class="ui-btn ui-btn-primary" @click="importOpen = true; genOpen = false">Add from a link</button> or <button class="ui-btn" @click="genOpen = true; importOpen = false">Ready-made tree</button> (also in the ⋯ menu). Paste the atlas tree link from a guide, or a link to your own tree from pathofexile.com.
     </div>
 
     <div class="flex flex-1 min-h-0 gap-1">
@@ -160,6 +161,7 @@
 </template>
 
 <script setup lang="ts">
+import GameTag from '../ui/GameTag.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { ATLAS, ATLAS_ADJ, ATLAS_BY_ID, ATLAS_START, atlasUrl, codeFromInput, decodeAtlas, pointsOf, statsOf, type AtlasNode } from './atlas-tree'
 import { orderKey } from '../pob/tree-step-logic'
@@ -327,7 +329,7 @@ const menuItems = computed<UiMenuItem[]>(() => {
     { label: 'Copy atlas tree link', icon: 'fas fa-link', hint: 'Share it with friends', action: () => { copyLink().catch(() => {}) } },
     { label: 'Open on pathofexile.com', icon: 'fas fa-external-link-alt', action: openSite }
   )
-  if (spec.value) items.push({ label: 'Taken: jump to all or nothing…', icon: 'fas fa-check-double', checked: trackOpen.value, action: () => { trackOpen.value = !trackOpen.value } })
+  if (spec.value) items.push({ label: 'Set what you have taken…', icon: 'fas fa-check-double', hint: 'All of this build, or nothing (new league)', checked: trackOpen.value, action: () => { trackOpen.value = !trackOpen.value } })
   if (b.own) {
     items.push({ divider: true }, {
       label: 'Delete…',

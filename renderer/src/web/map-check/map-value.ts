@@ -165,7 +165,7 @@ export function worthRunning (numbers: MapNumber[], goal: FarmGoal, danger?: Map
     score = 0
   }
   if (!danger) reasons.push('Danger for your build not checked here: see the map check')
-  else if (!danger.checked) reasons.push('No build loaded: danger not checked (Build panel → load a PoB build)')
+  else if (!danger.checked) reasons.push('No build loaded: danger not checked (Build → Gear, gems and tree → Switch build)')
   score = Math.max(0, Math.min(100, score))
 
   let verdict: WorthVerdict

@@ -8,7 +8,7 @@
       <span>Boss readiness</span>
       <span class="ml-2 text-gray-600 normal-case">rule of thumb</span>
       <button class="ml-auto ui-btn ui-btn-quiet text-xs" :class="{ 'ui-btn-on': uber }" title="Show the uber versions instead" @click="setUber(!uber)">Uber</button>
-      <button class="ml-1 ui-btn ui-btn-quiet text-xs" :disabled="notesBusy" title="Read the build file again (after saving in Path of Building)" @click="loadNotes()">
+      <button class="ml-1 ui-btn ui-btn-quiet text-xs" :disabled="notesBusy" title="Read the build file again (after saving in Path of Building)" aria-label="Read the build file again (after saving in Path of Building)" @click="loadNotes()">
         <i class="fas fa-sync-alt" :class="{ 'fa-spin': notesBusy }" /></button>
     </div>
     <div v-if="notesError" class="text-xs text-gray-400">{{ notesError }}</div>

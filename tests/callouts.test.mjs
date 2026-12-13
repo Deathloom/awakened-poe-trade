@@ -36,6 +36,8 @@ test('price alert, map and health texts', () => {
   assert.equal(c.mapCallout(0), null)
   assert.match(c.mapCallout(1), /one map mod/)
   assert.match(c.mapCallout(3), /3 map mods/)
+  assert.match(c.mapCallout(1, 'waystone'), /one waystone mod/)
+  assert.match(c.mapCallout(2, 'waystone'), /2 waystone mods/)
   assert.equal(c.healthCallout('Path of Building stopped unexpectedly.'), 'Path of Building stopped unexpectedly.')
 })
 

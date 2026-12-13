@@ -37,7 +37,7 @@
             :class="r.exchange && r.exch == null ? 'text-red-400' : ''"
             :title="`What the in-game Currency Exchange offers: 12${unit.short}, 0.5 div, 8/div, 5/${unit.short} or 40:3 (40 items for 3 ${unit.word})`"
             @change="edit(r.key, { exchange: ($event.target as HTMLInputElement).value.trim() || undefined })">
-          <button class="ui-btn ui-btn-quiet" :disabled="!r.line" :title="r.line ? `Copies: ${r.line}` : ''" @click="copy(r.line, r.key)">
+          <button class="ui-btn ui-btn-quiet" :disabled="!r.line" :title="r.line ? `Copies: ${r.line}` : ''" :aria-label="r.line ? `Copies: ${r.line}` : ''" @click="copy(r.line, r.key)">
             <i :class="copiedKey === r.key ? 'fas fa-check text-green-400' : 'far fa-copy'" /></button>
           <ui-menu :items="rowMenu(r)" align-right button-class="ui-btn-quiet" title="More" />
         </div>

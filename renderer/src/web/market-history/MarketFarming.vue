@@ -21,13 +21,13 @@
     <!-- Deathloom fork (N9): what the current strategy costs per map -->
     <div v-if="strategy.trim()" class="px-2 pb-1 shrink-0">
       <div class="flex flex-wrap items-center gap-1">
-        <span class="text-gray-400" title="What you put in each map of this strategy (scarabs, fragments, the map…). Priced with poe.ninja; maps of this strategy count this cost instead of This session's Cost/map.">Cost per map:</span>
+        <span class="text-gray-400" :title="`What you put in each map of this strategy (${poe2 ? 'tablets, splinters, the waystone' : 'scarabs, fragments, the map'}…). Priced with poe.ninja; maps of this strategy count this cost instead of This session's Cost/map.`">Cost per map:</span>
         <span v-for="(it, i) of setup.items" :key="it.name" class="flex items-center gap-0.5 rounded bg-gray-900 px-1">
           <input :value="it.qty" type="number" min="1" class="w-8 bg-transparent text-right" title="How many per map" @change="setQty(i, ($event.target as HTMLInputElement).valueAsNumber)">
           <span :class="itemPrice(it.name) == null ? 'text-gray-500' : ''" :title="itemPrice(it.name) == null ? 'No poe.ninja price: not counted' : money(itemPrice(it.name)! * it.qty)">{{ it.name }}</span>
-          <button class="ui-btn ui-btn-quiet px-0.5" title="Remove" @click="removeItem(i)"><i class="fas fa-times" /></button>
+          <button class="ui-btn ui-btn-quiet px-0.5" title="Remove" aria-label="Remove" @click="removeItem(i)"><i class="fas fa-times" /></button>
         </span>
-        <input v-model="newItem" list="farm-setup-items" class="w-40 bg-gray-900 rounded px-1 py-0.5" placeholder="+ scarab, fragment…" spellcheck="false" @change="addItem">
+        <input v-model="newItem" list="farm-setup-items" class="w-40 bg-gray-900 rounded px-1 py-0.5" :placeholder="poe2 ? '+ tablet, splinter…' : '+ scarab, fragment…'" spellcheck="false" @change="addItem">
         <datalist id="farm-setup-items"><option v-for="n of itemNames" :key="n" :value="n" /></datalist>
         <label class="flex items-center gap-0.5 text-gray-400" title="Anything else per map, typed (e.g. the map itself)">+
           <input :value="setup.extra || ''" type="number" min="0" step="any" class="w-12 bg-gray-900 rounded px-1 text-right" placeholder="0" @change="setExtra(($event.target as HTMLInputElement).valueAsNumber)">{{ unit.short }}</label>
@@ -115,8 +115,11 @@ import {
   breakEven, otherSets, BREAK_EVEN_FEW
 } from './market-tools'
 import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '../companion/play-session'
+import { AppConfig } from '@/web/Config'
 
 const { money, league, unit, all, itemPrice, ninja } = useMarket()
+// Deathloom fork: PoE2 maps take tablets and splinters, not scarabs
+const poe2 = computed(() => AppConfig().game === 'poe2')
 ninja.queuePricesFetch()
 const strategy = ref(loadStrategy())
 function setStrategy () { saveStrategy(strategy.value) }

@@ -10,8 +10,8 @@
         :title="'Bandit choice from your Path of Building build (Configuration tab). Kill all three if the build says Kill all.'">Bandits: {{ BANDIT_LABEL[bandit] }}</span>
       <!-- Deathloom fork (19 Nov, calmer UI): step arrows + one ⋯ menu instead of five loose icons -->
       <div v-if="!hideRoute" class="ml-auto flex items-center gap-x-1 shrink-0">
-        <button class="ui-btn ui-btn-quiet" title="Previous step" @click="move(-1)"><i class="fas fa-chevron-left" /></button>
-        <button class="ui-btn ui-btn-quiet" title="Next step" @click="move(1)"><i class="fas fa-chevron-right" /></button>
+        <button class="ui-btn ui-btn-quiet" title="Previous step" aria-label="Previous step" @click="move(-1)"><i class="fas fa-chevron-left" /></button>
+        <button class="ui-btn ui-btn-quiet" title="Next step" aria-label="Next step" @click="move(1)"><i class="fas fa-chevron-right" /></button>
         <ui-menu :items="guideMenu" align-right title="More: whole act, optional quests, start over" />
       </div>
     </div>
@@ -22,9 +22,9 @@
       <span v-if="!lab.done && lab.level != null" class="text-gray-400">area level {{ lab.level }}</span>
       <span v-if="!lab.done && labAsc.length" class="text-blue-300 truncate"
         :title="'Ascendancy notables your Path of Building levelling tree adds (not taken yet). PoB sets no order: pick which first.'">tree adds: {{ labAsc.join(', ') }}</span>
-      <button class="ml-auto px-2 rounded bg-gray-700 hover:bg-gray-600 text-gray-100" title="Today's layout and the best route, on poelab.com (opens the Lab tab in the Orbhoarder window)"
+      <button class="ml-auto px-2 rounded bg-gray-700 hover:bg-gray-600 text-gray-100" title="Today's layout and the best route, on poelab.com (opens Levelling → Lab layouts in the Orbhoarder window)"
         @click="openPoelab"><i class="fas fa-map mr-1" />Today's layout on poelab.com</button>
-      <button class="ui-btn ui-btn-quiet" title="Hide" @click="lab = null"><i class="fas fa-times" /></button>
+      <button class="ui-btn ui-btn-quiet" title="Hide" aria-label="Hide" @click="lab = null"><i class="fas fa-times" /></button>
     </div>
     <!-- Campaign finished for this character (Kitava in act 10, or it has been in a map) -->
     <div v-if="hideRoute" class="p-2 text-xs text-gray-400 leading-snug">
@@ -67,7 +67,7 @@
                   <span v-else-if="questTag(p) === 'items'" class="ml-1 px-1 rounded bg-gray-800 text-gray-400"
                     title="The reward is an item (pick one). Worth it if it fills a slot or gives resistances.">item reward</span>
                   <span v-else-if="questTag(p) === 'gems'" class="ml-1 px-1 rounded bg-gray-800 text-gray-500"
-                    title="Gem reward. Open the Orbhoarder window to see which gem your build takes.">gems</span>
+                    title="Gem reward. Which gem your build takes shows in the Orbhoarder window, Levelling → Levelling guide, once your Path of Building build is loaded there.">gems</span>
                   <template v-for="g of gemsFor(p)" :key="g.id">
                     <span v-if="g.take" class="ml-1 px-1 rounded bg-gray-700 text-green-300"
                       :title="`Quest reward for your build: pick ${g.take.name}${g.npc ? ` (from ${g.npc})` : ''}`"><i class="fas fa-gem mr-1" />take {{ g.take.name }}</span>
@@ -89,7 +89,7 @@
                 <span v-else-if="p.k === 'ascend'" class="text-yellow-400">Ascend ({{ p.v }} Labyrinth)</span>
                 <span v-else-if="p.k === 'crafting'" class="text-gray-400" :title="p.recipes?.length ? 'Bench recipe found here' : ''">crafting recipe<template v-if="p.recipes?.length">: <template v-for="(r, ri) of p.recipes" :key="r"><template v-if="ri">, </template><button type="button"
                   class="text-gray-200 hover:underline" :class="{ 'line-through opacity-60': benchTicks.has(r) }"
-                  :title="benchTicks.has(r) ? 'Ticked in Cheat sheets → Bench recipes (click to untick)' : 'Bench recipe here. Click when you have it (ticks Cheat sheets → Bench recipes)'"
+                  :title="benchTicks.has(r) ? 'Ticked in Reference → Recipes → Bench recipes (click to untick)' : 'Bench recipe here. Click when you have it (ticks Reference → Recipes → Bench recipes)'"
                   @click="benchTicks = toggleBenchTick(r)">{{ r }}</button><i v-if="benchTicks.has(r)" class="fas fa-check text-green-500 ml-1" title="Ticked: you have this recipe" /></template></template></span>
                 <span v-else-if="p.k === 'quest_text'" class="g-item"><i class="fas fa-box" />{{ p.v }}</span>
                 <span v-else class="g-item">{{ p.v }}</span>
@@ -190,7 +190,7 @@ function trialIsDone (areaId: string) {
   return trialDone(areaId, progress.value, labManualAll.value[currentChar(levels.value)?.name ?? ''])
 }
 
-// Deathloom fork (Q9): bench recipes ticked by hand (Cheat sheets → Bench recipes, or a click here)
+// Deathloom fork (Q9): bench recipes ticked by hand (Reference → Recipes → Bench recipes, or a click here)
 const benchTicks = ref(loadBenchTicks())
 const onBench = (e: StorageEvent) => { if (e.key === BENCH_KEY) benchTicks.value = loadBenchTicks() }
 window.addEventListener('storage', onBench)
@@ -296,7 +296,7 @@ const lab = ref<LabBanner | null>(null)
 const labAsc = computed(() => lab.value
   ? labBannerAscendancy(currentPlan.value?.ascendancy, undefined, treeLayout.value, currentPlan.value?.ascendancyClass)
   : [])
-// the Orbhoarder window's Lab tab (opens the window without taking focus from the game)
+// the Orbhoarder window's Levelling → Lab layouts (opens the window without taking focus from the game)
 function openPoelab () {
   Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'lab' } })
 }

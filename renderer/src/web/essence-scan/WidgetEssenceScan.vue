@@ -39,7 +39,7 @@
       <template v-else>
         <div class="text-gray-400">
           <template v-if="loading">Loading prices…</template>
-          <template v-else>No essence read. Hover the essence monster so its essences show, then press the hotkey again.</template>
+          <template v-else>No essence read. Hover the essence monster so its essences show, then press {{ scanKeyText }} again.</template>
         </div>
         <div v-if="state.lines.length" class="text-gray-600 mt-1 truncate">Read: {{ state.lines.slice(0, 6).join(' | ') }}</div>
       </template>
@@ -75,6 +75,8 @@ let applied: 'show' | 'hide' = 'hide'
 let hideTimer: ReturnType<typeof setTimeout> | undefined
 
 const game = () => AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
+// the Scan hotkey as set in Settings → Hotkeys (never a fixed key)
+const scanKeyText = computed(() => AppConfig().pob?.scanKey || 'the Scan hotkey')
 const unit = computed(() => game() === 'poe2' ? 'ex' : 'c')
 const loading = computed(() => ninja.isLoading.value)
 

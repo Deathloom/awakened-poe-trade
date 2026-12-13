@@ -115,3 +115,12 @@ test('switchboard: lists saved before the Levelling guide module keep the guide 
   // and the old Trader list is the new Trader
   assert.equal(m.matchingPreset(m.upgradeModulesOff(['scan', 'build', 'mapping', 'filter'])), 'trader')
 })
+
+// UI review 13 Dec 2026: what turning a module off stops, named for the game being played
+test('switchboard: off texts follow the game', () => {
+  const item = m.MODULES.find(x => x.id === 'item')
+  assert.match(m.moduleOffText(item, 'poe1'), /Craft of Exile/)
+  assert.doesNotMatch(m.moduleOffText(item, 'poe2'), /Craft of Exile/)
+  const patch = m.MODULES.find(x => x.id === 'patch')
+  assert.equal(m.moduleOffText(patch, 'poe2'), patch.off)
+})

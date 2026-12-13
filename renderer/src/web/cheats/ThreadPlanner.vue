@@ -41,7 +41,7 @@
       <ul class="list-disc pl-4 text-gray-300 space-y-1">
         <li v-for="n of notables" :key="n.name"><span class="text-gray-100">{{ n.name }}</span> <span class="text-gray-400">· {{ n.how }}</span></li>
       </ul>
-      <div class="text-gray-500 mt-1">For the mechanic itself ({{ mechanicNotables }} notables): Atlas → ⋯ → ready-made tree.</div>
+      <div class="text-gray-500 mt-1">For the mechanic itself ({{ mechanicNotables }} notables): Mapping → Atlas tree → ⋯ → Ready-made atlas tree.</div>
     </div>
   </div>
 </template>

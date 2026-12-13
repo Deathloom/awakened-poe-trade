@@ -1,125 +1,156 @@
 <template>
-  <div class="max-w-2xl p-2">
-    <div class="mb-2 bg-gray-700 rounded px-2 py-1 leading-none">
-      <i class="fas fa-info-circle"></i> {{ t('settings.clear_hotkey') }}
+  <!-- Deathloom fork (UI review 13 Dec 2026): cards for Check and scan, Panel keys, App keys and
+       Direct shortcuts; panel names from desktop/panel-names.ts; rows for the other game hidden -->
+  <div class="max-w-2xl p-2 flex flex-col gap-4">
+    <div class="rounded border border-gray-700 bg-gray-900 px-2 py-1 text-sm text-gray-300">
+      <i class="fas fa-info-circle mr-1" />{{ t('settings.clear_hotkey') }}
+      Keys {{ gameName }} uses by default are marked in orange.
     </div>
-    <div class="flex flex-col gap-4 mb-8">
+
+    <SettingsCard title="Check and scan" game="both" icon="fa-search-dollar">
       <HotkeysGeneric :hotkeys="hotkeys" />
-    </div>
-    <div class="text-gray-500 text-sm -mt-6 mb-8">
-      <b>Check</b> reads the hovered item and prices it. On maps (PoE1 maps, contracts, blueprints, invitations, charts,
-      logbooks), waystones and essences, press it again on the same item to switch to the map mods / essence info, and again for the price. Each card has an <b>Open as…</b> switch for the
-      price check, map check, loot filter rule, friends' board post, wiki, poedb<template v-if="!poe2">, Craft of Exile</template>
-      and find similar in stash, so those need no key.
-      <b>Scan</b> reads the screen (Windows): the hovered map / waystone's mods, or else the essence monster's essences.
-    </div>
-    <!-- Deathloom fork: panel and Path of Building hotkeys -->
-    <div class="mb-8">
-      <div class="mb-2">Panels</div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Build gear panel</span>
-        <hotkey-input v-model="pob.gearPanelKey" class="w-48" />
+      <div class="setting-help mt-0">
+        <template v-if="poe2">
+          <b>Check</b> reads the hovered item and prices it. On waystones and essences, press it again on the same item to switch
+          to the waystone mods or essence info, and again for the price.
+        </template>
+        <template v-else>
+          <b>Check</b> reads the hovered item and prices it. On maps (maps, contracts, blueprints, invitations, charts, logbooks)
+          and essences, press it again on the same item to switch to the map mods or essence info, and again for the price.
+        </template>
+        Each card has an <b>Open as…</b> switch for the price check, map check, loot filter rule, friends' board post, wiki,
+        {{ poe2 ? 'poe2db' : 'poedb, Craft of Exile' }} and find similar in stash, so those need no key.
+        <b>Scan</b> reads the screen (Windows): the hovered {{ poe2 ? 'waystone' : 'map' }}'s mods, or else the essence monster's essences.
       </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Campaign guide</span>
-        <hotkey-input v-model="pob.guideKey" class="w-48" />
+    </SettingsCard>
+
+    <!-- UI review 13 Dec 2026: "Panels" split into Panel keys and App keys -->
+    <SettingsCard title="Panel keys" game="both" icon="fa-columns">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">{{ PANEL_NAMES.gear }}</span>
+          <hotkey-input v-model="pob.gearPanelKey" class="w-48" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">{{ PANEL_NAMES.guide }}</span>
+          <hotkey-input v-model="pob.guideKey" class="w-48" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">{{ PANEL_NAMES.trades }}</span>
+          <hotkey-input v-model="pob.tradesKey" class="w-48" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">{{ PANEL_NAMES.search }} <span class="text-gray-500 text-sm">(optional)</span></span>
+          <hotkey-input :modelValue="pob.marketSearchKey ?? null" class="w-48" @update:modelValue="v => { pob.marketSearchKey = v }" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">{{ PANEL_NAMES.board }} <span class="text-gray-500 text-sm">(optional)</span></span>
+          <hotkey-input :modelValue="pob.boardKey ?? null" class="w-48" @update:modelValue="v => { pob.boardKey = v }" />
+        </div>
+        <div v-for="p of extraPanels" :key="p.panel" class="flex items-center gap-x-2">
+          <span class="flex-1 flex items-center gap-1">{{ p.label }} <span class="text-gray-500 text-sm">(optional)</span>
+            <GameTag v-if="POE1_ONLY_PANELS.has(p.panel)" game="poe1" /></span>
+          <hotkey-input :modelValue="pob.panelKeys?.[p.panel] ?? null" class="w-48" @update:modelValue="v => setPanelKey(p.panel, v)" />
+        </div>
       </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Trade companion</span>
-        <hotkey-input v-model="pob.tradesKey" class="w-48" />
+      <div class="setting-help mt-0">
+        Each key shows or hides its panel. A panel pinned over the game (Settings → Panels and layouts) shows over
+        the game without opening the overlay. Defaults: Ctrl+G, Ctrl+H, Ctrl+B. The other panels have no key until you set one
+        (pick keys the game doesn't use).
       </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Open Path of Building</span>
-        <hotkey-input v-model="pob.openPobKey" class="w-48" />
+    </SettingsCard>
+
+    <SettingsCard title="App keys" game="both" icon="fa-keyboard">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">Open or close the overlay (its menu and widgets take your clicks) <span class="text-red-500">*</span></span>
+          <hotkey-input v-model="overlayKey" required class="w-48" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">Open Path of Building</span>
+          <hotkey-input v-model="pob.openPobKey" class="w-48" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">Jump to anything: type to open any tab, tool or setting</span>
+          <hotkey-input :modelValue="paletteKey" class="w-48" @update:modelValue="v => { pob.paletteKey = v }" />
+        </div>
+        <div v-if="paletteClash" class="text-yellow-500 text-sm">
+          {{ paletteKey }} is also set for another key; that one keeps it and Jump to anything only works in the Orbhoarder window. Pick another key for one of them.
+        </div>
+        <!-- backlog #6: hold a key over the game for a card of every hotkey -->
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">Hold to show all hotkeys over the game <span class="text-gray-500 text-sm">(optional; let go to close)</span></span>
+          <select class="w-48 p-1 rounded bg-gray-800 border border-gray-700" :value="pob.hotkeySheetKey ?? ''" @change="pob.hotkeySheetKey = ($event.target as HTMLSelectElement).value || null">
+            <option value="">Off</option>
+            <option v-for="k of sheetKeys" :key="k" :value="k">{{ k === 'Backquote' ? '` (Backquote)' : k }}</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">Tree over the game: your build's passives over the game's passive tree <span class="text-gray-500 text-sm">(optional)</span></span>
+          <hotkey-input :modelValue="pob.treeOverlayKey ?? null" class="w-48" @update:modelValue="v => { pob.treeOverlayKey = v }" />
+        </div>
+        <div v-if="!poe2" class="flex items-center gap-x-2">
+          <span class="flex-1 flex items-center gap-1">{{ t('settings.delve_grid') }} <span class="text-gray-500 text-sm">(optional)</span> <GameTag game="poe1" /></span>
+          <hotkey-input v-model="delveGrid.toggleKey" class="w-48" />
+        </div>
       </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Jump to anything: type to open any tab, tool or setting</span>
-        <hotkey-input :modelValue="paletteKey" class="w-48" @update:modelValue="v => { pob.paletteKey = v }" />
+      <div class="setting-help mt-0">
+        Defaults: Shift+Space for the overlay, Ctrl+P opens Path of Building, Ctrl+K jumps to anything (in the window and over the game).
+        Chat command keys are with their commands in <button class="text-blue-400 hover:underline" @click="openPage('chat')">Chat commands</button>.
+        <!-- review 12 Dec 2026: the saved search strings keep their keys where the strings are -->
+        Saved stash and vendor search strings and their keys are in Build panel → Notes → Search strings.
       </div>
-      <!-- backlog #6: hold a key over the game for a card of every hotkey -->
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Hold to show all hotkeys over the game <span class="text-gray-500 text-sm">(optional; hold it, let go to close)</span></span>
-        <select class="w-48 p-1 rounded bg-gray-900 border border-gray-700" :value="pob.hotkeySheetKey ?? ''" @change="pob.hotkeySheetKey = ($event.target as HTMLSelectElement).value || null">
-          <option value="">Off</option>
-          <option v-for="k of sheetKeys" :key="k" :value="k">{{ k === 'Backquote' ? '` (Backquote)' : k }}</option>
-        </select>
-      </div>
-      <div v-if="paletteClash" class="text-yellow-500 text-sm mb-1 -mt-0.5">
-        {{ paletteKey }} is also set for another hotkey above; that one keeps it and Jump to anything only works in the Orbhoarder window. Pick another key for one of them.
-      </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Market search <span class="text-gray-500 text-sm">(optional)</span></span>
-        <hotkey-input :modelValue="pob.marketSearchKey ?? null" class="w-48" @update:modelValue="v => { pob.marketSearchKey = v }" />
-      </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Friends' trade board <span class="text-gray-500 text-sm">(optional)</span></span>
-        <hotkey-input :modelValue="pob.boardKey ?? null" class="w-48" @update:modelValue="v => { pob.boardKey = v }" />
-      </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Tree over the game: your build's passives over the game's passive tree <span class="text-gray-500 text-sm">(optional)</span></span>
-        <hotkey-input :modelValue="pob.treeOverlayKey ?? null" class="w-48" @update:modelValue="v => { pob.treeOverlayKey = v }" />
-      </div>
-      <div v-for="p of extraPanels" :key="p.panel" class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">{{ p.label }} <span class="text-gray-500 text-sm">(optional)</span></span>
-        <hotkey-input :modelValue="pob.panelKeys?.[p.panel] ?? null" class="w-48" @update:modelValue="v => setPanelKey(p.panel, v)" />
-      </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">{{ t('settings.delve_grid') }} <span class="text-gray-500 text-sm">(optional)</span></span>
-        <hotkey-input v-model="delveGrid.toggleKey" class="w-48" />
-      </div>
-      <div class="text-gray-500 text-sm mb-1">
-        Each hotkey shows or hides its panel. A panel pinned over the game (Settings → Panels) toggles over
-        the game without opening the overlay. Defaults: Ctrl+G, Ctrl+H, Ctrl+B; Ctrl+P opens Path of Building; Ctrl+K jumps to anything (in the window and over the game). Keys the game uses by default are marked in orange.
-        The other panels have no hotkey until you set one (pick keys the game doesn't use).
-      </div>
-      <div class="text-gray-500 text-sm">Chat command hotkeys are with their commands in Settings → Chat.</div>
-      <!-- review 12 Dec 2026: the saved search strings keep their keys where the strings are -->
-      <div class="text-gray-500 text-sm">Saved stash and vendor search strings and their hotkeys are in Build panel → Notes → Search strings.</div>
-    </div>
+    </SettingsCard>
+
     <!-- Deathloom fork (hotkey consolidation): one key per job, all optional; open when one is set -->
-    <details class="mb-8" :open="directOpen">
-      <summary class="cursor-pointer mb-2">Direct shortcuts <span class="text-gray-500 text-sm">(optional: each skips the Open as… switch)</span></summary>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">{{ poe2 ? 'Item info' : 'Map check / item info (focused)' }}</span>
-        <hotkey-input v-model="itemCheck.hotkey" class="w-48" />
+    <details class="rounded bg-gray-900 p-2" :open="directOpen">
+      <summary class="cursor-pointer font-medium">Direct shortcuts <span class="text-gray-500 text-sm font-normal">(optional: each skips the Open as… switch)</span> <GameTag game="both" /></summary>
+      <div class="flex flex-col gap-1 mt-3">
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">{{ poe2 ? 'Item info' : 'Map check or item info (focused)' }}</span>
+          <hotkey-input v-model="itemCheck.hotkey" class="w-48" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">Loot filter: which rule catches the hovered item (hide or re-tier it)</span>
+          <hotkey-input :modelValue="pob.lootFilterKey ?? null" class="w-48" @update:modelValue="v => { pob.lootFilterKey = v }" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">Post the hovered item to {{ PANEL_NAMES.board }}</span>
+          <hotkey-input :modelValue="pob.boardPostKey ?? null" class="w-48" @update:modelValue="v => { pob.boardPostKey = v }" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">Add the hovered item to the value bag (running list with a total)</span>
+          <hotkey-input :modelValue="pob.valueBagKey ?? null" class="w-48" @update:modelValue="v => { pob.valueBagKey = v }" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">{{ poe2 ? 'Open the item on the PoE2 wiki (poe2wiki.net)' : 'Open the item on the PoE wiki (poewiki.net)' }}</span>
+          <hotkey-input v-model="itemCheck.wikiKey" class="w-48" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">{{ poe2 ? 'Open the item on poe2db' : 'Open the item on poedb' }}</span>
+          <hotkey-input v-model="itemCheck.poedbKey" class="w-48" />
+        </div>
+        <div v-if="!poe2" class="flex items-center gap-x-2">
+          <span class="flex-1 flex items-center gap-1">{{ t('item.open_on_craftofexile') }} <GameTag game="poe1" /></span>
+          <hotkey-input v-model="itemCheck.craftOfExileKey" class="w-48" />
+        </div>
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1">{{ t('item.find_in_stash') }}</span>
+          <hotkey-input v-model="itemCheck.stashSearchKey" class="w-48" />
+        </div>
+        <div class="setting-help mt-0">Keys you set before the Check key came in are kept here and still work.</div>
       </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Loot filter: which rule catches the hovered item (hide / re-tier it)</span>
-        <hotkey-input :modelValue="pob.lootFilterKey ?? null" class="w-48" @update:modelValue="v => { pob.lootFilterKey = v }" />
-      </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Post hovered item to the friends' trade board</span>
-        <hotkey-input :modelValue="pob.boardPostKey ?? null" class="w-48" @update:modelValue="v => { pob.boardPostKey = v }" />
-      </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">Add hovered item to the value bag (running list with a total)</span>
-        <hotkey-input :modelValue="pob.valueBagKey ?? null" class="w-48" @update:modelValue="v => { pob.valueBagKey = v }" />
-      </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">{{ t('item.open_on_wiki') }}</span>
-        <hotkey-input v-model="itemCheck.wikiKey" class="w-48" />
-      </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">{{ t('item.open_on_poedb') }}</span>
-        <hotkey-input v-model="itemCheck.poedbKey" class="w-48" />
-      </div>
-      <div v-if="!poe2" class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">{{ t('item.open_on_craftofexile') }} <span class="text-gray-500 text-sm">(PoE1)</span></span>
-        <hotkey-input v-model="itemCheck.craftOfExileKey" class="w-48" />
-      </div>
-      <div class="flex items-center gap-x-2 mb-1">
-        <span class="flex-1">{{ t('item.find_in_stash') }}</span>
-        <hotkey-input v-model="itemCheck.stashSearchKey" class="w-48" />
-      </div>
-      <div class="text-gray-500 text-sm">Keys you set before the Check key came in are kept here and still work.</div>
     </details>
-    <div class="mb-8 flex">
-      <label class="flex-1">{{ t('settings.stash_scroll') }}</label>
-      <div class="flex gap-x-4">
-        <ui-radio v-model="stashScroll" :value="true" class="font-poe">Ctrl + MouseWheel</ui-radio>
-        <ui-radio v-model="stashScroll" :value="false">{{ t('Disabled') }}</ui-radio>
+
+    <SettingsCard title="Stash" game="both" icon="fa-archive">
+      <div class="flex">
+        <label class="flex-1">{{ t('settings.stash_scroll') }}</label>
+        <div class="flex gap-x-4">
+          <ui-radio v-model="stashScroll" :value="true" class="font-poe">Ctrl + mouse wheel</ui-radio>
+          <ui-radio v-model="stashScroll" :value="false">{{ t('Disabled') }}</ui-radio>
+        </div>
       </div>
-    </div>
+    </SettingsCard>
   </div>
 </template>
 
@@ -137,7 +168,11 @@ import { PriceCheckWidget, DelveGridWidget } from '@/web/overlay/interfaces'
 import { ItemCheckWidget } from '../item-check/widget.js'
 
 import UiRadio from '@/web/ui/UiRadio.vue'
+import GameTag from '@/web/ui/GameTag.vue'
 import HotkeyInput from './HotkeyInput.vue'
+import SettingsCard from './SettingsCard.vue'
+import { PANEL_NAMES } from '@/web/desktop/panel-names'
+import { settingsPageRequest } from '../help/help-nav'
 import { HOTKEY_EXTRA_PANELS } from '@/web/desktop/panel-defs'
 import type { HudPanel } from '@ipc/types'
 import { POE1_ONLY_PANELS } from '@ipc/game'
@@ -152,7 +187,7 @@ const hotkeys = computed<HotkeySchema[]>(() => {
   const priceCheckWidget = findWidget<PriceCheckWidget>('price-check', props.config)!
   return [{
     translationKey: 'price_check.name',
-    label: 'Check (hovered item: price card, or the map check for maps)',
+    label: poe2.value ? 'Check (hovered item: price card, or the waystone check)' : 'Check (hovered item: price card, or the map check for maps)',
     config: {
       modKey: _configModelValue(priceCheckWidget, 'hotkeyHold'),
       nonModKey: _configModelValue(priceCheckWidget, 'hotkey')
@@ -162,12 +197,8 @@ const hotkeys = computed<HotkeySchema[]>(() => {
     label: 'Check, focused (full window)',
     config: _configModelValue(priceCheckWidget, 'hotkeyLocked')
   }, {
-    translationKey: 'settings.overlay',
-    config: _configModelValue(props.config, 'overlayKey'),
-    required: true
-  }, {
     translationKey: 'settings.scan',
-    label: 'Scan (Windows): map / waystone mods, else essences',
+    label: poe2.value ? 'Scan (Windows): waystone mods, else essences' : 'Scan (Windows): map mods, else essences',
     config: { get value () { return pob.value.scanKey ?? null }, set value (v: string | null) { pob.value.scanKey = v } }
   }]
 })
@@ -197,6 +228,9 @@ function setPanelKey (panel: HudPanel, key: string | null) {
 }
 
 const stashScroll = configModelValue(() => props.config, 'stashScroll')
+const overlayKey = configModelValue(() => props.config, 'overlayKey')
+const gameName = computed(() => poe2.value ? 'Path of Exile 2' : 'Path of Exile')
+function openPage (id: string) { settingsPageRequest.value = id }
 
 const { t } = useI18n()
 </script>

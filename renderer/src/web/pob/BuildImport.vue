@@ -31,8 +31,8 @@
         <input v-model="setActive" type="checkbox"> Make it the active build
       </label>
       <div class="flex items-center gap-x-2">
-        <button class="btn-mini" :disabled="saving || !name.trim()" @click="save(false)">Import</button>
-        <button v-if="exists" class="btn-mini text-yellow-400" :disabled="saving" @click="save(true)">Replace it</button>
+        <button class="ui-btn ui-btn-primary" :disabled="saving || !name.trim()" @click="save(false)">Import</button>
+        <button v-if="exists" class="ui-btn text-yellow-400" :disabled="saving" @click="save(true)">Replace it</button>
         <span v-if="saved" class="text-green-500 truncate">Saved {{ saved }}</span>
       </div>
     </template>
@@ -148,11 +148,3 @@ function save (overwrite: boolean) {
   })
 }
 </script>
-
-<style lang="postcss" scoped>
-.btn-mini {
-  @apply bg-gray-700 text-gray-300 rounded px-2;
-  &:hover:not(:disabled) { @apply text-gray-100; }
-  &:disabled { @apply opacity-50; }
-}
-</style>

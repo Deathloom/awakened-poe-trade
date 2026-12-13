@@ -3,15 +3,16 @@
        hour of this character, next to an earlier fresh start saved on this PC. -->
   <div class="rounded px-1 py-1 mb-1 bg-gray-900 text-xs">
     <div class="lg-head flex items-baseline gap-x-1">
-      <button class="flex items-baseline min-w-0 hover:text-gray-100" :title="open ? 'Hide' : 'Show the pace log'" @click="toggleOpen">
+      <button class="flex items-baseline min-w-0 hover:text-gray-100"
+        :title="open ? 'Hide' : 'Show your levelling pace: time, level and deaths per act, against an earlier run'" @click="toggleOpen">
         <i class="fas fa-flag-checkered mr-1 text-gray-500" />
-        <span class="truncate">Pace<template v-if="run"> · {{ run.name }}</template></span>
+        <span class="truncate">Levelling pace<template v-if="run"> · {{ run.name }}</template></span>
         <i class="fas ml-1 text-gray-600" :class="open ? 'fa-chevron-up' : 'fa-chevron-down'" />
       </button>
       <span v-if="!open && run && headDelta" class="font-mono" :class="headDelta.delta <= 0 ? 'text-green-400' : 'text-red-300'">
         act {{ headDelta.act }} {{ fmtDelta(headDelta.delta) }}</span>
       <div class="ml-auto flex items-center gap-x-1">
-        <button class="ui-btn ui-btn-quiet text-xs" :class="{ 'ui-btn-on': legend }" title="What these numbers mean" @click="legend = !legend"><i class="fas fa-question" /></button>
+        <button class="ui-btn ui-btn-quiet text-xs" :class="{ 'ui-btn-on': legend }" title="What these numbers mean" aria-label="What these numbers mean" @click="legend = !legend"><i class="fas fa-question" /></button>
         <UiMenu :items="menu" title="Compare with, forget runs" button-class="ui-btn-quiet text-xs" align-right />
       </div>
     </div>
@@ -21,7 +22,7 @@
       <b>Reached</b> is the campaign time when you first entered the act; <b>vs</b> is the difference to the run you compare with
       (green: faster). Deaths are only your character's ("… has been slain"). A run is saved for each character followed from
       level 2, on this PC only (up to {{ MAX_RUNS }}: the newest, and always your best); nothing is sent anywhere.
-      Characters made before this version: Levelling → Rebuild from game log fills in their levels.
+      Characters made before this version: <b>Rebuild from game log</b> (just above, under From the game log) fills in their levels.
     </div>
     <div v-if="askForget && run" class="flex items-center gap-x-2 py-1 text-gray-300">
       Forget the pace run of {{ run.name }}?

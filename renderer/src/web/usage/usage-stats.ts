@@ -1,7 +1,7 @@
 // Deathloom fork (backlog #43, 11 Dec 2026): local-only counts of which tabs and
 // sub-tabs of the Orbhoarder window you open, per game, so later work goes where
 // friends actually look. Kept in this PC's localStorage only: never sent anywhere,
-// not in diagnostics, bug reports or a settings backup. Settings → Your tab use shows, copies, resets
+// not in diagnostics, bug reports or a settings backup. Settings → Tab usage stats shows, copies, resets
 // or switches it off. Pure (no Vue, no Config) so tests/usage-stats.test.mjs runs it.
 import type { Game } from '@ipc/game'
 

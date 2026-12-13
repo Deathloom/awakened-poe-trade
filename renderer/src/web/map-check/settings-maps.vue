@@ -3,7 +3,7 @@
     <!-- Deathloom fork: one place per job (duplicate review 16 Nov) -->
     <div class="px-2 pt-1 text-sm text-gray-500">
       Map mods for <b class="text-gray-400">every build</b>, on this PC. Mods one build can't run go in
-      <b class="text-gray-400">Build panel → Notes</b> (shared with friends, also made into a map search); the map check shows both.
+      <b class="text-gray-400">Build → Gear, gems and tree → Notes</b> (shared with friends, also made into a map search); the map check shows both.
       With <b class="text-gray-400">Warn for my PoB build</b> on, it also marks mods dangerous for the active build (from the stats PoB saved in it) and greys the rest.
       <!-- wave R: the same list is Mapping → Map mods in the Orbhoarder window -->
       <template v-if="!inMapping"> Also in the Orbhoarder window: <button class="text-blue-400 hover:underline" @click="openMapping">Mapping → Map mods</button> (PoE1).</template>

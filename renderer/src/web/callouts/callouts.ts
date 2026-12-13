@@ -105,9 +105,10 @@ export function priceAlertCallout (f: { label: string, dir: string, value: numbe
   return sayable(`Price alert: ${f.label} is ${f.dir} ${f.value} ${unit}`)
 }
 
-export function mapCallout (bad: number): string | null {
+// what: 'waystone' for PoE2 (PoE2 has waystones, not maps)
+export function mapCallout (bad: number, what: 'map' | 'waystone' = 'map'): string | null {
   if (bad <= 0) return null
-  return bad === 1 ? 'Careful: one map mod is bad for your build' : `Careful: ${bad} map mods are bad for your build`
+  return bad === 1 ? `Careful: one ${what} mod is bad for your build` : `Careful: ${bad} ${what} mods are bad for your build`
 }
 
 export function healthCallout (text: string): string {
