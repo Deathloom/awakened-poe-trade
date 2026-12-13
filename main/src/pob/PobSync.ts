@@ -11,7 +11,7 @@
 // the player folder (import, active build).
 
 import * as os from 'os'
-import { spawn } from 'child_process'
+import { spawn, type ChildProcess } from 'child_process'
 import * as fs from 'fs'
 import * as path from 'path'
 import { app, clipboard, shell } from 'electron'
@@ -149,7 +149,7 @@ export class PobSync {
   // Deathloom fork (Q22): the builds folder Pull writes to, and your own folder (left out)
   private diffFolders (): { buildsDir: string, own: string } | null {
     const st = this.state.status
-    const cfg = this.impact.resolved()
+    const cfg = this.impact.isPoe2() ? this.impact.resolvedForGame() : this.impact.resolved()
     const buildsDir = st?.buildPath || cfg?.buildsDir
     if (!buildsDir) return null
     return { buildsDir, own: st?.settings.player || cfg?.player || '' }
@@ -191,15 +191,21 @@ export class PobSync {
   // force: Orbhoarder's PoB was just updated in the same folder (new SyncServer.lua, e.g. the
   // one that makes Discord sign-in available), so read the status again
   configure (force = false) {
-    const pobDir = this.pobDir()
-    if (!force && pobDir === this.lastPobDir && this.state.status) return
-    if (pobDir !== this.lastPobDir) {
+    const game = this.impact.isPoe2() ? 'poe2' : 'poe1'
+    // keyed on the game too: before PoB-PoE2 is set up both games can use PoE1's PoB folder
+    const key = `${game}|${this.pobDir()}`
+    if (!force && key === this.lastPobDir && this.state.status) return
+    if (key !== this.lastPobDir) {
       // Deathloom fork (PoE2 wave 5): other game (or other PoB): its own sync state and changes
       this.changesLoaded = false
       this.state = { ...this.state, status: null, last: null, changes: [], loose: undefined, mismatch: undefined }
+      // work started for the other game doesn't carry over (auto Push, a sign-in in progress)
+      if (this.lastPobDir) {
+        if (this.pushTimer) { clearTimeout(this.pushTimer); this.pushTimer = null }
+        if (this.device) { this.stopDevice(); this.state = { ...this.state, signIn: null } }
+      }
     }
-    this.lastPobDir = pobDir
-    const game = this.impact.isPoe2() ? 'poe2' : 'poe1'
+    this.lastPobDir = key
     void this.enqueue(async () => {
       await this.loadChanges()
       await this.refreshStatus()
@@ -228,7 +234,15 @@ export class PobSync {
     }, AUTO_PUSH_DELAY)
   }
 
+  // PoE2: PoB-PoE2, which carries Orbhoarder's pinned SyncServer.lua (POB2_HELPER_FILES), so
+  // PoE2 sharing doesn't depend on PoE1's PoB (only downloaded once PoE1 is played, so it can
+  // be missing or out of date, e.g. without --session-target for Discord sign-in).
+  // PoE1's PoB only while PoB-PoE2 isn't set up yet.
   private pobDir () {
+    if (this.impact.isPoe2()) {
+      const pob2 = this.impact.resolvedForGame()?.pobDir
+      if (pob2) return pob2
+    }
     return this.impact.resolved()?.pobDir ?? this.impact.pobDir()
   }
 
@@ -410,7 +424,8 @@ export class PobSync {
 
   // Orbhoarder's builds folder / player vs. what PoB syncs
   private mismatch (st: PobSyncStatus): string | undefined {
-    const cfg = this.impact.resolved()
+    // PoE2: PoB-PoE2's build folder, not PoE1's (the PoE1 one always differed: a false warning)
+    const cfg = this.impact.isPoe2() ? this.impact.resolvedForGame() : this.impact.resolved()
     if (!cfg?.buildsDir || !st.buildPath) return undefined
     const norm = (p: string) => {
       const out = path.resolve(p).replace(/[\\/]+$/, '')
@@ -541,6 +556,19 @@ export class PobSync {
     }
   }
 
+  // The SyncServer process running now and the PoB folder it runs from
+  private current: { proc: ChildProcess, pobDir: string, replacing: boolean } | null = null
+
+  // Orbhoarder is about to replace files in this PoB folder (update, helper files): stop a
+  // sync running from it, so Windows doesn't keep its exe locked and no run mixes old and
+  // new files. The job fails with a "try again" message.
+  stopFor (pobDir: string | undefined) {
+    const cur = this.current
+    if (!cur || !pobDir || path.resolve(cur.pobDir).toLowerCase() !== path.resolve(pobDir).toLowerCase()) return
+    cur.replacing = true
+    cur.proc.kill()
+  }
+
   private stopDevice () {
     if (this.device?.timer) clearTimeout(this.device.timer)
     this.device = null
@@ -575,6 +603,8 @@ export class PobSync {
     else if (this.loginSaved !== undefined) args.push(...syncArgs(this.login))
     const cmd = launcher ?? exe
     const proc = spawn(cmd, launcher ? [exe, ...args] : args, { cwd: srcDir, windowsHide: true })
+    const current = { proc, pobDir, replacing: false }
+    this.current = current
     // review 12 Dec 2026: like the impact helper, below the game's priority
     if (proc.pid) { try { os.setPriority(proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL) } catch {} }
 
@@ -590,6 +620,8 @@ export class PobSync {
         if (done) return
         done = true
         if (timer) clearTimeout(timer)
+        if (this.current === current) this.current = null
+        if (current.replacing) err = new Error('Path of Building is being updated. Try again in a minute.')
         if (err) {
           proc.kill()
           reject(err)
