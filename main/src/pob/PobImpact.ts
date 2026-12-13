@@ -147,7 +147,7 @@ export class PobImpact {
     this.server.onEventAnyClient('CLIENT->MAIN::pob-defaults', ({ requestId }) => {
       this.server.replyTo()({
         name: 'MAIN->CLIENT::pob-defaults',
-        payload: { requestId, ...this.defaults() }
+        payload: { requestId, ...this.defaults(), poe2: this.poe2Folders() }
       })
     })
     // Deathloom fork: price checks in quick succession: only the newest waiting item is
@@ -294,11 +294,36 @@ export class PobImpact {
 
   // Bundled PoB, Documents\Loot Goblin\Builds and the PoB sync player (see defaults.ts)
   defaults (): PobDefaults {
-    return pobDefaults({
+    const d = pobDefaults({
       isPackaged: app.isPackaged,
       resourcesPath: process.resourcesPath,
       documents: app.getPath('documents')
     }, this.rawCfg?.pobDir ?? '')
+    // the build folder PoB (PoE1) says it syncs wins over the saved guess
+    return this.syncedBuilds.poe1 ? { ...d, buildsDir: this.syncedBuilds.poe1 } : d
+  }
+
+  // Deathloom fork: the build folder each game's PoB reports while syncing. With no Builds
+  // folder setting, Orbhoarder reads builds from there, so it always matches what PoB syncs.
+  private syncedBuilds: Partial<Record<Game, string>> = {}
+  followSyncedBuilds (dir: string): void {
+    const game = this.game
+    if (!dir || this.syncedBuilds[game] === dir) return
+    this.syncedBuilds[game] = dir
+    this.logger.write(`info [PoB] ${game}: build folder follows what PoB syncs`)
+    if (this.rawCfg) this.configure(this.rawCfg)
+  }
+
+  // Path of Building (PoE2)'s folders for Settings (shown, not settings)
+  poe2Folders (): { pobDir: string, buildsDir: string, player: string } {
+    let player = ''
+    try { player = poe2SyncPlayer(readFileSync(path.join(pob2UserDir(), 'BuildSync.json'), 'utf8')) } catch {}
+    return { pobDir: pob2Dir(), buildsDir: this.syncedBuilds.poe2 || pob2BuildsFolder(), player }
+  }
+
+  // the settings as saved (empty fields are defaults)
+  rawSettings (): PobConfig | undefined {
+    return this.rawCfg
   }
 
   // Deathloom fork: Orbhoarder's PoB was downloaded or updated: use it (defaults
@@ -335,7 +360,7 @@ export class PobImpact {
   // character being played comes from Client.txt like PoE1 (no pathofexile.com).
   private forGame (cfg: PobConfig): PobConfig {
     if (this.game !== 'poe2') return cfg
-    const buildsDir = pob2BuildsFolder()
+    const buildsDir = this.syncedBuilds.poe2 || pob2BuildsFolder()
     let player = ''
     try { player = poe2SyncPlayer(readFileSync(path.join(pob2UserDir(), 'BuildSync.json'), 'utf8')) } catch {}
     if (player && !hasXml(path.join(buildsDir, player))) player = ''

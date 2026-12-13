@@ -1018,6 +1018,8 @@ type IpcUserAction =
     // on the Import tab (PoB fork with --orbhoarder-import; else just opens PoB)
     action: 'open-pob'
     build?: string
+    // which game's PoB (Settings opens either one); default: the game being played
+    game?: 'poe1' | 'poe2'
   } | {
     action: 'stash-search'
     text: string
@@ -1129,6 +1131,9 @@ type IpcPobDefaultsResult =
     pobDir: string
     buildsDir: string
     player: string
+    // Path of Building (PoE2): its folder, the build folder it saves to and your folder
+    // from PoE2 build sharing ('' = not set up yet). Not settings: they come from PoB (PoE2).
+    poe2: { pobDir: string, buildsDir: string, player: string }
   }>
 
 // Deathloom fork: first-run setup guide. What Orbhoarder finds by itself

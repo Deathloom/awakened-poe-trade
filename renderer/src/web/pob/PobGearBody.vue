@@ -3,7 +3,7 @@
   <div class="widget-default-style flex flex-col text-gray-200 leading-tight"
     :style="desktop ? { width: '100%', height: '100%' } : hud ? { width: 'var(--hud-w, 26rem)', maxHeight: 'var(--hud-h, 40rem)' } : { width: '26rem', maxHeight: '85vh' }">
     <div class="flex items-center gap-x-2 px-2 py-1 bg-gray-900 rounded-t shrink-0">
-      <span class="text-gray-500 shrink-0"><i class="fas fa-hammer mr-1" />Build</span>
+      <span class="text-gray-500 shrink-0 flex items-center gap-1"><i class="fas fa-hammer" />Build<GameTag :game="poe2 ? 'poe2' : 'poe1'" /></span>
       <div class="flex gap-px text-sm shrink-0">
         <button v-for="t of tabs" :key="t.key" class="px-2 rounded"
           :class="tab === t.key ? 'bg-gray-700 text-gray-100' : 'text-gray-500 hover:text-gray-200'"
@@ -27,8 +27,8 @@
     <build-sync v-if="showSync" class="shrink-0 border-b border-gray-700" :hud="hud" @synced="pickerRef?.request()" />
     <build-import v-if="showImport && !poe2" class="shrink-0 border-b border-gray-700" :hud="hud"
       @imported="pickerRef?.request()" />
-    <!-- Deathloom fork (PoE2 wave P4): PoE2 builds are made / imported in PoB-PoE2 -->
-    <pob2-lite v-if="showImport && poe2" class="shrink-0 border-b border-gray-700" />
+    <!-- Deathloom fork (PoE2 wave P4): PoE2 builds are made / imported in PoB-PoE2; same box as PoE1's -->
+    <pob2-import v-if="showImport && poe2" class="shrink-0 border-b border-gray-700" :hud="hud" />
     <get-a-build v-if="showImport" compact class="shrink-0 px-2 py-1 bg-gray-800 border-b border-gray-700" />
     <loadout-editor v-if="desktop && showEdit" class="shrink-0 border-b border-gray-700" @changed="pickerRef?.request()" />
     <build-manager v-if="desktop && showManage" class="shrink-0 border-b border-gray-700" @changed="pickerRef?.request()" />
@@ -148,7 +148,8 @@ import WickermanCard from './WickermanCard.vue'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import BuildSync from './BuildSync.vue'
 import BuildImport from './BuildImport.vue'
-import Pob2Lite from './Pob2Lite.vue'
+import Pob2Import from './Pob2Import.vue'
+import GameTag from '@/web/ui/GameTag.vue'
 import GetABuild from './GetABuild.vue'
 // Gems, Tree, Tree map and Compare load the first time they are shown (F4)
 import type PobGemsPanel from './PobGems.vue'
@@ -207,8 +208,8 @@ const showHelp = ref((() => { try { return localStorage.getItem(HELP_KEY) !== '0
 function toggleHelp () { showHelp.value = !showHelp.value; try { localStorage.setItem(HELP_KEY, showHelp.value ? '1' : '0') } catch {} }
 // one menu with labels for everything that used to be a row of icons
 const headerMenu = computed<UiMenuItem[]>(() => [
-  { label: poe2.value ? 'Import a build (opens Path of Building PoE2)' : 'Import a build (PoB code or link)', icon: 'fas fa-file-import', checked: showImport.value, action: () => { showImport.value = !showImport.value } },
-  { label: 'Build sharing (GitHub sync)', icon: 'fas fa-cloud', checked: showSync.value, action: () => { showSync.value = !showSync.value } },
+  { label: 'Import a build (PoB code or link)', icon: 'fas fa-file-import', checked: showImport.value, action: () => { showImport.value = !showImport.value } },
+  { label: 'Build sharing (Discord or GitHub)', icon: 'fas fa-cloud', checked: showSync.value, action: () => { showSync.value = !showSync.value } },
   { divider: true },
   { label: 'What changes between stages', icon: 'fas fa-route', checked: showSteps.value, action: () => { showSteps.value = !showSteps.value } },
   ...(props.desktop

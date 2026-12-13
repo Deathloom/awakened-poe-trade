@@ -28,7 +28,7 @@
 
     <div v-if="state.signedIn === false" class="p-2 text-gray-400">
       The board uses your GitHub sign-in (the same as build sync). Sign in under
-      Build panel → ⋯ → Build sharing (GitHub sync), then come back here.
+      Build panel → ⋯ → Build sharing (Discord or GitHub), then come back here.
     </div>
 
     <!-- post form -->

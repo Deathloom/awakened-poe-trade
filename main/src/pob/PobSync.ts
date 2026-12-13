@@ -423,21 +423,28 @@ export class PobSync {
   }
 
   // Orbhoarder's builds folder / player vs. what PoB syncs
+  // Orbhoarder and PoB disagree on where your builds are. Only a setting the user made can
+  // cause that (empty settings follow PoB), so the advice always names that setting.
   private mismatch (st: PobSyncStatus): string | undefined {
-    // PoE2: PoB-PoE2's build folder, not PoE1's (the PoE1 one always differed: a false warning)
-    const cfg = this.impact.isPoe2() ? this.impact.resolvedForGame() : this.impact.resolved()
-    if (!cfg?.buildsDir || !st.buildPath) return undefined
+    if (!st.buildPath) return undefined
+    const poe2 = this.impact.isPoe2()
+    const raw = this.impact.rawSettings()
+    // no Builds folder setting (PoE2 has none): read builds where PoB syncs them
+    if (poe2 || !raw?.buildsDir) this.impact.followSyncedBuilds(st.buildPath)
+    if (poe2) return undefined // PoE2's folder and player both come from PoB (PoE2) itself
+    const cfg = this.impact.resolved()
+    if (!cfg) return undefined
     const norm = (p: string) => {
       const out = path.resolve(p).replace(/[\\/]+$/, '')
       return process.platform === 'win32' ? out.toLowerCase() : out
     }
-    if (norm(cfg.buildsDir) !== norm(st.buildPath)) {
-      return `Orbhoarder reads builds from ${cfg.buildsDir}, but Path of Building syncs ${st.buildPath}. ` +
-        'Clear the Builds folder in Settings → Path of Building to use PoB\'s.'
+    if (raw?.buildsDir && cfg.buildsDir && norm(cfg.buildsDir) !== norm(st.buildPath)) {
+      return `PoE1: Orbhoarder reads builds from ${cfg.buildsDir}, but Path of Building (PoE1) syncs ${st.buildPath}. ` +
+        'To fix it, clear Builds folder under Path of Building (PoE1) in Settings → Path of Building.'
     }
-    if (st.settings.player && cfg.player && cfg.player !== st.settings.player) {
-      return `Orbhoarder uses the player folder "${cfg.player}", but sync uploads "${st.settings.player}". ` +
-        'Clear the Player field in Settings → Path of Building, or change the player folder here.'
+    if (raw?.player && st.settings.player && cfg.player && cfg.player !== st.settings.player) {
+      return `PoE1: Orbhoarder reads your builds from the player folder "${cfg.player}", but build sharing uploads "${st.settings.player}". ` +
+        'To fix it, clear Player folder under Path of Building (PoE1) in Settings → Path of Building, or set Player folder here to the same name.'
     }
     return undefined
   }
