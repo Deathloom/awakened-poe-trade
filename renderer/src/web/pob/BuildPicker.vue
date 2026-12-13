@@ -20,9 +20,9 @@
         </optgroup>
       </select>
       <button v-if="isPoe2 && list?.active" class="ui-btn ui-btn-quiet shrink-0"
-        title="Save this build as PoE2 Build Planner files (one per loadout), straight into PoE2's BuildPlanner folder"
+        title="Save this build as PoE2 Build Planner files (one per loadout), straight into PoE2's BuildPlanner folder" aria-label="Save this build as PoE2 Build Planner files (one per loadout), straight into PoE2's BuildPlanner folder"
         :disabled="plannerBusy" @click="saveToPlanner()"><i class="fas fa-file-export" :class="{ 'fa-pulse': plannerBusy }" /></button>
-      <button class="ui-btn ui-btn-quiet shrink-0" title="Reload builds and loadouts"
+      <button class="ui-btn ui-btn-quiet shrink-0" title="Reload builds and loadouts" aria-label="Reload builds and loadouts"
         :disabled="busy" @click="request()"><i class="fas fa-sync-alt" :class="{ 'fa-spin': busy }" /></button>
     </div>
     <div v-if="plannerNote" class="text-xs" :class="plannerError ? 'text-red-400' : 'text-gray-400'">{{ plannerNote }}</div>

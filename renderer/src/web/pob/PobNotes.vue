@@ -35,8 +35,9 @@
 
       <!-- map mods to avoid (idea 2) -->
       <div class="mb-3">
-        <div class="text-gray-300 mb-1"><i class="fas fa-skull-crossbones mr-1 text-gray-500" />Map mods this build can't run</div>
-        <div class="text-gray-500 mb-1">The map check (price check a map) warns about these. Mods to avoid with <b>every</b> build: Settings → Maps.</div>
+        <div class="text-gray-300 mb-1"><i class="fas fa-skull-crossbones mr-1 text-gray-500" />{{ poe2 ? 'Waystone' : 'Map' }} mods this build can't run</div>
+        <div v-if="poe2" class="text-gray-500 mb-1">Price checking a waystone warns about these.</div>
+        <div v-else class="text-gray-500 mb-1">The map check (price check a map) warns about these. Mods to avoid with <b>every</b> build: Settings → Maps.</div>
         <div v-if="state.own" class="grid grid-cols-2 gap-x-2">
           <ui-checkbox v-for="p of presets" :key="p.text"
             :modelValue="draft.mapMods.includes(p.text)" @update:modelValue="toggleMod(p.text, $event)">{{ p.label }}</ui-checkbox>
@@ -44,7 +45,7 @@
         <div v-if="customMods.length || !state.own" class="mt-1 flex flex-wrap gap-1">
           <span v-for="m of (state.own ? customMods : draft.mapMods)" :key="m" class="bg-gray-700 rounded px-1">
             {{ presetLabel(m) }}
-            <button v-if="state.own" class="ui-btn ui-btn-quiet ml-1" title="Remove" @click="toggleMod(m, false)"><i class="fas fa-times" /></button>
+            <button v-if="state.own" class="ui-btn ui-btn-quiet ml-1" title="Remove" aria-label="Remove" @click="toggleMod(m, false)"><i class="fas fa-times" /></button>
           </span>
           <span v-if="!state.own && !draft.mapMods.length" class="text-gray-500">None.</span>
         </div>
@@ -112,6 +113,8 @@ const dirty = computed(() => Boolean(state.value?.own) && JSON.stringify(draft.v
 const link = computed(() => filterLink(draft.value.filter))
 // Deathloom fork (PoE2 wave 5): PoE2 builds get PoE2 waystone mods to pick from
 const presets = computed(() => mapModPresets(AppConfig().game))
+// Deathloom fork: PoE2 has waystones and no Settings → Maps list
+const poe2 = computed(() => AppConfig().game === 'poe2')
 const customMods = computed(() => draft.value.mapMods.filter(m => !presets.value.some(p => p.text === m)))
 
 function toggleMod (text: string, on: boolean) {

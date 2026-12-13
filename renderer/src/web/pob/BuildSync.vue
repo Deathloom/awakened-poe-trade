@@ -9,9 +9,9 @@
       <div v-else class="text-gray-300">Enter this code on GitHub (it's already copied) and approve <b>POE Builds sync</b>:</div>
       <div class="flex items-center gap-x-2">
         <span class="font-mono text-lg tracking-widest text-gray-100 select-all">{{ state.signIn.userCode }}</span>
-        <button class="btn-mini" @click="copyCode">{{ copied ? 'Copied' : 'Copy code' }}</button>
-        <button class="btn-mini" @click="openSignInPage">{{ discord ? 'Open sign-in page' : 'Open GitHub' }}</button>
-        <button class="btn-mini" @click="send({ op: 'cancelSignIn' })">Cancel</button>
+        <button class="ui-btn" @click="copyCode">{{ copied ? 'Copied' : 'Copy code' }}</button>
+        <button class="ui-btn ui-btn-primary" @click="openSignInPage">{{ discord ? 'Open sign-in page' : 'Open GitHub' }}</button>
+        <button class="ui-btn ui-btn-quiet" @click="send({ op: 'cancelSignIn' })">Cancel</button>
       </div>
       <div class="text-gray-500">Waiting for approval… (code valid for {{ countdown }}). This finishes by itself.</div>
     </template>
@@ -24,7 +24,7 @@
         <template v-else>You need a GitHub account that's a member of POE-Builds.</template>
       </div>
       <div class="flex items-center gap-x-2">
-        <button class="btn-mini" :disabled="Boolean(state.busy)" @click="send({ op: 'signIn' })">
+        <button class="ui-btn ui-btn-primary" :disabled="Boolean(state.busy)" @click="send({ op: 'signIn' })">
           <i class="fab mr-1" :class="discord ? 'fa-discord' : 'fa-github'" />Sign in with {{ discord ? 'Discord' : 'GitHub' }}</button>
         <span v-if="state.busy" class="text-gray-500">{{ state.busy }}</span>
         <button v-if="loginAvailable && !state.busy" class="ui-btn ui-btn-quiet ml-auto shrink-0" @click="setLogin(discord ? 'github' : 'discord')">
@@ -53,7 +53,7 @@
       <div v-if="folderMismatch" class="text-yellow-300">
         <i class="fas fa-exclamation-triangle mr-1" />{{ discord ? 'With Discord sign-in' : 'With private builds' }} your folder must be {{ status.login }}{{ discord ? '' : ' (your GitHub name)' }}, or Push fails.
         To use a friend's builds, pick them under <b>Player</b> in the build panel instead.
-        <button class="btn-mini ml-1" @click="player = status.login ?? ''; savePlayer()">Set to {{ status.login }}</button>
+        <button class="ui-btn ml-1" @click="player = status.login ?? ''; savePlayer()">Set to {{ status.login }}</button>
       </div>
       <label class="flex items-center gap-x-2 text-gray-400 cursor-pointer"
         title="Pull when Orbhoarder (or PoB) starts, push a few seconds after a build changes. Same setting as PoB's Sync...">
@@ -67,7 +67,7 @@
       </label>
       <div v-if="perPlayer" class="flex items-center gap-x-2 text-gray-500">
         <span class="truncate">You get the builds of players who shared them with you.</span>
-        <button class="btn-mini shrink-0" title="Ask a player to share their builds (GitHub form; they approve)" @click="requestAccess">Request access</button>
+        <button class="ui-btn shrink-0" title="Ask a player to share their builds (GitHub form; they approve)" @click="requestAccess">Request access</button>
       </div>
       <div class="flex items-center gap-x-2">
         <div class="flex gap-px">
@@ -91,7 +91,7 @@
       </div>
       <div v-if="poe2 && state.loose" class="flex items-center gap-x-2 text-yellow-300">
         <span class="flex-1">{{ state.loose }} PoE2 build{{ state.loose === 1 ? ' is' : 's are' }} not in your folder yet, so Push skips {{ state.loose === 1 ? 'it' : 'them' }}.</span>
-        <button v-if="!hud" class="btn-mini shrink-0" :disabled="Boolean(state.busy)"
+        <button v-if="!hud" class="ui-btn shrink-0" :disabled="Boolean(state.busy)"
           title="Moves the builds lying in Path of Building (PoE2)'s build folder into your folder (nothing is overwritten)" @click="send({ op: 'shareLoose' })">Move into my folder</button>
       </div>
       <!-- Deathloom fork (Q22): what changed in friends' builds with the last Pulls -->

@@ -5,7 +5,7 @@
   <div class="widget-default-style flex flex-col text-gray-200 leading-tight text-sm"
     :style="fill ? { width: '100%', height: '100%' } : { width: '28rem', maxHeight: '75vh' }">
     <div class="flex items-center gap-x-2 px-2 py-1 bg-gray-900 rounded-t shrink-0">
-      <span class="text-gray-500 shrink-0"><i class="fas fa-people-carry mr-1" />Friends' board</span>
+      <span class="text-gray-500 shrink-0" title="Friends' trade board: give away, sell to and ask your group"><i class="fas fa-people-carry mr-1" />Trade board</span>
       <div class="flex gap-px shrink-0">
         <button v-for="k of KINDS" :key="k.key" class="ui-tab" :title="k.hint"
           :class="{ 'ui-tab-on': tab === k.key }"
@@ -16,9 +16,11 @@
       <label class="text-xs shrink-0 cursor-pointer" :class="matches.size ? 'text-yellow-300' : 'text-gray-400'"
         title="Only friends' listings that match your Shopping list (uniques, gems), your Wanted listings, or what you give / sell">
         <input v-model="onlyMatches" type="checkbox" class="mr-1 align-middle">For you<span v-if="matches.size"> {{ matches.size }}</span></label>
-      <span v-if="game === 'poe2'" class="text-xs text-indigo-300 shrink-0" title="Showing Path of Exile 2 listings; PoE1 listings show while you play PoE1">PoE2</span>
+      <!-- Deathloom fork: which game's listings show, in both games -->
+      <GameTag :game="game === 'poe2' ? 'poe2' : 'poe1'" class="shrink-0"
+        :title="game === 'poe2' ? 'Showing Path of Exile 2 listings; PoE1 listings show while you play PoE1' : 'Showing Path of Exile 1 listings; PoE2 listings show while you play PoE2'" />
       <span class="ml-auto text-xs text-gray-500 truncate" :title="statusTitle">{{ statusText }}</span>
-      <button class="ui-btn ui-btn-quiet shrink-0" title="Refresh" :disabled="!!state.busy" @click="refreshBoard">
+      <button class="ui-btn ui-btn-quiet shrink-0" title="Refresh" aria-label="Refresh" :disabled="!!state.busy" @click="refreshBoard">
         <i class="fas fa-sync-alt" :class="{ 'fa-spin': state.busy === 'Loading…' }" /></button>
       <button v-if="state.signedIn" class="ui-btn ui-btn-primary shrink-0" @click="openForm()">
         <i class="fas fa-plus mr-1" />Post</button>
@@ -27,8 +29,9 @@
     <div v-if="state.error" class="px-2 py-1 bg-red-900 text-red-100 text-xs shrink-0">{{ state.error }}</div>
 
     <div v-if="state.signedIn === false" class="p-2 text-gray-400">
-      The board uses your GitHub sign-in (the same as build sync). Sign in under
-      Build panel → ⋯ → Build sharing (Discord or GitHub), then come back here.
+      The board uses your build sharing sign-in (Discord, or GitHub). Sign in under
+      Friends → Build sharing, then come back here.
+      <button class="ui-btn ui-btn-primary ml-1" @click="openSharing"><i class="fas fa-cloud" />Open Build sharing</button>
     </div>
 
     <!-- post form -->
@@ -144,8 +147,14 @@ import {
 } from './board'
 import { chatMode, runChat } from '../companion/chat'
 import ItemIcon from '../ui/ItemIcon.vue'
+import GameTag from '../ui/GameTag.vue'
+import { Host } from '@/web/background/IPC'
 
 defineProps<{ fill?: boolean }>()
+// the Orbhoarder window's Friends → Build sharing (also from the overlay)
+function openSharing () {
+  Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'sharing' } })
+}
 
 const { state, listings } = useBoard()
 const tab = ref<BoardKind>('sell')

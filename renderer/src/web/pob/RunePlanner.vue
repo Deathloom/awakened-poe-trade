@@ -4,7 +4,7 @@
        augment poe.ninja prices would add the most in the weakest socket, per exalted. -->
   <div class="rounded px-2 py-1.5 mb-2 bg-gray-900">
     <div class="lg-head flex items-baseline"><i class="fas fa-circle-notch mr-1 text-gray-500" />
-      <span>Rune planner</span>
+      <span>Rune planner</span><GameTag game="poe2" only class="ml-1" />
       <span v-if="poe2" class="ml-2 text-gray-600 normal-case">PoB gain per {{ unit.word }}, socketed gear</span>
       <button v-if="poe2" class="ml-auto ui-btn ui-btn-quiet text-xs" :disabled="busy || !slots.length || !candidates.length"
         :title="`Path of Building checks the ${slots.length} socketed item${slots.length === 1 ? '' : 's'} of the build against ${candidates.length} runes, soul cores and idols poe.ninja prices (one slot at a time, can take a minute)`"
@@ -28,7 +28,7 @@
           <span v-if="b.option.impact.dpsPct" class="text-xs shrink-0" :class="b.option.impact.dpsPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(b.option.impact.dpsPct) }} DPS</span>
           <span v-if="b.option.impact.ehpPct" class="text-xs shrink-0" :class="b.option.impact.ehpPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(b.option.impact.ehpPct) }} eHP</span>
           <span class="ml-auto text-xs text-yellow-200 shrink-0" title="poe.ninja price">{{ money(b.option.price) }}</span>
-          <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="`Copy '${b.option.name}': press / in game, then Ctrl+V`" @click="copy(b.option.name, 'b' + b.plan.item.slot)">
+          <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="`Copy '${b.option.name}': press / in game, then Ctrl+V`" :aria-label="`Copy '${b.option.name}': press / in game, then Ctrl+V`" @click="copy(b.option.name, 'b' + b.plan.item.slot)">
             <i class="far" :class="copiedKey === 'b' + b.plan.item.slot ? 'fa-check' : 'fa-copy'" /></button>
         </div>
       </template>
@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import GameTag from '../ui/GameTag.vue'
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { PobGearItem, PobRunesReply } from '@ipc/types'
 import { Host } from '@/web/background/IPC'

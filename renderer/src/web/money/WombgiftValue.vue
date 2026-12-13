@@ -28,7 +28,7 @@
                   @keydown.enter="add(r.name)" @click.stop>
                 <span class="text-gray-400">c</span>
                 <button class="ui-btn" :disabled="!Number.isFinite(worth) || worth < 0" @click.stop="add(r.name)">Log</button>
-                <button v-if="r.opens" class="ui-btn ui-btn-quiet" title="Remove the last logged opening" @click.stop="undo(r.name)"><i class="fas fa-undo" /></button>
+                <button v-if="r.opens" class="ui-btn ui-btn-quiet" title="Remove the last logged opening" aria-label="Remove the last logged opening" @click.stop="undo(r.name)"><i class="fas fa-undo" /></button>
                 <a v-if="r.url" class="ml-auto text-gray-500 hover:text-gray-300" href="#" @click.prevent.stop="open(r.url)">poe.ninja</a>
               </div>
             </td>

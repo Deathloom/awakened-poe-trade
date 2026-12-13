@@ -26,7 +26,7 @@
             :title="r.plan ? `Sell ${money(r.plan.sell.chaos)} − paid ${money(r.t.paid)}${r.plan.prisms ? ` − ${r.plan.prisms} prisms ${money(r.plan.prismCost)}` : ''}` : 'No poe.ninja price'">
             {{ r.plan ? money(r.plan.profit) : '–' }}</span>
           <span class="w-16 text-right text-gray-400" title="Profit per slot-day">{{ r.plan ? money(r.plan.perDay) + '/d' : '' }}</span>
-          <button class="ui-btn ui-btn-quiet px-1" title="Remove (sold or dropped)" @click="removeTracked(i)"><i class="fas fa-check" /></button>
+          <button class="ui-btn ui-btn-quiet px-1" title="Remove (sold or dropped)" aria-label="Remove (sold or dropped)" @click="removeTracked(i)"><i class="fas fa-check" /></button>
         </div>
       </div>
       <table class="w-full">
@@ -47,8 +47,8 @@
           <td class="text-right pr-1" :class="p.profit < 0 ? 'text-red-400' : 'text-yellow-300'">{{ money(p.profit) }}</td>
           <td class="text-right pr-1 whitespace-nowrap" :title="`${p.days} days`">{{ money(p.perDay) }}</td>
           <td class="whitespace-nowrap">
-            <button class="ui-btn ui-btn-quiet px-1" title="I'm levelling this one: track it" @click="track(p)"><i class="fas fa-plus" /></button>
-            <button class="ui-btn ui-btn-quiet px-1" title="Open the max-level gem on poe.ninja" @click="open(p.sell.url)"><i class="fas fa-external-link-alt" /></button>
+            <button class="ui-btn ui-btn-quiet px-1" title="I'm levelling this one: track it" aria-label="I'm levelling this one: track it" @click="track(p)"><i class="fas fa-plus" /></button>
+            <button class="ui-btn ui-btn-quiet px-1" title="Open the max-level gem on poe.ninja" aria-label="Open the max-level gem on poe.ninja" @click="open(p.sell.url)"><i class="fas fa-external-link-alt" /></button>
           </td>
         </tr>
       </table>

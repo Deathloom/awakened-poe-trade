@@ -33,7 +33,7 @@
           <td class="px-1"><price-spark :item="c.listing" /></td>
           <td class="text-right pr-2 font-mono text-yellow-300">{{ c.chaos != null ? money(c.chaos) : '–' }}</td>
           <td class="text-right pr-2 font-mono text-gray-400">{{ c.chaos && divine ? Math.floor(divine / c.chaos) : '–' }}</td>
-          <td><button class="ui-btn ui-btn-quiet px-1" :title="`Add ${c.name} to my craft`" @click="addRow(c.name)"><i class="fas fa-plus" /></button></td>
+          <td><button class="ui-btn ui-btn-quiet px-1" :title="`Add ${c.name} to my craft`" :aria-label="`Add ${c.name} to my craft`" @click="addRow(c.name)"><i class="fas fa-plus" /></button></td>
         </tr>
       </table>
     </div>

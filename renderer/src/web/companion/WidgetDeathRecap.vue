@@ -31,7 +31,7 @@
       <ul v-if="recap.tips.length" class="mt-1 list-disc pl-4 text-gray-400">
         <li v-for="t of recap.tips" :key="t">{{ t }}</li>
       </ul>
-      <div class="text-gray-600 mt-1">Hide: Shift+Space, then Hide. Off: This session, bottom.</div>
+      <div class="text-gray-600 mt-1">Hide: Shift+Space, then Hide. Off: Mapping → This session, at the bottom.</div>
     </div>
   </Widget>
 </template>

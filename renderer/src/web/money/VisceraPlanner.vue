@@ -7,10 +7,10 @@
         <span class="text-gray-300">Your build's Wickerman</span>
         <span v-if="steps.length" class="text-gray-500" title="poe.ninja prices of what the build plans (unpriced ones left out)">
           buy all ≈ <span class="text-yellow-300">{{ money(cost.chaos) }}</span><span v-if="cost.unpriced"> + {{ cost.unpriced }} to farm</span></span>
-        <button class="ui-btn ui-btn-quiet ml-auto" title="Read the active build again" @click="request"><i class="fas fa-sync-alt" /></button>
+        <button class="ui-btn ui-btn-quiet ml-auto" title="Read the active build again" aria-label="Read the active build again" @click="request"><i class="fas fa-sync-alt" /></button>
       </div>
       <div v-if="!steps.length" class="text-gray-500 py-1">
-        {{ noBuild ? 'No active build (Build tab).' : 'The active build has no Viscera. Add them in Path of Building (Items → Viscera) or pick from the list below.' }}
+        {{ noBuild ? 'No active build (Build → Gear, gems and tree → Switch build).' : 'The active build has no Viscera. Add them in Path of Building (Items → Viscera) or pick from the list below.' }}
       </div>
       <div v-for="s of steps" :key="s.slot" class="py-0.5 border-b border-gray-700">
         <div class="flex items-baseline gap-2">

@@ -12,7 +12,7 @@
       <div class="ml-auto flex items-center gap-x-1">
         <button class="ui-btn ui-btn-quiet text-xs" :class="{ 'ui-btn-on': open }" title="Trial checklist (click a trial to tick it by hand)"
           @click="toggleOpen"><i class="fas fa-tasks" />Trials</button>
-        <button class="ui-btn ui-btn-quiet text-xs" :class="{ 'ui-btn-on': helpOpen }" title="Where this comes from"
+        <button class="ui-btn ui-btn-quiet text-xs" :class="{ 'ui-btn-on': helpOpen }" title="Where this comes from" aria-label="Where this comes from"
           @click="helpOpen = !helpOpen"><i class="fas fa-question-circle" /></button>
       </div>
     </div>
@@ -20,7 +20,7 @@
     <!-- next lab + this tree's ascendancy notables -->
     <div v-if="view.lab" class="text-xs text-gray-500">Next: {{ LAB_LABEL[view.lab] }} lab (2 ascendancy points)</div>
     <div v-else class="text-xs text-gray-500">All four labs done.</div>
-    <div v-if="!plan" class="text-xs text-gray-500">Ascendancy: needs a Path of Building build</div>
+    <div v-if="!plan" class="text-xs text-gray-500">Ascendancy notables: need your Path of Building build, loaded in Levelling → Levelling guide</div>
     <div v-else-if="view.adds.length" class="flex flex-wrap items-baseline gap-x-1">
       <span class="text-xs text-gray-500 shrink-0">This tree adds:</span>
       <span class="text-blue-300" :title="ascTitle">{{ view.adds.map(n => n.name).join(', ') }}</span>

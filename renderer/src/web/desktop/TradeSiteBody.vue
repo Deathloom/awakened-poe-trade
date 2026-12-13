@@ -5,13 +5,15 @@
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800">
     <div class="flex items-center gap-x-1 px-2 py-1 border-b border-gray-700 shrink-0 text-sm">
       <site-nav-buttons :view="view" :can-back="canBack" :can-forward="canForward" />
-      <button class="px-2 rounded hover:bg-gray-700" :title="`Trade search for ${league || 'your league'}`" @click="go(home)"><i class="fas fa-home" /></button>
-      <button class="px-2 rounded hover:bg-gray-700" title="Bulk item exchange" @click="go(exchange)"><i class="fas fa-exchange-alt" /></button>
+      <button class="px-2 rounded hover:bg-gray-700" :title="`Trade search for ${league || 'your league'}`" :aria-label="`Trade search for ${league || 'your league'}`" @click="go(home)"><i class="fas fa-home" /></button>
+      <button class="px-2 rounded hover:bg-gray-700" title="Bulk item exchange" aria-label="Bulk item exchange" @click="go(exchange)"><i class="fas fa-exchange-alt" /></button>
       <!-- Deathloom fork (W14): saved searches -->
-      <button class="px-2 rounded hover:bg-gray-700" :class="{ 'text-yellow-300': savedOpen || isSaved }" title="Saved searches: name this search, open a saved one" @click="savedOpen = !savedOpen"><i class="fas fa-star" /></button>
+      <button class="px-2 rounded hover:bg-gray-700" :class="{ 'text-yellow-300': savedOpen || isSaved }" title="Saved searches: name this search, open a saved one" aria-label="Saved searches" @click="savedOpen = !savedOpen"><i class="fas fa-star" /></button>
+      <!-- Deathloom fork: whose trade site this is (it follows the active game) -->
+      <GameTag :game="siteGame" class="ml-1" />
       <div class="flex-1 min-w-0 truncate px-2 text-gray-400" :title="url">{{ shortUrl }}</div>
       <i v-if="loading" class="fas fa-circle-notch fa-spin text-gray-500" />
-      <button class="px-2 rounded hover:bg-gray-700" title="Open this page in your browser" @click="openExternal"><i class="fas fa-external-link-alt" /></button>
+      <button class="px-2 rounded hover:bg-gray-700" title="Open this page in your browser" aria-label="Open this page in your browser" @click="openExternal"><i class="fas fa-external-link-alt" /></button>
     </div>
     <div v-if="savedOpen" class="px-2 py-1 border-b border-gray-700 bg-gray-900 shrink-0 text-sm space-y-1">
       <div v-if="canSave" class="flex items-center gap-1">
@@ -22,7 +24,7 @@
       <div v-for="s of saved" :key="s.url" class="flex items-center gap-1">
         <button class="flex-1 min-w-0 truncate text-left hover:text-yellow-300" :class="{ 'text-yellow-300': s.url === currentLink }" :title="s.url" @click="go(s.url)">
           {{ s.name }} <span class="text-xs text-gray-500">{{ s.league }}</span></button>
-        <button class="px-1 text-gray-500 hover:text-gray-200" title="Remove" @click="removeSaved(s.url)"><i class="fas fa-times" /></button>
+        <button class="px-1 text-gray-500 hover:text-gray-200" title="Remove this saved search" aria-label="Remove this saved search" @click="removeSaved(s.url)"><i class="fas fa-times" /></button>
       </div>
       <div v-if="!saved.length" class="text-xs text-gray-500">No saved searches yet (kept on this PC, per game).</div>
     </div>
@@ -43,6 +45,7 @@ import { gameKey } from '../game-storage'
 import { addSavedTrade, loadSavedTrades, storeSavedTrades, TRADE_SAVED_KEY } from './trade-saved'
 import { useSiteView } from './site-view'
 import SiteNavButtons from './SiteNavButtons.vue'
+import GameTag from '../ui/GameTag.vue'
 
 // must match main/src/windowing/trade-tab.ts (main refuses any other partition)
 const PARTITION = 'persist:loot-goblin-trade-site'
@@ -63,6 +66,8 @@ const { webviewEl, ready, view, url, loading, canBack, canForward, go, openExter
   // a page asked for before the tab finished loading
   if (tradeTabUrl.value) { const to = tradeTabUrl.value; tradeTabUrl.value = undefined; go(to) }
 })
+// the game of the trade site page shown (trade or trade2), else the active game
+const siteGame = computed(() => tradeSiteGame(url.value) ?? game.value)
 const shortUrl = computed(() => url.value.replace(/^https:\/\/(www\.)?/, '').replace(/\?q=.*/, '?q=…'))
 
 // ---- W14: saved searches (per game) ----

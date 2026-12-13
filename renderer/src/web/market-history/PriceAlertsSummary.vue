@@ -19,14 +19,14 @@
       <i class="fas fa-bell text-yellow-300 w-4 text-center" />
       <span class="flex-1 text-gray-200">{{ alertText(f) }}</span>
       <span class="text-gray-500">{{ when(f.at) }}</span>
-      <button class="ui-btn ui-btn-quiet" title="Dismiss (on this device only)" @click="alerts.dismiss(f.id)"><i class="fas fa-check" /></button>
+      <button class="ui-btn ui-btn-quiet" title="Dismiss (on this device only)" aria-label="Dismiss (on this device only)" @click="alerts.dismiss(f.id)"><i class="fas fa-check" /></button>
     </div>
     <template v-if="open">
       <div v-for="r of state.rules" :key="r.id" class="flex items-center gap-x-2 py-px">
         <span class="flex-1 truncate text-gray-300" :title="r.league">{{ r.label }} <span class="text-gray-500">{{ ruleText(r) }}</span>
           <span v-if="r.league !== league" class="text-gray-600"> · {{ r.league }}</span></span>
         <span v-if="r.last != null" class="text-gray-500">now {{ fmtAlertPrice(r.last) }} {{ unitLabel(r.unit) }}</span>
-        <button v-if="!IS_OTHER_DEVICE" class="ui-btn ui-btn-quiet" title="Remove this alert" @click="alerts.remove(r.id)"><i class="fas fa-times" /></button>
+        <button v-if="!IS_OTHER_DEVICE" class="ui-btn ui-btn-quiet" title="Remove this alert" aria-label="Remove this alert" @click="alerts.remove(r.id)"><i class="fas fa-times" /></button>
       </div>
     </template>
   </div>

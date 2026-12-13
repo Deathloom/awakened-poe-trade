@@ -12,12 +12,12 @@
       <button v-if="build" type="button" class="text-gray-400 hover:text-gray-200 truncate text-sm text-left min-w-0" :title="`${buildTitle} (click: pick build and loadout)`" @click="togglePicker">{{ buildTitle }}</button>
       <!-- Deathloom fork (19 Nov, calmer UI): one labelled button + one menu instead of 8 loose icons -->
       <div class="ml-auto flex items-center gap-x-1 shrink-0">
-        <button class="ui-btn" :class="{ 'ui-btn-on': showPicker }" title="Pick the build and loadout" @click="togglePicker">
-          <i class="fas fa-exchange-alt" />Build</button>
+        <button class="ui-btn" :class="{ 'ui-btn-on': showPicker }" title="Switch to another build, loadout or tree" @click="togglePicker">
+          <i class="fas fa-exchange-alt" />Switch build</button>
         <!-- wave R4: import / get a build, always one click away -->
-        <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showImport }" title="Import a build or get one from a build site" @click="showImport = !showImport">
+        <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showImport }" title="Import a build or get one from a build site" aria-label="Import a build or get one from a build site" @click="showImport = !showImport">
           <i class="fas fa-file-import" /></button>
-        <button v-if="tab === 'gear'" class="ui-btn ui-btn-quiet" :disabled="loading" title="Reload from Path of Building" @click="request">
+        <button v-if="tab === 'gear'" class="ui-btn ui-btn-quiet" :disabled="loading" title="Reload from Path of Building" aria-label="Reload from Path of Building" @click="request">
           <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
         <ui-menu :items="headerMenu" align-right title="More: import, sync, compare, stages, edit, manage" />
       </div>
@@ -38,7 +38,7 @@
     <div v-if="filterReminder" class="shrink-0 px-2 py-1 text-xs text-gray-400 bg-gray-900 border-b border-gray-700">
       <i class="fas fa-filter mr-1" />Loot filter for {{ filterReminder.build }}: <span class="text-gray-200">{{ filterReminder.name }}</span>
       <button class="ml-1 text-blue-400 hover:underline" @click="setTab('notes')">Notes</button>
-      <button class="ui-btn ui-btn-quiet ml-1" title="Hide until the build changes" @click="hiddenFilterFor = notesState?.build ?? ''"><i class="fas fa-times" /></button>
+      <button class="ui-btn ui-btn-quiet ml-1" title="Hide until the build changes" aria-label="Hide until the build changes" @click="hiddenFilterFor = notesState?.build ?? ''"><i class="fas fa-times" /></button>
     </div>
     <pob-gems v-if="tab === 'gems'" ref="gemsRef" />
     <pob-tree v-else-if="tab === 'tree'" ref="treeRef" />
@@ -53,7 +53,7 @@
       <div class="flex items-center gap-x-2 px-1 pb-1 text-xs">
         <span class="text-gray-500">Tick the items you have.</span>
         <button class="ml-auto ui-btn ui-btn-quiet" @click="allMods = !allMods">{{ allMods ? 'Hide mods' : 'Show mods' }}</button>
-        <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showHelp }" title="What the buttons do" @click="toggleHelp"><i class="fas fa-question" /></button>
+        <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showHelp }" title="What the buttons do" aria-label="What the buttons do" @click="toggleHelp"><i class="fas fa-question" /></button>
       </div>
       <div v-if="showHelp" class="mx-1 mb-1 rounded bg-gray-900 px-2 py-1 text-xs text-gray-400">
         <b class="text-gray-300">Trade</b>: this item on the trade site (uniques: any copy) ·
@@ -182,7 +182,7 @@ const opened = ref<Record<string, boolean>>({})
 const tradeError = ref<Record<string, string>>({})
 type Tab = 'gear' | 'gems' | 'tree' | 'map' | 'notes'
 const NOTES_TAB = { key: 'notes' as Tab, label: 'Notes' }
-const TABS: Array<{ key: Tab, label: string }> = [{ key: 'gear', label: 'Gear' }, { key: 'gems', label: 'Gems' }, { key: 'tree', label: 'Tree' }]
+const TABS: Array<{ key: Tab, label: string }> = [{ key: 'gear', label: 'Gear' }, { key: 'gems', label: 'Gems' }, { key: 'tree', label: 'Passives' }]
 // the whole tree drawn: only in the desktop window (room for it)
 const tabs = computed(() => props.desktop ? [...TABS, { key: 'map' as Tab, label: 'Tree map' }, NOTES_TAB] : [...TABS, NOTES_TAB])
 const tab = ref<Tab>('gear')
@@ -222,7 +222,7 @@ const headerMenu = computed<UiMenuItem[]>(() => [
     : [
         { divider: true },
         // Deathloom fork (overlay review 19 Nov): these need room, so they live in the Orbhoarder window
-        { label: 'Compare, edit loadouts, manage builds (Orbhoarder window)', icon: 'fas fa-external-link-alt', action: () => { Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'build' } }) } }
+        { label: 'Compare, edit loadouts, manage builds (Orbhoarder window)', icon: 'fas fa-external-link-alt', action: () => { Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'build/build' } }) } }
       ])
 ])
 const showSync = ref(false)
@@ -337,7 +337,7 @@ function rowMenu (item: PobGearItem): UiMenuItem[] {
   return [
     { label: 'Copy name for the in-game market', icon: 'far fa-copy', hint: `Copies '${item.searchText}': press / in game, then Ctrl+V`, action: () => copy(item.searchText, item.slot) },
     ...((item.rarity === 'Rare' || item.rarity === 'Magic') && !poe2.value
-      ? [{ label: 'Craft it', icon: 'fas fa-flask', hint: 'Craft tab with this base and mods, and a step-by-step plan', action: () => requestCraft(item) }]
+      ? [{ label: 'Craft it', icon: 'fas fa-flask', hint: 'Craft → Crafting simulator with this base and mods, and a step-by-step plan', action: () => requestCraft(item) }]
       : []),
     { label: 'Stash / vendor search (regex)', icon: 'fas fa-code', checked: regexSlot.value === item.slot, action: () => toggleRegex(item.slot) },
     { label: props.desktop ? 'Price check (opens over the game)' : 'Price check here', icon: 'fas fa-search-dollar', action: () => priceCheck(item, null) }

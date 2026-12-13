@@ -9,9 +9,11 @@
       <button v-for="l of links" :key="l.id" class="px-2 rounded hover:bg-gray-700 whitespace-nowrap"
         :class="current === l.id ? 'text-blue-200' : 'text-gray-300'" :title="l.title" @click="go(l.url)">
         <i class="fas mr-1" :class="l.icon" />{{ l.label }}</button>
+      <!-- Deathloom fork: poe.ninja's pages for the active game -->
+      <GameTag :game="game" class="ml-1" />
       <div class="flex-1 min-w-0 truncate px-2 text-gray-400" :title="url">{{ shortUrl }}</div>
       <i v-if="loading" class="fas fa-circle-notch fa-spin text-gray-500" />
-      <button class="px-2 rounded hover:bg-gray-700" title="Open this page in your browser" @click="openExternal"><i class="fas fa-external-link-alt" /></button>
+      <button class="px-2 rounded hover:bg-gray-700" title="Open this page in your browser" aria-label="Open this page in your browser" @click="openExternal"><i class="fas fa-external-link-alt" /></button>
     </div>
     <div class="px-3 py-0.5 text-xs text-gray-500 bg-gray-900 shrink-0">
       poe.ninja as-is (community site, not part of Orbhoarder), signed in separately from your browser.
@@ -27,6 +29,7 @@ import { AppConfig } from '@/web/Config'
 import { ninjaHome, ninjaLinks, ninjaPageGame } from './ninja-links'
 import { useSiteView } from './site-view'
 import SiteNavButtons from './SiteNavButtons.vue'
+import GameTag from '../ui/GameTag.vue'
 
 // must match main/src/windowing/trade-tab.ts (main refuses any other partition)
 const PARTITION = 'persist:loot-goblin-poe-ninja'
