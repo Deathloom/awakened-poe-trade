@@ -113,8 +113,11 @@ test('strategy table: PoE1 and PoE2 rows are well formed', () => {
       else assert.ok(!/Thread|Scarab/.test(JSON.stringify([s.perMap, s.drops, s.startup])), `${s.id}: PoE1 item in PoE2`)
     }
   }
-  // PoE2 is flagged unsure until checked after 1.0
-  assert.ok(/unsure/i.test(t.strategyTable('poe2').unsure ?? ''))
+  // PoE2 rows are for 1.0 and say plainly that the figures are estimates (13 Dec 2026)
+  const p2 = t.strategyTable('poe2')
+  assert.ok(/^1\.0 /.test(p2.league), p2.league)
+  assert.ok(/^PoE2 1\.0/.test(p2.unsure ?? '') && /estimate/.test(p2.unsure) && /10 maps/.test(p2.unsure))
+  assert.ok(!/^Unsure/i.test(p2.unsure))
   // empty table: own strategies still show
   const rows = m.adviseStrategies({ strategies: [], price, divine: 100, own: [{ name: 'Waystones', maps: 10, perHour: 50, perMap: 5, costPerMap: 1, minutesPerMap: 6 }] })
   assert.deepEqual(rows.map(r => r.basis), ['yours'])
