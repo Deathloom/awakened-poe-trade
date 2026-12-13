@@ -43,7 +43,7 @@ export class AppTray {
     }
 
     this.tray = new Tray(trayImage)
-    this.tray.setToolTip(`Orbhoarder v${app.getVersion()}`)
+    this.tray.setToolTip(this.toolTip())
     if (process.platform === 'win32') this.tray.on('double-click', () => { this.openDesktop() })
     this.rebuildMenu()
 
@@ -52,6 +52,21 @@ export class AppTray {
         app.quit()
       }
     })
+  }
+
+  // Deathloom fork (UI review 13 Dec 2026): which game Orbhoarder follows, on the tray
+  // tooltip ("Orbhoarder v1.0.120 · PoE2"); main.ts calls setGame when the game changes
+  private game: 'poe1' | 'poe2' | null = null
+  setGame (game: 'poe1' | 'poe2' | string | null | undefined) {
+    const g = game === 'poe2' ? 'poe2' : game === 'poe1' ? 'poe1' : null
+    if (g === this.game) return
+    this.game = g
+    this.tray.setToolTip(this.toolTip())
+  }
+
+  private toolTip () {
+    const g = this.game === 'poe2' ? ' · PoE2' : this.game === 'poe1' ? ' · PoE1' : ''
+    return `Orbhoarder v${app.getVersion()}${g}`
   }
 
   rebuildMenu () {
@@ -74,11 +89,12 @@ export class AppTray {
       },
       {
         // Deathloom fork (review 12 Dec 2026): was a box saying to use the overlay's cog
-        label: 'Settings/League',
+        label: 'Settings',
         click: () => { this.openSettings() }
       },
       {
-        label: 'Open in Browser',
+        // UI review 13 Dec 2026: says what opens (Orbhoarder's own pages, served on this PC)
+        label: 'Open Orbhoarder in your web browser',
         click: () => {
           shell.openExternal(`http://localhost:${this.serverPort}`)
         }

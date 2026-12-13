@@ -29,7 +29,10 @@ test('Craft: Jewel finders shows in PoE2 too, next to Divine re-roll', () => {
 
 test('Mapping → Farming says it also has the advisor', () => {
   const farm = tabs.MAPPING_TABS.find(t => t.id === 'farm')
-  assert.match(farm.label, /advisor/i)
+  // UI review 13 Dec 2026: one name, Farming (like the Profit panel and the Dashboard);
+  // its hover text says the Strategy advisor's Top 3 is there too
+  assert.equal(farm.label, 'Farming')
+  assert.match(farm.title, /advisor/i)
 })
 
 test('Settings → Item info went; asking for it opens Hotkeys', () => {

@@ -6,16 +6,19 @@
 // Pure (no Vue, no Config): unit-tested in tests/palette.test.mjs.
 import type { Game } from '@ipc/game'
 import { POE1_ONLY_VIEWS } from '@ipc/game'
-import { VIEWS, subTabsFor } from '../desktop/tabs'
-import { TAB_HELP, TOOL_HELP, helpText } from '../help/help-index'
-import type { ModuleId } from '../settings/modules'
+import { VIEWS, subTabsFor, titleFor } from '../desktop/tabs'
+import { ALL_PANELS, panelForGame } from '../desktop/all-panels'
+import { PANEL_HELP, TAB_HELP, TOOL_HELP, helpText, toolForGame, toolName } from '../help/help-index'
+import { moduleOfPanel, type ModuleId } from '../settings/modules'
 
 export const DEFAULT_PALETTE_KEY = 'Ctrl + K'
 
-export type PaletteKind = 'tab' | 'tool' | 'setting'
+// panel: a Dashboard panel (UI review 13 Dec 2026); command: does something (Show tips again)
+export type PaletteKind = 'tab' | 'tool' | 'setting' | 'panel' | 'command'
 
 export interface PaletteEntry {
-  // where it goes: 'view', 'view/sub', 'settings/<page>' or 'tool/<id>' (Help on that tool)
+  // where it goes: 'view', 'view/sub', 'settings/<page>', 'tool/<id>' (Help on that tool)
+  // or 'do/<command>'
   go: string
   kind: PaletteKind
   label: string
@@ -88,17 +91,17 @@ export function buildPalette (game: Game, modulesOff: readonly string[] | undefi
   for (const v of VIEWS) {
     if (game === 'poe2' && POE1_ONLY_VIEWS.has(v.key)) continue
     const help = TAB_HELP[v.key]
-    out.push({ go: v.key, kind: 'tab', label: v.label, path: 'Tab', hint: v.title, words: help ? plain(helpText(help, game)) : '' })
+    out.push({ go: v.key, kind: 'tab', label: v.label, path: 'Tab', hint: titleFor(v, game), words: help ? plain(helpText(help, game)) : '' })
     if (v.key === 'settings' || v.key === 'overview') continue
     for (const s of subTabsFor(v.key, game)) {
       const sh = TAB_HELP[`${v.key}/${s.id}`]
       const text = sh ? helpText(sh, game) : (s.title ?? '')
-      out.push({ go: `${v.key}/${s.id}`, kind: 'tab', label: s.label, path: `${v.label} → ${s.label}`, hint: s.title ?? firstSentence(text), words: plain(text) })
+      out.push({ go: `${v.key}/${s.id}`, kind: 'tab', label: s.label, path: `${v.label} → ${s.label}`, hint: titleFor(s, game) || firstSentence(text), words: plain(text) })
     }
   }
 
   for (const tool of TOOL_HELP) {
-    if (game === 'poe2' && tool.poe1Only) continue
+    if (!toolForGame(tool, game)) continue
     let go: string
     let path: string
     if (tool.where === 'game') {
@@ -117,8 +120,23 @@ export function buildPalette (game: Game, modulesOff: readonly string[] | undefi
       path = [viewLabel.get(top) ?? top, subLabel].filter(Boolean).join(' → ')
     }
     const text = helpText(tool, game)
-    out.push({ go, kind: 'tool', label: tool.name, path, hint: tool.how ?? firstSentence(text), words: plain(text) })
+    out.push({ go, kind: 'tool', label: toolName(tool, game), path, hint: tool.how ?? firstSentence(text), words: plain(text) + (tool.namePoe2 ? ` ${tool.name} ${tool.namePoe2}` : '') })
   }
+
+  // UI review 13 Dec 2026: every Dashboard panel (it opens the Dashboard; Edit layout →
+  // Add panel puts one there). Named the same as its sub-tab where it has one.
+  const viewName = VIEWS.find(v => v.key === 'overview')?.label ?? 'Dashboard'
+  for (const p of ALL_PANELS) {
+    if (!panelForGame(p.id, game)) continue
+    const mod = moduleOfPanel(p.id)
+    if (mod && off.has(mod)) continue
+    const help = PANEL_HELP[p.id]
+    out.push({ go: 'overview', kind: 'panel', label: p.label, path: `${viewName} panel (Edit layout → Add panel)`, hint: help ? firstSentence(helpText(help, game)) : '', words: help ? plain(helpText(help, game)) : '' })
+  }
+
+  // commands
+  out.push({ go: 'do/reset-tips', kind: 'command', label: 'Show tips again', path: 'Command', hint: 'Brings back the short first-time tips, one at a time', words: 'hints tips first time reset help' })
+  out.push({ go: 'do/tour', kind: 'command', label: 'Take the tour', path: 'Command', hint: 'A short walk through the tabs (also Settings → About)', words: 'tour onboarding introduction walkthrough' })
 
   for (const p of settingsPages) {
     out.push({ go: `settings/${p.id}`, kind: 'setting', label: p.label, path: `Settings → ${p.label}`, hint: '', words: p.keywords })
@@ -150,7 +168,7 @@ function wordScore (w: string, e: PaletteEntry): number {
   return 0
 }
 
-const KIND_BONUS: Record<PaletteKind, number> = { tab: 3, tool: 2, setting: 1 }
+const KIND_BONUS: Record<PaletteKind, number> = { tab: 3, tool: 2, command: 2, setting: 1, panel: 0 }
 
 // entries that have every typed word, best first; empty query: as listed
 export function searchPalette (entries: readonly PaletteEntry[], query: string, limit = 50): PaletteEntry[] {
@@ -192,12 +210,18 @@ export interface PaletteRoute {
   settingsPage?: string
   // Help entry to scroll to ('tool:<id>')
   helpKey?: string
+  // a command instead of a place ('do/<command>'; view is then empty)
+  action?: PaletteCommand
 }
+
+export const PALETTE_COMMANDS = ['reset-tips', 'tour'] as const
+export type PaletteCommand = typeof PALETTE_COMMANDS[number]
 
 export function routeOf (go: string): PaletteRoute | null {
   if (!/^[a-z]+(\/[a-z0-9-]+)?$/.test(go)) return null
   const [top, sub] = go.split('/')
   if (top === 'tool') return sub ? { view: 'reference', sub: 'help', helpKey: `tool:${sub}` } : null
+  if (top === 'do') return sub && (PALETTE_COMMANDS as readonly string[]).includes(sub) ? { view: '', action: sub as PaletteCommand } : null
   if (top === 'settings') return sub ? { view: 'settings', settingsPage: sub } : { view: 'settings' }
   if (!VIEWS.some(v => v.key === top)) return null
   return sub ? { view: top, sub } : { view: top }

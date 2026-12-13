@@ -15,7 +15,8 @@
     </template>
   </div>
   <div v-else :class="{ 'invisible': hiddenByAlt }">
-    <HudPanelView :panel="HUD_PANEL" :playing="playing" :hidden="hidden" />
+    <!-- UI review 13 Dec 2026: a pinned PoE1-only panel (Atlas tree) shows nothing while PoE2 is played -->
+    <HudPanelView v-if="!hiddenForGame(HUD_PANEL)" :panel="HUD_PANEL" :playing="playing" :hidden="hidden" />
   </div>
 </template>
 

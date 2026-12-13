@@ -207,7 +207,9 @@ const MODULES = {
   'palette-index': 'renderer/src/web/palette/palette-index.ts',
   'widget-specs': 'renderer/src/web/overlay/widget-specs.ts',
   'poe1-data-policy': 'renderer/src/assets/data/poe1-data-policy.ts',
-  'shared-window': 'renderer/src/web/hud/shared-window.ts'
+  'shared-window': 'renderer/src/web/hud/shared-window.ts',
+  // UI review 13 Dec 2026: first-time hints
+  hints: 'renderer/src/web/onboarding/hints.ts'
 }
 
 // renderer imports the tested code doesn't use at runtime

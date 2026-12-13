@@ -4,9 +4,31 @@
 // own sub-tab per tab, like its top tab.
 import { computed, reactive, type WritableComputedRef } from 'vue'
 import { readWindowKey, windowKey } from '@/web/hud/is-hud'
+import { shownSubTab } from './tabs'
+import { isPoe2 } from './panels'
 
 const subs = reactive<Record<string, string>>({})
 const subKey = (view: string) => `deathloom.desktop-sub.${view}.v1`
+
+// UI review 13 Dec 2026: Craft, Profit and Market kept their own sub-tab keys, so Ctrl+K,
+// Help links and the "?" couldn't open their sub-tabs. They use the shared one now; a
+// window that never saved one there starts on the sub-tab it had under the old key (once).
+const OLD_SUB_KEYS: Record<string, string> = {
+  craft: 'deathloom.craft-tab.v1',
+  profit: 'deathloom.money-tab.v1',
+  market: 'deathloom.market.tab.v1'
+}
+function migrateOldSub (view: string) {
+  const old = OLD_SUB_KEYS[view]
+  if (!old) return
+  try {
+    if (readWindowKey(subKey(view)) != null) return
+    const v = localStorage.getItem(old)
+    // Market → All prices is beside the Market in the window, not one of its sub-tabs
+    if (v && /^[a-z]+$/.test(v) && !(view === 'market' && v === 'all')) localStorage.setItem(windowKey(subKey(view)), v)
+  } catch {}
+}
+for (const v of Object.keys(OLD_SUB_KEYS)) migrateOldSub(v)
 
 export function setSub (view: string, sub: string) {
   subs[view] = sub
@@ -20,6 +42,12 @@ export function currentSub (view: string): string | undefined {
     return undefined
   }
   return subs[view]
+}
+
+// the sub-tab a top tab really shows: the saved one when this game has it, else the
+// first one shown (a PoE1-only sub-tab while PoE2 is played shows the first one)
+export function shownSub (view: string): string | undefined {
+  return shownSubTab(view, currentSub(view), isPoe2() ? 'poe2' : 'poe1')
 }
 
 export function hasSavedSub (view: string): boolean {
@@ -56,6 +84,8 @@ export const LEGACY_VIEWS: Record<string, [string, string?]> = {
   mods: ['mapping', 'mods'],
   lab: ['levelling', 'lab'],
   progress: ['build', 'progress'],
+  // UI review 13 Dec 2026: older buttons asked for 'shop' (Market → Shopping)
+  shop: ['market', 'shop'],
   // app review wave R (1 Dec 2026): tools that moved out of Profit
   split: ['mapping', 'split'],
   crafting: ['craft'],

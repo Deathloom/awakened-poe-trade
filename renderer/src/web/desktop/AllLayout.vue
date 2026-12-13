@@ -14,7 +14,7 @@
       <select class="ml-auto rounded bg-gray-800 px-1 py-0.5" :value="''" @change="onAdd">
         <option value="" disabled>Add panel…</option>
         <option v-for="p of addable" :key="p.id" :value="p.id">{{ p.label }}</option>
-        <option v-if="!addable.length" value="none" disabled>All panels are on the All tab</option>
+        <option v-if="!addable.length" value="none" disabled>All panels are on the Dashboard</option>
       </select>
       <!-- wave S2: ready-made layouts (per game) -->
       <select class="rounded bg-gray-800 px-1 py-0.5" :value="''" title="Put a ready-made layout in place of this one" @change="onPreset">
@@ -48,7 +48,7 @@
                   <i class="fas fa-grip-vertical text-gray-400" />
                   <i class="fas" :class="panelDef(cols[c].items[r].id).icon" />
                   <span class="truncate">{{ panelDef(cols[c].items[r].id).label }}</span>
-                  <button class="ml-auto text-gray-400 hover:text-red-400" title="Take off the All tab (Add panel brings it back)"
+                  <button class="ml-auto text-gray-400 hover:text-red-400" title="Take off the Dashboard (Add panel brings it back)"
                     @click="removePanel(cols[c].items[r].id)"><i class="fas fa-times" /></button>
                 </div>
                 <div class="relative flex-1 min-h-0 rounded-b border border-dashed border-gray-600 overflow-hidden">

@@ -44,7 +44,7 @@ const props = defineProps<{ open: boolean, overGame?: boolean }>()
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void, (e: 'pick', entry: PaletteEntry): void }>()
 
 const { t } = useI18n()
-const ICON: Record<PaletteKind, string> = { tab: 'fa-window-maximize', tool: 'fa-tools', setting: 'fa-cog' }
+const ICON: Record<PaletteKind, string> = { tab: 'fa-window-maximize', tool: 'fa-tools', setting: 'fa-cog', panel: 'fa-th-large', command: 'fa-bolt' }
 const RECENT_KEY = 'deathloom.palette-recent.v1'
 
 const query = ref('')

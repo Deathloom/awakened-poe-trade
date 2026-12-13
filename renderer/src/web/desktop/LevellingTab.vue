@@ -6,7 +6,7 @@
   <SubTabView view="levelling" :tabs="TABS">
     <!-- backlog #11: level-up card over the game -->
     <template #bar>
-      <label class="ml-auto flex items-center gap-x-1 text-xs text-gray-500 cursor-pointer"
+      <label class="ml-auto flex items-center gap-x-1 text-xs text-gray-500 cursor-pointer" data-tour="level-ping"
         title="When your character levels up and there is something to do (passive points left, a gem of your build you can use now, a new levelling tree), a short card shows over the game for 15 seconds. From your Path of Building build and the game log.">
         <input type="checkbox" :checked="pingOn" @change="togglePing(($event.target as HTMLInputElement).checked)">
         Level-up card over the game
@@ -14,25 +14,30 @@
     </template>
     <template #default="{ sub: s }">
       <LevellingBody v-if="active && s === 'guide'" />
-      <div v-if="labOpened" v-show="s === 'lab'" class="h-full min-h-0"><LabSiteBody /></div>
+      <!-- the Lab is PoE1 only: never loaded while PoE2 is played -->
+      <div v-if="labOpened && !poe2" v-show="s === 'lab'" class="h-full min-h-0"><LabSiteBody /></div>
     </template>
   </SubTabView>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import SubTabView from './SubTabView.vue'
 import LabSiteBody from './LabSiteBody.vue'
-import { useSubTab } from './view-route'
+import { shownSub } from './view-route'
+import { isPoe2 } from './panels'
 import { LEVELLING_TABS } from './tabs'
 import { LazyLevellingBody as LevellingBody } from '../ui/LazyBodies'
 import { levelPingOn, setLevelPingOn } from '../companion/level-ping'
 
 const props = defineProps<{ active: boolean }>()
 const TABS = LEVELLING_TABS
-const sub = useSubTab('levelling', TABS.map(t => t.id), 'guide')
-const labOpened = ref(props.active && sub.value === 'lab')
-watch(() => props.active && sub.value === 'lab', (on) => { if (on) labOpened.value = true })
+// UI review 13 Dec 2026: the sub-tab actually shown (a saved Lab is not shown in PoE2),
+// so the Lab page only loads once you really open it, and again after a game switch
+const poe2 = computed(() => isPoe2())
+const labShown = computed(() => props.active && shownSub('levelling') === 'lab')
+const labOpened = ref(labShown.value)
+watch(labShown, (on) => { if (on) labOpened.value = true })
 const pingOn = ref(levelPingOn())
 function togglePing (on: boolean) {
   pingOn.value = on
