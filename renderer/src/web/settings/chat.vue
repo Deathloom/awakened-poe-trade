@@ -11,7 +11,7 @@
         <div class="flex items-center gap-x-2">
           <ui-toggle v-model="command.send" class="ml-1">{{ t('settings.chat_cmd_send') }}</ui-toggle>
           <button @click="removeCommand(idx)" class="ml-auto text-gray-500 hover:text-red-400">{{ t('Remove') }}</button>
-          <hotkey-input v-model="command.hotkey" class="w-48" />
+          <hotkey-input :game="config.game" v-model="command.hotkey" class="w-48" />
         </div>
       </div>
       <div>

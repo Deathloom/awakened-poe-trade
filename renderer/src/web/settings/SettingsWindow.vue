@@ -83,7 +83,8 @@ export default defineComponent({
       const page = findSettingsPage(id)
       if (!page) return
       settingsPageRequest.value = null
-      selectedComponent.value = page.component
+      // UI review 13 Dec 2026: a page for the other game (Map mods in PoE2) opens General instead
+      selectedComponent.value = settingsPageShown(page, AppConfig().game) ? page.component : SettingsGeneral
     })
 
     const configClone = shallowRef<Config | null>(null)

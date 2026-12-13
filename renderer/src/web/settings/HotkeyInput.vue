@@ -30,6 +30,11 @@ export default defineComponent({
     required: {
       type: Boolean,
       default: false
+    },
+    // UI review 13 Dec 2026: the game picked on the settings page (not saved yet); else the saved one
+    game: {
+      type: String as PropType<string | null>,
+      default: null
     }
   },
   setup (props, ctx) {
@@ -37,7 +42,7 @@ export default defineComponent({
 
     // Deathloom fork: warn about keys the game being played uses by default
     // (UI review 13 Dec 2026: PoE2's own keys while PoE2 is played)
-    const game = computed(() => (AppConfig() as Config | null)?.game === 'poe2' ? 'poe2' : 'poe1')
+    const game = computed(() => (props.game ?? (AppConfig() as Config | null)?.game) === 'poe2' ? 'poe2' : 'poe1')
     const gameUse = computed(() => gameKeyUse(game.value, props.modelValue))
     const gameName = computed(() => game.value === 'poe2' ? 'Path of Exile 2' : 'Path of Exile')
     // 12 Dec 2026: another program holds this key (amber notice in the status dot too)

@@ -31,7 +31,7 @@
       <div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">Safety key</span>
-          <hotkey-input :modelValue="clicksBackKey" class="w-48" @update:modelValue="v => { pob.clicksBackKey = v }" />
+          <hotkey-input :game="config.game" :modelValue="clicksBackKey" class="w-48" @update:modelValue="v => { pob.clicksBackKey = v }" />
         </div>
         <div class="setting-help">
           If the overlay or a panel over the game ever keeps your clicks, press it: the game gets focus, typing in a

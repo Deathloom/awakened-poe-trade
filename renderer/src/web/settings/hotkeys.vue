@@ -8,7 +8,7 @@
     </div>
 
     <SettingsCard title="Check and scan" game="both" icon="fa-search-dollar">
-      <HotkeysGeneric :hotkeys="hotkeys" />
+      <HotkeysGeneric :hotkeys="hotkeys" :game="config.game" />
       <div class="setting-help mt-0">
         <template v-if="poe2">
           <b>Check</b> reads the hovered item and prices it. On waystones and essences, press it again on the same item to switch
@@ -29,28 +29,28 @@
       <div class="flex flex-col gap-1">
         <div class="flex items-center gap-x-2">
           <span class="flex-1">{{ PANEL_NAMES.gear }}</span>
-          <hotkey-input v-model="pob.gearPanelKey" class="w-48" />
+          <hotkey-input :game="config.game" v-model="pob.gearPanelKey" class="w-48" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">{{ PANEL_NAMES.guide }}</span>
-          <hotkey-input v-model="pob.guideKey" class="w-48" />
+          <hotkey-input :game="config.game" v-model="pob.guideKey" class="w-48" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">{{ PANEL_NAMES.trades }}</span>
-          <hotkey-input v-model="pob.tradesKey" class="w-48" />
+          <hotkey-input :game="config.game" v-model="pob.tradesKey" class="w-48" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">{{ PANEL_NAMES.search }} <span class="text-gray-500 text-sm">(optional)</span></span>
-          <hotkey-input :modelValue="pob.marketSearchKey ?? null" class="w-48" @update:modelValue="v => { pob.marketSearchKey = v }" />
+          <hotkey-input :game="config.game" :modelValue="pob.marketSearchKey ?? null" class="w-48" @update:modelValue="v => { pob.marketSearchKey = v }" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">{{ PANEL_NAMES.board }} <span class="text-gray-500 text-sm">(optional)</span></span>
-          <hotkey-input :modelValue="pob.boardKey ?? null" class="w-48" @update:modelValue="v => { pob.boardKey = v }" />
+          <hotkey-input :game="config.game" :modelValue="pob.boardKey ?? null" class="w-48" @update:modelValue="v => { pob.boardKey = v }" />
         </div>
         <div v-for="p of extraPanels" :key="p.panel" class="flex items-center gap-x-2">
           <span class="flex-1 flex items-center gap-1">{{ p.label }} <span class="text-gray-500 text-sm">(optional)</span>
             <GameTag v-if="POE1_ONLY_PANELS.has(p.panel)" game="poe1" /></span>
-          <hotkey-input :modelValue="pob.panelKeys?.[p.panel] ?? null" class="w-48" @update:modelValue="v => setPanelKey(p.panel, v)" />
+          <hotkey-input :game="config.game" :modelValue="pob.panelKeys?.[p.panel] ?? null" class="w-48" @update:modelValue="v => setPanelKey(p.panel, v)" />
         </div>
       </div>
       <div class="setting-help mt-0">
@@ -64,15 +64,15 @@
       <div class="flex flex-col gap-1">
         <div class="flex items-center gap-x-2">
           <span class="flex-1">Open or close the overlay (its menu and widgets take your clicks) <span class="text-red-500">*</span></span>
-          <hotkey-input v-model="overlayKey" required class="w-48" />
+          <hotkey-input :game="config.game" v-model="overlayKey" required class="w-48" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">Open Path of Building</span>
-          <hotkey-input v-model="pob.openPobKey" class="w-48" />
+          <hotkey-input :game="config.game" v-model="pob.openPobKey" class="w-48" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">Jump to anything: type to open any tab, tool or setting</span>
-          <hotkey-input :modelValue="paletteKey" class="w-48" @update:modelValue="v => { pob.paletteKey = v }" />
+          <hotkey-input :game="config.game" :modelValue="paletteKey" class="w-48" @update:modelValue="v => { pob.paletteKey = v }" />
         </div>
         <div v-if="paletteClash" class="text-yellow-500 text-sm">
           {{ paletteKey }} is also set for another key; that one keeps it and Jump to anything only works in the Orbhoarder window. Pick another key for one of them.
@@ -87,11 +87,11 @@
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">Tree over the game: your build's passives over the game's passive tree <span class="text-gray-500 text-sm">(optional)</span></span>
-          <hotkey-input :modelValue="pob.treeOverlayKey ?? null" class="w-48" @update:modelValue="v => { pob.treeOverlayKey = v }" />
+          <hotkey-input :game="config.game" :modelValue="pob.treeOverlayKey ?? null" class="w-48" @update:modelValue="v => { pob.treeOverlayKey = v }" />
         </div>
         <div v-if="!poe2" class="flex items-center gap-x-2">
           <span class="flex-1 flex items-center gap-1">{{ t('settings.delve_grid') }} <span class="text-gray-500 text-sm">(optional)</span> <GameTag game="poe1" /></span>
-          <hotkey-input v-model="delveGrid.toggleKey" class="w-48" />
+          <hotkey-input :game="config.game" v-model="delveGrid.toggleKey" class="w-48" />
         </div>
       </div>
       <div class="setting-help mt-0">
@@ -108,35 +108,35 @@
       <div class="flex flex-col gap-1 mt-3">
         <div class="flex items-center gap-x-2">
           <span class="flex-1">{{ poe2 ? 'Item info' : 'Map check or item info (focused)' }}</span>
-          <hotkey-input v-model="itemCheck.hotkey" class="w-48" />
+          <hotkey-input :game="config.game" v-model="itemCheck.hotkey" class="w-48" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">Loot filter: which rule catches the hovered item (hide or re-tier it)</span>
-          <hotkey-input :modelValue="pob.lootFilterKey ?? null" class="w-48" @update:modelValue="v => { pob.lootFilterKey = v }" />
+          <hotkey-input :game="config.game" :modelValue="pob.lootFilterKey ?? null" class="w-48" @update:modelValue="v => { pob.lootFilterKey = v }" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">Post the hovered item to {{ PANEL_NAMES.board }}</span>
-          <hotkey-input :modelValue="pob.boardPostKey ?? null" class="w-48" @update:modelValue="v => { pob.boardPostKey = v }" />
+          <hotkey-input :game="config.game" :modelValue="pob.boardPostKey ?? null" class="w-48" @update:modelValue="v => { pob.boardPostKey = v }" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">Add the hovered item to the value bag (running list with a total)</span>
-          <hotkey-input :modelValue="pob.valueBagKey ?? null" class="w-48" @update:modelValue="v => { pob.valueBagKey = v }" />
+          <hotkey-input :game="config.game" :modelValue="pob.valueBagKey ?? null" class="w-48" @update:modelValue="v => { pob.valueBagKey = v }" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">{{ poe2 ? 'Open the item on the PoE2 wiki (poe2wiki.net)' : 'Open the item on the PoE wiki (poewiki.net)' }}</span>
-          <hotkey-input v-model="itemCheck.wikiKey" class="w-48" />
+          <hotkey-input :game="config.game" v-model="itemCheck.wikiKey" class="w-48" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">{{ poe2 ? 'Open the item on poe2db' : 'Open the item on poedb' }}</span>
-          <hotkey-input v-model="itemCheck.poedbKey" class="w-48" />
+          <hotkey-input :game="config.game" v-model="itemCheck.poedbKey" class="w-48" />
         </div>
         <div v-if="!poe2" class="flex items-center gap-x-2">
           <span class="flex-1 flex items-center gap-1">{{ t('item.open_on_craftofexile') }} <GameTag game="poe1" /></span>
-          <hotkey-input v-model="itemCheck.craftOfExileKey" class="w-48" />
+          <hotkey-input :game="config.game" v-model="itemCheck.craftOfExileKey" class="w-48" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">{{ t('item.find_in_stash') }}</span>
-          <hotkey-input v-model="itemCheck.stashSearchKey" class="w-48" />
+          <hotkey-input :game="config.game" v-model="itemCheck.stashSearchKey" class="w-48" />
         </div>
         <div class="setting-help mt-0">Keys you set before the Check key came in are kept here and still work.</div>
       </div>

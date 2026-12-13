@@ -532,6 +532,8 @@ app.on('ready', async () => {
         gameConfig.readConfig(cfg.gameConfig ?? '', asGame(cfg.game))
         lootFilter.game = asGame(cfg.game)
         currentGame = asGame(cfg.game)
+        // UI review 13 Dec 2026: the tray tooltip names the game played
+        tray.setGame(currentGame)
         appUpdater.setChannel(cfg.pob?.updateChannel)
         appUpdater.checkAtStartup()
         tray.overlayKey = cfg.overlayKey
@@ -544,7 +546,7 @@ app.on('ready', async () => {
           pobInstallStarted = true
           setTimeout(() => { void pobInstaller.ensure() }, 3000)
         }
-        hud.configure(cfg.pob?.hud)
+        hud.configure(cfg.pob?.hud, currentGame)
         shortcuts.panelOverlayOff = (panel) => (cfg.pob?.panels as Record<string, { overlay?: boolean } | undefined> | undefined)?.[panel]?.overlay === false
         applyStartWithWindows(cfg.pob?.startWithWindows !== false)
         desktop.configure(cfg.pob?.desktopAtStart === true)

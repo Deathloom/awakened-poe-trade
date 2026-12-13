@@ -371,7 +371,7 @@
     "accurate_collapsed": "Mark listings that are grouped together",
     "auto_search": "Search straight away when you press",
     "select_stock": "Always select \"Stock\" filter",
-    "show_prediction": "Show price prediction (PoE1 only)",
+    "show_prediction": "Show price prediction",
     "remember_currency": "Remember the currency filter",
     "default_settings": "Start each search with:"
   }

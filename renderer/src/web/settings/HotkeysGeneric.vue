@@ -4,11 +4,11 @@
       <div>{{ t(itemOrGroup.translationKey) }}</div>
       <div class="flex flex-col gap-2 pl-4 text-gray-500">
         <SettingsHotkey v-for="item in itemOrGroup.items"
-          :schema="item" />
+          :schema="item" :game="game" />
       </div>
     </div>
     <SettingsHotkey v-else
-      :schema="itemOrGroup" />
+      :schema="itemOrGroup" :game="game" />
   </template>
 </template>
 
@@ -26,6 +26,8 @@ interface HotkeyGroup {
 
 defineProps<{
   hotkeys: readonly HotkeySchema[]
+  // the game picked on the settings page (key warnings follow it)
+  game?: string | null
 }>()
 
 const { t } = useI18n()

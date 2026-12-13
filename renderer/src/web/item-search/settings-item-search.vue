@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-4 p-2 max-w-md">
-    <HotkeysGeneric :hotkeys="hotkeys" />
+    <HotkeysGeneric :hotkeys="hotkeys" :game="config.game" />
   </div>
 </template>
 
@@ -23,7 +23,9 @@ const hotkeys = computed<HotkeySchema[]>(() => {
   const widget = findWidget<ItemSearchWidget>('item-search', props.config)!
   return [{
     translationKey: 'item_search.ocr_gems_key',
-    config: _configModelValue(widget, 'ocrGemsKey')
+    config: _configModelValue(widget, 'ocrGemsKey'),
+    // Heist gem scan: PoE1 only
+    game: 'poe1'
   }]
 })
 </script>
