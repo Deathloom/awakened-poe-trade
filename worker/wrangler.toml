@@ -33,13 +33,13 @@ BLOCKED_ACCOUNTS = ""
 LEGACY_GITHUB = "on"
 
 # Encrypted builds, access requests and the trade board live here (Cloudflare D1, free plan).
-# Gerhard creates it once (wrangler d1 create orbhoarder-private), puts its id below and
-# removes the # marks; until then /v2 answers "Private sync is not set up yet".
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "orbhoarder-private"
-# database_id = "<from wrangler d1 create>"
-# migrations_dir = "migrations"
+# Created by Gerhard on 13 Dec 2026 (the id isn't a secret). Commenting this block out again
+# turns private sharing off; /v2 then answers "Private sync is not set up yet".
+[[d1_databases]]
+binding = "DB"
+database_name = "orbhoarder-private"
+database_id = "5c482160-d14a-45a8-bf8a-5b14ddbd5032"
+migrations_dir = "migrations"
 
 [[durable_objects.bindings]]
 name = "DEVICES"
