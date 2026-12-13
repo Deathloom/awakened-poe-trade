@@ -4,13 +4,18 @@
 // never written to disk or printed.
 import * as crypto from 'node:crypto'
 import * as fs from 'node:fs'
+import { readSigningKey } from './update-key.mjs'
 
 const [file, version] = process.argv.slice(2)
 const pem = process.env.UPDATE_SIGNING_KEY
 if (!file || !version) { console.error('usage: sign-update.mjs <installer.exe> <version>'); process.exit(2) }
-if (!pem) { console.error('UPDATE_SIGNING_KEY not set'); process.exit(2) }
-const key = crypto.createPrivateKey(pem)
-if (key.asymmetricKeyType !== 'ed25519') { console.error('UPDATE_SIGNING_KEY is not an Ed25519 key'); process.exit(2) }
+let key
+try {
+  key = readSigningKey(pem)
+} catch (e) {
+  console.error(e.message)
+  process.exit(2)
+}
 const sha = crypto.createHash('sha512').update(fs.readFileSync(file)).digest('hex')
 const sig = crypto.sign(null, Buffer.from(`orb-update-v1|${version}|${sha}`), key).toString('base64')
 fs.writeFileSync(file + '.sig', sig + '\n')

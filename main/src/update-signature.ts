@@ -9,9 +9,9 @@
 import * as crypto from 'crypto'
 import * as fs from 'fs'
 
-// Ed25519 public key, SPKI DER as base64. Empty: not set up yet, updates install unchecked
+// Ed25519 public key, SPKI DER as base64 (Gerhard's, 13 Dec 2026). Empty: not set up, updates install unchecked
 // (as before). Once set, an update without a valid signature is refused.
-export const UPDATE_PUBLIC_KEY = ''
+export const UPDATE_PUBLIC_KEY = 'MCowBQYDK2VwAyEAJuy+3UDzNH6F+h7DjZvARITlyulEopfEytMv90m0zzE='
 
 export function updateMessage (version: string, sha512Hex: string): Buffer {
   return Buffer.from(`orb-update-v1|${version}|${sha512Hex.toLowerCase()}`)

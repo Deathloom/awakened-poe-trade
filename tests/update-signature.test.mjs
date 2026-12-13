@@ -8,6 +8,7 @@ import * as path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import * as u from './.build/update-signature.mjs'
+import * as updateKey from '../tools/update-key.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -38,4 +39,31 @@ test('update signature: where the app looks for it', () => {
   assert.equal(u.signatureUrl('1.0.110-beta.4'), 'https://github.com/Deathloom/awakened-poe-trade/releases/download/v1.0.110-beta.4/Orbhoarder-Setup-1.0.110-beta.4.exe.sig')
   assert.throws(() => u.signatureUrl('../evil'))
   assert.equal(typeof u.UPDATE_PUBLIC_KEY, 'string')
+})
+
+test('update signature: the app ships Gerhard\'s Ed25519 public key', () => {
+  assert.equal(u.publicKeyFrom(u.UPDATE_PUBLIC_KEY).asymmetricKeyType, 'ed25519')
+})
+
+test('update signature: the Release key check passes only for the matching key', () => {
+  const tool = path.join(here, '..', 'tools', 'check-update-key.mjs')
+  const run = (key) => {
+    try {
+      return { ok: true, out: execFileSync(process.execPath, [tool], { env: { ...process.env, UPDATE_SIGNING_KEY: key }, stdio: 'pipe' }).toString() }
+    } catch (e) {
+      return { ok: false, out: e.stdout.toString() }
+    }
+  }
+  const wrong = crypto.generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' })
+  const r = run(wrong)
+  assert.equal(r.ok, false)
+  assert.match(r.out, /not the private half/)
+  assert.ok(!r.out.includes('PRIVATE KEY'))
+  assert.equal(run('').ok, false)
+  assert.match(run('hello').out, /not a private key/)
+  // Windows line ends and a missing header are read the same way
+  const { readSigningKey } = updateKey
+  assert.equal(readSigningKey(wrong.replace(/\n/g, '\r\n') + '  ').asymmetricKeyType, 'ed25519')
+  const body = wrong.split('\n').filter(l => l && !l.startsWith('-----')).join('')
+  assert.equal(readSigningKey(body).asymmetricKeyType, 'ed25519')
 })
