@@ -16,7 +16,7 @@ import { AppConfig } from '@/web/Config'
 import GameTag from '../ui/GameTag.vue'
 import { titleFor, type SubTabDef } from './tabs'
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   // the sub-tabs shown for this game (shownSubTabs)
   tabs: readonly SubTabDef[]
   active: string
