@@ -142,3 +142,61 @@ test('conquerors: builder helpers', () => {
   assert.equal(plain('Uses [ConquerorsBeast|Beast] magic\r\nok'), 'Uses Beast magic\nok')
   assert.throws(() => buildConquerors({ tables: {} }), /missing/)
 })
+
+test('conquerors: a troop that can\'t hurt an enemy ranks low instead of dropping out', () => {
+  const dz = { ...d, troops: [...d.troops, T(8, 'Mute', { damage: 0 })] }
+  const adv = cq.counterAdvice(dz, [3], [dz.troops[2], dz.troops[8]])
+  assert.equal(adv.length, 2)
+  assert.equal(adv.at(-1).troop.name, 'Mute')
+  assert.ok(adv.at(-1).score < 0.05)
+  // real data: Unholy Magic troops against an immune Royal Knight still show, at the bottom
+  const knight = real.troops.find(t => t.name === 'Royal Knight')
+  if (knight) {
+    const cands = cq.distinctTroops(real)
+    const res = cq.counterAdvice(real, [knight.i], cands)
+    assert.equal(res.length, cands.filter(c => c.damage != null && c.life != null).length)
+  }
+})
+
+test('conquerors: saved state ignores prototype keys', () => {
+  const s = cq.parseState('{"commanders":{"__proto__":{"beaten":3},"Althea":{"beaten":2}},"stash":{"__proto__":5,"constructor":2,"Forgemark":4}}')
+  assert.deepEqual(Object.keys(s.commanders), ['Althea'])
+  assert.deepEqual(Object.keys(s.stash), ['Forgemark'])
+  assert.equal(({}).beaten, undefined)
+})
+
+test('conquerors: a data file with missing numbers is refused', () => {
+  assert.ok(cq.isCqData(real))
+  const broken = { ...real, troops: real.troops.map((t, i) => i === 3 ? { ...t, power: undefined } : t) }
+  assert.equal(cq.isCqData(broken), false)
+  const noCost = { ...real, buildings: real.buildings.map((b, i) => i === 0 ? { ...b, cost: null } : b) }
+  assert.equal(cq.isCqData(noCost), false)
+})
+
+test('conquerors: the builder stops when the schema moved a column it reads', async () => {
+  const { checkColumns, COLUMNS } = await import('../tools/conquerors-build.mjs')
+  const cols = (spec) => spec.split(' ').map(p => {
+    const [key, code] = p.split(':')
+    return { key, type: { s: 'string', f: 'foreignrow', r: 'row', i: 'i32', h: 'i16', b: 'bool' }[code[0]], array: code.endsWith('[]') }
+  })
+  const raw = { tables: Object.fromEntries(Object.entries(COLUMNS).map(([n, spec]) => [n, { columns: cols(spec), rows: [] }])) }
+  checkColumns(raw)
+  raw.tables.ConquerorsTroopTypes.columns = raw.tables.ConquerorsTroopTypes.columns.filter(c => c.key !== '_c8')
+  assert.throws(() => checkColumns(raw), /ConquerorsTroopTypes\._c8 is gone/)
+  raw.tables.ConquerorsUnitTypes.columns[0].type = 'string'
+  assert.throws(() => checkColumns(raw), /ConquerorsUnitTypes\._c3 is string, expected i32/)
+})
+
+test('conquerors: daily refresh helpers', async () => {
+  const r = await import('./.build/conquerors-refresh.mjs')
+  assert.match(r.cqDataUrl('1.0.110'), /\/master\/renderer\/public\/data\/poe2\/conquerors\.json$/)
+  assert.match(r.cqDataUrl('1.0.111-beta.2'), /\/dev\//)
+  assert.ok(r.looksLikeCq(real))
+  assert.equal(r.looksLikeCq({ ...real, patch: 'x' }), false)
+  assert.equal(r.looksLikeCq({ ...real, troops: real.troops.slice(0, 3) }), false)
+  assert.equal(r.looksLikeCq({ ...real, troops: [{ ...real.troops[0], power: '4' }, ...real.troops.slice(1)] }), false)
+  assert.ok(r.keepRemote('1.0.0.3.3', '1.0.0.3.3'))
+  assert.ok(r.keepRemote('1.0.1.0', '1.0.0.3.3'))
+  assert.equal(r.keepRemote('1.0.0.3.2', '1.0.0.3.3'), false)
+  assert.ok(r.keepRemote('1.0.0.3.2', undefined))
+})

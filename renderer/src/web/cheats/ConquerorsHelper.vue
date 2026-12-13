@@ -209,10 +209,19 @@ const NUMBERS_HELP = 'Two numbers the game stores per row; not labelled.'
 
 const data = ref<CqData | null>(null)
 const failed = ref(false)
-fetch(`${import.meta.env.BASE_URL}${DATA_PATH}`)
-  .then(r => r.ok ? r.json() : null)
-  .then(d => { if (isCqData(d)) data.value = d; else failed.value = true })
-  .catch(() => { failed.value = true })
+// the app's refreshed copy (main/src/ConquerorsData.ts), else the one bundled with it
+async function loadData (): Promise<CqData | null> {
+  for (const url of ['/cq-data/conquerors.json', `${import.meta.env.BASE_URL}${DATA_PATH}`]) {
+    try {
+      const r = await fetch(url)
+      if (!r.ok) continue
+      const d: unknown = await r.json()
+      if (isCqData(d)) return d
+    } catch {}
+  }
+  return null
+}
+loadData().then(d => { if (d) data.value = d; else failed.value = true }).catch(() => { failed.value = true })
 
 const troops = computed(() => data.value ? distinctTroops(data.value) : [])
 const castleFactions = computed(() => data.value?.factions.filter(f => f.castle) ?? [])

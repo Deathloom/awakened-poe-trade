@@ -50,6 +50,7 @@ import { Problems } from './problems'
 import { hotkeyHealth, ocrHealth, pob2Health } from './health-extra'
 import { listSnapshots, readSnapshot, saveSnapshot } from './snapshots'
 import { ModTierUpdater } from './ModTierUpdater'
+import { ConquerorsData } from './ConquerorsData'
 import { scrubText } from './report-scrub'
 
 if (!app.requestSingleInstanceLock()) {
@@ -123,6 +124,8 @@ app.on('ready', async () => {
   const modTierUpdater = new ModTierUpdater(logger)
   modTierUpdater.addRoutes(server)
   modTierUpdater.start()
+  // Deathloom fork: PoE2 Conquerors helper data, refreshed daily (bundled copy as fallback)
+  new ConquerorsData(server, logger)
   const pobImpact = new PobImpact(eventPipe, logger)
   pobImpact.gameRunning = () => poeWindow.attachedTitle !== undefined
   // Deathloom fork (4 Dec 2026): GGG's tree data exports, kept up to date on this PC

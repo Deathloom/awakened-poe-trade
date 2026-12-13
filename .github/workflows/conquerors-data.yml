@@ -4,7 +4,11 @@
 # dat schema (MIT), builds renderer/public/data/poe2/conquerors.json and, when it
 # changed, commits it to the branch it ran on (a hand run) or opens a PR to dev
 # (the weekly run). The raw dump is kept as a build artifact for checking labels.
-# Nothing from the game files is run; only table data is read.
+# Nothing from the game files is run; only table data is read. The extract job
+# (third-party npm code) runs read-only with no token on disk; only the publish job,
+# which runs no third-party code, can write.
+# A PR opened with GITHUB_TOKEN doesn't start the PR checks: before merging, run
+# Tests and Security on its branch by hand (Actions → Run workflow).
 name: Conquerors data
 
 on:
@@ -17,8 +21,7 @@ on:
         required: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: conquerors-data-${{ github.ref_name }}
@@ -27,14 +30,20 @@ concurrency:
 jobs:
   extract:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      patch: ${{ steps.ver.outputs.patch }}
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       with:
         ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref_name }}
+        persist-credentials: false
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
       with:
         node-version: 22
     - name: Tool and patch version
+      id: ver
       env:
         PATCH_IN: ${{ github.event.inputs.patch }}
       run: |
@@ -44,22 +53,46 @@ jobs:
         [ -n "$PATCH" ] || PATCH=$(curl -sfL https://raw.githubusercontent.com/repoe-fork/poe2/master/version.txt | tr -d '[:space:]')
         echo "$PATCH" | grep -Eq '^[0-9]+(\.[0-9]+){3,4}$' || { echo "Bad patch version '$PATCH'"; exit 1; }
         echo "PATCH=$PATCH" >> "$GITHUB_ENV"
+        echo "patch=$PATCH" >> "$GITHUB_OUTPUT"
     - name: Dump and build
       run: |
         node tools/gen-conquerors.mjs dump "$RUNNER_TEMP/pdat" "$PATCH" "$RUNNER_TEMP/out"
-        if [ -f tools/conquerors-build.mjs ]; then
-          node tools/gen-conquerors.mjs build "$RUNNER_TEMP/out/raw.json" renderer/public/data/poe2/conquerors.json
-        fi
+        node tools/gen-conquerors.mjs build "$RUNNER_TEMP/out/raw.json" "$RUNNER_TEMP/out/conquerors.json"
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
       with:
         name: conquerors-raw-${{ env.PATCH }}
         path: ${{ runner.temp }}/out/raw.json
         retention-days: 14
+        if-no-files-found: ignore
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: conquerors-json
+        path: ${{ runner.temp }}/out/conquerors.json
+        retention-days: 3
+
+  publish:
+    needs: extract
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref_name }}
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: conquerors-json
+        path: ${{ runner.temp }}/in
     - name: Commit or open a PR if the data changed
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        PATCH: ${{ needs.extract.outputs.patch }}
       run: |
-        git add renderer/public/data/poe2/conquerors.json 2>/dev/null || true
+        node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(d.v!==1||!Array.isArray(d.troops)||!d.troops.length) process.exit(1)' "$RUNNER_TEMP/in/conquerors.json"
+        cp "$RUNNER_TEMP/in/conquerors.json" renderer/public/data/poe2/conquerors.json
+        git add renderer/public/data/poe2/conquerors.json
         if git diff --cached --quiet; then echo "Conquerors data is current (patch $PATCH)."; exit 0; fi
         git config user.name "github-actions[bot]"
         git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
@@ -72,4 +105,4 @@ jobs:
         git push -f origin "$BRANCH"
         gh pr list --head "$BRANCH" --json number --jq '.[0].number' | grep -q . ||
           gh pr create --base dev --head "$BRANCH" --title "Conquerors data: PoE2 patch $PATCH" \
-            --body "Weekly Conquerors data refresh found changes. Check the diff (troops, buildings, battles), open Reference → League → Conquerors in PoE2, then merge."
+            --body "Weekly Conquerors data refresh found changes. Run Tests and Security on this branch by hand (a bot PR doesn't start them), check the diff (troops, buildings, battles), open Reference → League → Conquerors in PoE2, then merge."

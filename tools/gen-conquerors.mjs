@@ -72,10 +72,11 @@ async function dump (libDir, patch, outDir) {
     const sch = tableSchema(name)
     const cols = []
     let offset = 0
+    let overflow = false
     for (const [i, c] of (sch?.columns ?? []).entries()) {
       const header = { offset, type: headerOf(c) }
       const size = getHeaderLength(header, dat)
-      if (offset + size > dat.rowLength) break
+      if (offset + size > dat.rowLength) { overflow = true; break }
       const key = c.name || `_c${i}`
       if (!onlyCols || onlyCols.includes(key)) {
         let data
@@ -94,7 +95,7 @@ async function dump (libDir, patch, outDir) {
       if (tail > 0 && !onlyCols) row._tail = Buffer.from(dat.dataFixed.subarray(r * dat.rowLength + offset, (r + 1) * dat.rowLength)).toString('hex')
       rows.push(row)
     }
-    return { rowLength: dat.rowLength, schemaBytes: offset, columns: cols.map(c => ({ key: c.key, type: c.type, array: c.array, ref: c.ref })), rows }
+    return { rowLength: dat.rowLength, schemaBytes: overflow ? -offset : offset, columns: cols.map(c => ({ key: c.key, type: c.type, array: c.array, ref: c.ref })), rows }
   }
 
   const names = schema.tables.filter(t => t.name.startsWith('Conquerors') && (t.validFor & POE2)).map(t => t.name)
@@ -105,7 +106,7 @@ async function dump (libDir, patch, outDir) {
     if (!t) { out.missing.push(name); continue }
     out.tables[name] = t
     for (const c of t.columns) if (c.ref && !c.ref.startsWith('Conquerors')) refNames.add(c.ref)
-    console.log(`${name}: ${t.rows.length} rows, ${t.schemaBytes}/${t.rowLength} bytes mapped`)
+    console.log(`${name}: ${t.rows.length} rows, ${Math.abs(t.schemaBytes)}/${t.rowLength} bytes mapped${t.schemaBytes < 0 ? ' (schema wider than the data)' : ''}`)
   }
   // other tables they point to: Id and Name only
   for (const name of refNames) {
@@ -118,6 +119,16 @@ async function dump (libDir, patch, outDir) {
   mkdirSync(outDir, { recursive: true })
   writeFileSync(join(outDir, 'raw.json'), JSON.stringify(out))
   console.log(`${Object.keys(out.tables).length} tables, ${Object.keys(out.refs).length} referenced tables -> ${join(outDir, 'raw.json')}`)
+  // The schema follows game patches (latest release), so a patch can move columns.
+  // A Conquerors table whose rows the schema doesn't cover exactly stops the run here
+  // (raw.json is still written, for checking); the builder then checks each column it reads.
+  const { COLUMNS } = await import(pathToFileURL(join(import.meta.dirname, 'conquerors-build.mjs')).href)
+  const off = Object.entries(out.tables).filter(([, t]) => t.schemaBytes !== t.rowLength)
+  for (const [n, t] of off) if (!(n in COLUMNS)) console.warn(`::warning::${n}: schema covers ${Math.abs(t.schemaBytes)}/${t.rowLength} bytes (table not used)`)
+  if (off.some(([n]) => n in COLUMNS)) {
+    console.error(`Schema width doesn't match the game data for: ${off.filter(([n]) => n in COLUMNS).map(([n, t]) => `${n} (${t.schemaBytes}/${t.rowLength})`).join(', ')}`)
+    process.exit(1)
+  }
 }
 
 async function buildCmd (rawPath, outPath) {

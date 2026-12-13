@@ -56,8 +56,14 @@ export const DATA_PATH = 'data/poe2/conquerors.json'
 // the shape guard: a file that doesn't look like ours is not used
 export function isCqData (x: unknown): x is CqData {
   const d = x as CqData
-  return d != null && d.v === 1 && Array.isArray(d.troops) && Array.isArray(d.properties) && Array.isArray(d.tags) &&
-    Array.isArray(d.battles) && Array.isArray(d.buildings) && Array.isArray(d.factions) && Array.isArray(d.currencies)
+  if (!(d != null && d.v === 1 && Array.isArray(d.troops) && Array.isArray(d.properties) && Array.isArray(d.tags) &&
+    Array.isArray(d.battles) && Array.isArray(d.buildings) && Array.isArray(d.factions) && Array.isArray(d.currencies))) return false
+  // a refreshed copy must hold real numbers where the scores need them, or it's ignored
+  const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+  return d.troops.length > 0 && d.troops.every(t => t != null && typeof t.name === 'string' && num(t.power) &&
+    (t.life == null || num(t.life)) && (t.damage == null || num(t.damage)) &&
+    Array.isArray(t.tags) && Array.isArray(t.props) && Array.isArray(t.resist) && Array.isArray(t.vuln)) &&
+    d.buildings.every(b => b != null && typeof b.name === 'string' && num(b.cost))
 }
 
 const RANGED_TAG = 0
@@ -172,10 +178,10 @@ export function counterAdvice (d: CqData, enemies: number[], candidates: CqTroop
     const notes = new Set<string>()
     for (const f of foes) {
       const m = matchup(d, c, f)
-      if (m.ratio == null || !Number.isFinite(m.ratio) || m.ratio <= 0) {
-        if (m.ratio === Infinity) { logSum += Math.log(100); n++; wins++ }
-        continue
-      }
+      if (m.ratio == null || Number.isNaN(m.ratio)) continue
+      // can't hurt it (immune) or can't be hurt: count as a heavy loss or win, not a skip
+      if (m.ratio === Infinity) { logSum += Math.log(100); n++; wins++; continue }
+      if (m.ratio <= 0) { logSum += Math.log(0.01); n++; for (const x of m.out.notes) notes.add(x); continue }
       const r = perPower ? m.ratio * Math.max(1, f.power) / Math.max(1, c.power) : m.ratio
       logSum += Math.log(r)
       n++
@@ -299,6 +305,8 @@ export function emptyState (): CqState {
   return { faction: null, plan: [], built: [], commanders: {}, stash: {} }
 }
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
 export function parseState (raw: string | null): CqState {
   const s = emptyState()
   try {
@@ -310,13 +318,13 @@ export function parseState (raw: string | null): CqState {
     s.built = ints(x.built)
     if (x.commanders && typeof x.commanders === 'object') {
       for (const [k, v] of Object.entries(x.commanders as Record<string, { beaten?: unknown, note?: unknown } | null>)) {
-        if (k.length > 60 || !v || typeof v !== 'object') continue
+        if (k.length > 60 || UNSAFE_KEYS.has(k) || !v || typeof v !== 'object') continue
         s.commanders[k] = { beaten: Math.max(0, Math.min(9999, Math.floor(Number(v.beaten) || 0))), note: String(v.note ?? '').slice(0, 300) }
       }
     }
     if (x.stash && typeof x.stash === 'object') {
       for (const [k, v] of Object.entries(x.stash as Record<string, unknown>)) {
-        if (k.length > 80) continue
+        if (k.length > 80 || UNSAFE_KEYS.has(k)) continue
         const n = Math.floor(Number(v))
         if (Number.isFinite(n) && n > 0) s.stash[k] = Math.min(99999, n)
       }

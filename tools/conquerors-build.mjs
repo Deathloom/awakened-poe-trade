@@ -7,7 +7,9 @@
 // "checked" = an unnamed column whose numbers matched poe2db for several rows (read by
 // hand, not scraped), "inferred" = an unnamed column whose meaning follows from the data
 // itself but wasn't matched anywhere, "unknown" = kept as a number with no meaning.
-// When GGG adds or moves columns, the dump's schema width check fails before this runs.
+// When GGG adds or moves columns, the dump stops on a schema width mismatch, and
+// checkColumns below stops when a column this reads is gone or changed type, so a
+// schema change can't quietly shift numbers into the wrong fields.
 
 const NONE = -16843010 // the game's "no row" value in i32 columns
 
@@ -38,6 +40,43 @@ export function plain (s) {
 
 const row = (v) => (v == null || v === NONE || v < 0) ? null : v
 
+// every column the builder reads, with the type the schema gave it when the fields were
+// tied (s string, f foreignrow, r row, i i32, h i16, b bool, [] = list)
+export const COLUMNS = {
+  ConquerorsFactions: 'Id:s _c4:s _c6:s Description:s',
+  ConquerorsTroopTags: 'Id:s Name:s',
+  ConquerorsTroopResistances: 'Id:s',
+  ConquerorsTroopProperties: 'Id:s Name:s Description:s ConquerorsTroopTag2:f',
+  ConquerorsAtlasRecruits: 'ConquerorsTroopType:f _c4:i',
+  ConquerorsTroopTypes: '_c0:s Name:s Description:s _c1:f _c23:f _c8:i ConquerorsUnitType1:f ConquerorsTroopTags:f[] ConquerorsTroopResistances:f[] _c6:f[] _c5:r _c24:i _c26:i',
+  ConquerorsUnitTypes: '_c3:i _c4:i',
+  ConquerorsTroopVeterancy: 'Id:s',
+  ConquerorsTroopAdvantages: '_c0:f _c1:f',
+  ConquerorsMissions: 'Id:s Name:s Description:s',
+  ConquerorsMissionEnemyTroops: 'ConquerorsMission:f ConquerorsTroopType:f _c4:i _c1:b _c2:b',
+  ConquerorsCastleUpgrades: 'Id:s Name:s ConquerorsFaction:f ConquerorsTroopType:f Description:s _c1:i _c3:i _c11:r[] ConquerorsTownResource:f Stats:f[] _c14:i[]',
+  ConquerorsCommanders: 'Name:s _c1:s _c2:s',
+  ConquerorsCurrencyTypes: 'Name:s _c9:s _c8:b ItemClasses:f[] _c2:i _c3:i _c4:h',
+  ConquerorsPvPMissions: 'ConquerorsFaction:f'
+}
+const TYPE = { s: 'string', f: 'foreignrow', r: 'row', i: 'i32', h: 'i16', b: 'bool' }
+
+export function checkColumns (raw) {
+  const bad = []
+  for (const [name, spec] of Object.entries(COLUMNS)) {
+    const cols = new Map((raw.tables[name]?.columns ?? []).map(c => [c.key, c]))
+    for (const part of spec.split(' ')) {
+      const [key, code] = part.split(':')
+      const c = cols.get(key)
+      const type = TYPE[code[0]]
+      const array = code.endsWith('[]')
+      if (!c) bad.push(`${name}.${key} is gone`)
+      else if (c.type !== type || !!c.array !== array) bad.push(`${name}.${key} is ${c.type}${c.array ? '[]' : ''}, expected ${type}${array ? '[]' : ''}`)
+    }
+  }
+  if (bad.length) throw new Error(`conquerors: the schema changed under columns this reads, check the labels again:\n  ${bad.join('\n  ')}`)
+}
+
 function table (raw, name) {
   const t = raw.tables[name]
   if (!t) throw new Error(`conquerors: table ${name} missing from the dump`)
@@ -46,6 +85,8 @@ function table (raw, name) {
 
 const ELEMENT_PROP = { DamageFire: 'fire', DamageCold: 'cold', DamageLightning: 'lightning' }
 const TAG_ORDER = ['Ranged', 'Melee', 'Beast', 'Undead', 'Human', 'Lightweight', 'Gargantuan']
+// rows 0-3 resistant, 4-7 vulnerable, each Fire, Cold, Lightning, Physical
+const RESIST_ORDER = ['FireResistant', 'ColdResistant', 'LightningResistant', 'PhysicalResistant', 'FireVulnerable', 'ColdVulnerable', 'LightningVulnerable', 'PhysicalVulnerable']
 
 export function buildConquerors (raw) {
   const factions = table(raw, 'ConquerorsFactions')
@@ -66,9 +107,12 @@ export function buildConquerors (raw) {
   const stats = raw.refs?.Stats ?? []
   const itemClasses = raw.refs?.ItemClasses ?? []
 
-  // sanity: the tag table order is what the app's counter rules use
+  checkColumns(raw)
+  // sanity: the tag and resistance table orders are what the app's counter rules use
   const tagNames = tags.map(t => t.Id)
   if (TAG_ORDER.some((t, i) => tagNames[i] !== t)) throw new Error(`conquerors: troop tag order changed: ${tagNames.join(', ')}`)
+  const resistNames = resists.map(r => r.Id)
+  if (RESIST_ORDER.some((t, i) => resistNames[i] !== t)) throw new Error(`conquerors: troop resistance order changed: ${resistNames.join(', ')}`)
 
   const castleFactions = new Set(pvp.map(p => p.ConquerorsFaction))
   const outFactions = factions.map(f => ({
@@ -160,7 +204,7 @@ export function buildConquerors (raw) {
     const group = /\(([^)]+)\)/.exec(plain(c._c9))?.[1] ?? null
     return {
       i: c._i,
-      name: /^Bloodmarked/.test(name) ? name : name,
+      name,
       kind: /Bloodmark/i.test(c.Name) ? 'bloodmark' : (c._c8 ? 'upgrading' : 'forgemark'),
       group,
       itemClasses: [...new Set((c.ItemClasses ?? []).map(i => itemClasses[i]?.Name ?? `class ${i}`))],
