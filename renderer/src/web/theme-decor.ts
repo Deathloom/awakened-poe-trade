@@ -1,4 +1,5 @@
-// Deathloom fork: background decorations for themes (Orbhoarder window).
+// Deathloom fork: background decorations for themes (Orbhoarder window only; the
+// overlay over the game gets none, it stays light).
 // All drawn here by us as plain CSS gradients and tiny inline SVG shapes:
 // no pictures, no GGG artwork, nothing downloaded. Kept faint so text stays readable.
 
@@ -10,6 +11,11 @@ export interface Decor {
   // Animations: Full: this layer (index in image/size) moves slowly on its own
   // GPU layer: dx/dy = one tile (seamless loop), seconds per loop
   drift?: { layer: number, dx: number, dy: number, seconds: number }
+  // themes overhaul (Dec 2026): one more layer of its own, above the background and
+  // under the panels. breathe = its opacity rises and falls slowly; sway = it leans
+  // a little left and right from the top edge (banners). Moves only on Animations:
+  // Full, paused while the game has focus, still under reduced motion (motion.css).
+  ambient?: { image: string, size: string, position: string, repeat?: string, kind: 'breathe' | 'sway' }
 }
 
 // split a CSS list at its top-level commas (not the ones inside gradients/urls)
@@ -33,9 +39,11 @@ export function splitLayers (list: string): string[] {
 let K = 1
 const scale = (a: number) => Math.min(1, Math.round(a * K * 1000) / 1000)
 
-const svg = (w: number, h: number, body: string) => {
+// fit: preserveAspectRatio, e.g. 'xMidYMax meet' keeps the drawing at the bottom of a tall tile
+const svg = (w: number, h: number, body: string, fit = '') => {
   const b = body.replace(/opacity='([\d.]+)'/g, (_, a: string) => `opacity='${scale(Number(a))}'`)
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${b}</svg>`)}")`
+  const par = fit ? ` preserveAspectRatio='${fit}'` : ''
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'${par}>${b}</svg>`)}")`
 }
 
 const glow = (x: string, y: string, rgba: string, r = '45%') =>
@@ -64,6 +72,40 @@ const confetti = (x: number, y: number, rot: number, fill: string, op: number) =
   `<rect x='${x}' y='${y}' width='5' height='2.4' fill='${fill}' opacity='${op}' transform='rotate(${rot} ${x} ${y})'/>`
 const moon = (x: number, y: number, s: number, fill: string, op: number) =>
   `<path transform='translate(${x} ${y}) scale(${s})' d='M2-8A8 8 0 1 0 2 8A6.5 6.5 0 1 1 2-8Z' fill='${fill}' opacity='${op}'/>`
+
+// ── themes overhaul (Dec 2026): shapes for the PoE1 / PoE2 sets and league themes ──
+// a glowing ember: soft halo plus a bright core
+const ember = (x: number, y: number, r: number, fill: string, op: number) =>
+  `<circle cx='${x}' cy='${y}' r='${r * 2.6}' fill='${fill}' opacity='${Math.round(op * 30) / 100}'/><circle cx='${x}' cy='${y}' r='${r}' fill='${fill}' opacity='${op}'/>`
+// film grain (PoE1's grit): fractal noise tinted with one colour, static, rendered once
+const grain = (w: number, rgb: [number, number, number], op: number) => {
+  const [r, g, b] = rgb.map(v => Math.round(v / 255 * 100) / 100)
+  return `<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 0 0 0 .6 0'/></filter><rect width='${w}' height='${w}' filter='url(#n)' opacity='${op}'/>`
+}
+// a soft cloud of mist: an ellipse that fades out to its edge (no blur filter, so tiles join cleanly)
+const MIST_DEF = "<defs><radialGradient id='m'><stop offset='0' stop-color='#fff'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient></defs>"
+const mist = (x: number, y: number, rx: number, ry: number, op: number) =>
+  `<ellipse cx='${x}' cy='${y}' rx='${rx}' ry='${ry}' fill='url(#m)' opacity='${op}'/>`
+// a thin ice shard
+const shard = (x: number, y: number, rot: number, s: number, fill: string, op: number) =>
+  `<path transform='translate(${x} ${y}) rotate(${rot}) scale(${s})' d='M0-8L1.6 0L0 8L-1.6 0Z' fill='${fill}' opacity='${op}'/>`
+// a small fork of lightning
+const spark = (x: number, y: number, s: number, stroke: string, op: number) =>
+  `<path transform='translate(${x} ${y}) scale(${s})' d='M-2-8L2-2L-1-1L3 8' fill='none' stroke='${stroke}' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='${op}'/>`
+// a war banner hanging from a crossbar: swallowtail, trim and a tower mark (Conquerors)
+const banner = (x: number, w: number, len: number, cloth: string, trim: string, op: number) => {
+  const cx = w / 2
+  const ty = Math.round(len * 0.32)
+  return `<g transform='translate(${x} 0)' opacity='${op}'>` +
+    `<rect x='-3' y='0' width='${w + 6}' height='3' rx='1' fill='${trim}'/>` +
+    `<path d='M0 3H${w}V${len}L${cx} ${len - 11}L0 ${len}Z' fill='${cloth}'/>` +
+    `<path d='M3 6V${len - 5}M${w - 3} 6V${len - 5}' stroke='${trim}' stroke-width='1'/>` +
+    `<path d='M${cx - 6} ${ty + 12}V${ty}h3v3h2v-3h2v3h2v-3h3v12Z' fill='${trim}'/></g>`
+}
+// a castle wall with a tower along the bottom of a 160 x 70 tile (Conquerors)
+const wall = (fill: string, op: number) =>
+  `<g fill='${fill}' opacity='${op}'><path d='M0 44h6v-8h8v8h12v-8h8v8h12v-8h8v8h6V16h4v-8h6v8h6v-8h6v8h6v-8h6v8h4v28h6v-8h8v8h12v-8h8v8h12v-8h8v8h8v26H0Z'/></g>` +
+  `<rect x='78' y='24' width='4' height='10' fill='#000' opacity='${op}'/>`
 
 function build (): Record<string, Decor> {
   return {
@@ -186,14 +228,122 @@ function build (): Record<string, Decor> {
       ].join(', '),
       size: '240px 240px, cover, cover'
     },
+    // ── PoE1 set: warm metals, grain and embers rising ──────────────────────
+    reliquary: {
+      image: [
+        svg(200, 200, ember(30, 170, 1.3, '#f0c060', 0.3) + ember(120, 90, 1, '#f0c060', 0.24) + ember(170, 20, 0.8, '#ffd98a', 0.26) + ember(70, 40, 0.7, '#e09a40', 0.2)),
+        svg(180, 180, grain(180, [214, 170, 110], 0.16)),
+        glow('92%', '0%', 'rgba(209,160,74,.12)', '46%'),
+        glow('0%', '100%', 'rgba(163,59,47,.10)', '48%')
+      ].join(', '),
+      size: '200px 200px, 180px 180px, cover, cover',
+      drift: { layer: 0, dx: 0, dy: -200, seconds: 55 },
+      ambient: { image: glow('50%', '115%', 'rgba(209,160,74,.16)', '55%'), size: 'cover', position: 'center', repeat: 'no-repeat', kind: 'breathe' }
+    },
+    bloodbound: {
+      image: [
+        svg(220, 220, dot(40, 30, 1.1, '#b8a8a4', 0.2) + dot(150, 80, 0.9, '#b8a8a4', 0.16) + dot(90, 170, 1.2, '#b8a8a4', 0.18) + dot(200, 200, 0.8, '#d6c8c4', 0.16)),
+        svg(180, 180, grain(180, [190, 120, 110], 0.15)),
+        glow('100%', '0%', 'rgba(214,74,62,.12)', '45%'),
+        glow('0%', '100%', 'rgba(143,154,163,.06)', '45%')
+      ].join(', '),
+      size: '220px 220px, 180px 180px, cover, cover',
+      drift: { layer: 0, dx: 40, dy: 220, seconds: 80 },
+      ambient: { image: glow('50%', '120%', 'rgba(214,74,62,.16)', '60%'), size: 'cover', position: 'center', repeat: 'no-repeat', kind: 'breathe' }
+    },
+    ashforge: {
+      image: [
+        svg(220, 220, ember(40, 200, 1.2, '#ff9a4a', 0.32) + ember(110, 120, 0.9, '#ffb060', 0.26) + ember(180, 60, 1, '#ff8a3a', 0.28) + ember(60, 30, 0.7, '#ffd08a', 0.22) + ember(150, 180, 0.6, '#ffd08a', 0.2)),
+        svg(180, 180, grain(180, [170, 160, 150], 0.18)),
+        glow('15%', '105%', 'rgba(224,130,58,.14)', '50%')
+      ].join(', '),
+      size: '220px 220px, 180px 180px, cover',
+      drift: { layer: 0, dx: 30, dy: -220, seconds: 32 },
+      ambient: { image: glow('20%', '110%', 'rgba(255,140,60,.18)', '50%'), size: 'cover', position: 'center', repeat: 'no-repeat', kind: 'breathe' }
+    },
+    bonechapel: {
+      image: [
+        svg(240, 240, dot(30, 40, 1, '#fff6dc', 0.2) + dot(140, 100, 0.8, '#fff6dc', 0.16) + dot(200, 200, 1.1, '#e6d3a3', 0.18) + dot(80, 190, 0.7, '#fff6dc', 0.14)),
+        svg(180, 180, grain(180, [220, 210, 190], 0.14)),
+        glow('0%', '100%', 'rgba(184,74,54,.06)', '45%')
+      ].join(', '),
+      size: '240px 240px, 180px 180px, cover',
+      drift: { layer: 0, dx: 240, dy: 240, seconds: 140 },
+      ambient: { image: glow('50%', '-10%', 'rgba(255,230,170,.14)', '55%'), size: 'cover', position: 'center', repeat: 'no-repeat', kind: 'breathe' }
+    },
+    // ── PoE2 set: cold steel and stone, mist and ice drifting across ─────────
+    ogham: {
+      image: [
+        svg(320, 200, MIST_DEF + mist(80, 60, 90, 18, 0.07) + mist(240, 150, 110, 20, 0.06)),
+        glow('0%', '0%', 'rgba(142,164,184,.12)', '50%'),
+        glow('100%', '100%', 'rgba(232,128,63,.08)', '45%')
+      ].join(', '),
+      size: '320px 200px, cover, cover',
+      drift: { layer: 0, dx: 320, dy: 0, seconds: 110 },
+      ambient: { image: glow('100%', '105%', 'rgba(232,128,63,.14)', '45%'), size: 'cover', position: 'center', repeat: 'no-repeat', kind: 'breathe' }
+    },
+    vaaljade: {
+      image: [
+        svg(200, 200, ember(40, 160, 0.9, '#6fe0cf', 0.24) + ember(150, 90, 0.7, '#6fe0cf', 0.2) + ember(100, 20, 0.8, '#d9b070', 0.18)),
+        glow('50%', '0%', 'rgba(63,192,173,.10)', '55%'),
+        glow('100%', '100%', 'rgba(201,154,82,.07)', '45%')
+      ].join(', '),
+      size: '200px 200px, cover, cover',
+      drift: { layer: 0, dx: 0, dy: -200, seconds: 95 },
+      ambient: { image: glow('50%', '-5%', 'rgba(63,192,173,.14)', '50%'), size: 'cover', position: 'center', repeat: 'no-repeat', kind: 'breathe' }
+    },
+    frostforged: {
+      image: [
+        svg(200, 200, shard(30, 40, 20, 1, '#dff1ff', 0.2) + shard(140, 110, -30, 0.8, '#dff1ff', 0.16) + shard(90, 180, 60, 0.7, '#bfe4ff', 0.16) + dot(170, 30, 1.1, '#eef8ff', 0.2)),
+        svg(320, 200, MIST_DEF + mist(160, 180, 160, 26, 0.05)),
+        glow('50%', '0%', 'rgba(143,208,240,.12)', '55%')
+      ].join(', '),
+      size: '200px 200px, 320px 200px, cover',
+      drift: { layer: 0, dx: -60, dy: 200, seconds: 60 },
+      ambient: { image: glow('50%', '-10%', 'rgba(190,230,255,.12)', '60%'), size: 'cover', position: 'center', repeat: 'no-repeat', kind: 'breathe' }
+    },
+    stormiron: {
+      image: [
+        svg(320, 200, MIST_DEF + mist(90, 50, 100, 16, 0.06) + mist(250, 140, 120, 22, 0.05)),
+        svg(260, 260, spark(60, 60, 1, '#bcd4ff', 0.14) + spark(200, 190, 0.8, '#c9b8ff', 0.12)),
+        glow('100%', '0%', 'rgba(127,178,255,.10)', '50%')
+      ].join(', '),
+      size: '320px 200px, 260px 260px, cover',
+      drift: { layer: 0, dx: -320, dy: 0, seconds: 85 },
+      ambient: { image: glow('95%', '0%', 'rgba(150,190,255,.16)', '45%'), size: 'cover', position: 'center', repeat: 'no-repeat', kind: 'breathe' }
+    },
+    // ── League themes ───────────────────────────────────────────────────────
+    // PoE1 3.30 Covens of Umbra: a crescent moon, hex green and violet motes drifting
     covens: {
       image: [
-        svg(220, 220, moon(50, 50, 1.1, '#d6cde5', 0.14) + star4(160, 40, 0.5, '#d6cde5', 0.16) + dot(120, 170, 1.4, '#7ddf64', 0.22) + dot(30, 160, 1.1, '#d6cde5', 0.18)),
+        svg(220, 220, ember(120, 170, 1, '#7ddf64', 0.24) + ember(30, 160, 0.8, '#c9b6f0', 0.2) + star4(160, 40, 0.5, '#d6cde5', 0.16) + ember(70, 60, 0.6, '#7ddf64', 0.16)),
+        svg(220, 220, moon(50, 50, 1.1, '#d6cde5', 0.14)),
+        svg(180, 180, grain(180, [170, 150, 200], 0.12)),
         glow('10%', '100%', 'rgba(125,223,100,.10)', '45%'),
         glow('90%', '0%', 'rgba(150,100,220,.14)', '50%')
       ].join(', '),
-      size: '220px 220px, cover, cover',
-      drift: { layer: 0, dx: 220, dy: 0, seconds: 180 }
+      size: '220px 220px, 220px 220px, 180px 180px, cover, cover',
+      drift: { layer: 0, dx: 220, dy: -110, seconds: 150 },
+      ambient: { image: glow('85%', '5%', 'rgba(168,138,216,.18)', '50%'), size: 'cover', position: 'center', repeat: 'no-repeat', kind: 'breathe' }
+    },
+    // PoE2 1.0 Conquerors of Wraeclast: war banners sway along the top, a castle
+    // wall stands along the bottom, embers from the siege rise between them
+    conquerors: {
+      image: [
+        svg(200, 200, ember(40, 180, 1.1, '#ff9a5a', 0.28) + ember(150, 110, 0.9, '#ffb070', 0.24) + ember(90, 40, 0.7, '#f3dca0', 0.2)),
+        svg(160, 70, wall('#3a3f46', 0.55), 'xMidYMax meet'),
+        glow('50%', '100%', 'rgba(217,80,62,.12)', '50%'),
+        glow('0%', '0%', 'rgba(194,157,82,.07)', '45%')
+      ].join(', '),
+      size: '200px 200px, 160px 100%, cover, cover',
+      drift: { layer: 0, dx: 40, dy: -200, seconds: 45 },
+      ambient: {
+        image: svg(320, 110, banner(50, 34, 96, '#9e2f24', '#c29d52', 0.34) + banner(220, 30, 78, '#5d6b7a', '#c29d52', 0.26)),
+        size: '320px 110px',
+        position: 'top center',
+        repeat: 'repeat-x',
+        kind: 'sway'
+      }
     }
   }
 }
