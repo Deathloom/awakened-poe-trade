@@ -63,7 +63,7 @@
         <button class="ui-btn ui-btn-primary" :disabled="!!formProblem || !!state.busy" @click="submit">
           {{ state.busy === 'Posting…' ? 'Posting…' : 'Post to the board' }}</button>
         <button class="ui-btn ui-btn-quiet" @click="form = null">Cancel</button>
-        <span class="ml-auto text-xs text-gray-500">Only your group (POE-Builds members) sees it.</span>
+        <span class="ml-auto text-xs text-gray-500">Everyone signed in to build sharing sees it.</span>
       </div>
     </div>
 

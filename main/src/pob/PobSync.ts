@@ -28,7 +28,7 @@ import { parseBuildXml } from './build-xml'
 import { pob2UserDir, pob2BuildsFolder } from './Pob2Lite'
 import { pobUserDir } from './defaults'
 import { poe2SyncFile, looseBuildMoves } from './poe2-sync'
-import { pickLogin, syncArgs, signInHost, discordLoginAvailable, type SyncLogin } from './discord-login'
+import { pickLogin, signInHost, discordLoginAvailable, withoutSyncState, type SyncLogin } from './discord-login'
 
 const REPLY_PREFIX = '@pob '
 const START_TIMEOUT = 30_000
@@ -106,8 +106,7 @@ export class PobSync {
   }
 
   private get login (): SyncLogin {
-    const st = this.state.status
-    return pickLogin(this.loginSaved, st?.signedIn === true || st?.usingToken === true, this.discordReady())
+    return pickLogin()
   }
 
   // Discord sign-in needs the login service and a Path of Building whose SyncServer.lua keeps
@@ -285,7 +284,8 @@ export class PobSync {
         })
         return
       case 'setLogin':
-        if (req.login !== 'github' && req.login !== 'discord') return
+        // GitHub sign-in is gone (13 Dec 2026): only Discord
+        if (req.login !== 'discord') return
         this.stopDevice()
         await this.enqueue(async () => {
           if (req.login === this.login) return
@@ -385,6 +385,31 @@ export class PobSync {
     this.publish({ notice: `Moved ${moved} build${moved === 1 ? '' : 's'} into your folder "${l.player}"${skipped ? ` (${skipped} left: a build of that name is already there)` : ''}. Path of Building (PoE2) shows them in that folder.` })
     await this.publishLoose()
     this.schedulePush()
+  }
+
+  // Once per game on this PC: forget the old GitHub sync's record of synced files (see
+  // withoutSyncState), so the first private Pull keeps the player's builds and Push uploads them
+  private startPrivateOnce () {
+    const game = this.impact.isPoe2() ? 'poe2' : 'poe1'
+    const marker = path.join(app.getPath('userData'), `private-sync-start.v1-${game}`)
+    if (fs.existsSync(marker)) return
+    const file = game === 'poe2'
+      ? path.join(pob2UserDir(), 'BuildSync.json')
+      : path.join(pobUserDir({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, documents: app.getPath('documents') }, this.impact.pobDir()), 'BuildSync.json')
+    try {
+      let text: string | null = null
+      try { text = fs.readFileSync(file, 'utf8') } catch {}
+      const next = withoutSyncState(text)
+      if (next != null) {
+        fs.writeFileSync(file + '.lg-tmp', next, 'utf8')
+        fs.renameSync(file + '.lg-tmp', file)
+        this.logger.write(`info [PoB sync] first private sync (${game}): cleared the old GitHub sync record, so your builds upload`)
+      }
+      fs.writeFileSync(marker, new Date().toISOString())
+    } catch (err) {
+      // tried again on the next run (no marker)
+      this.logger.write(`warn [PoB sync] couldn't clear the old GitHub sync record: ${(err as Error).message}`)
+    }
   }
 
   // PoE2: PoB-PoE2's BuildSync.json (first time from PoE1's sync settings; root "poe2")
@@ -623,14 +648,16 @@ export class PobSync {
     }
     // Discord sign-in: every sign-in and GitHub call of the sync goes to the login service
     if (process.env.APT_POB_SYNC_TEST_BASE) args.push('--test-base', process.env.APT_POB_SYNC_TEST_BASE)
-    // not picked yet: the status that decides the pick is the PoB window's GitHub sign-in
-    else if (this.loginSaved !== undefined) {
-      // Deathloom fork: private sharing (encrypted on this PC) when the service and PoB have it
-      const priv = await this.privateSharing.syncArgs().catch((e: Error) => {
-        this.logger.write(`warn [private sharing] gateway: ${e.message}`)
-        return [] as string[]
-      })
-      args.push(...(priv.length > 0 ? priv : syncArgs(this.login)))
+    else {
+      // Deathloom fork: builds only sync privately (encrypted on this PC). The GitHub sign-in and
+      // the GitHub-backed sync were switched off on 13 Dec 2026, so there is no other way.
+      await this.privateSharing.checkService()
+      const off = this.privateSharing.offReason()
+      if (off) throw new Error(off)
+      const priv = await this.privateSharing.syncArgs()
+      if (priv.length === 0) throw new Error('Build sharing is not available right now')
+      this.startPrivateOnce()
+      args.push(...priv)
     }
     const cmd = launcher ?? exe
     const proc = spawn(cmd, launcher ? [exe, ...args] : args, { cwd: srcDir, windowsHide: true })
