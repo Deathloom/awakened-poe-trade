@@ -78,7 +78,10 @@ async function dump (libDir, patch, outDir) {
       if (offset + size > dat.rowLength) break
       const key = c.name || `_c${i}`
       if (!onlyCols || onlyCols.includes(key)) {
-        cols.push({ key, type: c.type, array: !!c.array, ref: c.references?.table ?? (c.type === 'row' ? name : null), data: readColumn(header, dat) })
+        let data
+        // an array of a type the reader doesn't know (e.g. untyped "array"): left out, noted
+        try { data = readColumn(header, dat) } catch (e) { data = Array(dat.rowCount).fill(`<unread ${c.type}${c.array ? '[]' : ''}>`) }
+        cols.push({ key, type: c.type, array: !!c.array, ref: c.references?.table ?? (c.type === 'row' ? name : null), data })
       }
       offset += size
     }
