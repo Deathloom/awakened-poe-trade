@@ -5,7 +5,10 @@
 // Pure logic (unit tested in tests/logic.test.mjs).
 
 export type LayoutMode = 'levelling' | 'mapping'
-export type LayoutPref = 'auto' | LayoutMode
+// Deathloom fork (UI review 13 Dec 2026): the Trader layout can be picked too (its
+// own saved layout); Auto only ever follows the game between Levelling and Mapping
+export type LayoutSlot = LayoutMode | 'trader'
+export type LayoutPref = 'auto' | LayoutSlot
 
 // area codes from Client.txt ("Generating level 68 area "MapWorldsStrand"")
 export function phaseForArea (code: string | undefined | null): LayoutMode | null {
@@ -16,7 +19,7 @@ export function phaseForArea (code: string | undefined | null): LayoutMode | nul
   return null
 }
 
-export function effectiveMode (pref: LayoutPref, phase: LayoutMode): LayoutMode {
+export function effectiveMode (pref: LayoutPref, phase: LayoutMode): LayoutSlot {
   return pref === 'auto' ? phase : pref
 }
 

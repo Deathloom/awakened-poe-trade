@@ -78,9 +78,9 @@ export interface AllLayout { v: 1, cols: LayoutCol[] }
 
 export type PresetId = 'levelling' | 'mapping' | 'trader'
 export const PRESETS: ReadonlyArray<{ id: PresetId, label: string, title: string }> = [
-  { id: 'levelling', label: 'Levelling', title: 'Guide big, tree map, build progress, pace, Lab and bench recipes, trades and cheat sheets' },
-  { id: 'mapping', label: 'Mapping', title: 'Build and tree map; This session, Map mods (PoE2: Boss readiness) and Farming; atlas tree (PoE2: Build progress), cheat sheets and price alerts' },
-  { id: 'trader', label: 'Trader', title: 'Trade companion, price alerts, Market search, Market and Bulk sell' }
+  { id: 'levelling', label: 'Levelling', title: 'Levelling guide big, tree map, Build progress, Pace log, Lab trials and bench recipes (PoE1), Whispers and ledger and cheat sheets' },
+  { id: 'mapping', label: 'Mapping', title: 'Gear, gems and tree and the tree map; This session, Map mods (PoE2: Boss readiness) and Farming; Atlas tree (PoE2: Build progress), cheat sheets and price alerts' },
+  { id: 'trader', label: 'Trader', title: 'Whispers and ledger, price alerts, Market search, Market and Bulk sell' }
 ]
 
 type Spec = Array<[number, Array<[AllPanelId, number]>]>

@@ -22,11 +22,12 @@
     </div>
     <div v-if="activeLine" class="text-xs text-green-400">Active: {{ activeLine }}</div>
     <div class="flex flex-wrap gap-1">
-      <button class="ui-btn ui-btn-quiet" title="Levelling → Guide: zone by zone, with the build's gem swaps and next passives" @click="openView('guide')">
-        <i class="fas fa-route mr-1" />Campaign guide</button>
-      <button class="ui-btn ui-btn-quiet" title="Market → Shopping: press From build to add the build's uniques at today's prices" @click="openView('shop')">
+      <!-- UI review 13 Dec 2026: 'view/sub' routes ('shop' alone opened nothing) -->
+      <button class="ui-btn ui-btn-quiet" title="Levelling → Levelling guide: zone by zone (PoE1 also shows the build's gem swaps and next passives)" @click="openView('levelling/guide')">
+        <i class="fas fa-route mr-1" />Levelling guide</button>
+      <button class="ui-btn ui-btn-quiet" title="Market → Shopping: press From build to add the build's uniques at today's prices" @click="openView('market/shop')">
         <i class="fas fa-shopping-cart mr-1" />Shopping (From build)</button>
-      <button class="ui-btn ui-btn-quiet" title="Build → Gear, gems and tree of the active build" @click="openView('build')">
+      <button class="ui-btn ui-btn-quiet" title="Build → Gear, gems and tree of the active build" @click="openView('build/build')">
         <i class="fas fa-hammer mr-1" />Gear, gems and tree</button>
     </div>
   </div>

@@ -149,3 +149,37 @@ test('All tab: the levelling planner runs for the tree map in both games', () =>
   assert.equal(panels.needsHiddenPlanner(shows(['gear', 'lab']), 'poe2'), true)
   assert.equal(panels.needsHiddenPlanner(shows(['guide', 'cheats']), 'poe2'), false)
 })
+
+// UI review 13 Dec 2026: a panel and its window sub-tab share one name
+test('panels and their sub-tabs share one name', () => {
+  for (const [panel, place] of Object.entries(names.PANEL_SUB_TAB)) {
+    const [view, sub] = place.split('/')
+    const t = tabs.allSubTabs(view).find(x => x.id === sub)
+    assert.ok(t, `${panel}: ${place} exists`)
+    assert.equal(t.label, names.PANEL_NAMES[panel], `${panel} named like ${place}`)
+  }
+  // each game's own hover text
+  assert.notEqual(names.panelHint('money', 'poe2'), names.panelHint('money', 'poe1'))
+  assert.ok(!/Gem levelling|Div card|Disenchant/.test(names.panelHint('money', 'poe2')))
+  assert.equal(names.panelHint('trades', 'poe2'), names.PANEL_HINTS.trades)
+})
+
+test('sub-tab hover text per game, and the sub-tab actually shown', () => {
+  const craft = tabs.allSubTabs('craft').find(t => t.id === 'craft')
+  assert.notEqual(tabs.titleFor(craft, 'poe2'), tabs.titleFor(craft, 'poe1'))
+  assert.equal(tabs.titleFor({ title: 'a' }, 'poe2'), 'a')
+  // a saved PoE1-only sub-tab shows the first PoE2 one
+  assert.equal(tabs.shownSubTab('levelling', 'lab', 'poe2'), 'guide')
+  assert.equal(tabs.shownSubTab('levelling', 'lab', 'poe1'), 'lab')
+  assert.equal(tabs.shownSubTab('craft', 'costs', 'poe2'), 'craft')
+  assert.equal(tabs.shownSubTab('profit', 'gems', 'poe2'), tabs.subTabsFor('profit', 'poe2')[0].id)
+  assert.equal(tabs.shownSubTab('market', undefined, 'poe1'), 'watched')
+  // All prices sits beside Market in the window: not a window sub-tab
+  assert.ok(!tabs.allSubTabs('market').some(t => t.id === 'all'))
+  // canonical names
+  const label = (v) => tabs.VIEWS.find(x => x.key === v).label
+  assert.equal(label('overview'), 'Dashboard')
+  assert.equal(label('web'), 'poe.ninja')
+  assert.ok(tabs.allSubTabs('friends').some(t => t.label === 'League race'))
+  assert.ok(tabs.allSubTabs('profit').some(t => t.label === 'Div card flips'))
+})

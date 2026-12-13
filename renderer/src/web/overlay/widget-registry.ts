@@ -1,5 +1,7 @@
-import type { Component } from 'vue'
+import { defineComponent, h, type Component } from 'vue'
 import type { WidgetSpec } from './interfaces'
+import { AppConfig } from '@/web/Config'
+import { POE1_ONLY_WIDGETS } from '@ipc/game'
 import WidgetStashSearch from '../stash-search/WidgetStashSearch.vue'
 import WidgetMenu from './WidgetMenu.vue'
 import PriceCheckWindow from '@/web/price-check/PriceCheckWindow.vue'
@@ -33,10 +35,16 @@ export const REMOVED_WIDGETS: ReadonlySet<string> = new Set(['timer', 'stash-sea
 
 type WidgetComponent = Component & { widget: WidgetSpec }
 
+// draws nothing (a PoE1-only widget while PoE2 is played)
+const NOT_IN_THIS_GAME = defineComponent({ name: 'NotInThisGame', inheritAttrs: false, render: () => h('div', { hidden: true }) })
+
 export const registry = {
   widgets: [] as WidgetComponent[],
 
   getWidgetComponent (wmType: string) {
+    // UI review 13 Dec 2026: a PoE1-only widget (Item search, Delve grid) left open draws
+    // nothing while PoE2 is played (the menu doesn't offer it there either)
+    if (POE1_ONLY_WIDGETS.has(wmType) && AppConfig().game === 'poe2') return NOT_IN_THIS_GAME
     return this.widgets.find(component => component.widget.type === wmType)
   }
 }

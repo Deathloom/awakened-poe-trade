@@ -73,6 +73,21 @@ export function changesSince (seen: string, current: string): ChangelogVersion[]
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
+// UI review 13 Dec 2026: the changelog keeps its PR and backlog numbers for us; What's
+// new shows the text without them ("(#535)", "(backlog #8)", ", backlog #30", "backlog #33: ")
+export function stripRefs (line: string): string {
+  return line
+    .replace(/\s*\((?:backlog\s+)?#\d+\)/gi, '')
+    .replace(/,\s*backlog\s+#\d+/gi, '')
+    .replace(/\(backlog\s+#\d+,\s*/gi, '(')
+    .replace(/\bbacklog\s+#\d+:\s*/gi, '')
+    .replace(/\s*\bbacklog\s+#\d+\b/gi, '')
+    .replace(/\(\s*\)/g, '')
+    .replace(/[ \t]+([.,;:])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trimEnd()
+}
+
 // Small markdown subset used in CHANGELOG.md: ### headings, - bullets, **bold**,
 // `code`, [text](https link). Everything is escaped first.
 export function renderMarkdown (md: string): string {
@@ -84,7 +99,7 @@ export function renderMarkdown (md: string): string {
   const html: string[] = []
   let inList = false
   for (const raw of md.split('\n')) {
-    const line = raw.trimEnd()
+    const line = stripRefs(raw)
     const bullet = line.match(/^\s*[-*] (.*)$/)
     if (bullet) {
       if (!inList) { html.push('<ul class="list-disc pl-5 mb-2">'); inList = true }

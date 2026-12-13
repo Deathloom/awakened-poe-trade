@@ -480,6 +480,19 @@ test('changelog: one heading per kind in What\'s new', () => {
   assert.equal(changelog.mergeSections('just text'), 'just text')
 })
 
+// UI review 13 Dec 2026: What's new shows no PR or backlog numbers
+test('changelog: What\'s new drops (#123) and backlog tags', () => {
+  const s = changelog.stripRefs
+  assert.equal(s('- **Value bag** (PoE1 + PoE2, backlog #30): check it. (#535)'), '- **Value bag** (PoE1 + PoE2): check it.')
+  assert.equal(s('- **Picker** (Build → Get a build, backlog #37): pick'), '- **Picker** (Build → Get a build): pick')
+  assert.equal(s('- A Run checks button (backlog #8) (#505).'), '- A Run checks button.')
+  assert.equal(s('- backlog #33: thing (#1)'), '- thing')
+  assert.equal(s('- (backlog #5, PoE2) x'), '- (PoE2) x')
+  assert.equal(s('- 3 (of 5) items #1 in a row'), '- 3 (of 5) items #1 in a row')
+  const html = changelog.renderMarkdown('### Added (#12)\n- New thing (backlog #4) (#99)')
+  assert.ok(!/#\d/.test(html), html)
+})
+
 test('campaign guide: per-character step, campaign done, endgame areas', async () => {
   const route = await import('./.build/campaign-route.mjs')
   assert.equal(route.isEndgameArea('MapWorldsStrand'), true)
@@ -727,6 +740,9 @@ test('All tab layout: auto switches to Mapping on maps, Levelling on a new chara
   assert.equal(lp.phaseForArea('G2_1'), null)
   assert.equal(lp.effectiveMode('auto', 'mapping'), 'mapping')
   assert.equal(lp.effectiveMode('levelling', 'mapping'), 'levelling')
+  // UI review 13 Dec 2026: the Trader layout is picked by hand; Auto never goes there
+  assert.equal(lp.effectiveMode('trader', 'mapping'), 'trader')
+  assert.equal(lp.effectiveMode('auto', 'levelling'), 'levelling')
 })
 
 test('poe.ninja categories: new slugs land in a Market group and atlas value', async () => {

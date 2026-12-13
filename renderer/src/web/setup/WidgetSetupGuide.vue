@@ -24,22 +24,23 @@
             <div class="text-xl mb-2">Welcome to Orbhoarder</div>
             <p v-if="desktop" class="mb-2">A few quick steps set up Orbhoarder. You don't need to be in game: everything you set
               here is used by the overlay and the in-game panels once you play. Every step can be skipped; run this guide again
-              any time from this window's <b>Settings</b> tab, or in game: press <b>{{ overlayKey }}</b> and click <i class="fas fa-magic" />.</p>
+              any time from this window's <b>Settings → About</b>, or in game: press <b>{{ overlayKey }}</b> and click <i class="fas fa-magic" />.</p>
             <p v-else class="mb-2">A few quick steps set up the overlay. Every step can be skipped and you can run this guide again
               any time: press <b>{{ overlayKey }}</b> and click <i class="fas fa-magic" /> on the top bar.</p>
             <!-- app review S4: first-run text per game -->
             <p v-if="AppConfig().game === 'poe2'" class="mb-3 text-gray-400">Set up for <b>Path of Exile 2</b>. Orbhoarder is price checking
               (exalted prices), your Path of Building (PoE2) build next to every item, the PoE2 campaign guide, waystone checks,
-              market search, a trade companion and the official trade site, with everything also in the Orbhoarder window for a
+              Market search, Whispers and ledger and the official trade site, with everything also in the Orbhoarder window for a
               second screen. Playing PoE1 too? Switch game in Settings → General. It never types into the game unless you click
               a button that says so.</p>
             <p v-else class="mb-3 text-gray-400">Set up for <b>Path of Exile 1</b>. Orbhoarder is price checking, your Path of Building
-              build next to every item, a campaign guide and levelling planner, map checks, market search, a trade companion and the
+              build next to every item, a Levelling guide with levelling planner, map checks, Market search, Whispers and ledger and the
               official trade site, with everything also in the Orbhoarder window for a second screen. Playing PoE2 too? Switch game
               in Settings → General. It never types into the game unless you click a button that says so.</p>
             <div class="mb-1">Share builds with your group (optional)</div>
             <div class="text-gray-400 text-sm mb-2">
-              Needs a free GitHub account that was invited to <b>POE-Builds</b>. Without it everything else still works.
+              Sign in with <b>Discord</b> (needs the Orbhoarder role in your group's Discord server) or with a free <b>GitHub</b>
+              account that was invited to <b>POE-Builds</b>. Without one everything else still works.
             </div>
             <BuildSync class="rounded" @synced="probe()" />
             <div v-if="found?.existingPob" class="mt-3 p-2 rounded bg-gray-900">
@@ -57,7 +58,7 @@
               </div>
             </div>
             <div class="mt-3 text-sm text-gray-400">
-              Not in POE-Builds yet?
+              Signing in with GitHub and not in POE-Builds yet?
               <button class="btn ml-1" @click="requestAccess"><i class="fab fa-github mr-1" />Request access</button>
               <div class="mt-1 text-gray-500">Opens a short form on GitHub (sign in there, then Submit). Once it's approved
                 you get an email invite from GitHub: accept it, then sign in above.</div>
@@ -75,7 +76,7 @@
               <input v-model.trim="clientLog"
                 class="rounded bg-gray-900 px-1 block w-full font-sans placeholder:text-gray-600 placeholder:italic"
                 :placeholder="`Empty = find it by itself (e.g. C:\\Games\\${AppConfig().game === 'poe2' ? 'Path of Exile 2' : 'Path of Exile'}\\logs\\Client.txt)`">
-              <div class="text-gray-500 text-sm mt-1">Used by the campaign guide, trade companion and "follow my character".</div>
+              <div class="text-gray-500 text-sm mt-1">Used by the Levelling guide, Whispers and ledger and "follow my character".</div>
             </div>
             <div class="mb-3">
               <PobInstallStatus v-if="!pob.pobDir" class="mb-2" />
@@ -166,9 +167,9 @@
             </template>
           </template>
 
-          <!-- 5. Trade companion -->
+          <!-- 5. Whispers and ledger (was Trade companion) -->
           <template v-else-if="step === 4">
-            <div class="text-xl mb-2">Trade companion</div>
+            <div class="text-xl mb-2">Whispers and ledger</div>
             <p class="mb-3 text-gray-400">Opens when someone whispers you to buy something. Buttons: Invite, Trade, Thanks,
               Kick, Sold, Busy (and Hideout / Thanks when you're buying).</p>
             <div class="mb-1">The buttons should…</div>
@@ -183,25 +184,25 @@
             <div class="text-gray-400 text-sm mb-2">Market search (overlay menu) finds an item by name; its Whisper and Hideout
               buttons work the same way as these. Instant buyout uses GGG's own Travel to Hideout on the trade site.</div>
             <ui-toggle :modelValue="pob.tradeLinksInWindow !== false" @update:modelValue="pob.tradeLinksInWindow = $event">
-              Open Trade buttons in the Orbhoarder window's Trade site tab</ui-toggle>
+              Open Trade buttons in the Orbhoarder window (Trade → Trade site)</ui-toggle>
             <div class="text-gray-500 text-sm mt-1">GGG's own trade site, signed in separately from your browser (you sign in on
               GGG's page; Orbhoarder never sees your login). Off: Trade buttons open your browser.</div>
-            <div class="text-gray-500 text-sm mt-1">Only applies when the trade companion is pinned (previous step).
-              The Ledger tab keeps your sales and buys per league.</div>
+            <div class="text-gray-500 text-sm mt-1">Only applies when Whispers and ledger is pinned (previous step).
+              Its ledger keeps your sales and buys per league.</div>
           </template>
 
           <!-- 6. Optional -->
           <template v-else-if="step === 5">
             <div class="text-xl mb-2">Optional extras</div>
             <div class="mb-3">
-              <div class="mb-1"><i class="fas fa-chart-line mr-1" />Market history</div>
-              <div class="text-gray-400 text-sm">Click the star ☆ next to the poe.ninja price in a price check. The market
-                history panel then shows its 7-day trend plus prices Orbhoarder records while it runs. Nothing to set up.</div>
+              <div class="mb-1"><i class="fas fa-chart-line mr-1" />Watched prices</div>
+              <div class="text-gray-400 text-sm">Click the star ☆ next to the poe.ninja price in a price check. The Market
+                panel (Watched) then shows its 7-day trend plus prices Orbhoarder records while it runs. Nothing to set up.</div>
             </div>
             <div class="mb-3">
               <div class="mb-1"><i class="fas fa-people-carry mr-1" />Friends' trade board</div>
-              <div class="text-gray-400 text-sm">Give away, sell to and ask your group (Board tab in the window, overlay menu).
-                Uses your GitHub sign-in from the Build step. Optional hotkey to post the hovered item:</div>
+              <div class="text-gray-400 text-sm">Give away, sell to and ask your group (Friends → Trade board in the window, overlay menu).
+                Uses your build sharing sign-in from the first step. Optional hotkey to post the hovered item:</div>
               <hotkey-input :modelValue="pob.boardPostKey ?? null" class="w-48 mt-1" @update:modelValue="v => { pob.boardPostKey = v }" />
             </div>
             <div class="mb-3">
@@ -223,13 +224,14 @@
             <ul class="list-disc pl-5 space-y-1">
               <li><b>{{ overlayKey }}</b>: open / close the overlay. Esc closes it.</li>
               <li><b>{{ priceKey }}</b> over an item in game: price check, with what it does to your build.</li>
-              <li><b>{{ pob.gearPanelKey || 'no hotkey' }}</b> build gear, <b>{{ pob.guideKey || 'no hotkey' }}</b> campaign guide,
-                <b>{{ pob.tradesKey || 'no hotkey' }}</b> trade companion, <b>{{ pob.openPobKey || 'no hotkey' }}</b> Path of Building.</li>
+              <li><b>{{ pob.gearPanelKey || 'no hotkey' }}</b> Gear, gems and tree, <b>{{ pob.guideKey || 'no hotkey' }}</b> Levelling guide,
+                <b>{{ pob.tradesKey || 'no hotkey' }}</b> Whispers and ledger, <b>{{ pob.openPobKey || 'no hotkey' }}</b> Path of Building.</li>
               <li>Build panel: <b>Build</b> picks the build and loadout; <b>⋯</b> has Import a build and Build sharing (Pull / Push).</li>
-              <li>Orbhoarder window (tray icon, double-click): everything in one place, plus the Trade site tab.
-                All tab: <b>Edit layout</b> to add, remove and move panels.
+              <li>Orbhoarder window (tray icon, double-click): everything in one place, plus GGG's trade site (Trade → Trade site).
+                Dashboard: pick the Levelling, Mapping or Trader layout; <b>Edit layout</b> adds, removes and moves panels.
+                <b>Ctrl+K</b> there (or 🔍) jumps to any tab, tool or setting.
                 Build tab → ⋯: Compare, Edit loadouts, Manage builds.</li>
-              <li><i class="fas fa-question-circle" /> on the top bar is a short how-to; the window's <b>Help</b> tab has the full help,
+              <li><i class="fas fa-question-circle" /> on the top bar is a short how-to; the window's <b>Reference → Help</b> has the full help,
                 an FAQ and links to build guides. <i class="fas fa-magic" /> runs this guide again.</li>
               <li>Something wrong? Tray icon → Report a problem…</li>
             </ul>

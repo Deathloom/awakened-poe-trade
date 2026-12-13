@@ -32,6 +32,8 @@ import type { PriceCheckWidget } from '@/web/overlay/widgets'
 import { markTourSeen, tourOpen } from './tour-state'
 import { VIEWS } from '@/web/desktop/tabs'
 import { TOUR_TEXT, helpText } from '@/web/help/help-index'
+import { DEFAULT_PALETTE_KEY } from '@/web/palette/palette-index'
+import { TOUR_COVERS, markHintsSeen } from './hints'
 
 // view: the top bar tab to open for a step (DesktopApp switches to it)
 const emit = defineEmits<{ view: [key: string] }>()
@@ -39,6 +41,7 @@ const emit = defineEmits<{ view: [key: string] }>()
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const overlayKey = esc(AppConfig().overlayKey || 'Shift + Space')
 const pc = AppConfig<PriceCheckWidget>('price-check')
+const paletteKey = esc((AppConfig().pob?.paletteKey === undefined ? DEFAULT_PALETTE_KEY : AppConfig().pob?.paletteKey) || 'a key you set in Settings → Hotkeys')
 const priceKey = esc(pc?.hotkey ? `${pc.hotkeyHold} + ${pc.hotkey}` : (pc?.hotkeyLocked ?? 'the price check hotkey (Settings → Hotkeys)'))
 
 interface Step { title: string, body: string, icon?: string, target?: string, view?: string }
@@ -51,7 +54,19 @@ const steps: Step[] = [
       'Arrow keys or the buttons move through the tour; Esc ends it.'
   },
   // app review wave S1: one step per top tab, text per game from help-index.ts
-  ...VIEWS.map(v => ({ target: v.key, view: v.key, icon: v.icon, title: v.label, body: helpText(TOUR_TEXT[v.key], AppConfig().game) })),
+  ...VIEWS.flatMap((v): Step[] => {
+    const tab: Step = { target: v.key, view: v.key, icon: v.icon, title: v.label, body: helpText(TOUR_TEXT[v.key], AppConfig().game) }
+    // UI review 13 Dec 2026: the layout picker, right after the Dashboard
+    return v.key !== 'overview' ? [tab] : [tab, {
+      target: 'layout',
+      view: 'overview',
+      icon: 'fa-th',
+      title: 'Dashboard layout',
+      body: 'Pick the <b>Levelling</b>, <b>Mapping</b> or <b>Trader</b> layout here. <b>Auto</b> switches between Levelling and Mapping by itself. Each layout keeps its own panels; <b>Edit layout</b> changes them.'
+    }]
+  }),
+  // UI review 13 Dec 2026: Jump to anything (Ctrl+K)
+  { target: 'palette', icon: 'fa-search', title: 'Jump to anything', body: `Press <b>${paletteKey}</b> (or click 🔍) and type a few letters to go to any tab, tool, panel or setting. It works over the game too.` },
   { target: 'help', icon: 'fa-question-circle', title: 'Help for this tab', body: 'Opens the part of Help about the tab you are on.' },
   { target: 'feedback', icon: 'fa-bug', title: 'Bug / Idea', body: 'Something broken or a wish? Tell us here.' },
   {
@@ -101,6 +116,8 @@ function go (d: number) {
 }
 function close () {
   markTourSeen()
+  // the tour showed these, so their first-time tips don't show again
+  markHintsSeen(TOUR_COVERS)
   tourOpen.value = false
 }
 

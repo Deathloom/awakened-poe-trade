@@ -4,9 +4,8 @@
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1 bg-gray-900 rounded-t shrink-0">
       <span class="text-gray-500"><i class="fas fa-chart-line mr-1" />Market</span>
       <!-- Deathloom fork: Market overview is a tab here (was its own panel); 20 Nov: market tools tabs -->
-      <div class="flex flex-wrap gap-px">
-        <button v-for="t of shownTabs" :key="t.id" class="ui-tab" :class="{ 'ui-tab-on': curTab === t.id }" :title="poe2 && t.id === 'shop' ? SHOP_TIP_POE2 : t.title" @click="setTab(t.id)">{{ t.label }}</button>
-      </div>
+      <!-- UI review 13 Dec 2026: the shared sub-tab bar (same look as every window tab) -->
+      <SubTabBar :tabs="shownTabs" :active="curTab" :view="tabs === false ? 'market' : undefined" @pick="setTab($event as Tab)" />
       <div class="ml-auto flex items-center gap-x-2">
         <span class="text-xs text-gray-500">{{ league ?? 'no league' }}</span>
         <divine-chip />
@@ -80,6 +79,8 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import VueApexcharts from '../ui/LazyChart'
 import { usePoeninja } from '@/web/background/Prices'
 import { MARKET_TABS } from '../desktop/tabs'
+import { useSubTab } from '../desktop/view-route'
+import SubTabBar from '../desktop/SubTabBar.vue'
 import { AppConfig } from '@/web/Config'
 import { coreUnitFor } from './core-unit'
 import { useLeagues } from '@/web/background/Leagues'
@@ -93,11 +94,20 @@ const TABS = MARKET_TABS
 // Deathloom fork (layout review steps 3 and 5): Gems, Crafting and Farming moved to the
 // Profit panel (Farming is on the window's Mapping tab too)
 type Tab = typeof TABS[number]['id']
+// the panel (overlay, in game, Dashboard) keeps its own choice
 const tab = ref<Tab>((() => { try { const v = localStorage.getItem(TAB_KEY); return TABS.some(t => t.id === v) ? v as Tab : 'watched' } catch { return 'watched' } })())
+// UI review 13 Dec 2026: the window's Market tab (tabs false) uses the shared sub-tab
+// (view-route.ts; the old choice moved over once), so Ctrl+K, Help links and the ? open it
+const inWindow = computed(() => props.tabs === false)
+const windowTab = useSubTab<Tab>('market', TABS.map(t => t.id), 'watched')
 // the window's Market view shows All prices on the right, so that tab isn't listed there
-const shownTabs = computed(() => TABS.filter(t => props.tabs !== false || t.id !== 'all'))
-const curTab = computed<Tab>(() => props.tabs === false && tab.value === 'all' ? 'watched' : tab.value)
+const shownTabs = computed(() => TABS.filter(t => !inWindow.value || !('panelOnly' in t && t.panelOnly)))
+const curTab = computed<Tab>(() => {
+  const t = inWindow.value ? windowTab.value : tab.value
+  return inWindow.value && t === 'all' ? 'watched' : t
+})
 function setTab (t: Tab) {
+  if (inWindow.value) { windowTab.value = t; return }
   tab.value = t
   try { localStorage.setItem(TAB_KEY, t) } catch {}
 }
@@ -105,7 +115,6 @@ const { findPriceByQuery, queuePricesFetch } = usePoeninja()
 // Deathloom fork (PoE2 parity P2): PoE2 prices are in exalted
 const poe2 = computed(() => AppConfig().game === 'poe2')
 const unit = computed(() => coreUnitFor(AppConfig().game))
-const SHOP_TIP_POE2 = 'Things you want to buy (From build adds your PoE2 build\'s uniques): price now, a week of prices, and whether to buy now or wait'
 const leagues = useLeagues()
 const league = computed(() => leagues.selectedId.value)
 
