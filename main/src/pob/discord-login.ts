@@ -16,6 +16,20 @@ export const DISCORD_LOGIN_URL = 'https://orbhoarder-login.orbhoarder.workers.de
 // ignore it and share one place; switching sign-in then signs out first (PobSync setLogin).
 export const DISCORD_SESSION_TARGET = 'PathOfBuilding-Fork/OrbhoarderDiscord'
 
+// Private sharing (/v2) keeps its own sign-in: a v1 Discord sign-in can't be used for it
+export const PRIVATE_SESSION_TARGET = 'PathOfBuilding-Fork/OrbhoarderPrivate'
+
+// SyncServer.lua options when the local private-sharing gateway is in between
+export function privateSyncArgs (gatewayBase: string): string[] {
+  if (!/^http:\/\/127\.0\.0\.1:\d+\/[A-Za-z0-9_-]+$/.test(gatewayBase)) return []
+  return ['--test-base', gatewayBase, '--session-target', PRIVATE_SESSION_TARGET]
+}
+
+// Path of Building's sync may talk to the local gateway (PoB fork: plain http to 127.0.0.1)
+export function pobSupportsPrivate (buildSyncWorkerLua: string): boolean {
+  return buildSyncWorkerLua.includes('^http://127%.0%.0%.1:%d+/')
+}
+
 export type SyncLogin = 'github' | 'discord'
 
 export function discordLoginAvailable (url: string = DISCORD_LOGIN_URL): boolean {

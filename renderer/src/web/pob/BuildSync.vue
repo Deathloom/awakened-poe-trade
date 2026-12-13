@@ -96,6 +96,8 @@
       </div>
       <!-- Deathloom fork (Q22): what changed in friends' builds with the last Pulls -->
       <PullChanges v-if="state.changes?.length" :changes="state.changes" />
+      <!-- Deathloom fork: private sharing (Discord sign-in, encrypted on this PC) -->
+      <PrivateSharing v-if="discord && status.signedIn && !hud" />
     </template>
 
     <div v-else-if="!state.error" class="text-gray-500">Checking build sharing…</div>
@@ -112,6 +114,7 @@ import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { IpcEventPayload, PobSyncState } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import PullChanges from './PullChanges.vue'
+import PrivateSharing from './PrivateSharing.vue'
 import { AppConfig } from '@/web/Config'
 
 defineProps<{ hud?: boolean }>()

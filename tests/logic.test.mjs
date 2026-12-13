@@ -1096,6 +1096,13 @@ test('problem reports: home folder and secrets scrubbed in any spelling', async 
   assert.equal(scrubText('x ghp_0123456789abcdefABCDEF y', home), 'x <token> y')
   assert.equal(scrubText('POESESSID=abc123def', home), 'POESESSID=<session>')
   assert.equal(scrubText('{"refresh_token":"r-123"}', home), '{"refresh_token":"<secret>"}')
+  // private sharing and Discord: nothing that points to a player
+  assert.equal(scrubText('GET http://127.0.0.1:51234/AbCdEfGhIjKlMnOpQrStUvWxYz012345/user', ''), 'GET http://127.0.0.1:51234/<secret>/user')
+  assert.equal(scrubText('account a_Zx9-q_1234567890abcdefgh failed', ''), 'account <account> failed')
+  assert.equal(scrubText('code 7K3M-Q9TZ-A1B2-C3D4-E5F6 ok', ''), 'code <code> ok')
+  assert.equal(scrubText('user 123456789012345678 joined', ''), 'user <id> joined')
+  assert.equal(scrubText('mail me at player.one@example.com', ''), 'mail me at <email>')
+  assert.equal(scrubText('build 3.25 has 42 lines', ''), 'build 3.25 has 42 lines')
 })
 
 test('phone key: sealed with Windows encryption, plain file migrated once', async () => {

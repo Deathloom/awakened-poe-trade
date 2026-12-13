@@ -211,9 +211,9 @@
                 before you launch the game.</div>
             </div>
             <div class="mb-3">
-              <ui-toggle :modelValue="pob.errorReports !== false" @update:modelValue="pob.errorReports = $event">Send problem reports automatically</ui-toggle>
-              <div class="text-gray-400 text-sm mt-1">When something breaks, Orbhoarder opens an issue in the group's private
-                repo with your GitHub sign-in (version, error, last log lines; no Windows user folder). Only when signed in.
+              <ui-toggle :modelValue="pob.errorReports === true" @update:modelValue="pob.errorReports = $event">Send problem reports automatically</ui-toggle>
+              <div class="text-gray-400 text-sm mt-1">Off unless you turn it on. When something breaks, Orbhoarder opens an issue in the
+                group's repo with your sign-in (version and error only; no Windows user folder, names or IDs). Only when signed in.
                 Tray icon → Report a problem… for anything else.</div>
             </div>
           </template>

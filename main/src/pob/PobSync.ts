@@ -15,6 +15,7 @@ import { spawn, type ChildProcess } from 'child_process'
 import * as fs from 'fs'
 import * as path from 'path'
 import { app, clipboard, shell } from 'electron'
+import { PrivateSharing } from './PrivateSharing'
 import type { PobSyncState, PobSyncStatus, IpcEventPayload } from '../../../ipc/types'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
@@ -72,6 +73,7 @@ export class PobSync {
     private logger: Logger,
     private impact: PobImpact
   ) {
+    this.privateSharing = this.makePrivateSharing()
     this.server.onEventAnyClient('CLIENT->MAIN::pob-sync', (req) => {
       void this.handle(req)
     })
@@ -496,6 +498,21 @@ export class PobSync {
     return reply
   }
 
+  // Deathloom fork: private build sharing (PrivateSharing.ts)
+  // made in the constructor (needs server and logger)
+  readonly privateSharing: PrivateSharing
+
+  private makePrivateSharing () {
+    return new PrivateSharing(this.server, this.logger, {
+    login: () => this.login,
+    pobDir: () => this.pobDir(),
+    player: () => this.state.status?.settings.player ?? '',
+    root: () => this.state.status?.settings.root ?? '',
+    // a board list goes through the gateway with a fresh sign-in
+      touch: async () => { await this.board({ op: 'list' }).catch(() => {}) }
+    })
+  }
+
   // Lua errors from SyncServer (code bugs, not "not signed in" messages)
   onCodeError: (message: string) => void = () => {}
 
@@ -607,7 +624,14 @@ export class PobSync {
     // Discord sign-in: every sign-in and GitHub call of the sync goes to the login service
     if (process.env.APT_POB_SYNC_TEST_BASE) args.push('--test-base', process.env.APT_POB_SYNC_TEST_BASE)
     // not picked yet: the status that decides the pick is the PoB window's GitHub sign-in
-    else if (this.loginSaved !== undefined) args.push(...syncArgs(this.login))
+    else if (this.loginSaved !== undefined) {
+      // Deathloom fork: private sharing (encrypted on this PC) when the service and PoB have it
+      const priv = await this.privateSharing.syncArgs().catch((e: Error) => {
+        this.logger.write(`warn [private sharing] gateway: ${e.message}`)
+        return [] as string[]
+      })
+      args.push(...(priv.length > 0 ? priv : syncArgs(this.login)))
+    }
     const cmd = launcher ?? exe
     const proc = spawn(cmd, launcher ? [exe, ...args] : args, { cwd: srcDir, windowsHide: true })
     const current = { proc, pobDir, replacing: false }

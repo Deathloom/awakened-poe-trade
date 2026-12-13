@@ -40,6 +40,15 @@ jobs:
       if: steps.setup.outputs.ready == 'true'
       with:
         node-version: 22
+    - name: Update the private sharing database (D1)
+      if: steps.setup.outputs.ready == 'true'
+      working-directory: worker
+      run: |
+        if grep -q '^\[\[d1_databases\]\]' wrangler.toml; then
+          npx --yes wrangler@4.173.1 d1 migrations apply DB --remote
+        else
+          echo "::notice::No D1 database in wrangler.toml yet, private sharing stays off"
+        fi
     - name: Deploy
       if: steps.setup.outputs.ready == 'true'
       working-directory: worker
@@ -51,10 +60,11 @@ jobs:
         DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
         BUILDS_GITHUB_TOKEN: ${{ secrets.BUILDS_GITHUB_TOKEN }}
         ORB_SESSION_SECRET: ${{ secrets.ORB_SESSION_SECRET }}
+        ORB_ACCOUNT_SECRET: ${{ secrets.ORB_ACCOUNT_SECRET }}
       run: |
         node -e '
           const out = {}
-          for (const k of ["DISCORD_CLIENT_SECRET", "BUILDS_GITHUB_TOKEN", "ORB_SESSION_SECRET"]) {
+          for (const k of ["DISCORD_CLIENT_SECRET", "BUILDS_GITHUB_TOKEN", "ORB_SESSION_SECRET", "ORB_ACCOUNT_SECRET"]) {
             if (process.env[k]) out[k] = process.env[k]
             else console.log(`::warning::Actions secret ${k} not set yet`)
           }

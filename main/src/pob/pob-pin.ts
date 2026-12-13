@@ -5,7 +5,9 @@
 // test builds x.y.z-beta.N: dev, see pobPinUrl) and fall back to the value built in.
 // 13 Dec 2026: master a6081bd (manifest for dev@7176513, fork PR #57: upstream 2.69.1
 // crash fixes, on top of fca14fd's Discord sign-in). Moved on dev for test build beta.25.
-export const POB_PIN = 'a6081bdd8a9d0702ca0acb77fc4c537f7380af48'
+// Now master bf27323 (release of dev@96ddd54) = the above + fork PR #58 (private sharing:
+// build sync may talk to Orbhoarder's local gateway on 127.0.0.1). Moved for test build 1.0.110-beta.5.
+export const POB_PIN = 'bf2732317005d7b7495bff12fa612c38c187d313'
 
 export const POB_PIN_URL = 'https://raw.githubusercontent.com/Deathloom/awakened-poe-trade/master/main/src/pob/pob-pin.ts'
 export const POB_PIN_URL_TESTING = 'https://raw.githubusercontent.com/Deathloom/awakened-poe-trade/dev/main/src/pob/pob-pin.ts'
