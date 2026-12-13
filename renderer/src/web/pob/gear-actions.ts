@@ -64,10 +64,13 @@ export function tradeQueryFor (text: string, mode: TradeQueryMode): { query: Ret
   return { query: createTradeRequest(preset.filters, preset.stats), league }
 }
 
+// UI review 13 Dec 2026: the league and the query are URL-encoded (a league name with
+// spaces, or a query with # or &, broke the link), as market-search/market-api.ts does
 export function tradeSiteUrl (query: unknown, league: string, queryId?: string) {
+  const base = `https://${getTradeEndpoint()}/trade/search/${encodeURIComponent(league)}`
   return queryId
-    ? `https://${getTradeEndpoint()}/trade/search/${league}/${queryId}`
-    : `https://${getTradeEndpoint()}/trade/search/${league}?q=${JSON.stringify(query)}`
+    ? `${base}/${queryId}`
+    : `${base}?q=${encodeURIComponent(JSON.stringify(query))}`
 }
 
 // Exact stat search on the official trade site; returns an error message or null.
