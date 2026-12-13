@@ -8,7 +8,7 @@
         <ui-toggle v-model="pob.enabled">Show build impact when price-checking</ui-toggle>
         <GameTag game="both" />
       </div>
-      <div class="text-gray-500 text-sm mt-1">
+      <div class="setting-help">
         Runs Path of Building in the background and shows what an item does to your active build
         (the same numbers as PoB's item tooltip). Uses the Path of Building below for the game you're playing.
       </div>
@@ -31,7 +31,7 @@
           class="rounded bg-gray-800 px-1 flex-1 min-w-0 font-sans placeholder:text-gray-600 placeholder:italic" :placeholder="defaults.pobDir ? `Default: ${defaults.pobDir}` : 'e.g. C:\\Games\\PathOfBuilding'">
           <button type="button" @click="browsePobDir" class="ui-btn shrink-0">Browse…</button>
         </div>
-        <div class="text-gray-500 text-sm mt-1">
+        <div class="setting-help">
           The folder that contains <code>src</code> and <code>runtime\PoBHeadless.exe</code>.
           Leave empty to use Orbhoarder's own Path of Building (PoE1): downloaded once, keeps itself up to date.
         </div>
@@ -45,7 +45,7 @@
           class="rounded bg-gray-800 px-1 flex-1 min-w-0 font-sans placeholder:text-gray-600 placeholder:italic" :placeholder="defaults.buildsDir ? `Default: ${defaults.buildsDir}` : 'e.g. C:\\Games\\poe-builds\\poe1'">
           <button type="button" @click="browseBuildsDir" class="ui-btn shrink-0">Browse…</button>
         </div>
-        <div class="text-gray-500 text-sm mt-1">Leave empty to use the folder Path of Building (PoE1) saves and syncs builds in.</div>
+        <div class="setting-help">Leave empty to use the folder Path of Building (PoE1) saves and syncs builds in.</div>
       </div>
 
       <div>
@@ -55,7 +55,7 @@
           class="rounded bg-gray-800 px-1 flex-1 min-w-0 font-sans placeholder:text-gray-600 placeholder:italic" :placeholder="defaults.player ? `Default: ${defaults.player}` : 'empty: the builds folder itself'">
           <button type="button" @click="browsePlayer" class="ui-btn shrink-0">Browse…</button>
         </div>
-        <div class="text-gray-500 text-sm mt-1">
+        <div class="setting-help">
           Your own folder inside the builds folder; its <code>active.txt</code> names the build to compare against.
           Leave empty to use Player folder from build sharing (Friends → Build sharing), or the builds folder itself if you don't share builds.
         </div>
@@ -63,7 +63,7 @@
 
       <div>
         <div class="mb-1">Copy builds from another Path of Building</div>
-        <div class="text-gray-500 text-sm mb-2">
+        <div class="setting-help mt-0 mb-2">
           <template v-if="existingPob">Found {{ existingPob.count }} build{{ existingPob.count === 1 ? '' : 's' }} in
             <span class="break-all text-gray-400">{{ existingPob.buildsDir }}</span>.</template>
           <template v-else>No other Path of Building (PoE1) found in Documents. Pick its builds folder yourself.</template>
@@ -79,12 +79,12 @@
 
       <div>
         <div class="mb-1 flex items-center gap-2">Open a build <GameTag game="poe2" only /></div>
-        <div class="text-gray-500 text-sm">For PoE1, paste a build in Path of Building (PoE1) itself: Import/Export Build.</div>
+        <div class="setting-help mt-0">For PoE1, paste a build in Path of Building (PoE1) itself: Import/Export Build.</div>
       </div>
 
       <div>
         <div class="mb-1 flex items-center gap-2">Build Planner files <GameTag game="poe2" only /></div>
-        <div class="text-gray-500 text-sm">PoE1 has no in-game Build Planner.</div>
+        <div class="setting-help mt-0">PoE1 has no in-game Build Planner.</div>
       </div>
     </section>
 
@@ -101,7 +101,7 @@
       <div>
         <div class="mb-1">Path of Building folder</div>
         <input :value="defaults.poe2.pobDir" readonly class="w-full rounded bg-gray-800 px-1 font-sans text-gray-400">
-        <div class="text-gray-500 text-sm mt-1">
+        <div class="setting-help">
           Always Orbhoarder's own Path of Building (PoE2), based on the official one and kept in step with it; it can't be changed.
           <template v-if="pob2">{{ pob2.version ? `Version ${pob2.version}.` : `Version ${pob2.pinned} downloads the first time you open it (about 420 MB).` }}</template>
         </div>
@@ -118,7 +118,7 @@
       <div>
         <div class="mb-1">Builds folder</div>
         <input :value="defaults.poe2.buildsDir" readonly class="w-full rounded bg-gray-800 px-1 font-sans text-gray-400">
-        <div class="text-gray-500 text-sm mt-1">
+        <div class="setting-help">
           The folder Path of Building (PoE2) saves and syncs builds in, shared with any PoB for PoE2 you already have.
           To move it, change Build save path in Path of Building (PoE2)'s Options.
         </div>
@@ -127,7 +127,7 @@
       <div>
         <div class="mb-1">Player folder</div>
         <input :value="defaults.poe2.player || '(not set)'" readonly class="w-full rounded bg-gray-800 px-1 font-sans text-gray-400">
-        <div class="text-gray-500 text-sm mt-1">
+        <div class="setting-help">
           Your own folder inside the builds folder. Set it with Player folder in Friends → Build sharing while playing PoE2.
           Until it has a build, the builds folder itself is used.
         </div>
@@ -135,7 +135,7 @@
 
       <div>
         <div class="mb-1 flex items-center gap-2">Copy builds from another Path of Building <GameTag game="poe1" only /></div>
-        <div class="text-gray-500 text-sm">Not needed for PoE2: Path of Building (PoE2) already uses the builds of any PoB for PoE2 you have.</div>
+        <div class="setting-help mt-0">Not needed for PoE2: Path of Building (PoE2) already uses the builds of any PoB for PoE2 you have.</div>
       </div>
 
       <div>
@@ -156,14 +156,14 @@
             title="Pick any PoB (PoE2) build file and turn it into Build Planner files. For the build you have picked in Orbhoarder, use the save button next to Build on the Build panel."
             @click="pob2Op('exportFile')"><i class="fas fa-file-export mr-1" />Build file → Build Planner files…</button>
         </div>
-        <div class="text-gray-500 text-sm mt-1">
+        <div class="setting-help">
           Open: a .build or Mobalytics .zip becomes a PoB build in your builds' Imported folder.
           Export: a PoB build becomes in-game Build Planner files in Documents\My Games\Path of Exile 2\BuildPlanner.
         </div>
       </div>
     </section>
 
-    <div class="text-gray-500 text-sm">
+    <div class="setting-help mt-0">
       <GameTag game="both" class="mr-1" />
       Comparing with your live character (equipped gear, tree, gems, following the character you play) is
       turned off: GGG's rules don't allow shared apps to read character data from pathofexile.com outside

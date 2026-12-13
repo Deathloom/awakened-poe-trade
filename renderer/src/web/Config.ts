@@ -566,6 +566,14 @@ function upgradeConfig (_config: Config): Config {
     config.pob.modulesOff = upgradeModulesOff(config.pob.modulesOff)
     config.pob.modulesV2 = true
   }
+  // ===== Deathloom fork (UI review 13 Dec 2026, settings package) =====
+  // Patch notes had two switches (General and Turn tools on/off → Patch notes check);
+  // only the second is kept. "Off" in General moves over once.
+  if (config.pob.patchNotesAlert === false) {
+    config.pob.modulesOff = [...new Set([...(config.pob.modulesOff ?? []), 'patch'])]
+    delete config.pob.patchNotesAlert
+  }
+  // ===== end settings package =====
   // Deathloom fork (12 Dec 2026): F5 / F9 left the hold-for-all-hotkeys picker (the
   // default /hideout and /exit keys); a saved one a chat command also uses goes off.
   config.pob.hotkeySheetKey = sheetKeyAfterClash(config.pob.hotkeySheetKey, config.commands.map(c => c.hotkey))

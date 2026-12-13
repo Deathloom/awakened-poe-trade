@@ -40,12 +40,13 @@ import { Host } from '@/web/background/IPC'
 import type { Widget, WidgetManager } from '@/web/overlay/interfaces'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import SettingsHotkeys from './hotkeys.vue'
-import SettingsPricecheck from '../price-check/settings-price-check.vue'
-import SettingsMaps from '../map-check/settings-maps.vue'
+import SettingsGeneral from './general.vue'
+import SettingsPricecheck from './price-check-page.vue'
+import SettingsMaps from './map-mods-page.vue'
 import SettingsStashSearch from '../stash-search/stash-search-editor.vue'
 import SettingsItemSearch from '../item-search/settings-item-search.vue'
 import SettingsMenu from './SettingsMenu.vue'
-import { SETTINGS_GROUPS, findSettingsPage } from './settings-groups'
+import { SETTINGS_GROUPS, SETTINGS_PAGES, findSettingsPage, settingsPageShown } from './settings-groups'
 import { settingsPageRequest } from '../help/help-nav'
 import { applyGameSwitch } from '@ipc/game'
 
@@ -73,7 +74,9 @@ export default defineComponent({
       props.config.wmWants = 'hide'
     })
 
-    const selectedComponent = shallowRef<Component>(SettingsHotkeys)
+    // UI review 13 Dec 2026: opens on General (game, league, paths: the top of the
+    // menu), then on the page you last had open
+    const selectedComponent = shallowRef<Component>(lastPage)
     // Deathloom fork: a page asked for by id (About → Credits and licences)
     watch(settingsPageRequest, (id) => {
       if (!id) return
@@ -91,16 +94,20 @@ export default defineComponent({
       if (wmWants === 'show') {
         configClone.value = reactive(JSON.parse(JSON.stringify(AppConfig())))
         gameAtOpen = AppConfig().game
+        // a page for the other game (switched since): back to General
+        const page = SETTINGS_PAGES.find(p => p.component === selectedComponent.value)
+        if (page && !settingsPageShown(page, gameAtOpen)) selectedComponent.value = SettingsGeneral
       } else {
         configClone.value = null
         if (selectedWmId.value != null) {
           selectedWmId.value = null
-          selectedComponent.value = SettingsHotkeys
+          selectedComponent.value = lastPage
         }
       }
     })
 
     const selectedWmId = shallowRef<number | null>(null)
+    watch(selectedComponent, (c) => { if (selectedWmId.value == null) lastPage = c })
     const configWidget = computed(() => configClone.value?.widgets.find(w => w.wmId === selectedWmId.value))
 
     watch(() => props.config.wmFlags, (wmFlags) => {
@@ -157,16 +164,20 @@ function menuByType (type?: string) {
     case 'stash-search':
       return [[SettingsStashSearch]]
     // review 12 Dec 2026: the item info keys are only in Hotkeys → Direct shortcuts now
+    // UI review 13 Dec 2026: Map mods is PoE1 only
     case 'item-check':
-      return [[SettingsHotkeys, SettingsMaps]]
+      return AppConfig().game === 'poe2' ? [[SettingsHotkeys]] : [[SettingsHotkeys, SettingsMaps]]
     case 'price-check':
       return [[SettingsPricecheck]]
     case 'item-search':
       return [[SettingsItemSearch]]
     default:
-      return SETTINGS_GROUPS.map(g => g.pages.map(p => p.component))
+      return SETTINGS_GROUPS.map(g => g.pages.filter(p => settingsPageShown(p, AppConfig().game)).map(p => p.component))
   }
 }
+
+// the page Settings opens on (kept while the app runs)
+let lastPage: Component = SettingsGeneral
 
 function flatJoin<T, J> (arr: T[][], joinEl: () => J) {
   const out: Array<T | J> = []

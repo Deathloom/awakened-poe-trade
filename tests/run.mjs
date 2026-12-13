@@ -86,6 +86,7 @@ const MODULES = {
   game: 'ipc/game.ts',
   'vendor-regex': 'renderer/src/web/pob/vendor-regex.ts',
   'game-keys': 'ipc/game-keys.ts',
+  'game-key-use': 'renderer/src/web/settings/game-key-use.ts',
   'craft-sim': 'renderer/src/web/craft/craft-sim.ts',
   changelog: 'renderer/src/web/whats-new/changelog.ts',
   'campaign-route': 'renderer/src/web/companion/campaign-route.ts',
