@@ -53,7 +53,7 @@
           <br><span class="text-gray-500">Changes to</span> {{ THEMES[active.next.id].name }} <span class="text-gray-500">on</span> {{ fmtDate(active.next.date) }}
         </template>
       </div>
-      <div class="text-gray-500 text-sm mb-2">The themes from before are all still here, unchanged, under Classic themes at the bottom.</div>
+      <div class="text-gray-500 text-sm mb-2">The older themes are under Classic themes at the bottom. Covens is now under League themes.</div>
 
       <template v-for="(s, i) in sections" :key="s.id">
         <div v-if="i === firstClassic" class="mt-3 mb-1 pt-2 border-t border-gray-700 flex items-center gap-2">Classic themes <GameTag game="both" /></div>
@@ -79,7 +79,7 @@
           </div>
         </div>
       </template>
-      <div class="text-gray-500 text-sm">Picking a theme switches to Pick a theme. Match the current league uses your picked theme for leagues that have no theme yet.
+      <div class="text-gray-500 text-sm">In Match the current league, the theme you pick is used for a league that has no theme yet. With Seasonal, picking a theme switches to Pick a theme.
         Some themes bring their own font and corners unless you changed those below.</div>
       <ui-toggle v-model="a.decorations" class="mt-1">Theme background decorations in the Orbhoarder window</ui-toggle>
       <div v-if="a.decorations" class="mt-1">
@@ -201,7 +201,7 @@ import GameTag from '@/web/ui/GameTag.vue'
 import { asGame } from '@ipc/game'
 import {
   THEMES, FONTS, LEAGUE_THEMES, applyAppearance, defaultAppearance, resolveTheme, themeSections, themeGame,
-  currentLeagueTheme, onAccent, blend, BUTTON_EDGE_ALPHA, FRAMED_EDGE_ALPHA, type ThemeId
+  currentLeagueTheme, onAccent, blend, isValidColor, BUTTON_EDGE_ALPHA, FRAMED_EDGE_ALPHA, type ThemeId
 } from '@/web/appearance'
 import { IS_HUD, IS_DESKTOP, IS_DESKTOP2 } from '@/web/hud/is-hud'
 import { configModelValue } from './utils'
@@ -247,7 +247,8 @@ export default defineComponent({
     // the preview row: the theme in use with your own accent, if you set one
     const preview = computed(() => {
       const t = THEMES[active.value.id]
-      const accent = a.value.accent || t.accent
+      // a custom accent only when it is a real colour (it goes into inline styles)
+      const accent = a.value.accent && isValidColor(a.value.accent) ? a.value.accent : t.accent
       const line = t.tokens?.line ?? accent
       const g = t.gray
       // framed themes draw raised buttons with a line-colour edge (theme-decor.css)
@@ -308,9 +309,11 @@ export default defineComponent({
       themeGame,
       gameName: computed(() => game.value === 'poe2' ? 'PoE2' : 'PoE1'),
       fmtDate: (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
+      // UI review 13 Dec 2026: in Match the current league the pick is the fallback theme
+      // (leagues without a theme) and league mode stays; Seasonal switches to Pick a theme
       pick (id: ThemeId) {
         a.value.theme = id
-        a.value.themeMode = 'fixed'
+        if (a.value.themeMode !== 'league') a.value.themeMode = 'fixed'
       },
       error,
       fileEl,
