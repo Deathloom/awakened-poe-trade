@@ -36,11 +36,12 @@ Status: ✅ done · ⚠️ accepted / open (reason given) · Last full review: 2
 | # | Item | Status |
 |---|------|--------|
 | 3.1 | No secrets in the repo or in the installer | ✅ |
-| 3.2 | GitHub sign-in token kept by the OS (Windows Credential Manager), not in config files or logs | ✅ |
+| 3.2 | GitHub and Discord sign-in tokens kept by the OS (Windows Credential Manager), not in config files or logs | ✅ |
 | 3.3 | Sign-ins (trade site tab, incl. Steam / Epic / Xbox / PlayStation) happen on the provider's own pages in an isolated session; Orbhoarder never reads passwords. Same rule for the planned Discord / Steam friend sign-in | ✅ |
 | 3.4 | Logs and error reports don't include tokens | ✅ (review on every new sign-in feature) |
 | 3.5 | Phone link key kept with Windows' own encryption (Electron safeStorage / DPAPI, this Windows user only); plain file only where the OS offers none | ✅ `remote-key.ts`, `remote-key-store.ts` |
 | 3.6 | Diagnostics zip (N4, Settings → Tools): this PC only (tools channel refused from phones); written only where the person picks, never sent. Log, system info, health check, settings and health-watch go through `redact` (problem-report scrub + account/player/character names, Windows user name anywhere, other `Users\<name>` folders, phone key, LAN IPs, e-mails); settings drop token/secret/session/cookie/auth keys and typed chat text; fixed entry names only | ✅ `diagnostics.ts`, `tools.ts` `saveDiagnostics` |
+| 3.7 | Private build sharing (#576): builds encrypted on the PC (AES-256-GCM, account/id/key version as additional data); keys shared with hybrid X25519 + ML-KEM-768 via HKDF-SHA256; request notes bound to the asker's key; key check codes; Remove rotates the vault key; keys stored only with safeStorage (DPAPI), else memory only; scrypt recovery code for the key backup; local gateway on 127.0.0.1 with a random secret path; service sees ciphertext and HMAC account codes only. Details and known limits: [SECURITY.md](./SECURITY.md#private-build-sharing) | ✅ `vault-crypto.ts`, `private-vault.ts`, `private-gateway.ts`, `private-key-store.ts`, `worker/src/v2/` |
 
 ## 4. Input validation (ASVS V5)
 
@@ -69,6 +70,7 @@ Status: ✅ done · ⚠️ accepted / open (reason given) · Last full review: 2
 | 6.3 | Workflow inputs passed via `env`, never pasted into scripts (injection) | ✅ `release.yml` |
 | 6.5 | Orbhoarder's Path of Building comes from a pinned commit of the PoB fork (`main/src/pob/pob-pin.ts`), every file checked against that commit's manifest (SHA-1) and the source prefix; a push to the PoB fork reaches players only after a PR here moves the pin | ✅ `PobDownload.ts`, `pob-pin.yml` |
 | 6.4 | Windows code signing | ⚠️ not signed (costs money; SmartScreen warns on first install). Each installer has a build provenance attestation (#173: `gh attestation verify <file> -R Deathloom/awakened-poe-trade`); stable only from master. Free option to look at: SignPath Foundation (open-source signing). |
+| 6.6 | Updates install only with a valid Ed25519 signature over version + installer SHA-512 (`.sig` release asset); the Release workflow checks the signing key against the app's public key first and won't publish without the signature (#576) | ✅ `update-signature.ts`, `release.yml` |
 
 ## 7. Supply chain (OpenSSF Scorecard)
 
@@ -79,6 +81,7 @@ Status: ✅ done · ⚠️ accepted / open (reason given) · Last full review: 2
 | 7.3 | Dependabot alerts and updates on | ✅ |
 | 7.4 | Branch protection on master (ruleset "protect master") | ✅ |
 | 7.5 | Lockfiles committed; CI uses `npm ci` | ✅ |
+| 7.6 | Exact dependency versions (`save-exact`); CI fails on high/critical advisories in shipped dependencies (`npm audit --omit=dev --audit-level=high`) | ✅ (#576) |
 
 ## 8. Accepted advisories (build tools only, nothing shipped)
 
