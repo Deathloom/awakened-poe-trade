@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.110] - 2026-12-13
+
 ### Changed
 - Help and Friends tab: the build sharing text now says who can read your builds with private sharing and with GitHub, and that the friends' trade board isn't encrypted. New PRIVACY.md and SECURITY.md pages on GitHub say what the app collects, sends and stores, how builds are encrypted and updates are checked, the known limits, and how to report a vulnerability; the README links them.
 - PoE2 Build Planner export: passives now come in the order you allocated them in Path of Building, each with the guide sites' "Allocation Step / Next node" text, plus the attribute and option you picked and the variant's level range (for example Maps 65-100). A guide's .build file opened with "Open Build Planner file…" keeps all of this, so it exports again unchanged. Path of Building (PoE2) updates itself on first start.
