@@ -1,0 +1,8 @@
+{
+  "name": "conquerors-pdat",
+  "private": true,
+  "description": "CI only: the table reader the Conquerors data workflow installs (npm ci). Not part of the app.",
+  "dependencies": {
+    "pathofexile-dat": "16.1.1"
+  }
+}

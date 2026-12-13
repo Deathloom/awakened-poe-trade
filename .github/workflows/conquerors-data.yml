@@ -37,7 +37,7 @@ jobs:
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       with:
-        ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref_name }}
+        ref: ${{ (github.event_name == 'schedule' || github.ref_name == 'master') && 'dev' || github.ref_name }}
         persist-credentials: false
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
       with:
@@ -47,8 +47,10 @@ jobs:
       env:
         PATCH_IN: ${{ github.event.inputs.patch }}
       run: |
+        # pinned with hashes in tools/conquerors-pdat/package-lock.json
         mkdir -p "$RUNNER_TEMP/pdat"
-        npm install --prefix "$RUNNER_TEMP/pdat" --ignore-scripts --no-audit --no-fund pathofexile-dat@16.1.1
+        cp tools/conquerors-pdat/package.json tools/conquerors-pdat/package-lock.json "$RUNNER_TEMP/pdat/"
+        npm ci --prefix "$RUNNER_TEMP/pdat" --ignore-scripts --no-audit --no-fund
         PATCH="$PATCH_IN"
         [ -n "$PATCH" ] || PATCH=$(curl -sfL https://raw.githubusercontent.com/repoe-fork/poe2/master/version.txt | tr -d '[:space:]')
         echo "$PATCH" | grep -Eq '^[0-9]+(\.[0-9]+){3,4}$' || { echo "Bad patch version '$PATCH'"; exit 1; }
@@ -80,7 +82,7 @@ jobs:
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       with:
-        ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref_name }}
+        ref: ${{ (github.event_name == 'schedule' || github.ref_name == 'master') && 'dev' || github.ref_name }}
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: conquerors-json
@@ -97,7 +99,8 @@ jobs:
         git config user.name "github-actions[bot]"
         git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
         git commit -m "Conquerors data: PoE2 patch $PATCH"
-        if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF_NAME" != "dev" ]; then
+        # a hand run on a work branch commits there; master and dev only ever get a PR
+        if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF_NAME" != "dev" ] && [ "$GITHUB_REF_NAME" != "master" ]; then
           git push origin "HEAD:$GITHUB_REF_NAME"; exit 0
         fi
         BRANCH="conquerors-data/$(date -u +%Y-%m-%d)"
