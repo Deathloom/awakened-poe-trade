@@ -262,7 +262,7 @@
     "download_disabled": "You have disabled automatic updates download"
   },
   "widget_menu": {
-    "add": "add widget\u2026",
+    "add": "Add a widget\u2026",
     "always_show": "Show button for active widgets",
     "price_check": "Price check (Ctrl + V)"
   },
