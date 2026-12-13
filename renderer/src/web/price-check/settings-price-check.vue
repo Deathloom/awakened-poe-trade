@@ -135,7 +135,10 @@ export default defineComponent({
       showCursor: configModelValue(() => configWidget.value, 'showCursor'),
       builtinBrowser: configModelValue(() => configWidget.value, 'builtinBrowser'),
       instantCard: configModelValue(() => configWidget.value, 'instantCard'),
-      claudeLink: configModelValue(() => configWidget.value, 'claudeLink'),
+      claudeLink: computed({
+        get: () => configWidget.value.claudeLink === true,
+        set: (on: boolean) => { configWidget.value.claudeLink = on }
+      }),
       requestPricePrediction: configModelValue(() => configWidget.value, 'requestPricePrediction'),
       collapseListings: configModelValue(() => configWidget.value, 'collapseListings'),
       hotkeyQuick: computed(() => configWidget.value.hotkey
