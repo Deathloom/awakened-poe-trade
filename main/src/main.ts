@@ -283,6 +283,7 @@ app.on('ready', async () => {
   }
   pob2.beforeReplace = () => { if (pobImpact.isPoe2()) pobImpact.stop() }
   pob2.onReady = () => { if (pobImpact.isPoe2()) pobImpact.refreshDefaults() }
+  pob2.onHelperInstalled = () => { if (pobImpact.isPoe2()) pobSync.configure(true) }
   let currentGame = asGame(undefined)
   pobImpact.installStatus = () => pobImpact.pobDir() ? null : pobInstaller.statusText()
   tray.pobStatus = () => pobImpact.pobDir() ? null : pobInstaller.statusText()
@@ -307,7 +308,7 @@ app.on('ready', async () => {
   setInterval(checkPob, 30_000)
   pobInstaller.onChanged = () => {
     pobImpact.refreshPob()
-    pobSync.configure()
+    pobSync.configure(true)
   }
   let pobInstallStarted = false
   // Deathloom fork: downloads only from the build sites PobImport allows (also after
