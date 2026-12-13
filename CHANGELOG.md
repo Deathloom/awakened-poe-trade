@@ -85,6 +85,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Build sharing (PoE1 + PoE2): after Orbhoarder updates its Path of Building, the Build sharing panel reads the new version straight away, so **Use Discord instead** shows without restarting Orbhoarder. (#560)
 - Build sharing (PoE2): uses Path of Building (PoE2) instead of PoE1's Path of Building, so **Use Discord instead** shows in PoE2 and the panel no longer warns that Orbhoarder and Path of Building use different builds folders when they don't. (#561)
 - Settings → Path of Building: one card each for **Path of Building (PoE1)** and **Path of Building (PoE2)**, with the same rows in the same order (folder, builds folder, player folder, copy builds, open a build, Build Planner files); a row only one game has says so. Build sharing: with no Builds folder setting, Orbhoarder now reads builds where Path of Building syncs them, and a folder warning only shows for a setting you made, naming that exact field. Build panel: the header shows PoE1 or PoE2, the menu reads the same for both games, and PoE2's import box looks and sits like PoE1's. (#562)
+- Screens (PoE1 + PoE2): every "go to" hint names the real tab; Lab helper in Levelling → Lab layouts (PoE1); grouped, game-tagged cheat sheets; no Craft of Exile, dust or map check on PoE2 items; **Switch build** and **Passives** in the build view; Rune planner only in PoE2; **Open Build sharing** buttons where you need to sign in; PoE2 map cost now saves per game. (#565)
 
 ## [1.0.108] - 2026-12-04
 
