@@ -49,14 +49,14 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Keys',
     pages: [
       { id: 'hotkeys', component: SettingsHotkeys, src: './hotkeys.vue', keywords: 'keys shortcut keyboard ctrl alt shift space price check hotkey item info wiki poedb poe2db craft of exile find in stash overlay key panel keys app keys jump to anything scan delve grid' },
-      { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro chat buttons copy send trade companion /hideout /exit' },
+      { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro chat buttons copy send whispers and ledger trade companion /hideout /exit' },
       { id: 'debug', component: SettingsDebug, src: './debug.vue', keywords: 'debug log developer key press record hotkey not working' }
     ]
   },
   {
     title: 'Look and panels',
     pages: [
-      { id: 'appearance', component: SettingsAppearance, src: './appearance.vue', keywords: 'theme colour color font text size background accessibility colour-blind contrast look' },
+      { id: 'appearance', component: SettingsAppearance, src: './appearance.vue', keywords: 'theme colour color font text size background accessibility colour-blind contrast look league theme league themes poe1 themes poe2 themes classic themes seasonal' },
       { id: 'panels', component: SettingsPanels, src: './panels.vue', keywords: 'where panels show overlay in game hud window all tab layout presets positions monitor resolution reset pinned click through cards over the game zone cheat sheet death recap level-up card' }
     ]
   },

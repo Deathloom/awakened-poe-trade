@@ -49,7 +49,7 @@ export const LEVELLING_TABS = [
 export const MAPPING_TABS = [
   { id: 'atlas', label: PANEL_NAMES.atlas, icon: 'fa-globe', title: 'Your atlas tree builds: step along one, edit and share', poe1Only: true },
   { id: 'session', label: PANEL_NAMES.session, icon: 'fa-stopwatch', title: 'Map timer, maps run and loot this session', titlePoe2: 'Waystone timer, maps run and loot this session' },
-  { id: 'mods', label: 'Map mods', icon: 'fa-skull-crossbones', title: 'Map mods to colour in the map check (the same as Settings → Maps)', poe1Only: true },
+  { id: 'mods', label: 'Map mods', icon: 'fa-skull-crossbones', title: 'Map mods to colour in the map check (the same as Settings → Map mods)', poe1Only: true },
   // UI review 13 Dec 2026: one name, Farming (the Profit panel and Dashboard use it too);
   // this one also shows the Strategy advisor's Top 3, which the hover text says
   { id: 'farm', label: 'Farming', icon: 'fa-seedling', title: "Profit per map and per hour, by strategy or league mechanic, under the Strategy advisor's Top 3 right now" },
@@ -90,7 +90,7 @@ export const TRADE_TABS = [
 ] as const satisfies readonly SubTabDef[]
 
 export const FRIENDS_TABS = [
-  { id: 'board', label: PANEL_NAMES.board, icon: 'fa-people-carry', title: "Friends' trade board: give away, sell to and ask your group" },
+  { id: 'board', label: PANEL_NAMES.board, icon: 'fa-people-carry', title: 'Trade board: give away, sell to and ask your group' },
   { id: 'sharing', label: 'Build sharing', icon: 'fa-cloud', title: 'Share builds with your group, PoE1 and PoE2 (sign in with Discord or GitHub)' },
   // N13: one line per thing your group did
   // N12, N14: race card and friends' Shopping lists (opt-in, through build sharing)
@@ -101,13 +101,13 @@ export const FRIENDS_TABS = [
 ] as const satisfies readonly SubTabDef[]
 
 export const REFERENCE_TABS = [
-  { id: 'sheets', label: PANEL_NAMES.cheats, icon: 'fa-book', title: 'League mechanics: Covens, Betrayal, Heist, Delve, Sanctum, map mechanics', titlePoe2: 'PoE2: ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss and the atlas' },
+  { id: 'sheets', label: PANEL_NAMES.cheats, icon: 'fa-book', title: 'League mechanics: Covens of Umbra, Betrayal, Heist, Delve, Sanctum, Incursion and Temple, Labyrinth, Endgame bosses, Map mechanics', titlePoe2: 'PoE2: ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss and the atlas' },
   { id: 'recipes', label: 'Recipes', icon: 'fa-balance-scale', title: 'Vendor recipes and the campaign bench recipes', poe1Only: true },
   // wave R: every league planner in one place (id kept so saved places stay). UI review
   // 13 Dec 2026: "This league" (was "League", too close to League race and League goals)
   { id: 'tracking', label: 'This league', icon: 'fa-flag', title: 'Thread planner, Viscera, Temple, Wombgifts, Challenges, league checklist and league recap', titlePoe2: 'League recap (the PoE1 planners have no PoE2 counterpart)' },
   // N18: every toast and callout of the last 7 days in one list
-  { id: 'alerts', label: 'Recent alerts', icon: 'fa-bell', title: 'Recent alerts: trade whispers, price alerts, map warnings, PoB problems, friends\' board matches, patch notes' },
+  { id: 'alerts', label: 'Recent alerts', icon: 'fa-history', title: 'Recent alerts: trade whispers, price alerts, map warnings, PoB problems, friends\' board matches, patch notes' },
   { id: 'help', label: 'Help', icon: 'fa-question-circle', title: 'How to use Orbhoarder, where to get a build, FAQ' }
 ] as const satisfies readonly SubTabDef[]
 

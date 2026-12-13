@@ -1,7 +1,7 @@
 // Deathloom fork: patch notes state shared by every window (localStorage +
 // storage events), and the watcher the overlay window runs (main.ts). One
 // request to GGG's public Patch Notes forum page every 30 minutes, only while
-// Orbhoarder runs, off with Settings → General. 11 Dec 2026: per game (PoE2
+// Orbhoarder runs, off with Settings → Turn tools on/off → Patch notes check. 11 Dec 2026: per game (PoE2
 // reads GGG's PoE2 patch notes forum and keeps its own state).
 import { computed, shallowRef, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
@@ -34,8 +34,11 @@ window.addEventListener('storage', (e) => {
   for (const g of GAMES) if (e.key === keyOf(g)) states[g].value = read(g)
 })
 
+// UI review 13 Dec 2026: only Turn tools on/off → Patch notes check switches it off. The old
+// pob.patchNotesAlert (General) moves over on load and is ignored here, so a restored old
+// backup can't turn the check off with no switch to turn it back on.
 export function patchNotesOn (): boolean {
-  return AppConfig().pob?.patchNotesAlert !== false
+  return moduleEnabled('patch')
 }
 
 // the player opened the newest notes (of the game being played)

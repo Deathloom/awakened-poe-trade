@@ -152,7 +152,7 @@
               </tr>
             </table>
             <div class="text-gray-500 text-sm mb-2">More choices (which panels show in the overlay and in the Orbhoarder window):
-              Settings → Panels → Where panels show.</div>
+              Settings → Panels and layouts → Where panels show.</div>
             <div class="text-gray-500 text-sm mb-3">"Clicks go through" means the panel can't be clicked while you play
               (press {{ overlayKey }} to click it). Drag a panel by its top bar; resize it from the bottom-right corner.</div>
             <template v-if="pob.hud.guide || pob.hud.trades || pob.hud.gear">
@@ -200,7 +200,7 @@
                 panel (Watched) then shows its 7-day trend plus prices Orbhoarder records while it runs. Nothing to set up.</div>
             </div>
             <div class="mb-3">
-              <div class="mb-1"><i class="fas fa-people-carry mr-1" />Friends' trade board</div>
+              <div class="mb-1"><i class="fas fa-people-carry mr-1" />Trade board</div>
               <div class="text-gray-400 text-sm">Give away, sell to and ask your group (Friends → Trade board in the window, overlay menu).
                 Uses your build sharing sign-in from the first step. Optional hotkey to post the hovered item:</div>
               <hotkey-input :modelValue="pob.boardPostKey ?? null" class="w-48 mt-1" @update:modelValue="v => { pob.boardPostKey = v }" />

@@ -18,7 +18,7 @@
         <div v-if="hidden" class="text-sm text-gray-500 mb-2">{{ hidden }} older update{{ hidden === 1 ? '' : 's' }} not shown.</div>
       </div>
       <div class="px-3 py-2 border-t border-gray-700 flex items-center">
-        <span class="text-xs text-gray-500">Settings → What's new shows this again.</span>
+        <span class="text-xs text-gray-500">Settings → About → What's new shows this again.</span>
         <PatchNotesLink class="ml-2 text-xs" />
         <button class="ml-auto px-3 rounded bg-gray-700 hover:bg-gray-600" @click="close">Got it</button>
       </div>
@@ -31,7 +31,7 @@ import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
 import { changesSince, compareVersions, isTestVersion, parseChangelog, renderMarkdown, type ChangelogVersion } from './changelog'
-import { whatsNewRequested } from './whats-new-state'
+import { whatsNewOpen, whatsNewRequested } from './whats-new-state'
 import PatchNotesLink from '../patch-notes/PatchNotesLink.vue'
 
 // active: the window is showing (overlay: Shift+Space open; Orbhoarder window: always)
@@ -71,7 +71,7 @@ function check () {
 }
 watch([() => props.active, current], check, { immediate: true })
 
-// Settings → What's new
+// Settings → About → What's new
 watch(whatsNewRequested, (n, before) => {
   if (n === before) return
   versions.value = parseChangelog(undefined, current.value).slice(0, 5)
@@ -89,5 +89,10 @@ const onStorage = (e: StorageEvent) => {
   if (e.key === KEY && shown.value && e.newValue && compareVersions(e.newValue, current.value) >= 0 && whatsNewRequested.value === 0) shown.value = false
 }
 window.addEventListener('storage', onStorage)
-onUnmounted(() => window.removeEventListener('storage', onStorage))
+// first-time tips wait while this is open (FirstTimeHint.vue)
+watch(shown, (on) => { whatsNewOpen.value = on }, { immediate: true })
+onUnmounted(() => {
+  window.removeEventListener('storage', onStorage)
+  whatsNewOpen.value = false
+})
 </script>

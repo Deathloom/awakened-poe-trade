@@ -7,7 +7,7 @@
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-2 py-1">
       <div v-if="!feed.length" class="text-gray-500 py-2">
-        Nothing yet. Posts on the friends' trade board and builds that a Pull (Friends → Build sharing) brings in show
+        Nothing yet. Posts on the Trade board and builds that a Pull (Friends → Build sharing) brings in show
         up here. Sign in under Build sharing (Discord or GitHub) to see your group.
         <button class="ui-btn ml-1" @click="setSub('friends', 'sharing')"><i class="fas fa-cloud" />Open Build sharing</button>
       </div>

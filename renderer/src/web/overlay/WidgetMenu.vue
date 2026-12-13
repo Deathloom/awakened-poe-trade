@@ -17,7 +17,7 @@
           </template>
           <template #content>
             <div class="flex flex-col justify-center text-base">
-              <div class="text-gray-600 text-sm px-1 select-none whitespace-nowrap">{{ sentence(t(':add')) }}</div>
+              <div class="text-gray-600 text-sm px-1 select-none whitespace-nowrap">{{ t(':add') }}</div>
               <button v-for="spec in instantiableWidgets" :key="spec.type"
                 class="text-left hover:bg-gray-400 rounded px-1 whitespace-nowrap"
                 @click="createOfType(spec.type)">{{ t(spec.trNameKey ?? spec.type) }}</button>
@@ -50,8 +50,8 @@
         <button class="mt-2 px-2 rounded bg-gray-700 hover:bg-gray-600 text-gray-100" @click="openFullHelp">
           <i class="fas fa-book mr-1"></i>Full help, FAQ and where to get a build (Orbhoarder window)</button>
       </div>
-      <!-- UI review 13 Dec 2026: first-time tip (once) -->
-      <FirstTimeHint id="overlay-menu" target="open-window" />
+      <!-- UI review 13 Dec 2026: first-time tip (once), only while the overlay is up (it sits on the page's top layer) -->
+      <FirstTimeHint v-if="overlayActive" id="overlay-menu" target="open-window" />
       <div v-if="isEditing" class="text-gray-100 px-2 pb-1 whitespace-nowrap">
         <ui-toggle v-model="config.alwaysShow">{{ t(':always_show') }}</ui-toggle>
       </div>
@@ -81,11 +81,6 @@ import { AppConfig } from '@/web/Config'
 import { POE1_ONLY_WIDGETS } from '@ipc/game'
 import type { PriceCheckWidget } from './widgets'
 import { PANEL_NAMES, WIDGET_PANEL, panelHint, widgetOrder, type NamedPanel } from '@/web/desktop/panel-names'
-
-// UI review 13 Dec 2026: sentence case for the translated "add widget…" heading
-function sentence (s: string): string {
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s
-}
 
 // Deathloom fork: names for the icon-only buttons (shown on hover)
 function hintFor (type: string): string | undefined {
@@ -180,14 +175,17 @@ export default defineComponent({
       }
     })
 
+    // the tip is drawn on the page's top layer, so it would float over the game while the overlay is hidden
+    const overlayActive = computed(() => wm.active.value)
+
     return {
       t,
+      overlayActive,
       showHelp,
       openFullHelp,
       openErrorLog,
       openWindow,
       pastePlaceholder,
-      sentence,
       help,
       widgets,
       instantiableWidgets: computed(() => {

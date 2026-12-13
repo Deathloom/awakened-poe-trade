@@ -71,7 +71,7 @@
     <!-- Trade (whispers, search, trade site): kept alive once opened, so the trade
          site stays signed in and keeps its page -->
     <div v-if="tradeOpened" v-show="view === 'trade'" class="flex-1 min-h-0 p-2">
-      <TradeBody />
+      <TradeBody :active="view === 'trade'" />
     </div>
     <!-- Levelling (guide, Lab): kept once opened so the Lab page (poelab.com) stays
          alive like the Trade site; the guide itself only runs while it's shown -->

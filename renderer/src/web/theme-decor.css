@@ -202,10 +202,13 @@ html.lg-readable .guide-task::before { color: rgb(var(--g-400)); }
 html.lg-style-hoard { --field-bg: #0a0b09; }
 html.lg-style-hoard:not(.desktop) .widget-default-style,
 html.desktop.lg-style-hoard :is(.lg-panel, .lg-view:not(.lg-all) > *) {
-  position: relative;
   border-radius: calc(.125rem * var(--round, 1));
   box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .34), 0 2px 12px rgb(0 0 0 / .6);
 }
+/* the frame layer needs a positioned panel; one already placed with .absolute or
+   .fixed (Tailwind, e.g. the tree over the game) keeps its own position */
+html.lg-style-hoard:not(.desktop) .widget-default-style:not(.absolute, .fixed),
+html.desktop.lg-style-hoard :is(.lg-panel, .lg-view:not(.lg-all) > *) { position: relative; }
 /* studs and the top hairline sit on a layer above the panel's content, so the
    content's own backgrounds can't hide them; clicks go through */
 html.lg-style-hoard:not(.desktop) .widget-default-style::after,
@@ -321,10 +324,13 @@ html.lg-motion-full.lg-style-hoard .lg-tab-active {
 html.lg-style-relic { --field-bg: var(--t-ground); }
 html.lg-style-relic:not(.desktop) .widget-default-style,
 html.desktop.lg-style-relic :is(.lg-panel, .lg-view:not(.lg-all) > *) {
-  position: relative;
   border-radius: calc(.25rem * var(--round, 1));
   box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .45), 0 2px 14px rgb(0 0 0 / .55);
 }
+/* the frame layer needs a positioned panel; one already placed with .absolute or
+   .fixed (Tailwind, e.g. the tree over the game) keeps its own position */
+html.lg-style-relic:not(.desktop) .widget-default-style:not(.absolute, .fixed),
+html.desktop.lg-style-relic :is(.lg-panel, .lg-view:not(.lg-all) > *) { position: relative; }
 html.desktop.lg-style-relic .lg-view:not(.lg-all) > * { background-color: rgb(var(--g-900) / var(--panel-alpha, 1)); }
 html.desktop.lg-style-relic .lg-panel { background-color: rgb(var(--g-900) / var(--panel-alpha, 1)); padding: 2px; }
 /* frame marks: a layer above the content (so content backgrounds can't hide them); clicks go through */

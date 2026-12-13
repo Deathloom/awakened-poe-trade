@@ -25,8 +25,8 @@ export interface AllPanelDef {
 // keeps its place), so it lives on its own tab. In the order of the window's tabs.
 export const ALL_PANELS: AllPanelDef[] = [
   { id: 'guide', label: PANEL_NAMES.guide, icon: 'fa-route', settingsKey: 'guide' },
-  { id: 'pace', label: 'Pace log', icon: 'fa-flag-checkered', poe1Only: true },
-  { id: 'lab', label: 'Lab trials', icon: 'fa-dungeon', poe1Only: true },
+  { id: 'pace', label: 'Levelling pace', icon: 'fa-flag-checkered', poe1Only: true },
+  { id: 'lab', label: 'Labyrinth', icon: 'fa-dungeon', poe1Only: true },
   { id: 'bench', label: 'Bench recipes', icon: 'fa-hammer', poe1Only: true },
   { id: 'atlas', label: PANEL_NAMES.atlas, icon: 'fa-globe', settingsKey: 'atlas', poe1Only: true },
   { id: 'session', label: PANEL_NAMES.session, icon: 'fa-stopwatch', settingsKey: 'session' },
@@ -78,7 +78,7 @@ export interface AllLayout { v: 1, cols: LayoutCol[] }
 
 export type PresetId = 'levelling' | 'mapping' | 'trader'
 export const PRESETS: ReadonlyArray<{ id: PresetId, label: string, title: string }> = [
-  { id: 'levelling', label: 'Levelling', title: 'Levelling guide big, tree map, Build progress, Pace log, Lab trials and bench recipes (PoE1), Whispers and ledger and cheat sheets' },
+  { id: 'levelling', label: 'Levelling', title: 'Levelling guide big, tree map, Build progress, Levelling pace, Labyrinth and bench recipes (PoE1), Whispers and ledger and cheat sheets' },
   { id: 'mapping', label: 'Mapping', title: 'Gear, gems and tree and the tree map; This session, Map mods (PoE2: Boss readiness) and Farming; Atlas tree (PoE2: Build progress), cheat sheets and price alerts' },
   { id: 'trader', label: 'Trader', title: 'Whispers and ledger, price alerts, Market search, Market and Bulk sell' }
 ]

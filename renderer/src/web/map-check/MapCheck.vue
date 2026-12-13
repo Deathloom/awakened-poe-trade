@@ -21,7 +21,7 @@
       Checked against <b class="text-gray-300">{{ buildName }}</b><template v-if="traitsLine"> ({{ traitsLine }})</template>:
       <i class="fas fa-hammer text-red-400" /> = dangerous for this build (hover a mod for why) ·
       greyed = fine for it or no build-specific rule. Mods dangerous for every build and your own colours stay as they are. Uses the stats PoB saved in the build file.
-      Turn off in Settings → Maps.
+      Turn off in Settings → Map mods.
     </div>
     <FullscreenImage v-if="image"
       :class="$style.screenshot" :src="image" />

@@ -24,7 +24,7 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
     text: 'Over the game, press {priceKey} twice on a map: its mods in your colours, and the ones dangerous for your build.',
     poe2: 'Over the game, press {priceKey} twice on a waystone: the mods dangerous for your build, and what your log says it earns.'
   },
-  'tab:build': { text: 'To keep Gear, gems and tree or the Tree map over the game while you play, switch it on under In game in Settings → Panels → Where panels show.' },
+  'tab:build': { text: 'To keep Gear, gems and tree or the Tree map over the game while you play, switch it on under In game in Settings → Panels and layouts → Where panels show.' },
   'tab:craft': {
     text: "A gear row's ⋯ menu on the Build tab has Craft it: it opens that item here with a step-by-step plan.",
     poe2: 'The PoE2 simulator follows PoE2 rules: no Alteration, a Chaos Orb swaps one mod, and desecration.'
@@ -34,7 +34,7 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
     poe2: 'Press the star next to an item in All prices (on the right) to watch it here. The bell on a row sets a price alert.'
   },
   'tab:profit': { text: 'Strategy advisor: Start run sets Farming to that strategy, so your maps count towards it.' },
-  'tab:trade': { text: 'A trade whisper opens Whispers and ledger over the game by itself. To keep it in view, switch it on under In game in Settings → Panels → Where panels show.' },
+  'tab:trade': { text: 'A trade whisper opens Whispers and ledger over the game by itself. To keep it in view, switch it on under In game in Settings → Panels and layouts → Where panels show.' },
   'tab:friends': { text: "Sign in under Build sharing (Discord or GitHub) to see your group's builds, board posts and league race." },
   'tab:web': { text: 'Sign in to poe.ninja on its own page here. Orbhoarder never sees the page or your login.' },
   'tab:reference': {
@@ -45,8 +45,8 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
   // sub-tabs with a feature that is easy to miss
   'sub:build/build': { text: "Tree over the game: open the passive tree in game (P), then pick it in the overlay menu ({overlayKey}) to see your next passives on the game's own tree." },
   'sub:mapping/session': {
-    text: 'To keep the map timer in view while you play, switch This session on under In game in Settings → Panels → Where panels show.',
-    poe2: 'To keep the waystone timer in view while you play, switch This session on under In game in Settings → Panels → Where panels show.'
+    text: 'To keep the map timer in view while you play, switch This session on under In game in Settings → Panels and layouts → Where panels show.',
+    poe2: 'To keep the waystone timer in view while you play, switch This session on under In game in Settings → Panels and layouts → Where panels show.'
   },
   'sub:levelling/lab': { text: 'Trials tick by themselves from the game log; your run checklist sits next to the layouts.', poe2: null },
   'sub:trade/search': { text: "Whisper uses GGG's own buy message. Instant buyout listings open in Trade site." },

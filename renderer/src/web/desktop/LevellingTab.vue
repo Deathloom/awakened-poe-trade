@@ -3,7 +3,7 @@
        the Lab (poelab.com) that used to be its own tab: you do the lab while
        levelling. The Lab page stays alive once opened; the guide only runs while
        its sub-tab is shown. -->
-  <SubTabView view="levelling" :tabs="TABS">
+  <SubTabView view="levelling" :tabs="TABS" :active="active">
     <!-- backlog #11: level-up card over the game -->
     <template #bar>
       <label class="ml-auto flex items-center gap-x-1 text-xs text-gray-500 cursor-pointer" data-tour="level-ping"

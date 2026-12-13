@@ -1,6 +1,6 @@
 <template>
   <!-- Deathloom fork (layout review step 5): Mapping tab. Everything for a map
-       session: atlas tree, This session (map timer, loot), Map mods (Settings → Maps)
+       session: atlas tree, This session (map timer, loot), Map mods (Settings → Map mods)
        Farming and advisor (profit per hour under the advisor's Top 3; the panels' "Farming" is
        the table alone) and Loot split (wave R: was under Profit). Each is
        still a panel too (overlay, in game, All tab; Loot split in the Profit panel). -->

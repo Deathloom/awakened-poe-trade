@@ -26,10 +26,11 @@ export function requestCraft (item: PobGearItem) {
   }
   try {
     localStorage.setItem(CRAFT_REQUEST_KEY, JSON.stringify(req))
-    localStorage.setItem('deathloom.craft-tab.v1', 'craft')
   } catch {}
   window.dispatchEvent(new CustomEvent(CRAFT_REQUEST_EVENT))
-  Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'craft' } })
+  // UI review 13 Dec 2026: Craft → Crafting simulator through the window's shared sub-tab
+  // (view-route.ts; the old 'deathloom.craft-tab.v1' key is only read once, to move it over)
+  Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'craft/craft' } })
 }
 
 export function loadCraftRequest (): CraftRequest | null {

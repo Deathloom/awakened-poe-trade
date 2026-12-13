@@ -203,16 +203,16 @@ export function healthHints (samples: HealthSample[]): HealthHint[] {
 // or null. The caller makes sure it shows at most once per kind per HEALTH_WARN_GAP_MS.
 export function warnNow (s: HealthSample): { text: string, fix: string } | null {
   if (s.k === 'pob-crash') {
-    return { text: 'Path of Building stopped unexpectedly.', fix: 'Orbhoarder starts it again on the next request. Settings → Tools has hints if it keeps happening.' }
+    return { text: 'Path of Building stopped unexpectedly.', fix: 'Orbhoarder starts it again on the next request. Settings → Backup and troubleshooting has hints if it keeps happening.' }
   }
   if (s.k === 'pob-call' && s.timeout) {
-    return { text: `Path of Building didn't answer in time${s.what ? ` (${s.what})` : ''}.`, fix: 'Close the PoB desktop app if it is open. Settings → Tools has more.' }
+    return { text: `Path of Building didn't answer in time${s.what ? ` (${s.what})` : ''}.`, fix: 'Close the PoB desktop app if it is open. Settings → Backup and troubleshooting has more.' }
   }
   if (s.k === 'pob-start' && s.ok && isSlow(s)) {
-    return { text: `Path of Building took ${secs(s.ms)} to start.`, fix: 'Antivirus is the usual cause. Settings → Tools shows how to fix it.' }
+    return { text: `Path of Building took ${secs(s.ms)} to start.`, fix: 'Antivirus is the usual cause. Settings → Backup and troubleshooting shows how to fix it.' }
   }
   if (s.k === 'pob-call' && s.ok && s.ms >= 2 * slowLimitMs(s.k, s.what)) {
-    return { text: `Path of Building took ${secs(s.ms)} to answer.`, fix: 'Settings → Tools has hints.' }
+    return { text: `Path of Building took ${secs(s.ms)} to answer.`, fix: 'Settings → Backup and troubleshooting has hints.' }
   }
   return null
 }

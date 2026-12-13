@@ -141,7 +141,7 @@
       </div>
     </SettingsCard>
 
-    <!-- UI review 13 Dec 2026: first-time tips (orbhoarder.hint.* in this PC's storage) -->
+    <!-- UI review 13 Dec 2026: first-time tips (onboarding/hints.ts) -->
     <SettingsCard title="Tips" game="both" icon="fa-lightbulb">
       <div class="flex items-center gap-2">
         <button type="button" class="ui-btn" @click="showTipsAgain">Show tips again</button>
@@ -167,9 +167,7 @@ import { usePobConfig } from './pob-config'
 import { configModelValue, configProp } from './utils'
 import { AppConfig } from '@/web/Config'
 import { applyGameSwitch, isDefaultWindowTitle, type GameMode } from '@ipc/game'
-
-// first-time tips (another part of the app) keep "closed" in localStorage under this prefix
-const HINT_PREFIX = 'orbhoarder.hint.'
+import { resetHints } from '@/web/onboarding/hints'
 
 export default defineComponent({
   name: 'settings.general',
@@ -178,19 +176,12 @@ export default defineComponent({
   setup (props) {
     const { t } = useI18nNs('settings')
 
-    // UI review 13 Dec 2026: Show tips again (first-time tips keep "closed" under this prefix)
+    // UI review 13 Dec 2026: Show tips again (the same reset as Help → Show tips again)
     const tipsReset = ref(false)
     let tipsTimer: ReturnType<typeof setTimeout> | undefined
     onUnmounted(() => { clearTimeout(tipsTimer) })
     function showTipsAgain () {
-      try {
-        const keys: string[] = []
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i)
-          if (k?.startsWith(HINT_PREFIX)) keys.push(k)
-        }
-        for (const k of keys) localStorage.removeItem(k)
-      } catch {}
+      resetHints()
       tipsReset.value = true
       clearTimeout(tipsTimer)
       tipsTimer = setTimeout(() => { tipsReset.value = false }, 4000)

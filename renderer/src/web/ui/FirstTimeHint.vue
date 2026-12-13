@@ -25,6 +25,7 @@ import type { PriceCheckWidget } from '@/web/overlay/widgets'
 import { DEFAULT_PALETTE_KEY } from '@/web/palette/palette-index'
 import { tourOpen } from '@/web/onboarding/tour-state'
 import { desktopSetupShown } from '@/web/setup/setup-state'
+import { whatsNewOpen } from '@/web/whats-new/whats-new-state'
 import { currentHint, dismissHint, dropHint, fillKeys, hintFor, onHintChange, wantHint } from '@/web/onboarding/hints'
 
 const props = defineProps<{
@@ -55,7 +56,8 @@ const offChange = onHintChange(() => {
   // Show tips again: ask once more
   if (def.value && now.value !== props.id) wantHint(props.id)
 })
-const show = computed(() => Boolean(def.value) && now.value === props.id && !tourOpen.value && !desktopSetupShown.value)
+// not while the tour, the setup guide or What's new is open (they sit above it)
+const show = computed(() => Boolean(def.value) && now.value === props.id && !tourOpen.value && !desktopSetupShown.value && !whatsNewOpen.value)
 
 let shownAt = 0
 function leave (id: string) {
@@ -98,11 +100,13 @@ const boxStyle = computed(() => pos.value
   : { width: `${Math.min(W, window.innerWidth - 16)}px` })
 
 function onKey (e: KeyboardEvent) {
-  if (e.key !== 'Escape' || !show.value) return
+  // a dialog that already handled this Esc keeps it
+  if (e.key !== 'Escape' || !show.value || e.defaultPrevented) return
   e.stopPropagation()
   dismiss()
 }
-watch(show, async (on) => {
+// shown, or another tip took this place while shown (sub-tab switched): time it and place it again
+watch([show, () => props.id], async ([on]) => {
   if (!on) return
   shownAt = Date.now()
   await nextTick()

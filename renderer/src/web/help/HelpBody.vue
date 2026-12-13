@@ -42,7 +42,7 @@
 
         <section id="help-panels">
           <h2>Dashboard panels</h2>
-          <p>Edit layout → Add panel puts any of these on the Dashboard. The same names are used in the overlay menu and Settings → Panels.</p>
+          <p>Edit layout → Add panel puts any of these on the Dashboard. The same names are used in the overlay menu and Settings → Panels and layouts.</p>
           <ul>
             <li v-for="p of panels" :key="p.id"><i class="fas mr-1 text-gray-400" :class="p.icon" /><b>{{ p.label }}</b>: {{ p.text }}</li>
           </ul>
@@ -51,11 +51,11 @@
         <section>
           <h2>In game</h2>
           <ul>
-            <li><b>Panels over the game</b>: switch a panel on under <b>In game</b> in Settings → Panels → Where panels show.
+            <li><b>Panels over the game</b>: switch a panel on under <b>In game</b> in Settings → Panels and layouts → Where panels show.
               Drag them by the top bar, resize from the bottom-right corner. A panel set to click-through can't be dragged while you play: press Shift+Space first.</li>
             <li><b>Panels in the overlay</b>: the overlay menu lists them in the same order as the window's tabs. Hover a panel, click <b>Move</b> and drag one of the corner squares. A panel's hotkey pressed in game shows only that panel; Shift+Space shows the menu and every open panel.</li>
             <li><b>Post to the friends' board</b>: check an item, then Open as… → Post to friends' board (or set a Direct shortcut in Settings → Hotkeys). The board opens in the overlay with the item filled in.</li>
-            <li><b>Chat buttons</b> (Whispers and ledger, Market search, Trade board) copy the command, or send one chat message per click (Settings → Chat). Nothing is ever sent by itself.</li>
+            <li><b>Chat buttons</b> (Whispers and ledger, Market search, Trade board) copy the command, or send one chat message per click (Settings → Chat commands → Chat buttons). Nothing is ever sent by itself.</li>
             <template v-if="!poe2">
               <li><b>Fate reward values</b> (button at the bottom of the Covens cheat sheet): Fate reward types with their poe.ninja price per item, dearest first, and how many copies of a Fate pay.
                 GGG doesn't say how many items most rewards give, so the star only means "highest price per item".</li>
@@ -83,7 +83,7 @@
             <li>Moves on by itself when you enter the next zone on the route (from the game's log file). The arrows fix it by hand.</li>
             <li>Hand-ins show what to pick for your build ("take …") and what to buy after. <span class="tag">optional</span> quests can be hidden with <i class="fas fa-plus-square" />.</li>
             <li>Bandit choice comes from your PoB build's Configuration tab.</li>
-            <li><b>Labyrinth</b> (Levelling → Levelling guide, and Lab trials on the Dashboard): the 12 trials for Normal, Cruel and Merciless, ticked from the game's log (a trial-completed message in that zone, or entering that lab) or by hand with <i class="fas fa-tasks" /> Trials; labs done from Izaro's "Triumphant at last" or entering a higher lab (type it in under Trials if it's behind); and the ascendancy notables your PoB levelling tree adds over the previous tree, minus what the game log shows taken (PoB sets no order, so pick which first). The guide's trial lines get a tick too; its lab banner lists those notables only in the Orbhoarder window (where the build is loaded).</li>
+            <li><b>Labyrinth</b> (Levelling → Levelling guide, and the Labyrinth panel on the Dashboard): the 12 trials for Normal, Cruel and Merciless, ticked from the game's log (a trial-completed message in that zone, or entering that lab) or by hand with <i class="fas fa-tasks" /> Trials; labs done from Izaro's "Triumphant at last" or entering a higher lab (type it in under Trials if it's behind); and the ascendancy notables your PoB levelling tree adds over the previous tree, minus what the game log shows taken (PoB sets no order, so pick which first). The guide's trial lines get a tick too; its lab banner lists those notables only in the Orbhoarder window (where the build is loaded).</li>
 
             <li>"crafting recipe: …" lines are crafting bench recipes to pick up in that zone. Click one when you have it: it's crossed out and ticked in Reference → Recipes, which lists them all by act with the next one on your route. Ticks are by hand (the game log doesn't say) and count for all your characters, like recipes in game.</li>
           </ul>
@@ -271,9 +271,9 @@ const FAQ = computed(() => [
   { q: 'Why does Hideout not take me to the seller?', a: '/hideout name only works when the seller lets visitors in. Most sellers invite you to their party after your whisper. Instant buyout listings use GGG\'s own Travel to Hideout button on the trade site (Trade → Trade site).' },
   { q: 'Who sees what I post on the friends\' Trade board?', a: 'Only your group (the people you share builds with). Each listing is kept in the group\'s private builds repo and always shows who posted it. Only you can mark your listing done or remove it.' },
   { q: 'Do I have to sign in to the trade site?', a: 'Only for things that need your account on GGG\'s site, like Travel to Hideout for instant buyout. You sign in on GGG\'s own page inside Trade → Trade site; it stays signed in and Orbhoarder never sees the login.' },
-  { q: 'The game crashes with panels over it.', a: 'Set the game\'s Display mode to Windowed Fullscreen, and try Solid background (Settings → Panels → Show while playing). A crash on PoE 3.30 with Vulkan was fixed by switching the game\'s renderer to DirectX 12.' },
+  { q: 'The game crashes with panels over it.', a: 'Set the game\'s Display mode to Windowed Fullscreen, and try Solid background (Settings → Panels and layouts → Panels over the game). A crash on PoE 3.30 with Vulkan was fixed by switching the game\'s renderer to DirectX 12.' },
   { q: 'How do updates work?', a: 'Orbhoarder downloads updates by itself and installs them when the game isn\'t running (or click Install now in the window). Path of Building updates itself at the next start. After an update, What\'s new shows what changed.' },
-  { q: 'How do I start over?', a: 'Orbhoarder window → Settings → About → Run setup guide (or the wand button on the overlay\'s top bar). The Levelling guide\'s ↺ button starts the route again for a new character.' },
+  { q: 'How do I start over?', a: 'Orbhoarder window → Settings → About → Setup guide (or the wand button on the overlay\'s top bar). The Levelling guide\'s ↺ button starts the route again for a new character.' },
   { q: 'Where did the first-time tips go?', a: 'Each tip shows once. Reference → Help → Show tips again (or Show tips again in Jump to anything) brings them all back.' }
 ])
 </script>

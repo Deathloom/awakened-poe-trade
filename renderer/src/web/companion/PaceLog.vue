@@ -22,7 +22,7 @@
       <b>Reached</b> is the campaign time when you first entered the act; <b>vs</b> is the difference to the run you compare with
       (green: faster). Deaths are only your character's ("… has been slain"). A run is saved for each character followed from
       level 2, on this PC only (up to {{ MAX_RUNS }}: the newest, and always your best); nothing is sent anywhere.
-      Characters made before this version: <b>Rebuild from game log</b> (just above, under From the game log) fills in their levels.
+      Characters made before this version: <b>Rebuild from game log</b> (Levelling guide, under From the game log) fills in their levels.
     </div>
     <div v-if="askForget && run" class="flex items-center gap-x-2 py-1 text-gray-300">
       Forget the pace run of {{ run.name }}?

@@ -36,7 +36,7 @@ export const PANEL_HINTS: Record<NamedPanel, string> = {
   money: 'Strategy advisor, Content value, Currency counter, Gem levelling, Div card flips, Disenchant, Loot split, Farming',
   trades: 'Trade whispers and your ledger',
   search: 'Who sells an item, cheapest first',
-  board: "Give, sell and ask your group (friends' trade board)",
+  board: 'Give, sell and ask your group',
   cheats: 'League mechanics, recipes, league planners'
 }
 
