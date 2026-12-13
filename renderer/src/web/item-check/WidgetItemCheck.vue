@@ -132,8 +132,9 @@ const hintKind = computed<ToggleKind | null>(() => {
   return null
 })
 
+// the PoE1 map check (Map mods colours, Heist, Expedition): never in PoE2 (UI review 13 Dec 2026)
 const isMapLike = computed(() => {
-  if (!item.value) return false
+  if (!item.value || AppConfig().game === 'poe2') return false
   const { category, rarity, info: { refName } } = item.value
   return (
     (category === ItemCategory.Map && rarity !== ItemRarity.Unique) ||

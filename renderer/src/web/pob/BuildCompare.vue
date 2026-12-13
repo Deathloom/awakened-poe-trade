@@ -19,7 +19,7 @@
           <option v-for="p of f.builds" :key="p" :value="`@${f.player}|${p}`">{{ label(p) }}</option>
         </optgroup>
       </select>
-      <button class="ui-btn ui-btn-quiet" title="Swap left and right" @click="[pathA, pathB] = [pathB, pathA]"><i class="fas fa-exchange-alt" /></button>
+      <button class="ui-btn ui-btn-quiet" title="Swap left and right" aria-label="Swap left and right" @click="[pathA, pathB] = [pathB, pathA]"><i class="fas fa-exchange-alt" /></button>
       <button class="px-2 rounded bg-gray-600 hover:bg-gray-500 disabled:opacity-50" :disabled="busy || !pathA || !pathB || pathA === pathB" @click="run">
         <i v-if="busy" class="fas fa-spinner fa-spin mr-1" />Compare</button>
     </div>

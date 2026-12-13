@@ -9,9 +9,10 @@
         your builds, with the next Push. Turning it off removes the file again.
       </div>
       <div v-if="!files.available" class="text-yellow-300">
-        Set up Friends → Build sharing first (sign in, pick your player folder): sharing uses the same folder.</div>
+        Set up Friends → Build sharing first (sign in with Discord or GitHub, pick your player folder): sharing uses the same folder.
+        <button class="ui-btn ml-1" @click="setSub('friends', 'sharing')"><i class="fas fa-cloud" />Open Build sharing</button></div>
       <div class="flex flex-wrap gap-x-6 gap-y-1">
-        <label class="flex items-center gap-1"><input type="checkbox" :checked="share.race" :disabled="!files.available" @change="setGroupShare({ race: ($event.target as HTMLInputElement).checked })">Share my race card</label>
+        <label class="flex items-center gap-1"><input type="checkbox" :checked="share.race" :disabled="!files.available" @change="setGroupShare({ race: ($event.target as HTMLInputElement).checked })">Share my league race card</label>
         <label class="flex items-center gap-1"><input type="checkbox" :checked="share.shopping" :disabled="!files.available" @change="setGroupShare({ shopping: ($event.target as HTMLInputElement).checked })">Share my Shopping list</label>
         <label class="flex items-center gap-1" title="Totals of your last 7 days of farming: maps, hours, profit, best strategy"><input type="checkbox" :checked="share.week" :disabled="!files.available" @change="setGroupShare({ week: ($event.target as HTMLInputElement).checked })">Share my week</label>
         <button class="ui-btn ui-btn-quiet ml-auto" title="Read the group's files again (Pull in Build sharing gets new ones)" @click="listGroupFiles"><i class="fas fa-redo mr-1" />Refresh</button>
@@ -68,7 +69,7 @@
 
       <div class="rounded bg-gray-900 p-2">
         <div class="lg-head mb-1"><i class="fas fa-flag-checkered mr-1 text-gray-500" />League race<span class="text-gray-500 text-xs font-normal ml-2">{{ league || 'any league' }}</span></div>
-        <div v-if="!race.length" class="text-gray-500 text-xs">Nobody shares a race card for this game and league yet.</div>
+        <div v-if="!race.length" class="text-gray-500 text-xs">Nobody shares a league race card for this game and league yet.</div>
         <table v-else class="w-full text-xs">
           <tr class="text-gray-500"><th class="text-left font-normal">Player</th><th class="text-left font-normal">Character</th><th class="text-right font-normal">Level</th><th class="text-right font-normal" title="Campaign time (hours:minutes)">Campaign</th><th class="text-right font-normal">Deaths</th><th class="text-right font-normal">Updated</th></tr>
           <tr v-for="(r, i) of race" :key="r.player" class="border-t border-gray-800" :class="{ 'text-yellow-300': r.own }">
@@ -105,6 +106,7 @@ import { readRace, readShopping, raceTable, groupWants, hms, readStatus, statusL
 import { Host } from '@/web/background/IPC'
 import { usePoeninja } from '@/web/background/Prices'
 import { agoText } from './friends-feed'
+import { setSub } from '../desktop/view-route'
 
 listGroupFiles()
 const files = groupFiles

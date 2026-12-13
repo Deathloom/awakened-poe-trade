@@ -25,7 +25,7 @@
         <span v-for="(it, i) of setup.items" :key="it.name" class="flex items-center gap-0.5 rounded bg-gray-900 px-1">
           <input :value="it.qty" type="number" min="1" class="w-8 bg-transparent text-right" title="How many per map" @change="setQty(i, ($event.target as HTMLInputElement).valueAsNumber)">
           <span :class="itemPrice(it.name) == null ? 'text-gray-500' : ''" :title="itemPrice(it.name) == null ? 'No poe.ninja price: not counted' : money(itemPrice(it.name)! * it.qty)">{{ it.name }}</span>
-          <button class="ui-btn ui-btn-quiet px-0.5" title="Remove" @click="removeItem(i)"><i class="fas fa-times" /></button>
+          <button class="ui-btn ui-btn-quiet px-0.5" title="Remove" aria-label="Remove" @click="removeItem(i)"><i class="fas fa-times" /></button>
         </span>
         <input v-model="newItem" list="farm-setup-items" class="w-40 bg-gray-900 rounded px-1 py-0.5" placeholder="+ scarab, fragment…" spellcheck="false" @change="addItem">
         <datalist id="farm-setup-items"><option v-for="n of itemNames" :key="n" :value="n" /></datalist>

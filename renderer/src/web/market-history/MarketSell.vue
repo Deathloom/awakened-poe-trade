@@ -49,7 +49,7 @@
         <span class="w-14 text-right" :class="r.listing ? 'text-yellow-300' : 'text-gray-600'" :title="r.listing ? `1 = ${money(r.listing.chaos)}` : 'No poe.ninja price'">
           {{ r.listing ? money(r.listing.chaos * r.qty) : '–' }}</span>
         <span class="w-24 truncate" :class="r.hint?.tone === 'sell' ? 'text-red-400' : r.hint?.tone === 'wait' ? 'text-green-400' : 'text-gray-500'">{{ r.hint?.text ?? '' }}</span>
-        <button v-if="!buy" class="ui-btn ui-btn-quiet" :disabled="!r.listing" :title="r.listing ? `Copies '${note(r.listing.chaos)}' for a premium stash tab or item note` : ''"
+        <button v-if="!buy" class="ui-btn ui-btn-quiet" :disabled="!r.listing" :title="r.listing ? `Copies '${note(r.listing.chaos)}' for a premium stash tab or item note` : ''" :aria-label="r.listing ? `Copies '${note(r.listing.chaos)}' for a premium stash tab or item note` : ''"
           @click="r.listing && copy(note(r.listing.chaos), r.key)">
           <i :class="copiedKey === r.key ? 'fas fa-check text-green-400' : 'far fa-copy'" /></button>
         <ui-menu :items="rowMenu(r)" align-right button-class="ui-btn-quiet" title="More" />

@@ -30,7 +30,7 @@
           @change="setPrice(r.key, $event)" @blur="editing = null">
         <button v-else class="text-sm text-right w-16 shrink-0 truncate" title="Click to type your own price of one"
           @click="editing = r.key">{{ worth(r) }}</button>
-        <button class="text-gray-500 hover:text-gray-200 px-1" title="Remove" @click="remove(r.key)"><i class="fas fa-times" /></button>
+        <button class="text-gray-500 hover:text-gray-200 px-1" title="Remove" aria-label="Remove" @click="remove(r.key)"><i class="fas fa-times" /></button>
       </div>
     </div>
     <div class="text-xs text-gray-500 leading-snug">

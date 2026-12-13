@@ -7,8 +7,8 @@
       placeholder="Paste a PoB code or a link (pobb.in, poe.ninja, pastebin, maxroll, …)"
       @keydown.enter.prevent="importBuild" />
     <div class="flex items-center gap-x-2">
-      <button class="btn-mini" :disabled="busy || !input.trim()" @click="importBuild">Import</button>
-      <button class="btn-mini" :disabled="busy"
+      <button class="ui-btn ui-btn-primary" :disabled="busy || !input.trim()" @click="importBuild">Import</button>
+      <button class="ui-btn" :disabled="busy"
         title="A .build file from the game's Build Planner, or the .zip a Mobalytics guide's &quot;Download Build File&quot; gives"
         @click="send('importFile')">Build Planner file…</button>
       <span v-if="busy" class="text-gray-500 truncate">Path of Building (PoE2) is downloading…</span>

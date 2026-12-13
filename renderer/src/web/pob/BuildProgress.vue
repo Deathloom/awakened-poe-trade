@@ -9,7 +9,7 @@
       <span class="text-xs text-gray-400 truncate min-w-0" :title="buildTitle">{{ buildTitle }}</span>
       <span v-if="overall != null" class="ml-auto shrink-0 text-xs" :class="overall >= 100 ? 'text-green-400' : 'text-gray-300'"
         title="Tree, gems and gear count the same">{{ overall }}%</span>
-      <button class="ui-btn ui-btn-quiet shrink-0" :class="{ 'ml-auto': overall == null }" :disabled="loading" title="Reload gear from Path of Building" @click="requestGear">
+      <button class="ui-btn ui-btn-quiet shrink-0" :class="{ 'ml-auto': overall == null }" :disabled="loading" title="Reload gear from Path of Building" aria-label="Reload gear from Path of Building" @click="requestGear">
         <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
     </div>
     <div v-if="overall != null" class="h-1 bg-gray-800"><div class="h-1 bg-green-600" :style="{ width: overall + '%' }" /></div>
@@ -101,9 +101,9 @@
             <span v-if="u.impact.ehpPct" class="text-xs shrink-0" :class="u.impact.ehpPct > 0 ? 'text-green-400' : 'text-red-400'">{{ pct(u.impact.ehpPct) }} eHP</span>
             <button v-if="u.source === 'trade'" class="ml-auto text-xs text-yellow-200 shrink-0 hover:underline" :title="tradeTitle(u.item)" @click="openRareListings(u.item)">~{{ money(u.chaos) }}</button>
             <span v-else class="ml-auto text-xs text-yellow-200 shrink-0" title="Cheapest listing on poe.ninja">{{ money(u.chaos) }}</span>
-            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, false)" @click="tradeSearch(u.item, false)"><i class="fas fa-search" /></button>
-            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, true)" @click="tradeSearch(u.item, true)"><i class="fas fa-level-up-alt" /></button>
-            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="`Copy '${u.item.searchText}': press / in game, then Ctrl+V`" @click="copy(u.item.searchText, u.item.slot)">
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, false)" :aria-label="searchTitle(u.item, false)" @click="tradeSearch(u.item, false)"><i class="fas fa-search" /></button>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, true)" :aria-label="searchTitle(u.item, true)" @click="tradeSearch(u.item, true)"><i class="fas fa-level-up-alt" /></button>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="`Copy '${u.item.searchText}': press / in game, then Ctrl+V`" :aria-label="`Copy '${u.item.searchText}': press / in game, then Ctrl+V`" @click="copy(u.item.searchText, u.item.slot)">
               <i class="far" :class="copiedKey === u.item.slot ? 'fa-check' : 'fa-copy'" /></button>
           </div>
           <div v-for="u of found.unpriced" :key="u.item.slot" class="flex items-center gap-x-2 py-px">
@@ -117,8 +117,8 @@
               :title="priceErr[u.item.slot] || 'Rares: price depends on the rolls. Price looks up the 10 cheapest similar listings on the trade site (one search, normal rate limit).'"
               @click="priceSlot(u.item)"><i class="fas mr-1" :class="priceBusy.has(u.item.slot) ? 'fa-spinner fa-spin' : 'fa-tag'" />Price</button>
             <span v-else class="ml-auto text-xs text-gray-600 shrink-0" title="No poe.ninja price">–</span>
-            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, false)" @click="tradeSearch(u.item, false)"><i class="fas fa-search" /></button>
-            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, true)" @click="tradeSearch(u.item, true)"><i class="fas fa-level-up-alt" /></button>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, false)" :aria-label="searchTitle(u.item, false)" @click="tradeSearch(u.item, false)"><i class="fas fa-search" /></button>
+            <button class="ui-btn ui-btn-quiet text-xs shrink-0" :title="searchTitle(u.item, true)" :aria-label="searchTitle(u.item, true)" @click="tradeSearch(u.item, true)"><i class="fas fa-level-up-alt" /></button>
           </div>
           <div v-if="tradeErr" class="lg-sub">{{ tradeErr }}</div>
           <div v-for="u of found.unpriced.filter(x => priceErr[x.item.slot])" :key="'e' + u.item.slot" class="lg-sub">{{ u.item.label }}: {{ priceErr[u.item.slot] }}</div>
@@ -131,8 +131,8 @@
       <!-- backlog #19: best mod per slot (PoB gain of each mod the base can roll) -->
       <BestMods :items="items" :reset-key="ownedKey" />
 
-      <!-- P3: PoE2 rune / soul core planner (PoB gain per exalted) -->
-      <RunePlanner :items="items" :reset-key="ownedKey" />
+      <!-- P3: PoE2 rune / soul core planner (PoB gain per exalted); PoE2 only -->
+      <RunePlanner v-if="poe2" :items="items" :reset-key="ownedKey" />
 
       <!-- W12: Megalomaniac / Watcher's Eye / Forbidden pair finders -->
       <JewelFinders />
@@ -141,8 +141,10 @@
       <BossReadiness />
 
       <div class="px-1 text-xs text-gray-600">
-        Ticks are shared with Build → Gear (got it), Build → Gems and Levelling → Your gems. Passives come from the
-        levelling planner (game log or your level).
+        <template v-if="poe2">Gear ticks are shared with Build → Gear, gems and tree → Gear (got it), gem ticks with its Gems list.</template>
+        <template v-else>Gear ticks are shared with Build → Gear, gems and tree → Gear (got it), gem ticks with its Gems list and
+          with Your gems under Levelling → Levelling guide.</template>
+        The tree step comes from your Path of Building levelling trees: move it with the arrows on Build → Gear, gems and tree → Tree map.
       </div>
     </div>
   </div>
@@ -165,6 +167,7 @@ import RunePlanner from './RunePlanner.vue'
 import BestMods from './BestMods.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from '../companion/char-level'
 import { gameKey } from '@/web/game-storage'
+import { AppConfig } from '@/web/Config'
 import { currentPlan, planStep } from './plan-store'
 import {
   GEAR_OWNED_KEY, GEM_TICKS_KEY, gearOwnedKey, gearProgress, gemProgress, overallPercent, parseGearOwned,
@@ -172,6 +175,8 @@ import {
   cheapestUnique, impactScore, finderCandidates, sortSlotUpgrades, MAX_SLOT_CHECKS, type SlotUpgrade
 } from './build-progress'
 
+// UI review 13 Dec 2026: the rune planner and the help line differ per game
+const poe2 = computed(() => AppConfig().game === 'poe2')
 const levels = ref(loadCharLevels())
 const gemTicks = shallowRef(parseGemTicks(localStorage.getItem(GEM_TICKS_KEY)))
 const owned = shallowRef(parseGearOwned(localStorage.getItem(GEAR_OWNED_KEY)))

@@ -12,26 +12,26 @@
       <span v-if="error" class="text-red-400">{{ error }}</span>
       <span v-else-if="loading && !layout" class="text-gray-400">Loading the tree from Path of Building…</span>
       <template v-else-if="drawn">
-        <span v-if="treeTitle" class="text-gray-400" title="The tree picked in the Build tab">{{ treeTitle }}</span>
+        <span v-if="treeTitle" class="text-gray-400" title="The tree picked under Build → Gear, gems and tree → Switch build">{{ treeTitle }}</span>
         <span><i class="fas fa-circle text-cyan-300" /> next</span>
         <span><i class="fas fa-circle text-orange-400" /> to take ({{ drawn.todo }})</span>
         <tree-stepper v-if="step" :pos="step.pos" :len="step.len" @step="doStep" />
       </template>
       <span class="flex-1" />
       <button class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': aligning && !twoPoint }"
-        title="Line it up: open the passive tree in game (P), then drag this picture and turn the wheel until the rings sit on the game's passives. Click again when done."
+        title="Line it up: open the passive tree in game (P by default), then drag this picture and turn the wheel until the rings sit on the game's passives. Click again when done."
         @click="toggleAlign"><i class="fas fa-arrows-alt" />{{ aligning && !twoPoint ? 'Done' : 'Line up' }}</button>
       <button class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': twoPoint }"
         title="Line up with two clicks per passive: click a ring here, then the same passive in the game's tree; then a second one far from the first."
         :disabled="!drawn?.marks.length" @click="startTwoPoint"><i class="fas fa-crosshairs" />2 points</button>
-      <button class="ui-btn ui-btn-quiet" title="Start over: the build's passives fill the screen" @click="resetView"><i class="fas fa-expand" /></button>
-      <button class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': showHave }" title="Also show the passives you have already taken (faint green)"
+      <button class="ui-btn ui-btn-quiet" title="Start over: the build's passives fill the screen" aria-label="Start over: the build's passives fill the screen" @click="resetView"><i class="fas fa-expand" /></button>
+      <button class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': showHave }" title="Also show the passives you have already taken (faint green)" aria-label="Also show the passives you have already taken (faint green)"
         @click="showHave = !showHave"><i class="fas fa-check-circle" /></button>
       <label class="inline-flex items-center gap-1 text-gray-400" title="How see-through the drawing is">
         <i class="fas fa-adjust" /><input v-model.number="opacity" type="range" min="0.2" max="1" step="0.05" class="w-16">
       </label>
-      <button class="ui-btn ui-btn-quiet" title="Reload the build from Path of Building" :disabled="loading" @click="request"><i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
-      <button class="ui-btn ui-btn-quiet" title="Hide (hotkey in Settings → Hotkeys)" @click="wm.hide(config.wmId)"><i class="fas fa-times" /></button>
+      <button class="ui-btn ui-btn-quiet" title="Reload the build from Path of Building" aria-label="Reload the build from Path of Building" :disabled="loading" @click="request"><i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
+      <button class="ui-btn ui-btn-quiet" title="Hide (hotkey in Settings → Hotkeys)" aria-label="Hide (hotkey in Settings → Hotkeys)" @click="wm.hide(config.wmId)"><i class="fas fa-times" /></button>
       <div v-if="aligning" class="basis-full text-gray-400">{{ alignHint }}</div>
     </div>
   </div>
@@ -273,7 +273,7 @@ const twoPoint = ref(false)
 interface Pick { mark: OverlayMark, screen?: [number, number] }
 const picks = shallowRef<Pick[]>([])
 const alignHint = computed(() => {
-  if (!twoPoint.value) return 'Open the passive tree in game (P) first. Drag to move, wheel to zoom, until the rings sit on the game\'s passives. Lined up once, it stays for this screen size; if you move the game\'s tree, drag again.'
+  if (!twoPoint.value) return 'Open the passive tree in game first (P by default). Drag to move, wheel to zoom, until the rings sit on the game\'s passives. Lined up once, it stays for this screen size; if you move the game\'s tree, drag again.'
   const p = picks.value
   if (p.length === 0) return '1 of 4: click a ring on this picture (a notable or keystone is easiest).'
   if (p.length === 1 && !p[0].screen) return `2 of 4: now click ${p[0].mark.name || 'that passive'} where the game shows it.`

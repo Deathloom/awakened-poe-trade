@@ -15,7 +15,7 @@
         <span v-for="l of r.labels" :key="l" class="rounded px-1 bg-gray-800 text-green-300">{{ LABEL_TEXT[l] }}</span>
         <span class="ml-auto font-mono text-yellow-300">{{ money(r.perHour) }}/h</span>
         <span class="text-gray-500 w-14 text-right">{{ basisText(r) }}</span>
-        <button class="ui-btn ui-btn-quiet px-1" :title="startTitle(r)" @click="startRun(r)"><i class="fas fa-play" /></button>
+        <button class="ui-btn ui-btn-quiet px-1" :title="startTitle(r)" :aria-label="startTitle(r)" @click="startRun(r)"><i class="fas fa-play" /></button>
       </div>
     </div>
   </div>

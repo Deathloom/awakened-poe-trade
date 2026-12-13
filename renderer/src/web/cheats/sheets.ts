@@ -28,7 +28,7 @@ export function sectionsFor (sheet: Pick<Sheet, 'sections' | 'focuses'>, focus: 
 export const SHEETS: Sheet[] = [
   {
     id: 'covens',
-    label: 'Covens (3.30)',
+    label: 'Covens of Umbra',
     intro: 'Covens of Umbra: covenites hold rituals around cauldrons. Beat a ritual to pick a Fate for that area\'s boss; Fate-empowered bosses drop Viscera that you put on your Wickerman for a lasting buff. Pick what you\'re doing below.',
     focuses: [
       { id: 'levelling', label: 'Levelling' },
@@ -189,7 +189,8 @@ export const SHEETS: Sheet[] = [
   // N2 (30 Nov 2026): Temple and Lab, so every zone the zone card knows has a sheet
   {
     id: 'temple',
-    label: 'Temple',
+    // UI review 13 Dec 2026: not "Temple" alone, next to Reference → League → Temple planner
+    label: 'Incursion and Temple',
     intro: 'Alva\'s Incursions build the Temple of Atzoatl: what you upgrade in the past is what you find in the temple.',
     sections: [
       {
@@ -198,7 +199,7 @@ export const SHEETS: Sheet[] = [
           'Open rooms on the way to the Apex (top); the Vaal Omnitect waits there.',
           'Locus of Corruption (tier 3 Corruption room) corrupts an item twice; Doryani\'s Institute (tier 3 Lapidary Lab) does the same for a gem. Both can brick it.',
           'Tier 3 rooms with currency, gems or a full set of chests are what make a temple worth running or selling.',
-          'Room tiers, upgrade order and what a temple is worth: Reference → League → Temple.'
+          'Room tiers, upgrade order and what a temple is worth: Reference → League → Temple planner.'
         ]
       },
       {
@@ -213,7 +214,7 @@ export const SHEETS: Sheet[] = [
   },
   {
     id: 'lab',
-    label: 'Lab',
+    label: 'Labyrinth',
     intro: 'Izaro\'s Labyrinth: the first run of each difficulty gives 2 ascendancy points; later runs give an enchant and treasure.',
     sections: [
       {
@@ -229,7 +230,7 @@ export const SHEETS: Sheet[] = [
       {
         title: 'Before you go',
         lines: [
-          'You need that difficulty\'s trials done first (the Lab helper tracks them). Eternal needs the 6 trials in maps and an Offering to the Goddess.',
+          'You need that difficulty\'s trials done first (Levelling → Lab layouts tracks them). Eternal needs the 6 trials in maps and an Offering to the Goddess.',
           'Area levels: Normal 33, Cruel 55, Merciless 68, Eternal 75. Bring resistances for the level.',
           'A movement skill and some trap avoidance make runs much faster.'
         ]

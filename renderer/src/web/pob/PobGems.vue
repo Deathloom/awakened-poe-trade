@@ -17,7 +17,7 @@
           title="Gems you ticked yourself (click a gem to tick it)" @click="setSource('ticks')">my ticks</button>
         <button class="ui-btn" :class="{ 'ui-btn-on': source === 'mine', 'ui-btn-quiet': source !== 'mine' }"
           title="Your character's file in Path of Building (Import character → Items and Skills)" @click="setSource('mine')">my character</button>
-        <button class="ui-btn ui-btn-quiet" title="Read the build and your character file again" :disabled="loading" @click="request()">
+        <button class="ui-btn ui-btn-quiet" title="Read the build and your character file again" aria-label="Read the build and your character file again" :disabled="loading" @click="request()">
           <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading || me.reading.value }" /></button>
       </span>
     </div>

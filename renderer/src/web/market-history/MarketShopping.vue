@@ -3,7 +3,7 @@
   <div class="flex flex-col h-full min-h-0 text-xs">
     <div class="flex items-center gap-2 px-2 py-1 shrink-0">
       <span class="truncate text-gray-300" :title="buildName">{{ buildName || 'Build' }}<span v-if="itemSet" class="text-gray-500"> · {{ itemSet }}</span></span>
-      <button class="ui-btn ui-btn-quiet ml-auto" :disabled="loading" title="Read the build again from Path of Building" @click="request">
+      <button class="ui-btn ui-btn-quiet ml-auto" :disabled="loading" title="Read the build again from Path of Building" aria-label="Read the build again from Path of Building" @click="request">
         <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
       <ui-menu :items="listMenu" align-right button-class="ui-btn-quiet" title="More" />
     </div>
@@ -12,8 +12,8 @@
     <div v-if="lf.open" class="mx-2 mb-1 p-2 rounded border border-gray-700 bg-gray-900 shrink-0 space-y-1">
       <div class="flex items-center gap-2">
         <span class="text-gray-300">Loot filter add-on: pick your filter</span>
-        <button class="ui-btn ui-btn-quiet ml-auto" :class="{ 'ui-btn-on': lf.help }" title="How it works" @click="lf.help = !lf.help"><i class="fas fa-question" /></button>
-        <button class="ui-btn ui-btn-quiet" title="Close" @click="lf.open = false"><i class="fas fa-times" /></button>
+        <button class="ui-btn ui-btn-quiet ml-auto" :class="{ 'ui-btn-on': lf.help }" title="How it works" aria-label="How it works" @click="lf.help = !lf.help"><i class="fas fa-question" /></button>
+        <button class="ui-btn ui-btn-quiet" title="Close" aria-label="Close" @click="lf.open = false"><i class="fas fa-times" /></button>
       </div>
       <div v-if="lf.help" class="text-gray-400">
         Orbhoarder writes a new file next to your filter, <i>"your filter + Orbhoarder.filter"</i>: first a few Show blocks
@@ -67,7 +67,7 @@
             title="Look up similar listings on the trade site now (the stats the price check picks) and show the median of the 10 cheapest. One search per click, same limits as the price check."
             @click="priceRareRow(r)"><i class="fas" :class="rareBusy.has(r.key) ? 'fa-spinner fa-spin' : 'fa-tag'" />Price</button>
           <button class="ui-btn ui-btn-quiet" :title="tradeTitle(r)" @click="trade(r, false)"><i class="fas fa-search" />Trade</button>
-          <button v-if="gearOf(r)" class="ui-btn ui-btn-quiet" :title="r.kind === 'unique' ? 'Trade: the same unique with at least these rolls' : 'Trade: any base of the same kind with at least these mods'" @click="trade(r, true)"><i class="fas fa-arrow-up" /></button>
+          <button v-if="gearOf(r)" class="ui-btn ui-btn-quiet" :title="r.kind === 'unique' ? 'Trade: the same unique with at least these rolls' : 'Trade: any base of the same kind with at least these mods'" :aria-label="r.kind === 'unique' ? 'Trade: the same unique with at least these rolls' : 'Trade: any base of the same kind with at least these mods'" @click="trade(r, true)"><i class="fas fa-arrow-up" /></button>
           <ui-menu :items="rowMenu(r)" align-right button-class="ui-btn-quiet" title="More" />
         </div>
         <div v-if="tradeErr[r.key]" class="pl-12 pb-1 text-red-400">{{ tradeErr[r.key] }}</div>

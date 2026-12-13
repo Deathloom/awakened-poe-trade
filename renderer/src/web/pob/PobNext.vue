@@ -10,7 +10,7 @@
       <div class="ml-auto flex items-center gap-x-1 shrink-0">
         <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showSetup }" title="Character, level and quest points"
           @click="showSetup = !showSetup"><i class="fas fa-user-edit" />Level</button>
-        <button class="ui-btn ui-btn-quiet" :disabled="loading" title="Reload from Path of Building" @click="request">
+        <button class="ui-btn ui-btn-quiet" :disabled="loading" title="Reload from Path of Building" aria-label="Reload from Path of Building" @click="request">
           <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
       </div>
     </div>

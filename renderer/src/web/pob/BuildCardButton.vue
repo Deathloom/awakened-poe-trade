@@ -14,7 +14,7 @@
           <a class="ui-btn" :href="url!" :download="fileName"><i class="fas fa-download" />Save</a>
           <span v-if="copied" class="text-green-400">Copied: paste it in Discord</span>
           <span class="flex-1" />
-          <button class="ui-btn ui-btn-quiet" title="Close" @click="close"><i class="fas fa-times" /></button>
+          <button class="ui-btn ui-btn-quiet" title="Close" aria-label="Close" @click="close"><i class="fas fa-times" /></button>
         </div>
       </template>
     </div>

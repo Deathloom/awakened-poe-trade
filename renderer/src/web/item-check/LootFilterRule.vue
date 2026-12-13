@@ -102,7 +102,7 @@
           <div class="text-gray-400">Your edits for {{ base }}<template v-if="hit?.origin === 'filter'"> and this rule</template></div>
           <div v-for="e of mine" :key="e.id" class="flex items-center gap-2">
             <span class="flex-1 truncate">{{ e.label }} <span class="text-gray-500">· {{ editTarget(e) }}</span></span>
-            <button class="text-gray-500 hover:text-red-400" title="Remove this edit" @click="removeLfEdit(e.id)"><i class="fas fa-times" /></button>
+            <button class="text-gray-500 hover:text-red-400" title="Remove this edit" aria-label="Remove this edit" @click="removeLfEdit(e.id)"><i class="fas fa-times" /></button>
           </div>
         </div>
         <div class="px-2 py-1 flex items-center gap-2 border-t border-gray-700">

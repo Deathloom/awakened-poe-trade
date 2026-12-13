@@ -55,6 +55,11 @@ export const PLAY_SESSION_KEY = 'deathloom.play-session.v1'
 // the session before this one (summary card), and what one map costs to run
 export const LAST_SESSION_KEY = 'deathloom.play-session.last.v1'
 export const MAP_COST_KEY = 'deathloom.map-cost.v1'
+// UI review 13 Dec 2026: a storage event is for the map cost of the game being
+// played (PoE2 keeps its own, "<key>.poe2"); comparing the bare key missed PoE2's
+export function isMapCostKey (key: string | null, game?: 'poe1' | 'poe2'): boolean {
+  return key != null && key === gameKey(MAP_COST_KEY, game)
+}
 // no log line for this long: a new session starts
 const NEW_SESSION_MS = 2 * 60 * 60 * 1000
 // time between two area changes longer than this isn't counted (AFK / closed game)

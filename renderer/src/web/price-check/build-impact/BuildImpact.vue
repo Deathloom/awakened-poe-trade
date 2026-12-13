@@ -18,7 +18,7 @@
           :title="m.key === 'equipped' && !result.equipped ? (result.equippedError || 'Not available yet') : undefined"
           @click="setMode(m.key)">{{ m.label }}</button>
         <span v-if="mode === 'equipped' && equippedInfo" class="text-gray-500 truncate ml-1" :title="equippedTitle">{{ equippedTitle }}</span>
-        <button v-if="liveGearOn" class="text-gray-500 ml-auto" title="Refresh equipped gear (rate-limited)"
+        <button v-if="liveGearOn" class="text-gray-500 ml-auto" title="Refresh equipped gear (rate-limited)" aria-label="Refresh equipped gear (rate-limited)"
           :disabled="loading" @click="refreshGear"><i class="fas fa-sync-alt"></i></button>
       </div>
       <div v-if="result.equippedError" class="text-gray-500 text-sm mb-1">{{ result.equippedError }}</div>

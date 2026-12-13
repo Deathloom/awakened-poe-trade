@@ -69,37 +69,40 @@ const leagues = useLeagues()
 const current = computed(() => challengeLeague(leagues.selectedId.value, (AppConfig() as Config | null)?.leagueId))
 // Deathloom fork (PoE2 parity P2): PoE2 gets the generic part only (maps, profit in
 // exalted, trades); characters, the checklist and challenges are PoE1 tracking
-const poe2 = (AppConfig() as Config | null)?.game === 'poe2'
-const unit = poe2 ? 'ex' : 'c'
+// UI review 13 Dec 2026: follows a game switch (the card used to keep the game it opened in)
+const poe2 = computed(() => (AppConfig() as Config | null)?.game === 'poe2')
+const unit = computed(() => poe2.value ? 'ex' : 'c')
 
-// stored once on open (the card is a look back, not live; farming runs and the
-// ledger are kept per game)
-const farmRuns = loadFarmRuns()
-const ledger = loadLedger()
-const paceRuns = poe2 ? [] : loadPaceStore().runs
+// read when the card opens and again on a game switch (the card is a look back, not
+// live; farming runs and the ledger are kept per game)
+const farmRuns = computed(() => { void poe2.value; return loadFarmRuns() })
+const ledger = computed(() => { void poe2.value; return loadLedger() })
+const paceRuns = computed(() => poe2.value ? [] : loadPaceStore().runs)
 
 // the current league first, then other leagues seen in farming runs or trades
 const leagueList = computed(() => {
   const seen = new Set<string>()
   if (current.value) seen.add(current.value)
-  for (const r of farmRuns) if (r.league) seen.add(r.league)
-  for (const t of ledger) if (t.league) seen.add(t.league)
+  for (const r of farmRuns.value) if (r.league) seen.add(r.league)
+  for (const t of ledger.value) if (t.league) seen.add(t.league)
   return [...seen].slice(0, 20)
 })
 const picked = ref(current.value || leagueList.value[0] || '')
 watch(current, (l) => { if (l && !picked.value) picked.value = l })
+// a league of the other game isn't in this game's list: pick this game's current one
+watch(leagueList, (list) => { if (!list.includes(picked.value)) picked.value = current.value || list[0] || '' })
 
 const recap = computed(() => {
   const league = picked.value
   return leagueRecap({
     league,
-    farmRuns,
-    ledger,
-    paceRuns,
-    progress: poe2 ? [] : PROGRESS,
-    progressTicks: poe2 ? new Set<string>() : loadProgress(league),
-    challengesDone: poe2 ? 0 : doneCount(loadChallengeTicks(league), CHALLENGES),
-    challengesTotal: league && !poe2 ? CHALLENGE_TOTAL : 0
+    farmRuns: farmRuns.value,
+    ledger: ledger.value,
+    paceRuns: paceRuns.value,
+    progress: poe2.value ? [] : PROGRESS,
+    progressTicks: poe2.value ? new Set<string>() : loadProgress(league),
+    challengesDone: poe2.value ? 0 : doneCount(loadChallengeTicks(league), CHALLENGES),
+    challengesTotal: league && !poe2.value ? CHALLENGE_TOTAL : 0
   })
 })
 
@@ -110,12 +113,12 @@ const fmtDate = (ms: number) => new Date(ms).toLocaleDateString('en-ZA', { day: 
 const tiles = computed(() => {
   const r = recap.value
   const top = r.characters[0]
-  const maps = { label: 'Maps', value: String(r.maps), sub: r.maps ? `${fmt(r.perHour)}${unit} an hour` : undefined }
-  if (poe2) {
+  const maps = { label: 'Maps', value: String(r.maps), sub: r.maps ? `${fmt(r.perHour)}${unit.value} an hour` : undefined }
+  if (poe2.value) {
     return [
       maps,
       { label: 'Hours mapping', value: r.mapHours.toFixed(1), sub: undefined },
-      { label: 'Profit', value: `${fmt(r.profit)}${unit}`, sub: undefined },
+      { label: 'Profit', value: `${fmt(r.profit)}${unit.value}`, sub: undefined },
       { label: 'Trades', value: String(r.sales + r.purchases), sub: `${r.sales} sold` }
     ]
   }

@@ -6,7 +6,7 @@
       <i class="fas fa-bell text-yellow-300" />
       <span class="flex-1 min-w-0 text-gray-100">{{ alertText(f) }}</span>
       <span class="text-xs text-gray-500 shrink-0">{{ when(f.at) }}</span>
-      <button class="ui-btn ui-btn-quiet shrink-0" title="Dismiss (on this device only)" @click="alerts.dismiss(f.id)"><i class="fas fa-check" /></button>
+      <button class="ui-btn ui-btn-quiet shrink-0" title="Dismiss (on this device only)" aria-label="Dismiss (on this device only)" @click="alerts.dismiss(f.id)"><i class="fas fa-check" /></button>
     </div>
     <div v-if="alerts.fresh.value.length > 1" class="flex">
       <span v-if="alerts.fresh.value.length > shown.length" class="text-xs text-gray-500">+{{ alerts.fresh.value.length - shown.length }} more</span>

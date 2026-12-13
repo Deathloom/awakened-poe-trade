@@ -37,19 +37,19 @@
       <span v-else-if="alloc"><i class="fas fa-circle text-yellow-400" /> in the build</span>
       <span class="flex-1" />
       <input v-if="!compact" v-model="search" class="px-1 rounded bg-gray-800 text-gray-200 w-40" placeholder="Search nodes / stats" spellcheck="false">
-      <button v-if="alloc || live || levelPlan" class="ui-btn ui-btn-quiet" :title="levelPlan ? 'Zoom to the next passives' : 'Zoom to the passives still to take (or the build)'" @click="focusTarget"><i class="fas fa-crosshairs" /></button>
+      <button v-if="alloc || live || levelPlan" class="ui-btn ui-btn-quiet" :title="levelPlan ? 'Zoom to the next passives' : 'Zoom to the passives still to take (or the build)'" :aria-label="levelPlan ? 'Zoom to the next passives' : 'Zoom to the passives still to take (or the build)'" @click="focusTarget"><i class="fas fa-crosshairs" /></button>
       <button v-if="!compact" class="hover:text-gray-200" :class="editMode ? 'text-yellow-300' : 'text-gray-500'"
         title="Edit: click a passive to take it (with the path to it) or refund it (with what hangs off it). Saved to the build file; masteries are picked in Path of Building."
         :disabled="editBusy" @click="editMode = !editMode"><i class="fas fa-pen mr-1" />{{ editMode ? 'Editing' : 'Edit' }}</button>
       <span v-if="editError" class="text-red-400">{{ editError }}</span>
       <button v-if="hasArt" class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': artOn }"
-        title="Tree art from your Path of Building copy (off: plain background)" @click="artOn = !artOn"><i class="fas fa-image" /></button>
+        title="Tree art from your Path of Building copy (off: plain background)" aria-label="Tree art from your Path of Building copy (off: plain background)" @click="artOn = !artOn"><i class="fas fa-image" /></button>
       <button v-if="!compact && layout" class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': jewelPanel }"
         title="Jewels: a small map of the whole tree with each jewel's socket numbered, and the list (click one to zoom to it)"
         @click="jewelPanel = !jewelPanel"><i class="fas fa-gem" />{{ treeJewelList.length + clusterSubJewels.length || '' }}</button>
       <build-card-button v-if="!compact && activePath && alloc" :path="activePath" :layout="layout" />
-      <button class="ui-btn ui-btn-quiet" title="Fit the tree in the window" @click="fit"><i class="fas fa-expand" /></button>
-      <button class="ui-btn ui-btn-quiet" title="Reload (and fetch the character again, rate-limited)"
+      <button class="ui-btn ui-btn-quiet" title="Fit the tree in the window" aria-label="Fit the tree in the window" @click="fit"><i class="fas fa-expand" /></button>
+      <button class="ui-btn ui-btn-quiet" title="Reload (and fetch the character again, rate-limited)" aria-label="Reload (and fetch the character again, rate-limited)"
         :disabled="loading" @click="request(true)"><i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
     </div>
     <!-- the fixed "live character is turned off" notice only where it explains a missing view (not over the levelling / switch maps) -->

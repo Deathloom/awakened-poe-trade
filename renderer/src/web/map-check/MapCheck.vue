@@ -10,11 +10,12 @@
           @click="profile.select"
           :class="{ 'border border-gray-600': profile.active }"
           class="w-6 bg-gray-800"
+          :title="profile.title" :aria-label="profile.title"
         >{{ profile.text }}</button>
       </div>
       <!-- Deathloom fork (Q4): legend for the build-aware marks -->
       <button v-if="buildTraits" class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showLegend }"
-        title="What the PoB marks mean" @click="toggleLegend"><i class="fas fa-question" /></button>
+        title="What the PoB marks mean" aria-label="What the PoB marks mean" @click="toggleLegend"><i class="fas fa-question" /></button>
     </div>
     <div v-if="buildTraits && showLegend" class="px-8 py-1 bg-gray-900 text-xs text-gray-400 border-t border-gray-800">
       Checked against <b class="text-gray-300">{{ buildName }}</b><template v-if="traitsLine"> ({{ traitsLine }})</template>:
@@ -194,6 +195,8 @@ const profiles = computed(() => {
   const ROMAN_NUMERALS = ['I', 'II', 'III']
   return ROMAN_NUMERALS.map((text, i) => ({
     text,
+    // Deathloom fork (UI review): say what the I / II / III buttons do
+    title: `Mod colour profile ${text}${props.config.profile === i + 1 ? ' (in use)' : ''}: a separate set of danger / warning / good marks for the map mods. Set the marks in Mapping → Map mods.`,
     active: (props.config.profile === i + 1),
     select: () => { props.config.profile = i + 1 }
   }))

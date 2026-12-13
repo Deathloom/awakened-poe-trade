@@ -13,7 +13,8 @@
       <div class="flex flex-wrap items-center gap-x-6 gap-y-1">
         <label class="flex items-center gap-1" :title="files.available ? 'Goes to your build-sharing group with the next Push; turning it off removes the file' : 'Set up Friends → Build sharing first'">
           <input type="checkbox" :checked="share.goals" :disabled="!files.available" @change="setGroupShare({ goals: ($event.target as HTMLInputElement).checked })">Share my goals with my group</label>
-        <span v-if="!files.available" class="text-gray-500 text-xs">(needs Friends → Build sharing; share strings work without it)</span>
+        <span v-if="!files.available" class="text-gray-500 text-xs">(needs Friends → Build sharing; share strings work without it)
+          <button class="ui-btn ui-btn-quiet text-xs" @click="setSub('friends', 'sharing')"><i class="fas fa-cloud" />Open Build sharing</button></span>
         <button class="ui-btn ui-btn-quiet ml-auto" title="Read the group's files again (Pull in Build sharing gets new ones)" @click="listGroupFiles"><i class="fas fa-redo mr-1" />Refresh</button>
       </div>
 
@@ -25,13 +26,13 @@
             <input v-if="g.target === 1" type="checkbox" :checked="(board.mine[g.id] ?? 0) >= 1" title="Done" @change="set(g.id, ($event.target as HTMLInputElement).checked ? 1 : 0)">
             <span class="flex-1 min-w-0 truncate" :class="{ 'text-green-400': (board.mine[g.id] ?? 0) >= g.target }">{{ g.text }}</span>
             <template v-if="g.target > 1">
-              <button class="ui-btn ui-btn-quiet px-1" title="One less" @click="set(g.id, (board.mine[g.id] ?? 0) - 1)"><i class="fas fa-minus" /></button>
+              <button class="ui-btn ui-btn-quiet px-1" title="One less" aria-label="One less" @click="set(g.id, (board.mine[g.id] ?? 0) - 1)"><i class="fas fa-minus" /></button>
               <input type="number" min="0" :max="g.target" class="w-16 bg-gray-800 rounded px-1 text-right" :value="board.mine[g.id] ?? 0" @change="set(g.id, Number(($event.target as HTMLInputElement).value))">
               <span class="text-gray-500 text-xs">/ {{ g.target }}</span>
-              <button class="ui-btn ui-btn-quiet px-1" title="One more" @click="set(g.id, (board.mine[g.id] ?? 0) + 1)"><i class="fas fa-plus" /></button>
+              <button class="ui-btn ui-btn-quiet px-1" title="One more" aria-label="One more" @click="set(g.id, (board.mine[g.id] ?? 0) + 1)"><i class="fas fa-plus" /></button>
             </template>
             <span class="text-gray-500 text-xs w-16 text-right" title="Players who finished it">{{ g.done }}/{{ g.total }} done</span>
-            <button class="ui-btn ui-btn-quiet px-1" title="Remove this goal from your board (your progress on it goes too)" @click="remove(g.id)"><i class="fas fa-times" /></button>
+            <button class="ui-btn ui-btn-quiet px-1" title="Remove this goal from your board (your progress on it goes too)" aria-label="Remove this goal from your board (your progress on it goes too)" @click="remove(g.id)"><i class="fas fa-times" /></button>
           </div>
           <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs mt-0.5 pl-1">
             <span v-for="p of g.players" :key="p.player" class="flex items-center gap-1" :title="p.own ? 'You' : `${p.source === 'group' ? 'From the group file' : 'From a pasted share string'}, ${agoText(p.at, now)}`">
@@ -76,7 +77,7 @@
         <div v-if="importMsg" class="text-xs" :class="importOk ? 'text-green-400' : 'text-red-400'">{{ importMsg }}</div>
         <div v-if="pastedNames.length" class="flex flex-wrap items-center gap-2 text-xs">
           <span class="text-gray-500">Pasted progress:</span>
-          <span v-for="p of pastedNames" :key="p" class="flex items-center gap-1">{{ p }}<button class="ui-btn ui-btn-quiet px-1 py-0" :title="`Forget ${p}'s pasted progress`" @click="forget(p)"><i class="fas fa-times" /></button></span>
+          <span v-for="p of pastedNames" :key="p" class="flex items-center gap-1">{{ p }}<button class="ui-btn ui-btn-quiet px-1 py-0" :title="`Forget ${p}'s pasted progress`" :aria-label="`Forget ${p}'s pasted progress`" @click="forget(p)"><i class="fas fa-times" /></button></span>
         </div>
       </div>
     </div>
@@ -84,6 +85,7 @@
 </template>
 
 <script setup lang="ts">
+import { setSub } from '../desktop/view-route'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useNow } from '@/web/ui/use-now'
 import { gameKey } from '../game-storage'
