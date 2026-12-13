@@ -228,7 +228,15 @@ export class PobSync {
     }, AUTO_PUSH_DELAY)
   }
 
+  // PoE2: PoB-PoE2, which carries Orbhoarder's pinned SyncServer.lua (POB2_HELPER_FILES), so
+  // PoE2 sharing doesn't depend on PoE1's PoB (only downloaded once PoE1 is played, so it can
+  // be missing or out of date, e.g. without --session-target for Discord sign-in).
+  // PoE1's PoB only while PoB-PoE2 isn't set up yet.
   private pobDir () {
+    if (this.impact.isPoe2()) {
+      const pob2 = this.impact.resolvedForGame()?.pobDir
+      if (pob2) return pob2
+    }
     return this.impact.resolved()?.pobDir ?? this.impact.pobDir()
   }
 
@@ -410,7 +418,8 @@ export class PobSync {
 
   // Orbhoarder's builds folder / player vs. what PoB syncs
   private mismatch (st: PobSyncStatus): string | undefined {
-    const cfg = this.impact.resolved()
+    // PoE2: PoB-PoE2's build folder, not PoE1's (the PoE1 one always differed: a false warning)
+    const cfg = this.impact.isPoe2() ? this.impact.resolvedForGame() : this.impact.resolved()
     if (!cfg?.buildsDir || !st.buildPath) return undefined
     const norm = (p: string) => {
       const out = path.resolve(p).replace(/[\\/]+$/, '')
