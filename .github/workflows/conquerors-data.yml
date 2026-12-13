@@ -58,6 +58,19 @@ jobs:
         name: conquerors-raw-${{ env.PATCH }}
         path: ${{ runner.temp }}/out/raw.json
         retention-days: 14
+    # while the helper is being built: the raw dump on a scratch branch (artifacts
+    # can't be read from where it's built). Removed before the merge to dev.
+    - name: Raw dump to a scratch branch
+      if: github.event_name == 'push'
+      run: |
+        D="$RUNNER_TEMP/scratch"; mkdir -p "$D"; cd "$D"
+        git init -q -b conquerors-raw-scratch
+        cp "$RUNNER_TEMP/out/raw.json" .
+        git add raw.json
+        git -c user.name="github-actions[bot]" -c user.email="41898299+github-actions[bot]@users.noreply.github.com" commit -q -m "Conquerors raw dump, patch $PATCH (scratch, delete after use)"
+        git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" conquerors-raw-scratch
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     - name: Commit or open a PR if the data changed
       if: github.event_name != 'push'
       env:
