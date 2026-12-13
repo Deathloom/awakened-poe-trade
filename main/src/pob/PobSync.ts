@@ -187,10 +187,12 @@ export class PobSync {
     })
   }
 
-  // Settings arrived or changed: read the sync status; once per app start, Pull
-  configure () {
+  // Settings arrived or changed: read the sync status; once per app start, Pull.
+  // force: Orbhoarder's PoB was just updated in the same folder (new SyncServer.lua, e.g. the
+  // one that makes Discord sign-in available), so read the status again
+  configure (force = false) {
     const pobDir = this.pobDir()
-    if (pobDir === this.lastPobDir && this.state.status) return
+    if (!force && pobDir === this.lastPobDir && this.state.status) return
     if (pobDir !== this.lastPobDir) {
       // Deathloom fork (PoE2 wave 5): other game (or other PoB): its own sync state and changes
       this.changesLoaded = false

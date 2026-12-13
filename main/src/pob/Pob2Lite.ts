@@ -66,6 +66,8 @@ export class Pob2Lite {
   // PoB-PoE2 (with Orbhoarder's server files) became usable for the build tools
   beforeReplace: () => void = () => {}
   onReady: () => void = () => {}
+  // new helper files written (e.g. a SyncServer.lua that makes Discord sign-in available)
+  onHelperInstalled: () => void = () => {}
   // Deathloom fork (11 Dec 2026): Build Planner files -> PoB-PoE2 build XML (PoB-PoE2's
   // headless server, set by main.ts)
   convertBuildPlanner: (files: BuildPlannerFile[]) => Promise<{ xml: string, report: BuildPlannerReport }> =
@@ -179,6 +181,7 @@ export class Pob2Lite {
       }
       this.logger.write('info [PoB PoE2] build tools server installed')
       this.onReady()
+      this.onHelperInstalled()
     } catch (err) {
       this.logger.write(`error [PoB PoE2] build tools server: ${(err as Error).message}`)
     }
