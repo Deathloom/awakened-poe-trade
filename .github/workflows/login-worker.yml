@@ -58,13 +58,12 @@ jobs:
       working-directory: worker
       env:
         DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
-        BUILDS_GITHUB_TOKEN: ${{ secrets.BUILDS_GITHUB_TOKEN }}
         ORB_SESSION_SECRET: ${{ secrets.ORB_SESSION_SECRET }}
         ORB_ACCOUNT_SECRET: ${{ secrets.ORB_ACCOUNT_SECRET }}
       run: |
         node -e '
           const out = {}
-          for (const k of ["DISCORD_CLIENT_SECRET", "BUILDS_GITHUB_TOKEN", "ORB_SESSION_SECRET", "ORB_ACCOUNT_SECRET"]) {
+          for (const k of ["DISCORD_CLIENT_SECRET", "ORB_SESSION_SECRET", "ORB_ACCOUNT_SECRET"]) {
             if (process.env[k]) out[k] = process.env[k]
             else console.log(`::warning::Actions secret ${k} not set yet`)
           }

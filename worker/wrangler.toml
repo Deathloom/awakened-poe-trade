@@ -1,7 +1,7 @@
 # Orbhoarder login service: Discord sign-in in front of the private builds repo.
 # Deployed by .github/workflows/login-worker.yml. Secrets (never in this file) come from the
-# overlay repo's Actions secrets: DISCORD_CLIENT_SECRET, BUILDS_GITHUB_TOKEN, ORB_SESSION_SECRET,
-# ORB_ACCOUNT_SECRET (private sharing).
+# overlay repo's Actions secrets: DISCORD_CLIENT_SECRET, ORB_SESSION_SECRET, ORB_ACCOUNT_SECRET
+# (private sharing). BUILDS_GITHUB_TOKEN is gone since 13 Dec 2026 (only LEGACY_GITHUB = "on" used it).
 name = "orbhoarder-login"
 main = "src/index.js"
 compatibility_date = "2026-11-01"

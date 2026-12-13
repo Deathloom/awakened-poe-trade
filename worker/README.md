@@ -18,7 +18,7 @@ Actions secrets in Deathloom/awakened-poe-trade (Settings → Secrets and variab
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API token from the "Edit Cloudflare Workers" template |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
 | `DISCORD_CLIENT_SECRET` | Discord application → OAuth2 → Client Secret |
-| `BUILDS_GITHUB_TOKEN` | Fine-grained token, owner POE-Builds, repo poe-builds only, Contents + Issues read and write |
+| `BUILDS_GITHUB_TOKEN` | No longer used (13 Dec 2026). Only the old GitHub-backed sharing (`LEGACY_GITHUB = "on"`) needed it: a fine-grained token, owner POE-Builds, repo poe-builds only, Contents + Issues read and write. The workflow no longer uploads it. |
 | `ORB_SESSION_SECRET` | 64 random characters (signs the sign-in tokens; changing it signs everyone out) |
 
 Discord application → OAuth2 → Redirects: `https://orbhoarder-login.<subdomain>.workers.dev/callback`.
