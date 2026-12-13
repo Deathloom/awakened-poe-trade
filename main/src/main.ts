@@ -281,13 +281,13 @@ app.on('ready', async () => {
       return full.startsWith(root + path.sep) && existsSync(full) ? full : undefined
     } catch { return undefined }
   }
-  pob2.beforeReplace = () => { if (pobImpact.isPoe2()) pobImpact.stop() }
+  pob2.beforeReplace = () => { pobSync.stopFor(pob2Dir()); if (pobImpact.isPoe2()) pobImpact.stop() }
   pob2.onReady = () => { if (pobImpact.isPoe2()) pobImpact.refreshDefaults() }
   pob2.onHelperInstalled = () => { if (pobImpact.isPoe2()) pobSync.configure(true) }
   let currentGame = asGame(undefined)
   pobImpact.installStatus = () => pobImpact.pobDir() ? null : pobInstaller.statusText()
   tray.pobStatus = () => pobImpact.pobDir() ? null : pobInstaller.statusText()
-  pobInstaller.beforeReplace = () => { pobImpact.stop() }
+  pobInstaller.beforeReplace = () => { pobSync.stopFor(pobInstaller.state.dir); pobImpact.stop() }
   // Deathloom fork (problem dot): Path of Building can't be found / couldn't be set up
   // (PoE1: own folder or Orbhoarder's copy; PoE2: PoB-PoE2, downloaded on first use).
   // Also re-checks the expiry of scan and price problems.
