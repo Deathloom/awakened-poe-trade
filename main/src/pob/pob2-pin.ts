@@ -23,7 +23,10 @@
 // Now master 13002f5 ("Release for Orbhoarder: manifest for dev@8d3374c") = the above + #21
 // (planner files keep the allocation order with step text, attribute and option picks, and
 // the variant's level range). Moved for test build 1.0.110-beta.4 on Gerhard's yes (13 Dec 2026).
-export const POB2_PIN = '13002f51c6018faddc9dd309a36e6d6cb6a56492'
+// Now master a25f50b (release of dev@40218f1) = the above + #22 (private sharing:
+// build sync may talk to Orbhoarder's local gateway on 127.0.0.1). Moved for test build
+// 1.0.110-beta.5 on Gerhard's yes (13 Dec 2026).
+export const POB2_PIN = 'a25f50b8be303e65242c769b8f40569420c45459'
 export const POB2_VERSION = '0.25.0'
 export const POB2_RAW_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/'
 // as named in PoB-PoE2's manifest (its own installer renames it with real spaces)
@@ -63,7 +66,7 @@ export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, by
   { path: 'src/Modules/BuildSync.lua', sha256: 'b8d7ef020c3028bec0900a8278907d907f0ede060ed507be6dc723cb47b0613c', bytes: 42564 },
   { path: 'src/Modules/BuildSyncCore.lua', sha256: 'e8d43bfd324503fe38fca12c1d97dc6073411302eeafe7ae1af480fc4a1d80df', bytes: 10908 },
   { path: 'src/Modules/BuildSyncAuth.lua', sha256: 'bb93eb6e50181b18ff9bfda8c5cf7ef0fb07c47e82a1059bc6ada190ea6c0bc5', bytes: 5382 },
-  { path: 'src/Modules/BuildSyncWorker.lua', sha256: '38ebe497628277a9b4342367e131060b64836bfc2e7cceee072325d148a44ee7', bytes: 9835 },
+  { path: 'src/Modules/BuildSyncWorker.lua', sha256: '8461043f2c4eb290c1f312c452f223a5ce03cae8151b995adade97754de87da5', bytes: 10291 },
   { path: 'src/Modules/BuildImportPoE2.lua', sha256: 'd80907b9abe49c7b1ff7b40dccce53f51498eab600dc693a755724fbdbaef911', bytes: 22418 },
   // 13 Dec: Build Planner export (fork #15: ImpactServer buildPlannerExport; SkillsTab / ImportTab keep unknown gem ids)
   { path: 'src/Modules/BuildExportPoE2.lua', sha256: 'e779065ffd5be4119d16ec9294bf45d184a23cad1af1d6e772f796033d5c4c7e', bytes: 36236 },
