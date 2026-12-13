@@ -271,3 +271,18 @@ test('LEGACY_GITHUB=off closes the old GitHub routes but not v2', async () => {
   const r = await (await call(env, '/v2/login/oauth/access_token', form({ grant_type: 'refresh_token', refresh_token: rt }))).json()
   assert.equal(r.error, 'bad_refresh_token')
 })
+
+test('v2 caps on new accounts: daily and total, existing accounts unaffected', async () => {
+  const env = makeEnv({ ACCESS_GATE: 'open', MAX_NEW_ACCOUNTS_PER_DAY: '2', MAX_ACCOUNTS: '3' })
+  const ids = ['219820285749100554', '219820285749100555', '219820285749100556', '219820285749100557']
+  const status = async (id) => (await call(env, '/v2/me', { headers: (await asAccount(id)).h })).status
+  assert.equal(await status(ids[0]), 200)
+  assert.equal(await status(ids[1]), 200)
+  // a third new account today is refused, the first two still work
+  assert.equal(await status(ids[2]), 503)
+  assert.equal(await status(ids[0]), 200)
+  // next day: daily cap resets, total cap (3) still holds
+  await env.DB.prepare('UPDATE accounts SET created = created - 2 * 86400').run()
+  assert.equal(await status(ids[2]), 200)
+  assert.equal(await status(ids[3]), 503)
+})

@@ -24,13 +24,18 @@ FOLDER_MAP = '{"219820285749100554":"Deathloom"}'
 # ---- private sharing (v2, /v2/*) ----
 # Who may sign in: "role" = members with DISCORD_ROLE_ID only (as today), "open" = anyone with a
 # Discord account at least MIN_DISCORD_ACCOUNT_DAYS old. Changing this is Gerhard's call.
-ACCESS_GATE = "role"
+# Opened to anyone on Gerhard's ask, 13 Dec 2026. Back to "role" closes it again.
+ACCESS_GATE = "open"
 MIN_DISCORD_ACCOUNT_DAYS = "14"
 # Opaque account ids (a_...) that may not sign in, comma separated. Shown in the account's own
 # Orbhoarder settings; never a Discord id or name.
 BLOCKED_ACCOUNTS = ""
-# "off" stops the old GitHub-backed sharing for older Orbhoarder versions
-LEGACY_GITHUB = "on"
+# Caps on new accounts with the open gate (protect the free D1 plan); raise them here if needed
+MAX_ACCOUNTS = "300"
+MAX_NEW_ACCOUNTS_PER_DAY = "25"
+# "off" stops the old GitHub-backed sharing for older Orbhoarder versions (1.0.109 and older).
+# Turned off on Gerhard's ask, 13 Dec 2026. "on" brings it back.
+LEGACY_GITHUB = "off"
 
 # Encrypted builds, access requests and the trade board live here (Cloudflare D1, free plan).
 # Created by Gerhard on 13 Dec 2026 (the id isn't a secret). Commenting this block out again

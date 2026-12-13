@@ -1,7 +1,7 @@
 # Orbhoarder login service
 
 A small Cloudflare Worker (free plan) that lets friends use Orbhoarder's build sharing and
-trade board by signing in with Discord. Access is a role in the group's Discord server.
+trade board by signing in with Discord. Access: `ACCESS_GATE` (open to any Discord account since 13 Dec 2026).
 The Worker keeps the only GitHub key for the private builds repo, so no friend's PC holds one.
 
 Orbhoarder runs Path of Building's `SyncServer.lua` with `--test-base <Worker URL>`, so all
@@ -54,6 +54,7 @@ Settings in `wrangler.toml`:
 | `ACCESS_GATE` | `role` = Orbhoarder role in the Discord server (members' names stay visible in Discord itself); `open` = any Discord account at least `MIN_DISCORD_ACCOUNT_DAYS` old, with only the `identify` scope |
 | `BLOCKED_ACCOUNTS` | Comma-separated account codes (`a_…`, shown under Private sharing → Account) that can't sign in |
 | `LEGACY_GITHUB` | `on` keeps the old GitHub-backed sync for older Orbhoarder versions; `off` answers 410 |
+| `MAX_ACCOUNTS`, `MAX_NEW_ACCOUNTS_PER_DAY` | Caps on accounts in total and new accounts per UTC day (defaults 300 and 25), so throwaway Discord accounts can't fill the free D1 plan. Existing accounts are never refused |
 | `MAX_*` | Optional limits (bytes per account, files, chunk size, requests per minute) |
 
 Setup, once (free plan, no card):
