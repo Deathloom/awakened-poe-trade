@@ -43,6 +43,9 @@ export interface StrategyDef {
   prep: string[]
   sources: string[]
   basis: 'source' | 'guess'
+  // where this row's figures come from, when, and how far to trust them: `label` replaces
+  // "estimate" / "rough guess" on the row, `note` is its tooltip (13 Dec 2026)
+  figures?: { label: string, note: string }
   // ready-made atlas tree: content ids for that game's tree generator (PoE1:
   // atlas/atlas-generator.ts CONTENTS); built from GGG's own atlas data only
   atlasTree?: { contents: string[] }
@@ -281,7 +284,7 @@ function fub2 (label: string, variant: string): TreeLink {
 const POE2: StrategyTable = {
   league: '1.0 Conquerors of Wraeclast',
   updated: '2026-12-13',
-  unsure: 'PoE2 1.0 rows (13 Dec): mechanics, Atlas nodes and tips are from 1.0 guides, but no guide has measured 1.0 profit yet, so every figure is a rough estimate carried over from 0.5 and lowered where 1.0 cut the loot (Amanamu omens, Chaotic Ritual omens, boss fragments). Your own runs replace a row after 10 maps.',
+  unsure: 'PoE2 1.0 rows (13 Dec): mechanics, Atlas nodes and tips are from 1.0 guides, but no guide has measured 1.0 profit yet, so every figure is a rough estimate carried over from 0.5 and lowered where 1.0 cut the loot (Amanamu omens, Chaotic Ritual omens, boss fragments). Hover a row\'s label for where its figures come from. Your own runs replace a row after 10 maps.',
   strategies: [
     {
       id: 'p2-abyss-omens',
@@ -302,6 +305,7 @@ const POE2: StrategyTable = {
       prep: ['Abyss Precursor Tablet (or the unique Unforeseen Consequences for 14–18 extra Abysses)', 'Drag Amanamu rares out of the void before you kill them: a kill inside it drops only Omen of the Liege', '1.0: void omens are no longer a sure drop, so judge it by your own runs'],
       sources: [CC2_ABYSS, CC2_TIERS, RB2, AOEAH2],
       basis: 'guess',
+      figures: { label: 'early 1.0 estimate', note: 'Weak: the 0.5.5 guides (AOEAH, Sep 2026) gave about one Omen of Light per juiced map; 1.0 made Amanamu\'s void omens a chance drop and no guide has the new rate yet, so we count half an omen per map (our guess, 13 Dec 2026). The omen is priced live from poe.ninja.' },
       trees: [FUB2_10, fub2('Currency Abyss', '1'), fub2('Abyss Rares', '4')]
     },
     {
@@ -323,6 +327,7 @@ const POE2: StrategyTable = {
       prep: ['High pack size waystones: every extra monster is revived for more Tribute', 'Take cheap items, defer the expensive ones so they come back cheaper; keep 1,000–1,500 Tribute after your last reroll', '1.0: Omen of Chaotic Rarity, Quantity, Monsters and Effectiveness are gone'],
       sources: [CC2_RITUAL, CC2_TIERS, RB2, AOEAH2_RITUAL],
       basis: 'guess',
+      figures: { label: 'early 1.0 estimate', note: 'Weak: the 0.5.5 Ritual guide (AOEAH, Sep 2026) gave 1.4 div per map; 1.0 removed the four Chaotic omens, so we lowered it to 1.1 (our guess, 13 Dec 2026). Valued at today\'s poe.ninja divine price.' },
       trees: [FUB2_10, fub2('Ritual Belts', 'default-variant')]
     },
     {
@@ -343,6 +348,7 @@ const POE2: StrategyTable = {
       prep: ['Turn splinters in at the Genesis Tree; sell rings, belts and amulets', 'Week one: splinters and catalysts are cheap (AOEAH calls Breach a first-week trap), better from week two', 'Fast open-map builds clear it best'],
       sources: [CC2_TIERS, RB2, AOEAH2_10, MMOSO2],
       basis: 'guess',
+      figures: { label: '0.5 figure, 1.0 unchecked', note: 'The 0.5.5 guide figure (MMOSO and AOEAH, Sep 2026), kept as is on 13 Dec 2026: 1.0 changed Breach loot only a little (Genesis Tree amulets can roll better), but splinters and catalysts are cheap in week one. Valued at today\'s poe.ninja divine price.' },
       trees: [FUB2_10, fub2('Breach Rares', '3')]
     },
     {
@@ -363,6 +369,7 @@ const POE2: StrategyTable = {
       prep: ['Grand Expeditions need a tier 6+ waystone and use 15 explosives; logbooks drop only in ordinary Expeditions', 'Corrupted T15 with a heavy mod stack: AOEAH calls it the top 1.0 farm for fast attack builds', 'Needs a tanky build: a late death loses the run'],
       sources: [CC2_EXPEDITION, CC2_TIERS, AOEAH2_10, AOEAH2],
       basis: 'guess',
+      figures: { label: '0.5 guess, 1.0 unchecked', note: 'Our own rough figure from the 0.5.5 guides (AOEAH and MMOSO, Sep 2026), kept on 13 Dec 2026. 1.0 guides rate Grand Expedition top tier but give no numbers. Valued at today\'s poe.ninja divine price.' },
       trees: [FUB2_10, fub2('Expedition', '2')]
     },
     {
@@ -382,6 +389,7 @@ const POE2: StrategyTable = {
       prep: ['Waystones with high waystone drop chance (1.0: the tablet "Waystones found" mod no longer raises fragment drops, the waystone\'s own mod does)', 'Several boss maps end on one death', 'Placeholder figure: no guide has measured boss rush in 1.0 yet'],
       sources: [CC2_BOSS, CC2_TIERS, RB2],
       basis: 'guess',
+      figures: { label: 'placeholder', note: 'Weakest row: no guide has a 0.5 or 1.0 figure for boss rush, so 0.3 div per map at 20 maps an hour is our placeholder (13 Dec 2026), and 1.0 lowered fragment drops. Run it 10 maps to get your own number.' },
       trees: [FUB2_10]
     },
     {
@@ -400,6 +408,7 @@ const POE2: StrategyTable = {
       prep: ['Rush the Delirium fog on travel maps', 'Sell Simulacrum Splinters in bulk or run Simulacrum (300 splinters)', 'Heavy farming pushes emotion prices down'],
       sources: [CC2_TIERS, RB2, AOEAH2],
       basis: 'guess',
+      figures: { label: '0.5 figure, 1.0 unchecked', note: 'The 0.5.5 guide figure (AOEAH, Sep 2026), kept as is on 13 Dec 2026: 1.0 only changed when Simulacrum Splinters drop. Valued at today\'s poe.ninja divine price.' },
       trees: [FUB2_10, fub2('Deli Rush', '6')]
     }
   ]

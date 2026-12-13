@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 - Strategy advisor (PoE2): rows refreshed for 1.0 Conquerors of Wraeclast: 1.0 Atlas nodes, tablets and tips, a new **Boss rush (Citadels and Halls)** row, Fubgun's 1.0 Atlas progression guide on every row, a **Bosses** entry under Mechanic drops (fragments and Lineage Supports), and a plain warning in place of "Unsure". No guide has measured 1.0 profit yet, so every PoE2 figure shows as a rough guess (Abyss omens and Ritual lowered for the 1.0 cuts); your own runs still replace a row after 10 maps. (#569)
+- Strategy advisor (PoE2): each row now says where its figures come from and how far to trust them (**early 1.0 estimate**, **0.5 figure, 1.0 unchecked**, **placeholder**); hover the label for the source and date. Prices stay live from poe.ninja. (#571)
 
 ## [1.0.109] - 2026-12-13
 

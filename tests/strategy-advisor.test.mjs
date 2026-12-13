@@ -118,6 +118,8 @@ test('strategy table: PoE1 and PoE2 rows are well formed', () => {
   assert.ok(/^1\.0 /.test(p2.league), p2.league)
   assert.ok(/^PoE2 1\.0/.test(p2.unsure ?? '') && /estimate/.test(p2.unsure) && /10 maps/.test(p2.unsure))
   assert.ok(!/^Unsure/i.test(p2.unsure))
+  // every PoE2 row says where its figures come from and how far to trust them
+  for (const s of p2.strategies) assert.ok(s.figures?.label && /20\d\d/.test(s.figures.note), `${s.id}: figures note`)
   // empty table: own strategies still show
   const rows = m.adviseStrategies({ strategies: [], price, divine: 100, own: [{ name: 'Waystones', maps: 10, perHour: 50, perMap: 5, costPerMap: 1, minutesPerMap: 6 }] })
   assert.deepEqual(rows.map(r => r.basis), ['yours'])

@@ -241,11 +241,13 @@ const emptyText = computed(() => table.value.strategies.length
   : `No strategy table for this game yet (${table.value.league}). Your own strategies show here after ${OWN_RUNS_MIN} maps in Farming.`)
 
 function basisText (r: AdvisorRow) {
+  if (r.basis !== 'yours' && r.def?.figures) return r.def.figures.label
   return r.basis === 'yours' ? `yours (${r.maps})` : r.basis === 'source' ? 'estimate' : 'rough guess'
 }
 function basisTitle (r: AdvisorRow) {
   if (r.basis === 'yours') return `Your own ${r.maps} maps of this strategy (Farming, this league)`
   const mine = r.maps ? ` You have ${r.maps} map${r.maps === 1 ? '' : 's'}; ${OWN_RUNS_MIN} replace the estimate.` : ''
+  if (r.def?.figures) return r.def.figures.note + mine
   return (r.basis === 'source' ? 'Community estimate from the linked guides.' : 'Rough estimate: the guides gave no numbers.') + mine
 }
 // the strategy's most valuable drop per map at today's prices (first drop if none priced)
