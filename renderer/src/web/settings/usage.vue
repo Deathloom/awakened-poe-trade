@@ -2,13 +2,14 @@
   <!-- Deathloom fork (backlog #43, 11 Dec 2026): which tabs you open, counted on this PC
        only (usage/usage-stats.ts). PoE1 and PoE2 counted apart. -->
   <div class="p-3 text-sm max-w-2xl">
+    <!-- UI review 13 Dec 2026: "Tab usage stats" (was Your tab use); game buttons in the GameTag colours -->
     <p class="text-gray-300 mb-1">How often you open each tab and sub-tab of the Orbhoarder window, so you (and the friend who builds Orbhoarder) can see which tools get used and which nobody finds.</p>
-    <p class="text-gray-500 mb-3">Counted on this PC only. Nothing is sent anywhere, and the counts are not in diagnostics, bug reports or a settings backup. Share them only if you want to, with Copy as text.</p>
+    <p class="setting-help mt-0 mb-3">Counted on this PC only. Nothing is sent anywhere, and the counts are not in diagnostics, bug reports or a settings backup. Share them only if you want to, with Copy as text.</p>
 
     <div class="flex flex-wrap items-center gap-2 mb-3">
       <div class="flex rounded overflow-hidden border border-gray-700" role="group" aria-label="Game">
         <button v-for="g of games" :key="g.id" class="px-2 py-0.5" :aria-pressed="game === g.id"
-          :class="game === g.id ? 'usage-on' : 'text-gray-400 hover:text-gray-100'" @click="game = g.id">{{ g.label }}</button>
+          :class="game === g.id ? g.on : g.off" @click="game = g.id">{{ g.label }}</button>
       </div>
       <span class="text-gray-500">{{ sinceText }}</span>
       <button class="ml-auto ui-btn" :disabled="!summary.total" @click="copy">
@@ -43,10 +44,7 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-gray-700">
-      <label class="flex items-center gap-1.5 cursor-pointer">
-        <input type="checkbox" :checked="!off" @change="toggle(($event.target as HTMLInputElement).checked)">
-        Count which tabs I open
-      </label>
+      <ui-toggle :modelValue="!off" @update:modelValue="toggle">Count which tabs I open</ui-toggle>
       <button v-if="!confirmReset" class="ml-auto ui-btn" :disabled="!hasAny" @click="confirmReset = true">
         <i class="fas fa-eraser mr-1" />Clear counts…</button>
       <template v-else>
@@ -67,13 +65,19 @@ import { isPoe2, POE1_ONLY_VIEWS } from '../desktop/panels'
 import { USAGE_KEY, agoText, summarize, usageText } from '../usage/usage-stats'
 import { loadUsage, resetUsage, setUsageOff, usageOff } from '../usage/usage-track'
 import { keepStorage, offerUndo } from '../undo/undo'
+import UiToggle from '@/web/ui/UiToggle.vue'
 
 export default defineComponent({
-  name: 'Your tab use',
+  name: 'Tab usage stats',
+  components: { UiToggle },
   inheritAttrs: false,
   setup () {
     const game = ref<Game>(isPoe2() ? 'poe2' : 'poe1')
-    const games = [{ id: 'poe1' as const, label: 'PoE1' }, { id: 'poe2' as const, label: 'PoE2' }]
+    // the same colours as GameTag (PoE1 orange, PoE2 teal)
+    const games = [
+      { id: 'poe1' as const, label: 'PoE1', on: 'bg-orange-900/60 text-orange-200', off: 'text-orange-300/70 hover:text-orange-200' },
+      { id: 'poe2' as const, label: 'PoE2', on: 'bg-teal-900/60 text-teal-200', off: 'text-teal-300/70 hover:text-teal-200' }
+    ]
     const stats = ref(loadUsage())
     const onStorage = (e: StorageEvent) => { if (e.key === USAGE_KEY || e.key == null) stats.value = loadUsage() }
     window.addEventListener('storage', onStorage)
@@ -95,7 +99,7 @@ export default defineComponent({
     })
 
     const copied = ref(false)
-    // same way as Settings → Tools (works in the overlay's Settings too)
+    // same way as Settings → Phone and other devices (works in the overlay's Settings too)
     function copy () {
       Host.sendEvent({ name: 'CLIENT->MAIN::write-clipboard', payload: { text: usageText(summary.value, game.value, Date.now()) } })
       copied.value = true
@@ -141,5 +145,4 @@ export default defineComponent({
 .usage-bar { display: block; height: 0.375rem; border-radius: 9999px; background: rgb(255 255 255 / 0.06); overflow: hidden; }
 .usage-bar > span { display: block; height: 100%; border-radius: inherit; background: rgb(var(--accent, 59 130 246)); }
 .usage-bar-sub > span { background: rgb(var(--accent, 59 130 246) / 0.5); }
-.usage-on { background: rgb(var(--accent, 59 130 246) / 0.35); color: rgb(243 244 246); }
 </style>
