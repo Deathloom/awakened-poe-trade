@@ -1,6 +1,6 @@
 <template>
   <!-- Deathloom fork (layout review follow-up): Mapping → Map mods. The same page as
-       Settings → Maps, with its own Save, so you can colour mods while you map. -->
+       Settings → Map mods, with its own Save, so you can colour mods while you map. -->
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800 overflow-hidden">
     <div class="flex-1 min-h-0">
       <SettingsMaps :config="configClone" in-mapping />

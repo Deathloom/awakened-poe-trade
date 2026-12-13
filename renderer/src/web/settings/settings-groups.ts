@@ -49,7 +49,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Keys',
     pages: [
       { id: 'hotkeys', component: SettingsHotkeys, src: './hotkeys.vue', keywords: 'keys shortcut keyboard ctrl alt shift space price check hotkey item info wiki poedb poe2db craft of exile find in stash overlay key panel keys app keys jump to anything scan delve grid' },
-      { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro chat buttons copy send trade companion /hideout /exit' },
+      { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro chat buttons copy send whispers and ledger trade companion /hideout /exit' },
       { id: 'debug', component: SettingsDebug, src: './debug.vue', keywords: 'debug log developer key press record hotkey not working' }
     ]
   },

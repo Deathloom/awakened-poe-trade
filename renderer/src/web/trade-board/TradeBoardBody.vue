@@ -5,7 +5,7 @@
   <div class="widget-default-style flex flex-col text-gray-200 leading-tight text-sm"
     :style="fill ? { width: '100%', height: '100%' } : { width: '28rem', maxHeight: '75vh' }">
     <div class="flex items-center gap-x-2 px-2 py-1 bg-gray-900 rounded-t shrink-0">
-      <span class="text-gray-500 shrink-0" title="Friends' trade board: give away, sell to and ask your group"><i class="fas fa-people-carry mr-1" />Trade board</span>
+      <span class="text-gray-500 shrink-0" title="Trade board: give away, sell to and ask your group"><i class="fas fa-people-carry mr-1" />Trade board</span>
       <div class="flex gap-px shrink-0">
         <button v-for="k of KINDS" :key="k.key" class="ui-tab" :title="k.hint"
           :class="{ 'ui-tab-on': tab === k.key }"

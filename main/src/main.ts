@@ -379,7 +379,7 @@ app.on('ready', async () => {
       gameSwitch.onMismatch = (m) => {
         const name = (g: string) => g === 'poe2' ? 'Path of Exile 2' : 'Path of Exile 1'
         problems.set('game', m
-          ? { level: 'warn', text: `You're playing ${name(m.playing)}, but Settings → Game is set to ${name(m.pinned)}`, fix: 'Settings → Game: pick Automatic, or the game you play. Prices, trade and the build tools follow that setting.' }
+          ? { level: 'warn', text: `You're playing ${name(m.playing)}, but Settings → General → Game is set to ${name(m.pinned)}`, fix: 'Settings → General → Game: pick Automatic, or the game you play. Prices, trade and the build tools follow that setting.' }
           : null)
       }
       new OverlayVisibility(eventPipe, overlay, gameConfig)
@@ -456,7 +456,7 @@ app.on('ready', async () => {
           ? {
               level: 'warn',
               text: `Another program uses ${keys.join(', ')}, so ${keys.length === 1 ? 'that Orbhoarder hotkey does' : 'those Orbhoarder hotkeys do'} nothing.`,
-              fix: 'Pick another key in Settings → Hotkeys or Switchboard (the key is marked amber there), or change it in the other program.',
+              fix: 'Pick another key in Settings → Hotkeys or Turn tools on/off (the key is marked amber there), or change it in the other program.',
               keys
             }
           : null)

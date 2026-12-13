@@ -50,7 +50,7 @@
             <span class="text-gray-500">{{ smallText(refundNamed) }}</span>
           </div>
           <div v-if="changes.masteriesChanged.length" class="pl-2 text-gray-400">{{ changes.masteriesChanged.length }} mastery choice(s) change</div>
-          <div v-if="!names.size" class="pl-2 text-gray-500">Passive names come from Path of Building; open the Tree tab once if you only see counts.</div>
+          <div v-if="!names.size" class="pl-2 text-gray-500">Passive names come from Path of Building; open the Passives tab once if you only see counts.</div>
         </section>
 
         <section v-if="changes.gear.length">

@@ -12,7 +12,7 @@
     <div v-if="help" class="text-gray-400 py-1">
       Alerts are checked each time Orbhoarder refreshes poe.ninja prices (about every half hour while the price check, Market or Profit is in use; no extra downloads).
       Each alert fires once when the price crosses your line (a ±% move is two lines, above and below the price when you set it), then waits until the price is back on the other side (and at most once an hour).
-      With the phone link on (Settings → Tools), a connected phone shows the alert; if no phone confirms it within a few seconds (none connected, or it's locked) you get a Windows notification instead.
+      With the phone link on (Settings → Phone and other devices), a connected phone shows the alert; if no phone confirms it within a few seconds (none connected, or it's locked) you get a Windows notification instead.
       Add price alerts on the PC: the bell on a Market → Watched row, or Shopping → ⋯ → Price line above / below…, or a divine ratio line from the "1 div = …" button in the Market header.
     </div>
     <div v-for="f of alerts.fresh.value" :key="f.id" class="flex items-center gap-x-2 py-px">

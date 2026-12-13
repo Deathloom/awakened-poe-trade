@@ -25,7 +25,7 @@ export interface CalloutSettings {
 export const CALLOUT_KINDS: Array<{ k: CalloutKind, label: string, help: string }> = [
   { k: 'whisper', label: 'Trade whispers', help: 'Someone wants to buy: item and price.' },
   { k: 'priceAlert', label: 'Price alerts', help: 'One of your price alerts fired.' },
-  { k: 'map', label: 'Map warnings', help: 'A map you check has mods that are bad for your build.' },
+  { k: 'map', label: 'Map warnings', help: 'A map or waystone you check has mods that are bad for your build.' },
   { k: 'health', label: 'Path of Building problems', help: 'PoB crashed, timed out or is very slow.' }
 ]
 

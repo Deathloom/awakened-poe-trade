@@ -10,13 +10,13 @@
     <SettingsCard title="Where panels show" game="both" icon="fa-columns">
       <div class="setting-help mt-0">
         Pick for each panel where you want it: <b>In game</b> (a small window over the game, below),
-        the <b>overlay</b> (Shift+Space and its menu) and/or the <b>Orbhoarder window</b>'s All tab (arrange it there with Edit layout).
+        the <b>overlay</b> (Shift+Space and its menu) and/or the <b>Orbhoarder window</b>'s Dashboard (arrange it there with Edit layout).
         Every panel also has its own tab in the Orbhoarder window (last column). A panel that's in neither In game nor the overlay opens that tab when you press its key.
         <template v-if="poe2 && hiddenCount">{{ hiddenNames }} {{ hiddenCount === 1 ? 'is' : 'are' }} PoE1 only and hidden while you play PoE2.</template>
       </div>
       <table>
         <tr class="text-gray-500 text-sm">
-          <td class="pr-4"></td><td class="pr-4">In game</td><td class="pr-4">Overlay</td><td class="pr-4">All tab</td><td>Window tab</td>
+          <td class="pr-4"></td><td class="pr-4">In game</td><td class="pr-4">Overlay</td><td class="pr-4">Dashboard</td><td>Window tab</td>
         </tr>
         <tr v-for="p of panels" :key="p.key">
           <td class="pr-4 py-0.5" :title="p.hint"><span class="inline-flex items-center gap-1">{{ p.label }}<GameTag v-if="POE1_ONLY_PANELS.has(p.key)" game="poe1" /></span></td>
@@ -53,7 +53,7 @@
         Pinned panels start closed: open and close them with their key. Clicks going through means you can't
         press that panel's buttons while you play (Shift+Space makes them clickable).
       </div>
-      <ui-toggle v-if="pob.hud.trades" v-model="pob.hud.autoHideTrades">Trade companion opens on a trade whisper and closes when no trades are left</ui-toggle>
+      <ui-toggle v-if="pob.hud.trades" v-model="pob.hud.autoHideTrades">Whispers and ledger opens on a trade whisper and closes when no trades are left</ui-toggle>
       <!-- Deathloom fork (17 Nov): always shown, so it can be found before pinning anything -->
       <div>
         <ui-toggle :modelValue="pob.hud.sharedWindow === true" @update:modelValue="v => { pob.hud.sharedWindow = v }">

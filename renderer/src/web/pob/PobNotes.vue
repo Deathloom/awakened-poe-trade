@@ -37,7 +37,7 @@
       <div class="mb-3">
         <div class="text-gray-300 mb-1"><i class="fas fa-skull-crossbones mr-1 text-gray-500" />{{ poe2 ? 'Waystone' : 'Map' }} mods this build can't run</div>
         <div v-if="poe2" class="text-gray-500 mb-1">Price checking a waystone warns about these.</div>
-        <div v-else class="text-gray-500 mb-1">The map check (price check a map) warns about these. Mods to avoid with <b>every</b> build: Settings → Maps.</div>
+        <div v-else class="text-gray-500 mb-1">The map check (price check a map) warns about these. Mods to avoid with <b>every</b> build: Settings → Map mods.</div>
         <div v-if="state.own" class="grid grid-cols-2 gap-x-2">
           <ui-checkbox v-for="p of presets" :key="p.text"
             :modelValue="draft.mapMods.includes(p.text)" @update:modelValue="toggleMod(p.text, $event)">{{ p.label }}</ui-checkbox>
