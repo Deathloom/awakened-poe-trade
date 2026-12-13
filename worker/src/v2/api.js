@@ -57,10 +57,16 @@ async function body (request, max = 200_000) {
 const b64 = (bytes) => bytes == null ? null : b64url(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes))
 
 // A new account row on first use, and the daily counters rolled over
-async function touch (db, acct, nowMs) {
+async function touch (db, acct, nowMs, L) {
   const day = dayNumber(nowMs)
   let row = await db.prepare('SELECT * FROM accounts WHERE id = ?').bind(acct).first()
   if (!row) {
+    // With sign-in open to anyone, caps on new accounts keep the free D1 plan from being filled
+    // by many throwaway Discord accounts (only checked when an account is made)
+    const dayStart = day * 86400
+    const c = await db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN created >= ? THEN 1 ELSE 0 END), 0) AS today FROM accounts').bind(dayStart).first()
+    if (Number(c?.total) >= L.accounts) throw new ApiError(503, 'Build sharing is full right now. Ask in the Orbhoarder Discord.')
+    if (Number(c?.today) >= L.newAccountsPerDay) throw new ApiError(503, 'Build sharing has had a lot of new players today. Try again tomorrow.')
     for (let i = 0; i < 3 && !row; i++) {
       await db.prepare('INSERT OR IGNORE INTO accounts (id, created, share_code, day, last_seen) VALUES (?, ?, ?, ?, ?)')
         .bind(acct, Math.floor(nowMs / 1000), randomShareCode(), day, day).run()
@@ -102,7 +108,7 @@ export async function v2api (request, env, me, nowMs) {
   const m = request.method
   const p = url.pathname.replace(/^\/v2/, '')
   const L = limits(env)
-  const row = await touch(db, me, nowMs)
+  const row = await touch(db, me, nowMs, L)
   let mm
 
   // ---- me ----

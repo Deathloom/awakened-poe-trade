@@ -63,7 +63,8 @@ These are true by design or not solved yet:
 - **The friends' trade board is not encrypted.** Every signed-in player and the operator can read it.
 - **A removed friend keeps what they already pulled.** Removal stops new access; it can't erase copies.
 - **The sign-in carries your Discord refresh token** encrypted with the service's secret, so whoever holds that secret could use it with Discord's `identify` and `guilds.members.read` scopes.
-- **Older GitHub-backed sharing is not encrypted** and is still on for players who haven't moved (`LEGACY_GITHUB`). See [PRIVACY.md](./PRIVACY.md#older-sharing-github-backed).
+- **Older GitHub-backed sharing was not encrypted.** It is switched off (`LEGACY_GITHUB = "off"`, 13 Dec 2026), but what it uploaded stays in POE-Builds/poe-builds until the operator removes it. See [PRIVACY.md](./PRIVACY.md#older-sharing-github-backed).
+- **Sign-in is open to any Discord account** at least 14 days old. Abuse limits: per-account calls per minute, daily writes and access requests, storage per account, caps on new accounts per day and in total (`MAX_NEW_ACCOUNTS_PER_DAY`, `MAX_ACCOUNTS`), and `BLOCKED_ACCOUNTS` to shut out an account code.
 - **Losing the recovery code** and the PC means the encrypted builds on the service can't be opened. The builds on your PC are unaffected.
 - **The phone link is plain HTTP on your home network**, protected by a key. Accepted for home networks only.
 - **No Windows code signing** (see Updates).
