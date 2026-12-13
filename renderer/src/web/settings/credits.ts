@@ -143,6 +143,15 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         game: 'both'
       },
       {
+        name: 'pathofexile-dat and dat-schema',
+        what: 'Read the PoE2 Conquerors of Wraeclast tables from the game files for the Conquerors helper (troops, battles, castle buildings). Done offline on GitHub, not in the app.',
+        licence: 'MIT',
+        licenceUrl: MIT,
+        url: 'https://github.com/poe-tool-dev/dat-schema',
+        by: 'SnosMe and the poe-tool-dev contributors',
+        game: 'poe2'
+      },
+      {
         name: 'NeverSink\'s Indepth Loot Filter',
         what: 'Item value tiers ("worth picking up?") for PoE1 and PoE2, read once a day. Notice in data/NEVERSINK-LICENSE.txt.',
         licence: 'MIT',

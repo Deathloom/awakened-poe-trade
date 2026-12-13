@@ -336,6 +336,11 @@ export const OWN_TABS = [
   { id: 'challenges', label: 'Challenges' },
   { id: 'progress', label: 'Checklist' },
   // Q29
-  { id: 'recap', label: 'League recap' }
+  { id: 'recap', label: 'League recap' },
+  // 13 Dec 2026: PoE2 Conquerors of Wraeclast helper (PoE2 only, see POE2_OWN_TABS)
+  { id: 'conquerors', label: 'Conquerors' }
 ]
+// the own tabs PoE2 shows (the rest are PoE1 content); PoE1 doesn't show these PoE2-only ones
+export const POE2_OWN_TABS = ['conquerors', 'recap']
+export const POE2_ONLY_TABS = ['conquerors']
 export const CHEAT_TAB_IDS = [...SHEETS.map(s => s.id), ...OWN_TABS.map(t => t.id)]

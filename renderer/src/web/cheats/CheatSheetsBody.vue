@@ -18,6 +18,7 @@
       <ChallengeTracker v-else-if="curTab === 'challenges'" @open-tab="setTab" />
       <BenchRecipes v-else-if="curTab === 'bench'" />
       <LeagueRecap v-else-if="curTab === 'recap'" />
+      <ConquerorsHelper v-else-if="curTab === 'conquerors'" />
       <template v-else-if="curTab === 'progress'">
         <div class="text-gray-400">League start, then endgame: tick what you've done this league ({{ league || 'no league picked' }}). Saved on this PC.</div>
         <div v-for="g of PROGRESS" :key="g.title">
@@ -78,7 +79,7 @@ import GameTag from '../ui/GameTag.vue'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
 import { PROGRESS, loadProgress, saveProgress } from './progress'
-import { SHEETS, OWN_TABS, sectionsFor } from './sheets'
+import { SHEETS, OWN_TABS, POE2_OWN_TABS, POE2_ONLY_TABS, sectionsFor } from './sheets'
 import { POE2_SHEETS } from './sheets-poe2'
 import { gameKey } from '../game-storage'
 import ChallengeTracker from './ChallengeTracker.vue'
@@ -94,6 +95,8 @@ const FateValue = defineAsyncComponent(() => import('./FateValue.vue'))
 const BenchRecipes = defineAsyncComponent(() => import('./BenchRecipes.vue'))
 // Q29 league recap: reads the farming runs, ledger and pace log when its tab opens
 const LeagueRecap = defineAsyncComponent(() => import('./LeagueRecap.vue'))
+// PoE2 Conquerors of Wraeclast helper: its data file (~85 kB) loads when the tab opens
+const ConquerorsHelper = defineAsyncComponent(() => import('./ConquerorsHelper.vue'))
 // wave R: Viscera, Temple and Wombgifts planners (were Profit sub-tabs)
 const LeaguePlanner = defineAsyncComponent(() => import('../money/LeaguePlanner.vue'))
 const FATE_KEY = 'deathloom.cheats.fateValue.v1'
@@ -106,18 +109,18 @@ function toggleFate () {
 // Deathloom fork (layout review): the Orbhoarder window's Reference tab shows one
 // group at a time (sheets, recipes, tracking = the League sub-tab); the panel shows them all
 const props = defineProps<{ only?: 'sheets' | 'recipes' | 'tracking' }>()
-const GROUP_TABS: Record<string, string[]> = { recipes: ['recipes', 'bench'], tracking: ['threads', 'viscera', 'temple-plan', 'wombgifts', 'challenges', 'progress', 'recap'] }
+const GROUP_TABS: Record<string, string[]> = { recipes: ['recipes', 'bench'], tracking: ['threads', 'viscera', 'temple-plan', 'wombgifts', 'challenges', 'progress', 'recap', 'conquerors'] }
 // Deathloom fork (PoE2 parity P2/P3): PoE2 has its own sheets (sheets-poe2.ts) and,
-// of the own tabs, the league recap only (Thread planner, Challenges, the checklist
-// and the recipes are PoE1 content). Follows a game switch without a remount.
+// of the own tabs, the Conquerors helper and the league recap only (Thread planner,
+// Challenges, the checklist and the recipes are PoE1 content). Follows a game switch without a remount.
 const poe2 = computed(() => AppConfig().game === 'poe2')
 const sheetList = computed(() => poe2.value ? POE2_SHEETS : SHEETS)
-const allTabs = computed(() => [...sheetList.value.map(s => ({ id: s.id, label: s.label })), ...(poe2.value ? OWN_TABS.filter(t => t.id === 'recap') : OWN_TABS)])
+const allTabs = computed(() => [...sheetList.value.map(s => ({ id: s.id, label: s.label })), ...(poe2.value ? OWN_TABS.filter(t => POE2_OWN_TABS.includes(t.id)) : OWN_TABS.filter(t => !POE2_ONLY_TABS.includes(t.id)))])
 const tabs = computed(() => props.only == null
   ? allTabs.value
   : props.only === 'sheets'
     ? allTabs.value.filter(t => sheetList.value.some(s => s.id === t.id))
-    : (poe2.value && props.only === 'tracking' ? ['recap'] : GROUP_TABS[props.only]).map(id => allTabs.value.find(t => t.id === id)).filter(t => t != null))
+    : (poe2.value && props.only === 'tracking' ? POE2_OWN_TABS : GROUP_TABS[props.only]).map(id => allTabs.value.find(t => t.id === id)).filter(t => t != null))
 // PoE1 keeps its key; PoE2 remembers its own tab ("<key>.poe2")
 const KEY = computed(() => gameKey(props.only ? `deathloom.cheats.tab.${props.only}.v1` : 'deathloom.cheats.tab.v1', poe2.value ? 'poe2' : 'poe1'))
 function savedTab () { try { return localStorage.getItem(KEY.value) } catch { return null } }
@@ -161,6 +164,7 @@ const TAB_GROUP: Record<string, string> = {
   'challenges': 'League',
   'progress': 'League',
   'recap': 'League',
+  'conquerors': 'League',
   'recipes': 'Recipes',
   'bench': 'Recipes'
 }
