@@ -562,9 +562,9 @@ export class PobSync {
   // Orbhoarder is about to replace files in this PoB folder (update, helper files): stop a
   // sync running from it, so Windows doesn't keep its exe locked and no run mixes old and
   // new files. The job fails with a "try again" message.
-  stopFor (pobDir: string) {
+  stopFor (pobDir: string | undefined) {
     const cur = this.current
-    if (!cur || path.resolve(cur.pobDir).toLowerCase() !== path.resolve(pobDir).toLowerCase()) return
+    if (!cur || !pobDir || path.resolve(cur.pobDir).toLowerCase() !== path.resolve(pobDir).toLowerCase()) return
     cur.replacing = true
     cur.proc.kill()
   }
@@ -621,7 +621,7 @@ export class PobSync {
         done = true
         if (timer) clearTimeout(timer)
         if (this.current === current) this.current = null
-        if (err && current.replacing) err = new Error('Path of Building is being updated. Try again in a minute.')
+        if (current.replacing) err = new Error('Path of Building is being updated. Try again in a minute.')
         if (err) {
           proc.kill()
           reject(err)
