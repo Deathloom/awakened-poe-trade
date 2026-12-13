@@ -4,7 +4,7 @@ import { Host } from '@/web/background/IPC'
 import { HostConfig, ShortcutAction, PobConfig, PobHudConfig } from '@ipc/types'
 import { asGame, asGameMode, isPoe2Path, pathForGame, POE1_ONLY_PANELS, type Game, type GameMode } from '@ipc/game'
 import { IS_HUD, IS_DESKTOP, IS_DESKTOP2 } from './hud/is-hud'
-import { applyAppearance, defaultAppearance, type AppearanceConfig } from './appearance'
+import { applyAppearance, defaultAppearance, upgradeAppearance, type AppearanceConfig } from './appearance'
 import type * as widget from './overlay/widgets'
 import type { StashSearchWidget } from './stash-search/widget'
 import type { SavedSearchString } from '@ipc/types'
@@ -504,23 +504,11 @@ function upgradeConfig (_config: Config): Config {
   // only; saved settings without the choice keep one window per panel
   const savedShared = savedSharedWindow(config.pob?.hud?.sharedWindow)
   config.pob ??= defaultPobConfig()
-  config.appearance = { ...defaultAppearance(), ...config.appearance }
-  if (config.window2Appearance) config.window2Appearance = { ...defaultAppearance(), ...config.window2Appearance }
-  // Deathloom fork (2026-11-16): the Clean look is the new default. Configs still on
-  // the old default (Classic, picked, theme's own accent) move to it once.
-  for (const look of [config.appearance, config.window2Appearance]) {
-    if (!look || look.cleanV1) continue
-    if (look.theme === 'classic' && look.themeMode === 'fixed' && !look.accent) look.theme = 'clean'
-    look.cleanV1 = true
-  }
-  // Deathloom fork (wave T, 1 Dec 2026): Hoard is the new default. Configs still on
-  // the old default (Clean, picked, theme's own accent) move to it once; Clean
-  // stays in Settings → Appearance for anyone who wants it back.
-  for (const look of [config.appearance, config.window2Appearance]) {
-    if (!look || look.hoardV1) continue
-    if (look.theme === 'clean' && look.themeMode === 'fixed' && !look.accent) look.theme = 'hoard'
-    look.hoardV1 = true
-  }
+  // Deathloom fork: Settings → Appearance. Fills in new look settings and runs the
+  // one-time moves to a newer default (Classic → Clean → Hoard → Match the current
+  // league), only for looks still on the old default; see upgradeAppearance.
+  config.appearance = upgradeAppearance(config.appearance)
+  if (config.window2Appearance) config.window2Appearance = upgradeAppearance(config.window2Appearance)
   config.pob = { ...defaultPobConfig(), ...config.pob }
   config.pob.stash = { ...defaultPobConfig().stash, ...config.pob.stash }
   config.pob.hud = { ...defaultHudConfig(), ...config.pob.hud }
