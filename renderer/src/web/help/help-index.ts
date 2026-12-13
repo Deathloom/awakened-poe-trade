@@ -67,10 +67,10 @@ export const TAB_HELP: Record<string, HelpText> = {
   'trade/site': { text: "GGG's official trade site inside the window. Sign in on GGG's own page; Orbhoarder never sees your login. The <b>★</b> button saves the search you are on under a name and lists your saved searches (per game, this PC)." },
 
   'friends': { text: 'Your group: Trade board, Build sharing, League race, League goals and Activity. Sign in under Build sharing (Discord or GitHub) to see them.' },
-  'friends/board': { text: "Trade board: <b>Give</b> (Claim), <b>Sell</b> (Whisper), <b>Wanted</b> (I have one). Post with the item text (Ctrl+C in game) or a name; matches with your Shopping list show in yellow." },
+  'friends/board': { text: 'Trade board: <b>Give</b> (Claim), <b>Sell</b> (Whisper), <b>Wanted</b> (I have one). Post with the item text (Ctrl+C in game) or a name; matches with your Shopping list show in yellow.' },
   'friends/goals': { text: 'League goals for your group (PoE1 and PoE2 keep their own board, per league). Add goals (a tick, or a count such as 50 divines), then set your own progress <b>by hand</b>: nothing is read from the game. Everyone\'s progress shows under each goal. Share it with your build-sharing group (opt-in, travels with Push / Pull) or <b>copy a share string</b> into chat: a friend pastes it under Import to get the same goals and see your progress.' },
   'friends/group': { text: 'League race: opt-in sharing with your build-sharing group: your <b>league race card</b> (character, level, campaign time, deaths from the game\'s log) and your <b>Shopping list</b>. Shows the race for this game and league, and what friends still need (yellow when it is on your Sell list). Travels with Push / Pull; turning it off removes your file.' },
-  'friends/activity': { text: "One line per thing your group did, newest first: posts and replies on the friends' trade board, and builds a Pull brought in new or changed (with when). Uses what Orbhoarder already has; sign in under Build sharing to see your group." },
+  'friends/activity': { text: 'One line per thing your group did, newest first: posts and replies on the Trade board, and builds a Pull brought in new or changed (with when). Uses what Orbhoarder already has; sign in under Build sharing to see your group.' },
   'friends/sharing': { text: 'Build sharing: sign in with <b>Discord</b> (needs the Orbhoarder role in your group\'s Discord server) or <b>GitHub</b> (a member of POE-Builds), and builds sync by themselves. Nobody sees your builds until you let them. Pull shows what changed in a friend\'s build since your copy.' },
 
   'web': { text: 'poe.ninja in the window: poe.ninja\'s own Stash tracker (PoE1), Builds, Economy and Account. Signed in separately from your browser; Orbhoarder never reads the page.', poe2: 'poe.ninja (PoE2) in the window: Builds, Economy and Account. Signed in separately from your browser; Orbhoarder never reads the page.' },
@@ -176,7 +176,7 @@ export const PANEL_HELP: Record<string, HelpText> = {
   money: { text: 'Profit: Strategy advisor, Content value, Currency counter, Gem levelling, Div card flips, Disenchant, Loot split, Farming.', poe2: 'Profit: Strategy advisor, Content value, Currency counter, Loot split, Farming.' },
   trades: { text: 'Whispers and ledger: trade whispers and what you bought and sold.' },
   search: { text: 'Who sells an item, cheapest first.' },
-  board: { text: "Trade board: give, sell and ask your group." },
+  board: { text: 'Trade board: give, sell and ask your group.' },
   cheats: { text: 'Cheat sheets, recipes and league planners.', poe2: 'PoE2 cheat sheets: ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss, atlas.' }
 }
 

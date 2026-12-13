@@ -46,7 +46,7 @@ export type ModulePresetId = 'all' | 'mapper' | 'levelling' | 'trader' | 'price'
 // which modules each preset leaves ON. Each preset keeps every module whose keys open
 // a panel of its ready-made All-tab layout (desktop/all-panels.ts, PRESET_LAYOUT
 // below), in both games: Mapping opens Build, Tree map and Cheat sheets; Levelling
-// opens the guide, Tree map, Build progress, Trade companion and Cheat sheets.
+// opens the guide, Tree map, Build progress, Whispers and ledger and Cheat sheets.
 const PRESET_ON: Record<ModulePresetId, readonly ModuleId[]> = {
   all: MODULE_IDS,
   mapper: ['price', 'item', 'scan', 'build', 'mapping', 'trade', 'friends', 'filter', 'chat', 'patch'],

@@ -90,7 +90,7 @@ export const TRADE_TABS = [
 ] as const satisfies readonly SubTabDef[]
 
 export const FRIENDS_TABS = [
-  { id: 'board', label: PANEL_NAMES.board, icon: 'fa-people-carry', title: "Trade board: give away, sell to and ask your group" },
+  { id: 'board', label: PANEL_NAMES.board, icon: 'fa-people-carry', title: 'Trade board: give away, sell to and ask your group' },
   { id: 'sharing', label: 'Build sharing', icon: 'fa-cloud', title: 'Share builds with your group, PoE1 and PoE2 (sign in with Discord or GitHub)' },
   // N13: one line per thing your group did
   // N12, N14: race card and friends' Shopping lists (opt-in, through build sharing)
