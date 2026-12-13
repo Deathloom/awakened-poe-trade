@@ -178,6 +178,16 @@ test('not set up: clear 503 instead of half working', async () => {
   assert.equal(res.status, 503)
 })
 
+test('with GitHub sharing off the builds token is not needed; with it on, it is', async () => {
+  fakeNet()
+  const off = makeEnv({ BUILDS_GITHUB_TOKEN: '', LEGACY_GITHUB: 'off' })
+  assert.notEqual((await call(off, '/device')).status, 503)
+  assert.equal((await call(off, '/login/device/code', form({}))).status, 410)
+  const on = await call(makeEnv({ BUILDS_GITHUB_TOKEN: '' }), '/login/device/code', form({}))
+  assert.equal(on.status, 503)
+  assert.match((await on.json()).message, /BUILDS_GITHUB_TOKEN/)
+})
+
 test('helpers', async () => {
   const t = await signToken(SECRET, { t: 'a', sub: '1', exp: 200 })
   assert.ok(await verifyToken(SECRET, t, 'a', 100))

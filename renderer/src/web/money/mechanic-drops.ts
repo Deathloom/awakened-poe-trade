@@ -394,6 +394,17 @@ const POE2: MechanicDef[] = [
     drops: [],
     ninja: [{ type: 'UniqueTablets', top: 6, how: 'drops in Waystone maps' }]
   },
+  // Deathloom fork (13 Dec 2026): for the Advisor's PoE2 1.0 Boss rush row
+  {
+    id: 'bosses',
+    name: 'Bosses',
+    howTo: 'Map bosses in Citadels and the Patriarch and Matriarch Halls drop the fragments that open the Arbiters (Crisis Fragments for the Arbiter of Ash, Origin Spark and Origin Cradle for the Arbiter of Divinity). Waystone drop chance on the Waystone itself raises fragment drops; the tablet "Waystones found" modifier no longer does (1.0).',
+    drops: [],
+    ninja: [
+      { type: 'Fragments', top: 6, how: 'map bosses and Arbiters' },
+      { type: 'LineageSupportGems', top: 3, how: 'pinnacle bosses, anomaly maps and global drops' }
+    ]
+  },
   {
     id: 'sekhemas',
     name: 'Trial of the Sekhemas',

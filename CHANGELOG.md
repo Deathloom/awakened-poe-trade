@@ -8,6 +8,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.110] - 2026-12-13
+
+### Changed
+- Help and Friends tab: the build sharing text now says who can read your builds with private sharing and with GitHub, and that the friends' trade board isn't encrypted. New PRIVACY.md and SECURITY.md pages on GitHub say what the app collects, sends and stores, how builds are encrypted and updates are checked, the known limits, and how to report a vulnerability; the README links them.
+- PoE2 Build Planner export: passives now come in the order you allocated them in Path of Building, each with the guide sites' "Allocation Step / Next node" text, plus the attribute and option you picked and the variant's level range (for example Maps 65-100). A guide's .build file opened with "Open Build Planner file…" keeps all of this, so it exports again unchanged. Path of Building (PoE2) updates itself on first start.
+- PoE2 Build Planner export: a build saved on an older PoE2 passive tree now exports as one linked path on the 1.0 tree (it showed gaps in game), and the file's description says which passives it added to link the path and any it couldn't place, so you can pick those in game. Path of Building (PoE2) updates itself on first start (two files). (#574)
+- PoE2 Build Planner export (the save button next to Build, or Settings → Path of Building → Build Planner files) now matches the guide sites' files that load in game: the passive tree is filled in (it was empty for builds on an older PoE2 tree), charms go to the charm slots instead of the flask row, the weapon's default attack is no longer listed as a skill, and gear is no longer hidden until its level requirement. Path of Building (PoE2) updates itself on first start (two files). (#573)
+- Strategy advisor (PoE2): rows refreshed for 1.0 Conquerors of Wraeclast: 1.0 Atlas nodes, tablets and tips, a new **Boss rush (Citadels and Halls)** row, Fubgun's 1.0 Atlas progression guide on every row, a **Bosses** entry under Mechanic drops (fragments and Lineage Supports), and a plain warning in place of "Unsure". No guide has measured 1.0 profit yet, so every PoE2 figure shows as a rough guess (Abyss omens and Ritual lowered for the 1.0 cuts); your own runs still replace a row after 10 maps. (#569)
+- Strategy advisor (PoE2): each row now says where its figures come from and how far to trust them (**early 1.0 estimate**, **0.5 figure, 1.0 unchecked**, **placeholder**); hover the label for the source and date. Prices stay live from poe.ninja. (#571)
+- **Private build sharing** (Discord sign-in, once the sharing service is updated): your builds are encrypted on your PC before they upload, so nobody, the app's owner included, can read them. A friend asks with your share code and sees your builds only after you approve; Remove takes their access away. The service keeps no Discord ID or name, and friends see only the name you choose. Turn it on under Build sharing → Private sharing and save the recovery code it shows. Needs the updated Path of Building. (#576)
+- Problem reports are now off unless you turn them on (Settings → Path of Building), and automatic reports no longer include log lines; IDs, codes and email addresses are taken out of every report. (#576)
+- Build sharing service: sign-in is open to anyone with a Discord account at least 14 days old (the Orbhoarder role is no longer needed), with caps on new accounts per day and in total. The old GitHub-backed sharing used by Orbhoarder 1.0.109 and older is switched off: update to keep sharing builds.
+- Build sharing: the GitHub sign-in is gone. You sign in with any Discord account and builds only sync privately (encrypted on your PC, a friend sees them only after you approve). If you used GitHub, sign in with Discord once; your builds on this PC upload on the next sync. The Private builds (per player) box and the GitHub Request access buttons are removed.
+
+### Fixed
+- Private sharing: a problem report could have been posted as a friends' trade board listing that every signed-in player can read. Orbhoarder now refuses to send problem reports through private sharing, and the sharing service refuses to store one as a listing (it also protects apps that haven't updated yet). With private sharing on, Report a bug → Send says it wasn't sent; **Open on GitHub** still works.
+
 ## [1.0.109] - 2026-12-13
 
 ### Added

@@ -1,0 +1,177 @@
+// Deathloom fork: private build sharing in the app (IPC 'pob-private').
+//
+// With Discord sign-in and a login service that has private sharing set up, Path of Building's
+// sync goes through the local gateway (private-gateway.ts): builds are encrypted on this PC,
+// and a friend sees them only after the player approves the friend's access request. Neither
+// the login service nor whoever runs it can read them, and it keeps no Discord ID or name.
+import * as fs from 'fs'
+import * as path from 'path'
+import type { PrivateSharingState } from '../../../ipc/types'
+import type { ServerEvents } from '../server'
+import type { Logger } from '../RemoteLogger'
+import { PrivateVault, PrivateGateway, VaultError } from './private-gateway'
+import { privateKeyStore } from './private-key-store'
+import { keyCheck } from './vault-crypto'
+import { DISCORD_LOGIN_URL, discordLoginAvailable, privateSyncArgs, pobSupportsPrivate } from './discord-login'
+
+type Req = { op: string, code?: string, shareCode?: string, name?: string, message?: string, id?: string, account?: string }
+
+export interface SyncHooks {
+  login: () => 'github' | 'discord'
+  pobDir: () => string | undefined
+  player: () => string
+  root: () => string
+  // run something through PoB's sync so its (refreshed) sign-in passes the gateway
+  touch: () => Promise<void>
+}
+
+export class PrivateSharing {
+  readonly vault = new PrivateVault(DISCORD_LOGIN_URL, privateKeyStore())
+  private gateway: PrivateGateway
+  private serviceReady: boolean | null = null
+  private checkedAt = 0
+  private pobOk = new Map<string, boolean>()
+  private incomingFull = new Map<string, any>()
+  private state: PrivateSharingState = { on: false, incoming: [], approved: [], friends: [], outgoing: 0 }
+
+  constructor (private server: ServerEvents, private logger: Logger, private hooks: SyncHooks) {
+    this.gateway = new PrivateGateway(this.vault, { player: hooks.player, root: hooks.root, loginBase: DISCORD_LOGIN_URL })
+    this.server.onEventAnyClient('CLIENT->MAIN::pob-private', (req) => { void this.handle(req as Req) })
+    void this.checkService()
+  }
+
+  // Does the login service have private sharing? (asked at most every 10 minutes, or every
+  // minute while it can't be reached: builds only sync through it)
+  async checkService (): Promise<boolean> {
+    if (!discordLoginAvailable()) return false
+    if (this.serviceReady !== null && Date.now() - this.checkedAt < (this.serviceReady ? 600_000 : 60_000)) return this.serviceReady
+    try {
+      const r = await fetch(DISCORD_LOGIN_URL.replace(/\/+$/, '') + '/v2/info', { signal: AbortSignal.timeout(10_000) })
+      const j = r.ok ? await r.json() as { ready?: boolean } : null
+      this.serviceReady = j?.ready === true
+    } catch {
+      this.serviceReady = this.serviceReady ?? false
+    }
+    this.checkedAt = Date.now()
+    return this.serviceReady
+  }
+
+  private pobSupports (): boolean {
+    const dir = this.hooks.pobDir()
+    if (!dir) return false
+    const file = path.join(dir, 'src', 'Modules', 'BuildSyncWorker.lua')
+    let key = file
+    try { key += ':' + String(fs.statSync(file).mtimeMs) } catch { return false }
+    let ok = this.pobOk.get(key)
+    if (ok === undefined) {
+      try { ok = pobSupportsPrivate(fs.readFileSync(file, 'utf8')) } catch { ok = false }
+      this.pobOk.set(key, ok)
+    }
+    return ok
+  }
+
+  // Private sharing is used for this sync run
+  get on (): boolean {
+    return this.hooks.login() === 'discord' && this.serviceReady === true && this.pobSupports()
+  }
+
+  // Why builds can't sync now (undefined = they can)
+  offReason (): string | undefined {
+    if (this.hooks.login() !== 'discord') return 'Build sharing works with the Discord sign-in'
+    if (!discordLoginAvailable()) return 'This Orbhoarder has no build sharing service set'
+    if (this.serviceReady !== true) return 'Can\'t reach Orbhoarder\'s build sharing service right now. Try again in a few minutes.'
+    if (!this.hooks.pobDir()) return 'Build sharing needs Path of Building (Settings → Path of Building)'
+    if (!this.pobSupports()) return 'Update Path of Building to share builds: quit Orbhoarder from the tray and start it again (it updates Path of Building on start)'
+    return undefined
+  }
+
+  // SyncServer.lua options for a run ([] = not private: the caller uses its usual ones)
+  async syncArgs (): Promise<string[]> {
+    if (!this.on) return []
+    await this.gateway.start()
+    return privateSyncArgs(this.gateway.base)
+  }
+
+  private publish (patch: Partial<PrivateSharingState>) {
+    this.state = { ...this.state, ...patch }
+    this.server.sendEventTo('broadcast', { name: 'MAIN->CLIENT::pob-private-state', payload: this.state })
+  }
+
+  private async ensureToken () {
+    if (!this.vault.hasFreshToken()) await this.hooks.touch()
+    if (!this.vault.hasFreshToken()) throw new VaultError(401, 'Sign in to build sharing with Discord first')
+  }
+
+  async refresh () {
+    await this.checkService()
+    if (!this.on) {
+      this.publish({ on: false, offReason: this.offReason(), keys: undefined, recoveryCode: undefined, error: undefined })
+      return
+    }
+    await this.ensureToken()
+    const keys = await this.vault.keyState()
+    const me = await this.vault.me(true)
+    const patch: Partial<PrivateSharingState> = {
+      on: true,
+      offReason: undefined,
+      keys,
+      account: me.account,
+      shareCode: me.shareCode,
+      keyCheck: me.publicKey ? keyCheck(me.publicKey) : undefined,
+      recoveryCode: this.vault.recoveryCodeToShow() ?? undefined,
+      usage: { bytes: me.usage.bytes, files: me.usage.files, maxBytes: me.limits.accountBytes, maxFiles: me.limits.files },
+      incoming: [],
+      approved: [],
+      friends: [],
+      outgoing: 0
+    }
+    if (keys === 'ready') {
+      const r = await this.vault.requests()
+      this.incomingFull = new Map(r.incoming.map(q => [q.id, q]))
+      patch.incoming = r.incoming.map(q => ({ id: q.id, name: q.name, message: q.message, created: q.created, verified: q.verified, check: q.check }))
+      patch.outgoing = r.outgoing
+      patch.approved = await this.vault.approved()
+      patch.friends = (await this.vault.friends()).map(f => ({ account: f.account, name: f.name }))
+    }
+    this.publish(patch)
+  }
+
+  private async handle (req: Req) {
+    const busy: Record<string, string> = {
+      setUp: 'Making your keys…', restore: 'Checking your recovery code…', request: 'Sending your request…',
+      approve: 'Approving…', revoke: 'Taking access away and changing your key…', startOver: 'Starting over…', deleteAccount: 'Deleting…'
+    }
+    if (busy[req.op]) this.publish({ busy: busy[req.op], error: undefined })
+    try {
+      if (req.op !== 'state') await this.ensureToken()
+      switch (req.op) {
+        case 'setUp': await this.vault.setUp(); break
+        case 'savedCode': this.vault.recoveryCodeSaved(); break
+        case 'restore': await this.vault.restore(String(req.code ?? '')); break
+        case 'request': await this.vault.requestAccess(String(req.shareCode ?? ''), String(req.name ?? ''), String(req.message ?? '')); break
+        case 'approve': {
+          const q = this.incomingFull.get(String(req.id))
+          if (!q) throw new VaultError(404, 'That request is gone')
+          await this.vault.approve(q, String(req.name ?? ''))
+          break
+        }
+        case 'deny': await this.vault.deny(String(req.id)); break
+        case 'revoke': await this.vault.revoke(String(req.account), (t) => { this.publish({ busy: t }) }); break
+        case 'leave': await this.vault.leave(String(req.account)); break
+        case 'newShareCode': await this.vault.newShareCode(); break
+        case 'startOver': await this.vault.startOver(); break
+        case 'deleteAccount': await this.vault.deleteAccount(); break
+      }
+      await this.refresh()
+      this.publish({ busy: undefined, error: undefined })
+      if (req.op !== 'state') this.logger.write(`info [private sharing] ${req.op} done`)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      // names, codes and account ids stay out of the log
+      this.logger.write(`warn [private sharing] ${req.op} failed (${e instanceof VaultError ? e.status : 'error'})`)
+      this.publish({ busy: undefined, error: msg })
+    }
+  }
+
+  stop () { this.gateway.stop() }
+}

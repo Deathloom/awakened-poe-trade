@@ -126,11 +126,12 @@
         </div>
       </div>
       <div>
-        <ui-toggle :modelValue="pob.errorReports !== false" @update:modelValue="pob.errorReports = $event">Send problem reports automatically</ui-toggle>
+        <ui-toggle :modelValue="pob.errorReports === true" @update:modelValue="pob.errorReports = $event">Send problem reports automatically</ui-toggle>
         <div class="setting-help">
-          When Orbhoarder or its Path of Building hits an error, it files a report in your group's private build sharing
-          repository on GitHub, with your build sharing sign-in: version, error and the last log lines, without your
-          Windows user folder. Not sent when you're not signed in. Tray → Report a problem… for anything else.
+          Off unless you turn it on. When Orbhoarder or its Path of Building hits an error, it files a report in your
+          group's build sharing repository on GitHub, with your build sharing sign-in: version and the error only, with
+          your Windows user folder, names, codes and IDs taken out. Not sent when you're not signed in.
+          Tray → Report a problem… for anything else.
         </div>
       </div>
       <!-- UI review 13 Dec 2026: the patch notes check had a switch here and one in Turn tools

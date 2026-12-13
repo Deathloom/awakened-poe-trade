@@ -1,6 +1,7 @@
 # Orbhoarder login service: Discord sign-in in front of the private builds repo.
 # Deployed by .github/workflows/login-worker.yml. Secrets (never in this file) come from the
-# overlay repo's Actions secrets: DISCORD_CLIENT_SECRET, BUILDS_GITHUB_TOKEN, ORB_SESSION_SECRET.
+# overlay repo's Actions secrets: DISCORD_CLIENT_SECRET, ORB_SESSION_SECRET, ORB_ACCOUNT_SECRET
+# (private sharing). BUILDS_GITHUB_TOKEN is gone since 13 Dec 2026 (only LEGACY_GITHUB = "on" used it).
 name = "orbhoarder-login"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
@@ -17,7 +18,33 @@ GITHUB_OWNER = "POE-Builds"
 GITHUB_REPO = "poe-builds"
 GITHUB_BRANCH = "main"
 # Discord user id -> builds folder, for friends whose folder isn't their Discord username
+# (old GitHub-backed sharing only; private sharing keeps no Discord IDs anywhere)
 FOLDER_MAP = '{"219820285749100554":"Deathloom"}'
+
+# ---- private sharing (v2, /v2/*) ----
+# Who may sign in: "role" = members with DISCORD_ROLE_ID only (as today), "open" = anyone with a
+# Discord account at least MIN_DISCORD_ACCOUNT_DAYS old. Changing this is Gerhard's call.
+# Opened to anyone on Gerhard's ask, 13 Dec 2026. Back to "role" closes it again.
+ACCESS_GATE = "open"
+MIN_DISCORD_ACCOUNT_DAYS = "14"
+# Opaque account ids (a_...) that may not sign in, comma separated. Shown in the account's own
+# Orbhoarder settings; never a Discord id or name.
+BLOCKED_ACCOUNTS = ""
+# Caps on new accounts with the open gate (protect the free D1 plan); raise them here if needed
+MAX_ACCOUNTS = "300"
+MAX_NEW_ACCOUNTS_PER_DAY = "25"
+# "off" stops the old GitHub-backed sharing for older Orbhoarder versions (1.0.109 and older).
+# Turned off on Gerhard's ask, 13 Dec 2026. "on" brings it back.
+LEGACY_GITHUB = "off"
+
+# Encrypted builds, access requests and the trade board live here (Cloudflare D1, free plan).
+# Created by Gerhard on 13 Dec 2026 (the id isn't a secret). Commenting this block out again
+# turns private sharing off; /v2 then answers "Private sync is not set up yet".
+[[d1_databases]]
+binding = "DB"
+database_name = "orbhoarder-private"
+database_id = "5c482160-d14a-45a8-bf8a-5b14ddbd5032"
+migrations_dir = "migrations"
 
 [[durable_objects.bindings]]
 name = "DEVICES"
@@ -26,3 +53,7 @@ class_name = "DeviceStore"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DeviceStore"]
+
+# No request logs or traces on Cloudflare: they would hold IP addresses and URLs.
+[observability]
+enabled = false

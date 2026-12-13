@@ -43,6 +43,9 @@ export interface StrategyDef {
   prep: string[]
   sources: string[]
   basis: 'source' | 'guess'
+  // where this row's figures come from, when, and how far to trust them: `label` replaces
+  // "estimate" / "rough guess" on the row, `note` is its tooltip (13 Dec 2026)
+  figures?: { label: string, note: string }
   // ready-made atlas tree: content ids for that game's tree generator (PoE1:
   // atlas/atlas-generator.ts CONTENTS); built from GGG's own atlas data only
   atlasTree?: { contents: string[] }
@@ -246,27 +249,42 @@ const POE1: StrategyTable = {
   ]
 }
 
-// PoE2 (4 Dec 2026): 0.5.5 Forbidden Rites guides, priced live from poe.ninja (exalted).
-// Gerhard: PoE2 is playable now; only slight changes expected at 1.0 (11 Dec), so the
-// table is flagged unsure until it's checked against the 1.0 patch notes and guides.
-// Tablets are rare items (not on poe.ninja), so their share per map is costDivPerMap.
-// Community trees (4 Dec 2026): Fubgun's 0.5 page on mobalytics.gg, one variant per
-// strategy (the ?ws-… query opens that variant; if mobalytics renames it, the link
-// still opens the page). No Make tree: GGG's PoE2 export (poe2-skilltree-export) has
-// the passive tree only, no atlas data, so there's nothing to generate from.
+// PoE2 (13 Dec 2026): rows refreshed for 1.0 Conquerors of Wraeclast (launched 11 Dec),
+// on Gerhard's "Refresh rows for 1.0". Mechanics, node names, tablets and tips come from
+// guides written for 1.0 (below). Two days after launch no guide had measured profit yet
+// (conquestcapped's tier list calls itself "a day-one consensus, not a measured result"),
+// so every figure is our estimate (basis 'guess'): the 0.5.5 guide number, lowered where
+// 1.0 cut the loot (Amanamu void omens now a chance drop, Chaotic Ritual omens gone).
+// Priced live from poe.ninja (exalted). Tablets are rare items (not on poe.ninja), so
+// their share per map is costDivPerMap. Re-check once 1.0 guides publish real numbers.
+// Mechanic tree names: 1.0 rebuilt only the core Atlas tree (75 points); the mechanic
+// trees kept their names (conquestcapped's 1.0 Abyss page lists the same keystones).
+// Community trees: Fubgun's 1.0 Atlas progression video first, then his 0.5 mobalytics
+// variant for the mechanic part (labelled 0.5: its core tree is the old one). No Make
+// tree: GGG's PoE2 export has the passive tree only, no atlas data.
+// Undo: git revert this PR on dev (brings back the 0.5.5 rows and the old warning).
+const CC2 = 'https://conquestcapped.com/guides/path-of-exile-2'
+const CC2_TIERS = `${CC2}/farming-tier-list/`
+const CC2_ABYSS = `${CC2}/abyss-farming/`
+const CC2_RITUAL = `${CC2}/ritual-league-guide/`
+const CC2_EXPEDITION = `${CC2}/expedition-league-guide/`
+const CC2_BOSS = `${CC2}/boss-rush-farming/`
+const RB2 = 'https://rankedboost.com/path-of-exile-2/farming/'
+const AOEAH2_10 = 'https://www.aoeah.com/news/4955--poe-2-10-atlas-tree--map-farming-strategies-conquerors-of-wraeclast'
+// 0.5.5 guides the carried-over figures come from
 const AOEAH2 = 'https://www.aoeah.com/news/4781--poe-2-055-best-atlas-tree--map-farming-strats-forbidden-rites'
 const AOEAH2_RITUAL = 'https://www.aoeah.com/news/4797--poe-2-055-ritual-farm-atlas-tree-tablets-altar-type--strategy'
 const MMOSO2 = 'https://www.mmoso.com/news/path-of-exile-2-currency-farming-guide'
-const MOBA2 = 'https://mobalytics.gg/poe-2/atlas-trees/all-mechanics-farming-strategy'
+const FUB2_10: TreeLink = { label: 'Atlas progression (1.0)', by: 'Fubgun', site: 'youtube.com', url: 'https://www.youtube.com/watch?v=GahO1wpslg8' }
 const FUB2 = 'https://mobalytics.gg/poe-2/atlas-trees/fubgun-atlas-tree-strats'
 function fub2 (label: string, variant: string): TreeLink {
   return { label: `${label} (0.5)`, by: 'Fubgun', site: 'mobalytics.gg', url: `${FUB2}?ws-ngf5-f7d82102-7e77-4a44-ad24-33b67e8ae7bf=activeVariantId%2C${variant}` }
 }
 
 const POE2: StrategyTable = {
-  league: '0.5.5 Forbidden Rites',
-  updated: '2026-12-04',
-  unsure: 'Unsure: PoE2 rows are from 0.5.5 guides (Sep 2026). 1.0 (11 Dec) rebuilt the core Atlas tree (75 points), so node names here are from 0.5; Amanamu void omens are now a chance drop and the Chaotic Ritual omens are gone. Your own runs replace these rows after 10 maps.',
+  league: '1.0 Conquerors of Wraeclast',
+  updated: '2026-12-13',
+  unsure: 'PoE2 1.0 rows (13 Dec): mechanics, Atlas nodes and tips are from 1.0 guides, but no guide has measured 1.0 profit yet, so every figure is a rough estimate carried over from 0.5 and lowered where 1.0 cut the loot (Amanamu omens, Chaotic Ritual omens, boss fragments). Hover a row\'s label for where its figures come from. Your own runs replace a row after 10 maps.',
   strategies: [
     {
       id: 'p2-abyss-omens',
@@ -277,15 +295,18 @@ const POE2: StrategyTable = {
       mapsPerHour: 10,
       perMap: [{ name: 'Orb of Alchemy', qty: 1 }, { name: 'Exalted Orb', qty: 3 }],
       startup: [],
-      drops: [{ name: 'Omen of Light', qty: 1 }],
+      // 0.5: about one Omen of Light per juiced map; 1.0 made Amanamu's void omens a
+      // chance drop, so we count half (estimate)
+      drops: [{ name: 'Omen of Light', qty: 0.5 }],
       costDivPerMap: 0.05,
-      costNote: 'Abyss + Overseer + Irradiated Tablet (10–20 ex each, 10 uses)',
-      loot: 'Omen of Light (1–2 per juiced map), Omen of Abyssal Echoes, Kulemak\'s Invitation and Ancient Abyssal Bones from the Lightless Void, ilvl 82 rare jewellery',
-      atlas: 'Abyss nodes (Vile Treasure, Close to the Surface, Lord of the Pit Proliferation); Amanamu faction; Hilda as Atlas master for extra Rogue Exiles',
-      prep: ['Six-mod waystones, Abyss + Overseer + Irradiated Tablet', 'Pull Amanamu rares from the pits first; never skip Lightless Void', 'Skip Survival of the Fittest (caps omens at one per rare)'],
-      sources: [AOEAH2, MMOSO2],
-      basis: 'source',
-      trees: [fub2('Currency Abyss', '1'), fub2('Abyss Rares', '4')]
+      costNote: 'Abyss Precursor Tablet (10 uses) + Overseer or Irradiated Tablet',
+      loot: 'Omen of Light and Omen of Abyssal Echoes (now a chance drop, not sure), Abyssal bones, Rogue Exile currency chests, ilvl 82 rare jewellery',
+      atlas: 'Abyss keystones Balance of Power (pick Amanamu), Vile Treasures, Lord of the Pit; notables Close to the Surface, Stir the Swarm, Sprawling Rupture; Hilda as Atlas master for extra Rogue Exiles',
+      prep: ['Abyss Precursor Tablet (or the unique Unforeseen Consequences for 14–18 extra Abysses)', 'Drag Amanamu rares out of the void before you kill them: a kill inside it drops only Omen of the Liege', '1.0: void omens are no longer a sure drop, so judge it by your own runs'],
+      sources: [CC2_ABYSS, CC2_TIERS, RB2, AOEAH2],
+      basis: 'guess',
+      figures: { label: 'early 1.0 estimate', note: 'Weak: the 0.5.5 guides (AOEAH, Sep 2026) gave about one Omen of Light per juiced map; 1.0 made Amanamu\'s void omens a chance drop and no guide has the new rate yet, so we count half an omen per map (our guess, 13 Dec 2026). The omen is priced live from poe.ninja.' },
+      trees: [FUB2_10, fub2('Currency Abyss', '1'), fub2('Abyss Rares', '4')]
     },
     {
       id: 'p2-ritual-omens',
@@ -297,15 +318,17 @@ const POE2: StrategyTable = {
       perMap: [{ name: 'Orb of Alchemy', qty: 1 }, { name: 'Exalted Orb', qty: 3 }],
       startup: [],
       drops: [],
-      divPerMap: 1.4,
+      // 0.5 guide: 1.4 div/map, part of it the four Chaotic omens 1.0 removed (estimate)
+      divPerMap: 1.1,
       costDivPerMap: 0.43,
-      costNote: '2 rare Ritual Tablets (omen chance) + Freedom of Faith + Head of the King share',
-      loot: 'Omens (Omen of Sinistral Erasure and other purple omens), deferred Mageblood / Headhunter, Sacred Blossoms',
-      atlas: 'Ritual nodes (Karth quest chain), Patient Devotion, Royal Lenience; skip Man Trap and Survival of the Fittest',
-      prep: ['T15+ waystones (area level 79), 20 %+ pack size, six mods', 'Finish all three Rituals per map; defer the big items', 'Guide sample: 30 maps cost ~13 div in tablets and returned ~42 div'],
-      sources: [AOEAH2_RITUAL, AOEAH2],
-      basis: 'source',
-      trees: [fub2('Ritual Belts', 'default-variant')]
+      costNote: '2 rare Ritual Tablets + Head of the King share',
+      loot: 'Crafting omens (Omen of Whittling sold best at launch), deferred chase uniques, Sacred Blossoms; the four Chaotic omens no longer drop',
+      atlas: 'Ritual tree (Bodach gives 3 Ritual points per kill); Patient Devotion, Royal Lenience; skip Man Trap and Survival of the Fittest (names from 0.5)',
+      prep: ['High pack size waystones: every extra monster is revived for more Tribute', 'Take cheap items, defer the expensive ones so they come back cheaper; keep 1,000–1,500 Tribute after your last reroll', '1.0: Omen of Chaotic Rarity, Quantity, Monsters and Effectiveness are gone'],
+      sources: [CC2_RITUAL, CC2_TIERS, RB2, AOEAH2_RITUAL],
+      basis: 'guess',
+      figures: { label: 'early 1.0 estimate', note: 'Weak: the 0.5.5 Ritual guide (AOEAH, Sep 2026) gave 1.4 div per map; 1.0 removed the four Chaotic omens, so we lowered it to 1.1 (our guess, 13 Dec 2026). Valued at today\'s poe.ninja divine price.' },
+      trees: [FUB2_10, fub2('Ritual Belts', 'default-variant')]
     },
     {
       id: 'p2-breach-genesis',
@@ -319,13 +342,14 @@ const POE2: StrategyTable = {
       drops: [],
       divPerMap: 1.8,
       costDivPerMap: 0.1,
-      costNote: 'Breach Tablets (splinter quantity, 15–40 ex each)',
-      loot: 'Breach Splinters, Wombgifts (Lavish ones sell best), Genesis Tree belts and rings, catalysts',
-      atlas: 'Breach cluster; four Breach Tablets on a city biome; Jado at the Seal Vault',
-      prep: ['T14–T16 waystones with Breach Tablets (splinter quantity)', 'Turn splinters in at the Genesis Tree; sell belts, rings and Wombgifts', 'Nerfed in 0.5.5 (fewer maximum Breaches): check after 1.0'],
-      sources: [MMOSO2, AOEAH2],
-      basis: 'source',
-      trees: [fub2('Breach Rares', '3')]
+      costNote: 'Breach Tablets (splinter quantity)',
+      loot: 'Breach Splinters, catalysts, Genesis Tree rings, belts and amulets (1.0: Lament, Portent, Absent and Corona amulets no longer always come out Normal)',
+      atlas: 'Breach notables Crumbling Walls, Frantic Invasion, Rising Pyre, Xesht\'s Madness (names from 0.5); Breach Tablets',
+      prep: ['Turn splinters in at the Genesis Tree; sell rings, belts and amulets', 'Week one: splinters and catalysts are cheap (AOEAH calls Breach a first-week trap), better from week two', 'Fast open-map builds clear it best'],
+      sources: [CC2_TIERS, RB2, AOEAH2_10, MMOSO2],
+      basis: 'guess',
+      figures: { label: '0.5 figure, 1.0 unchecked', note: 'The 0.5.5 guide figure (MMOSO and AOEAH, Sep 2026), kept as is on 13 Dec 2026: 1.0 changed Breach loot only a little (Genesis Tree amulets can roll better), but splinters and catalysts are cheap in week one. Valued at today\'s poe.ninja divine price.' },
+      trees: [FUB2_10, fub2('Breach Rares', '3')]
     },
     {
       id: 'p2-expedition',
@@ -340,12 +364,33 @@ const POE2: StrategyTable = {
       divPerMap: 2,
       costDivPerMap: 0.13,
       costNote: 'Irradiated tablets (rarity, rare monsters), ~1.3 div per 10 maps',
-      loot: 'Currency chests (2+ div each), Verisium, remnant runes, logbooks (Olroth\'s Conviction sells for ~38 div)',
-      atlas: 'Expedition nodes; Jado as Atlas master (extra missions, remnant rerolls)',
-      prep: ['Six-mod quantity waystones, corrupt T16 for ilvl 82', 'Stack remnants on the big chests', 'Run or sell logbooks; needs a build that handles giga-juiced rares'],
-      sources: [AOEAH2, MMOSO2],
+      loot: 'Grand Expedition currency chests and remnants (Divine Orbs, Alloys, Sagas, Fluxes, runes), Verisium, Expedition Logbooks',
+      atlas: 'Expedition tree (the Aberration still gives 6 Expedition points); Jado as Atlas master (1.0: no more remnant rerolls, an Azmeri spirit option instead)',
+      prep: ['Grand Expeditions need a tier 6+ waystone and use 15 explosives; logbooks drop only in ordinary Expeditions', 'Corrupted T15 with a heavy mod stack: AOEAH calls it the top 1.0 farm for fast attack builds', 'Needs a tanky build: a late death loses the run'],
+      sources: [CC2_EXPEDITION, CC2_TIERS, AOEAH2_10, AOEAH2],
       basis: 'guess',
-      trees: [fub2('Expedition', '2')]
+      figures: { label: '0.5 guess, 1.0 unchecked', note: 'Our own rough figure from the 0.5.5 guides (AOEAH and MMOSO, Sep 2026), kept on 13 Dec 2026. 1.0 guides rate Grand Expedition top tier but give no numbers. Valued at today\'s poe.ninja divine price.' },
+      trees: [FUB2_10, fub2('Expedition', '2')]
+    },
+    {
+      id: 'p2-boss-rush',
+      name: 'Boss rush (Citadels and Halls)',
+      mechanic: 'Bosses',
+      effort: 3,
+      build: 'strong',
+      mapsPerHour: 20,
+      perMap: [{ name: 'Orb of Alchemy', qty: 1 }, { name: 'Exalted Orb', qty: 2 }],
+      startup: [],
+      drops: [],
+      // no 1.0 figure anywhere: our placeholder until the player's own runs
+      divPerMap: 0.3,
+      loot: 'Crisis Fragments (Citadel bosses, open the Arbiter of Ash), Origin Spark and Origin Cradle (Patriarch and Matriarch Halls, open the Arbiter of Divinity), Lineage Supports, boss uniques',
+      atlas: 'Core tree notables that add waystones from map bosses first; Doryani as Atlas master reveals a nearby Citadel, Jado raises Lineage Support drops',
+      prep: ['Waystones with high waystone drop chance (1.0: the tablet "Waystones found" mod no longer raises fragment drops, the waystone\'s own mod does)', 'Several boss maps end on one death', 'Placeholder figure: no guide has measured boss rush in 1.0 yet'],
+      sources: [CC2_BOSS, CC2_TIERS, RB2],
+      basis: 'guess',
+      figures: { label: 'placeholder', note: 'Weakest row: no guide has a 0.5 or 1.0 figure for boss rush, so 0.3 div per map at 20 maps an hour is our placeholder (13 Dec 2026), and 1.0 lowered fragment drops. Run it 10 maps to get your own number.' },
+      trees: [FUB2_10]
     },
     {
       id: 'p2-delirium-rush',
@@ -358,12 +403,13 @@ const POE2: StrategyTable = {
       startup: [],
       drops: [],
       divPerMap: 0.33,
-      loot: 'Simulacrum Splinters, distilled emotions, Citadel fragments',
+      loot: 'Simulacrum Splinters (1.0: they drop during the encounter, not held back to the end), distilled emotions, Liquid Emotions',
       atlas: 'No atlas points needed (off-atlas); Delirium nodes help',
-      prep: ['Rush the Delirium boss on travel maps', 'Sell Simulacrum Splinters in bulk or run Simulacrum', 'Strong builds: three Delirium Tablets and 8-mod maps for lineage gems'],
-      sources: [AOEAH2, MMOSO2, MOBA2],
-      basis: 'source',
-      trees: [fub2('Deli Rush', '6')]
+      prep: ['Rush the Delirium fog on travel maps', 'Sell Simulacrum Splinters in bulk or run Simulacrum (300 splinters)', 'Heavy farming pushes emotion prices down'],
+      sources: [CC2_TIERS, RB2, AOEAH2],
+      basis: 'guess',
+      figures: { label: '0.5 figure, 1.0 unchecked', note: 'The 0.5.5 guide figure (AOEAH, Sep 2026), kept as is on 13 Dec 2026: 1.0 only changed when Simulacrum Splinters drop. Valued at today\'s poe.ninja divine price.' },
+      trees: [FUB2_10, fub2('Deli Rush', '6')]
     }
   ]
 }

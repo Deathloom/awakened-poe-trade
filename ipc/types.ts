@@ -100,7 +100,7 @@ export interface PobConfig {
   // Use the character's passive tree, level and gems too (not just items)
   liveTreeAndGems: boolean
   // Send problem reports (crashes, code errors) as GitHub issues to the builds repo
-  // with your GitHub sign-in. undefined = on
+  // with your GitHub sign-in. undefined = off (privacy pass 13 Dec 2026: opt-in)
   errorReports?: boolean
   // Start Orbhoarder (in the tray) when you sign in to Windows. undefined = on
   startWithWindows?: boolean
@@ -616,6 +616,8 @@ export type IpcEvent =
   IpcPobCraftResult |
   IpcPobSyncRequest |
   IpcPobSyncState |
+  IpcPrivateSharingRequest |
+  IpcPrivateSharingState |
   IpcBoardRequest |
   IpcBoardState |
   IpcAtlasFilesRequest |
@@ -1300,6 +1302,47 @@ type IpcPobSyncRequest =
 
 type IpcPobSyncState =
   Event<'MAIN->CLIENT::pob-sync-state', PobSyncState>
+
+// Deathloom fork: private build sharing (Discord sign-in). Builds are encrypted on this PC;
+// friends see them only after you approve their request. Only this PC's windows may ask.
+export interface PrivateSharingState {
+  // on: Discord sign-in with the private service and a Path of Building that supports it
+  on: boolean
+  // why it is off, when it could be on (e.g. "Update Path of Building")
+  offReason?: string
+  busy?: string
+  error?: string
+  // keys on this PC: ready / first time (set up) / enter the recovery code / another account's
+  keys?: 'ready' | 'new' | 'restore' | 'other'
+  // shown until you say you saved it
+  recoveryCode?: string
+  shareCode?: string
+  usage?: { bytes: number, files: number, maxBytes: number, maxFiles: number }
+  // your key check: a friend compares it with the one shown on your request
+  keyCheck?: string
+  // verified: the request's note opened with the key it carries; check: their key check
+  incoming: Array<{ id: string, name: string, message: string, created: number, verified: boolean, check: string }>
+  approved: Array<{ account: string, name: string, created: number }>
+  friends: Array<{ account: string, name: string }>
+  outgoing: number
+  // your account id as the service knows it (not your Discord ID): for a block request
+  account?: string
+}
+
+type IpcPrivateSharingRequest =
+  Event<'CLIENT->MAIN::pob-private', {
+    op: 'state' | 'setUp' | 'savedCode' | 'restore' | 'request' | 'approve' | 'deny' | 'revoke' | 'leave' | 'newShareCode' | 'startOver' | 'deleteAccount'
+    code?: string
+    // request: the share code and the name they see you as; approve: the name they see you as
+    shareCode?: string
+    name?: string
+    message?: string
+    id?: string
+    account?: string
+  }>
+
+type IpcPrivateSharingState =
+  Event<'MAIN->CLIENT::pob-private-state', PrivateSharingState>
 
 // Deathloom fork: friends' trade board. Listings are GitHub issues in the
 // group's builds repo (PoB's SyncServer.lua, the player's own GitHub sign-in).
