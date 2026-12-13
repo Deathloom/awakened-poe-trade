@@ -101,7 +101,7 @@ Still running while `LEGACY_GITHUB = "on"`, for players who haven't moved to pri
 
 Before sending, Orbhoarder removes your Windows user folder, tokens and secrets, account, share and recovery codes, Discord IDs and e-mail addresses. Log lines can still hold character, build and player folder names; untick **Include the log** to leave them out.
 
-Reports are sent with your sign-in as GitHub issues in POE-Builds/poe-builds, where the operator and the repo's members can read them.
+Reports are sent with your sign-in as GitHub issues in POE-Builds/poe-builds, where the operator and the repo's members can read them. With private sharing on, the app doesn't send them at all (from [#578](https://github.com/Deathloom/awakened-poe-trade/pull/578)); **Open on GitHub** opens the report in your browser instead.
 
 ## Your group's files
 
@@ -125,5 +125,5 @@ To see or remove what is stored about you, or for any question about this page, 
 ## Open items
 
 - The service records each account's day of last use so old accounts can be cleaned up, but no automatic clean-up runs yet.
-- With private sharing on, problem reports go through the local gateway, which turns any posted issue into a trade board listing. Until this is fixed, a report could show on the friends' trade board. (Found on 13 Dec 2026 by reading the code; not yet confirmed in a running app.)
+- Fixed in [#578](https://github.com/Deathloom/awakened-poe-trade/pull/578), not yet released: with private sharing on, a problem report could have been posted as a friends' trade board listing. The fix stops the app sending problem reports through private sharing and has the service refuse a report as a listing. Until it is released, leave **Send problem reports automatically** off and use **Open on GitHub** for bug reports. (Found on 13 Dec 2026 by reading the code; not seen in a running app.)
 - Turning `LEGACY_GITHUB` off and moving or deleting old GitHub-backed builds is the operator's decision and hasn't happened yet.
