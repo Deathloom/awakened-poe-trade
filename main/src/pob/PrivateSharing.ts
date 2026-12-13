@@ -40,10 +40,11 @@ export class PrivateSharing {
     void this.checkService()
   }
 
-  // Does the login service have private sharing? (asked at most every 10 minutes)
+  // Does the login service have private sharing? (asked at most every 10 minutes, or every
+  // minute while it can't be reached: builds only sync through it)
   async checkService (): Promise<boolean> {
     if (!discordLoginAvailable()) return false
-    if (this.serviceReady !== null && Date.now() - this.checkedAt < 600_000) return this.serviceReady
+    if (this.serviceReady !== null && Date.now() - this.checkedAt < (this.serviceReady ? 600_000 : 60_000)) return this.serviceReady
     try {
       const r = await fetch(DISCORD_LOGIN_URL.replace(/\/+$/, '') + '/v2/info', { signal: AbortSignal.timeout(10_000) })
       const j = r.ok ? await r.json() as { ready?: boolean } : null
@@ -74,10 +75,13 @@ export class PrivateSharing {
     return this.hooks.login() === 'discord' && this.serviceReady === true && this.pobSupports()
   }
 
-  private offReason (): string | undefined {
-    if (this.hooks.login() !== 'discord') return 'Private sharing works with the Discord sign-in'
-    if (this.serviceReady !== true) return 'The sharing service has no private sharing yet'
-    if (!this.pobSupports()) return 'Update Path of Building to use private sharing'
+  // Why builds can't sync now (undefined = they can)
+  offReason (): string | undefined {
+    if (this.hooks.login() !== 'discord') return 'Build sharing works with the Discord sign-in'
+    if (!discordLoginAvailable()) return 'This Orbhoarder has no build sharing service set'
+    if (this.serviceReady !== true) return 'Can\'t reach Orbhoarder\'s build sharing service right now. Try again in a few minutes.'
+    if (!this.hooks.pobDir()) return 'Build sharing needs Path of Building (Settings → Path of Building)'
+    if (!this.pobSupports()) return 'Update Path of Building to share builds: quit Orbhoarder from the tray and start it again (it updates Path of Building on start)'
     return undefined
   }
 

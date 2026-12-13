@@ -1,17 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pickLogin, syncBase, signInHost, discordLoginAvailable, syncArgs } from './.build/discord-login.mjs'
+import { pickLogin, syncBase, signInHost, discordLoginAvailable, syncArgs, withoutSyncState } from './.build/discord-login.mjs'
 
 const URL1 = 'https://orbhoarder-login.someone.workers.dev/'
 
-test('sign-in choice', () => {
-  assert.equal(pickLogin(undefined, false, false), 'github')
-  assert.equal(pickLogin('discord', false, false), 'github')
-  assert.equal(pickLogin(undefined, false, true), 'discord')
-  assert.equal(pickLogin(undefined, true, true), 'github')
-  assert.equal(pickLogin('discord', true, true), 'discord')
-  assert.equal(pickLogin('github', false, true), 'github')
-  assert.equal(pickLogin('nonsense', false, true), 'discord')
+test('sign-in choice: Discord only (GitHub sign-in removed 13 Dec 2026)', () => {
+  assert.equal(pickLogin(), 'discord')
 })
 
 test('service URL', () => {
@@ -31,5 +25,17 @@ test('SyncServer options keep the Discord sign-in apart from the PoB window', ()
   assert.deepEqual(syncArgs('discord', 'https://login.example.dev/'),
     ['--test-base', 'https://login.example.dev', '--session-target', 'PathOfBuilding-Fork/OrbhoarderDiscord'])
   assert.deepEqual(syncArgs('discord', ''), [])
-  assert.equal(pickLogin(undefined, true, true), 'github')
+})
+
+test('first private sync: the old sync record is cleared, everything else kept', () => {
+  const old = JSON.stringify({ settings: { owner: 'POE-Builds', repo: 'poe-builds', player: 'Me' }, prefs: { autoSync: true }, state: { 'POE-Builds/poe-builds@main:poe1|C:/b': { 'poe1/Me/a.xml': 'abc' } }, buildPath: 'C:/b' })
+  const next = JSON.parse(withoutSyncState(old))
+  assert.deepEqual(next.state, {})
+  assert.deepEqual(next.settings, { owner: 'POE-Builds', repo: 'poe-builds', player: 'Me' })
+  assert.deepEqual(next.prefs, { autoSync: true })
+  assert.equal(next.buildPath, 'C:/b')
+  assert.equal(withoutSyncState(JSON.stringify({ settings: {}, state: {} })), null)
+  assert.equal(withoutSyncState(null), null)
+  assert.equal(withoutSyncState('not json'), null)
+  assert.equal(withoutSyncState('[]'), null)
 })

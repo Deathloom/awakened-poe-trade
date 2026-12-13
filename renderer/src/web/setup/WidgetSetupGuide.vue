@@ -37,10 +37,10 @@
               build next to every item, a Levelling guide with levelling planner, map checks, Market search, Whispers and ledger and the
               official trade site, with everything also in the Orbhoarder window for a second screen. Playing PoE2 too? Switch game
               in Settings → General. It never types into the game unless you click a button that says so.</p>
-            <div class="mb-1">Share builds with your group (optional)</div>
+            <div class="mb-1">Share builds with friends (optional)</div>
             <div class="text-gray-400 text-sm mb-2">
-              Sign in with <b>Discord</b> (needs the Orbhoarder role in your group's Discord server) or with a free <b>GitHub</b>
-              account that was invited to <b>POE-Builds</b>. Without one everything else still works.
+              Sign in with any <b>Discord</b> account. Your builds are encrypted on this PC before they upload. Without a sign-in
+              everything else still works.
             </div>
             <BuildSync class="rounded" @synced="probe()" />
             <div v-if="found?.existingPob" class="mt-3 p-2 rounded bg-gray-900">
@@ -49,19 +49,13 @@
               <div class="text-gray-400 text-sm mb-2">
                 Copy them into Orbhoarder{{ found.player ? ` (your folder ${found.player})` : '' }}? The originals stay where they are;
                 builds with the same name are skipped.
-                <template v-if="found.player">If you're signed in with sync on, they're also uploaded to your folder in POE-Builds.</template>
+                <template v-if="found.player">If you're signed in with sync on, they're also uploaded, encrypted.</template>
                 <template v-else>They stay on this PC (sign in above first if you want them shared).</template>
               </div>
               <div class="flex items-center gap-2">
                 <button class="btn" :disabled="copying" @click="copyBuilds">{{ copying ? 'Copying…' : 'Copy builds' }}</button>
                 <span v-if="copyResult" class="text-sm" :class="copyResult.ok ? 'text-green-500' : 'text-red-400'">{{ copyResult.text }}</span>
               </div>
-            </div>
-            <div class="mt-3 text-sm text-gray-400">
-              Signing in with GitHub and not in POE-Builds yet?
-              <button class="btn ml-1" @click="requestAccess"><i class="fab fa-github mr-1" />Request access</button>
-              <div class="mt-1 text-gray-500">Opens a short form on GitHub (sign in there, then Submit). Once it's approved
-                you get an email invite from GitHub: accept it, then sign in above.</div>
             </div>
           </template>
 
@@ -413,11 +407,6 @@ function copyBuilds () {
     probe()
   })
   Host.sendEvent({ name: 'CLIENT->MAIN::pob-copy-builds', payload: { requestId } })
-}
-
-// Public repo where join requests are filed; approving one invites the person (GitHub Action)
-function requestAccess () {
-  window.open('https://github.com/POE-Builds/access/issues/new?template=join.yml')
 }
 
 function browse (field: 'pobDir' | 'buildsDir') {
