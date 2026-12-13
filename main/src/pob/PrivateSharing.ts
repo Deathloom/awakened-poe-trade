@@ -11,6 +11,7 @@ import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { PrivateVault, PrivateGateway, VaultError } from './private-gateway'
 import { privateKeyStore } from './private-key-store'
+import { keyCheck } from './vault-crypto'
 import { DISCORD_LOGIN_URL, discordLoginAvailable, privateSyncArgs, pobSupportsPrivate } from './discord-login'
 
 type Req = { op: string, code?: string, shareCode?: string, name?: string, message?: string, id?: string, account?: string }
@@ -112,6 +113,7 @@ export class PrivateSharing {
       keys,
       account: me.account,
       shareCode: me.shareCode,
+      keyCheck: me.publicKey ? keyCheck(me.publicKey) : undefined,
       recoveryCode: this.vault.recoveryCodeToShow() ?? undefined,
       usage: { bytes: me.usage.bytes, files: me.usage.files, maxBytes: me.limits.accountBytes, maxFiles: me.limits.files },
       incoming: [],
@@ -122,7 +124,7 @@ export class PrivateSharing {
     if (keys === 'ready') {
       const r = await this.vault.requests()
       this.incomingFull = new Map(r.incoming.map(q => [q.id, q]))
-      patch.incoming = r.incoming.map(q => ({ id: q.id, name: q.name, message: q.message, created: q.created }))
+      patch.incoming = r.incoming.map(q => ({ id: q.id, name: q.name, message: q.message, created: q.created, verified: q.verified, check: q.check }))
       patch.outgoing = r.outgoing
       patch.approved = await this.vault.approved()
       patch.friends = (await this.vault.friends()).map(f => ({ account: f.account, name: f.name }))

@@ -50,10 +50,13 @@
       </div>
 
       <div v-for="r of s.incoming" :key="r.id" class="flex flex-col gap-y-1 bg-gray-900 rounded p-1">
-        <div class="text-gray-200"><b>{{ r.name }}</b> asks to see your builds<span v-if="r.message">: “{{ r.message }}”</span></div>
+        <div v-if="r.verified" class="text-gray-200"><b>{{ r.name }}</b> asks to see your builds<span v-if="r.message">: “{{ r.message }}”</span></div>
+        <div v-else class="text-yellow-300">This request can't be checked, so it can't be approved. Deny it and ask them to send it again.</div>
+        <div v-if="r.verified" class="text-xs text-gray-500" title="Ask them for the key check in their Orbhoarder (Account). If it isn't the same, deny the request.">
+          Key check <span class="font-mono text-gray-300 select-all">{{ r.check }}</span>: approve only if it matches the one they see.</div>
         <div class="flex items-center gap-x-2">
-          <input v-model="myName" class="flex-1 min-w-0 bg-gray-800 rounded px-1" spellcheck="false" placeholder="Name they see you as" maxlength="40">
-          <button class="ui-btn ui-btn-primary" :disabled="Boolean(s.busy) || !myName.trim()" @click="send({ op: 'approve', id: r.id, name: myName })">Approve</button>
+          <input v-if="r.verified" v-model="myName" class="flex-1 min-w-0 bg-gray-800 rounded px-1" spellcheck="false" placeholder="Name they see you as" maxlength="40">
+          <button v-if="r.verified" class="ui-btn ui-btn-primary" :disabled="Boolean(s.busy) || !myName.trim()" @click="send({ op: 'approve', id: r.id, name: myName })">Approve</button>
           <button class="ui-btn" :disabled="Boolean(s.busy)" @click="send({ op: 'deny', id: r.id })">Deny</button>
         </div>
       </div>
@@ -87,6 +90,7 @@
         <summary class="cursor-pointer">Account</summary>
         <div class="flex flex-col gap-y-1 pt-1">
           <div v-if="s.usage">Using {{ mb(s.usage.bytes) }} of {{ mb(s.usage.maxBytes) }} ({{ s.usage.files }} of {{ s.usage.maxFiles }} files).</div>
+          <div v-if="s.keyCheck" title="A friend you ask for access sees this on your request and can check it with you">Your key check: <span class="font-mono select-all">{{ s.keyCheck }}</span></div>
           <div v-if="s.account" title="Not your Discord ID: the service only knows this code">Account code: <span class="font-mono select-all">{{ s.account }}</span></div>
           <button class="self-start hover:text-red-300" :disabled="Boolean(s.busy)"
             @click="confirmThen('Delete your private sharing account? Your uploaded builds, requests and approvals are removed from the service. The builds on this PC stay.', { op: 'deleteAccount' })">

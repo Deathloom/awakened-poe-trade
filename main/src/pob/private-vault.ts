@@ -8,7 +8,7 @@ import {
   type VaultKeys, type FileMeta, newKeys, validKeys, rotateVaultKey, objectId, gitBlobSha,
   encryptFile, decryptFile, encryptMeta, decryptMeta, encryptForSelf, decryptForSelf,
   sealGrant, openGrant, sealNote, openNote, newRecoveryCode, normaliseRecoveryCode, recoveryKey,
-  backupKeys, restoreKeys
+  backupKeys, restoreKeys, keyHash, keyCheck
 } from './vault-crypto'
 
 // What this PC keeps (encrypted with the Windows user's key, see private-key-store.ts)
@@ -32,7 +32,8 @@ export class VaultError extends Error {
 
 export interface VaultFile { owner: string, id: string, rev: number, kv: number, meta: FileMeta }
 export interface Friend { account: string, name: string, kv: number, keys: Record<string, string> }
-export interface IncomingRequest { id: string, account: string, publicKey: string, name: string, message: string, created: number }
+// verified: the note opened with the key this request carries (else the service changed it)
+export interface IncomingRequest { id: string, account: string, publicKey: string, name: string, message: string, created: number, verified: boolean, check: string }
 export interface Approved { account: string, name: string, created: number }
 
 const NAME = /^[\p{L}\p{N} _.'-]{1,32}$/u
@@ -264,7 +265,7 @@ export class PrivateVault {
     if (!name) throw new VaultError(400, 'Pick a name to show them (letters, numbers, spaces; up to 32)')
     const v = await this.keys()
     const owner = await this.getJson('/share/' + encodeURIComponent(shareCode.trim()))
-    const note = sealNote(owner.publicKey, owner.account, v.account, { name, message: message.slice(0, 300) })
+    const note = sealNote(owner.publicKey, owner.account, v.account, v.keys.publicKey, { name, message: message.slice(0, 300) })
     await this.call('POST', '/requests', { json: { shareCode, publicKey: v.keys.publicKey, note: note.toString('base64url') } })
     return { ok: true }
   }
@@ -275,8 +276,13 @@ export class PrivateVault {
     const incoming: IncomingRequest[] = []
     for (const q of r.incoming) {
       let note = { name: '', message: '' }
-      try { if (q.note) note = openNote(v.keys, v.account, q.account, Buffer.from(q.note, 'base64url')) } catch {}
-      incoming.push({ id: q.id, account: q.account, publicKey: q.publicKey, name: cleanName(note.name) ?? 'Someone', message: note.message, created: q.created })
+      let verified = false
+      try {
+        if (q.note) { note = openNote(v.keys, v.account, q.account, q.publicKey, Buffer.from(q.note, 'base64url')); verified = true }
+      } catch {}
+      let check = ''
+      try { check = keyCheck(q.publicKey) } catch {}
+      incoming.push({ id: q.id, account: q.account, publicKey: q.publicKey, name: verified ? (cleanName(note.name) ?? 'Someone') : 'Unchecked request', message: verified ? note.message : '', created: q.created, verified, check })
     }
     return { incoming, outgoing: r.outgoing.length }
   }
@@ -285,10 +291,13 @@ export class PrivateVault {
   async approve (req: IncomingRequest, myName: string) {
     const name = cleanName(myName)
     if (!name) throw new VaultError(400, 'Pick a name to show them (letters, numbers, spaces; up to 32)')
+    if (!req.verified) throw new VaultError(409, 'This request can\'t be checked. Deny it and ask them to send it again.')
     const v = await this.keys()
     const kv = v.keys.keyVersion
     const wrapped = sealGrant(req.publicKey, v.account, req.account, { k: v.keys.vaultKeys[kv], kv, name })
-    const label = encryptForSelf(v.keys, JSON.stringify({ name: req.name, me: name }))
+    // the key approved is kept (encrypted, for this PC only), so a later key change is sealed
+    // only to that same key and never to one the service swapped in
+    const label = encryptForSelf(v.keys, JSON.stringify({ name: req.name, me: name, key: keyHash(req.publicKey) }))
     await this.call('PUT', '/grants/' + req.account, { json: { wrapped: wrapped.toString('base64url'), keyVersion: kv, label: label.toString('base64url') } })
   }
 
@@ -338,7 +347,14 @@ export class PrivateVault {
     for (const g of (await this.getJson('/grants')).given) {
       if (!g.publicKey) continue
       let me = 'Friend'
-      try { me = cleanName(JSON.parse(decryptForSelf(next.keys, Buffer.from(g.label, 'base64url'))).me) ?? me } catch {}
+      let pinned = ''
+      try {
+        const label = JSON.parse(decryptForSelf(next.keys, Buffer.from(g.label, 'base64url')))
+        me = cleanName(label.me) ?? me
+        pinned = typeof label.key === 'string' ? label.key : ''
+      } catch {}
+      // not the key you approved: no new key for them (they can ask again)
+      if (!pinned || pinned !== keyHash(g.publicKey)) continue
       const wrapped = sealGrant(g.publicKey, old.account, g.account, { k: next.keys.vaultKeys[kv], kv, name: me })
       await this.call('PUT', '/grants/' + g.account, { json: { wrapped: wrapped.toString('base64url'), keyVersion: kv } })
     }

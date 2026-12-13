@@ -235,12 +235,14 @@ export function openGrant (k: VaultKeys, owner: string, me: string, data: Uint8A
 // What an access request carries to the owner: the name the asker goes by, and a short message
 export interface RequestNote { name: string, message: string }
 
-export function sealNote (ownerPublic: string, owner: string, requester: string, note: RequestNote): Buffer {
-  return sealTo(ownerPublic, Buffer.from(JSON.stringify(note)), `request|${owner}|${requester}`)
+// The note is bound to the asker's public key, so the service can't swap in a key of its own
+// on a real request: the owner's PC opens the note only with the key the request carries.
+export function sealNote (ownerPublic: string, owner: string, requester: string, requesterPublic: string, note: RequestNote): Buffer {
+  return sealTo(ownerPublic, Buffer.from(JSON.stringify(note)), `request|${owner}|${requester}|${keyHash(requesterPublic)}`)
 }
 
-export function openNote (k: VaultKeys, me: string, requester: string, data: Uint8Array): RequestNote {
-  const n = JSON.parse(openSealed(k, data, `request|${me}|${requester}`).toString('utf8'))
+export function openNote (k: VaultKeys, me: string, requester: string, requesterPublic: string, data: Uint8Array): RequestNote {
+  const n = JSON.parse(openSealed(k, data, `request|${me}|${requester}|${keyHash(requesterPublic)}`).toString('utf8'))
   return { name: typeof n?.name === 'string' ? n.name : '', message: typeof n?.message === 'string' ? n.message : '' }
 }
 
@@ -292,4 +294,30 @@ export function restoreKeys (backupKey: Buffer, account: string, data: Uint8Arra
   }
   if (!validKeys(k)) throw new Error('The key backup is damaged')
   return k
+}
+
+// ---- key check --------------------------------------------------------------------
+// The service hands out public keys, so a player can compare a short code with a friend (in a
+// Discord message, say) to be sure the key they approve is really that friend's.
+export function keyHash (publicKey: string): string {
+  return crypto.createHash('sha256').update('orb-key|').update(unb64url(publicKey)).digest('hex')
+}
+
+// 60 bits of the key's hash as XXXX-XXXX-XXXX (letters and digits without look-alikes)
+export function keyCheck (publicKey: string): string {
+  const h = Buffer.from(keyHash(publicKey), 'hex')
+  let bits = 0
+  let value = 0
+  let out = ''
+  for (const b of h) {
+    value = (value << 8) | b
+    bits += 8
+    while (bits >= 5 && out.length < 12) {
+      out += CROCKFORD[(value >>> (bits - 5)) & 31]
+      bits -= 5
+    }
+    value &= (1 << bits) - 1
+    if (out.length >= 12) break
+  }
+  return `${out.slice(0, 4)}-${out.slice(4, 8)}-${out.slice(8)}`
 }

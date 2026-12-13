@@ -7,11 +7,12 @@ import worker, { DeviceStore } from '../worker/src/index.js'
 import { signToken } from '../worker/src/lib.js'
 import { accountId } from '../worker/src/v2/ids.js'
 import { PrivateVault, PrivateGateway, ownPath, folderNames, joinPath } from './.build/private-gateway.mjs'
+import { keyCheck } from './.build/vault-crypto.mjs'
 
 const SECRET = 'x'.repeat(64)
 const ACCT = 'y'.repeat(64)
 const BASE = 'https://orbhoarder-login.example.workers.dev'
-const IDS = { alice: '219820285749100554', bob: '319820285749100555', carol: '419820285749100556' }
+const IDS = { alice: '219820285749100554', bob: '319820285749100555', carol: '419820285749100556', dave: '519820285749100557', eve: '619820285749100558' }
 
 function makeEnv () {
   const m = new Map()
@@ -154,6 +155,58 @@ test('a friend sees nothing until you approve, then sees your folder; take it ba
   // Alice still reads her own after the key change
   const at = await tree(alice)
   assert.equal((await alice.call('GET', REPO + '/git/blobs/' + at[0].sha)).body.toString(), '<b/>')
+})
+
+test('a key the service swaps in is caught: no approval, no new key for it', async () => {
+  const alice = await player('alice', 'Alice')
+  await alice.vault.startOver()
+  const bob = await player('bob', 'Bob')
+  await bob.vault.startOver()
+  const eve = await player('eve', 'Eve')
+  await eve.vault.startOver()
+  const dave = await player('dave', 'Dave')
+  await dave.vault.startOver()
+  const code = (await alice.vault.me(true)).shareCode
+  const eveKey = (await eve.vault.me(true)).publicKey
+  const bobAcct = (await bob.vault.me(true)).account
+  const daveAcct = (await dave.vault.me(true)).account
+  // the service puts Eve's key on Bob's real request
+  await bob.vault.requestAccess(code, 'Bobby')
+  await env.DB.prepare('UPDATE requests SET requester_key = ? WHERE requester = ?').bind(eveKey, bobAcct).run()
+  let q = (await alice.vault.requests()).incoming[0]
+  assert.equal(q.verified, false)
+  assert.equal(q.name, 'Unchecked request')
+  await assert.rejects(alice.vault.approve(q, 'Goblin Queen'), /can't be checked/)
+  // sent again untouched: checked, and its key check matches the one Bob sees
+  await bob.vault.requestAccess(code, 'Bobby')
+  q = (await alice.vault.requests()).incoming[0]
+  assert.equal(q.verified, true)
+  assert.equal(q.check, keyCheck((await bob.vault.me(true)).publicKey))
+  assert.match(q.check, /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/)
+  await alice.vault.approve(q, 'Goblin Queen')
+  await dave.vault.requestAccess(code, 'Dave')
+  await alice.vault.approve((await alice.vault.requests()).incoming[0], 'Goblin Queen')
+  // later the service swaps Bob's key; a key change after removing Dave leaves Bob out
+  await env.DB.prepare('UPDATE accounts SET public_key = ? WHERE id = ?').bind(eveKey, bobAcct).run()
+  await alice.vault.revoke(daveAcct)
+  const g = await env.DB.prepare('SELECT key_version FROM grants WHERE grantee = ?').bind(bobAcct).first()
+  assert.equal(g.key_version, 0)
+})
+
+test('a friend\'s files stay in their own folder, whatever root they wrote', async () => {
+  const alice = await player('alice', 'Alice')
+  await alice.vault.startOver()
+  const bob = await player('bob', 'Bob')
+  await bob.vault.startOver()
+  // Alice writes a file whose root is Bob's own folder
+  const bobGw = new PrivateGateway(alice.vault, { player: () => 'Alice', root: () => 'poe1/Bob', loginBase: BASE })
+  const r = await bobGw.route('PUT', REPO + '/contents/poe1/Bob/Alice/x.xml', new URLSearchParams(), 'Bearer ' + alice.token, Buffer.from(JSON.stringify({ content: Buffer.from('<x/>').toString('base64'), branch: 'main' })))
+  assert.ok(r.status < 300, String(r.status))
+  await bob.vault.requestAccess((await alice.vault.me(true)).shareCode, 'Bob')
+  await alice.vault.approve((await alice.vault.requests()).incoming[0], 'Ally')
+  bob.vault.forget()
+  bob.vault.setToken(bob.token)
+  assert.deepEqual((await tree(bob)).map(e => e.path), ['poe1/Ally/x.xml'])
 })
 
 test('a new PC: the recovery code brings the keys back; a wrong one does not', async () => {

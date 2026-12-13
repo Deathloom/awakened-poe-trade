@@ -1318,7 +1318,10 @@ export interface PrivateSharingState {
   recoveryCode?: string
   shareCode?: string
   usage?: { bytes: number, files: number, maxBytes: number, maxFiles: number }
-  incoming: Array<{ id: string, name: string, message: string, created: number }>
+  // your key check: a friend compares it with the one shown on your request
+  keyCheck?: string
+  // verified: the request's note opened with the key it carries; check: their key check
+  incoming: Array<{ id: string, name: string, message: string, created: number, verified: boolean, check: string }>
   approved: Array<{ account: string, name: string, created: number }>
   friends: Array<{ account: string, name: string }>
   outgoing: number

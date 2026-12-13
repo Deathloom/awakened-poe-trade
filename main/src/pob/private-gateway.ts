@@ -170,10 +170,13 @@ export class PrivateGateway {
       this.bySha.set(f.meta.sha, { file: f, keys: ownKeys })
       tree.push({ path: joinPath(f.meta.root, player, f.meta.path), type: 'blob', sha: f.meta.sha, size: f.meta.size })
     }
+    // a friend's files always go under your own root and their folder: the root they wrote is
+    // ignored, so their files can't land in your own folder
+    const myRoot = this.ctx.root()
     for (const fr of friends) {
       for (const f of await this.vault.listFriend(fr)) {
         if (!this.bySha.has(f.meta.sha)) this.bySha.set(f.meta.sha, { file: f, keys: fr.keys })
-        tree.push({ path: joinPath(f.meta.root, names.get(fr.account)!, f.meta.path), type: 'blob', sha: f.meta.sha, size: f.meta.size })
+        tree.push({ path: joinPath(myRoot, names.get(fr.account)!, f.meta.path), type: 'blob', sha: f.meta.sha, size: f.meta.size })
       }
     }
     return { sha: 'private', tree, truncated: false }

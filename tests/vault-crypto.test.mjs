@@ -45,9 +45,12 @@ test('approvals and notes are sealed to one person', () => {
   assert.deepEqual(c.openGrant(friend, A, B, g), { k: owner.vaultKeys[0], kv: 0, name: 'Goblin' })
   assert.throws(() => c.openGrant(other, A, B, g))
   assert.throws(() => c.openGrant(friend, B, A, g)) // context bound
-  const n = c.sealNote(owner.publicKey, A, B, { name: 'Bob', message: 'hi' })
-  assert.deepEqual(c.openNote(owner, A, B, n), { name: 'Bob', message: 'hi' })
-  assert.throws(() => c.openNote(friend, A, B, n))
+  const n = c.sealNote(owner.publicKey, A, B, friend.publicKey, { name: 'Bob', message: 'hi' })
+  assert.deepEqual(c.openNote(owner, A, B, friend.publicKey, n), { name: 'Bob', message: 'hi' })
+  assert.throws(() => c.openNote(friend, A, B, friend.publicKey, n))
+  assert.throws(() => c.openNote(owner, A, B, other.publicKey, n)) // bound to the asker's key
+  assert.match(c.keyCheck(friend.publicKey), /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/)
+  assert.notEqual(c.keyCheck(friend.publicKey), c.keyCheck(other.publicKey))
   assert.equal(c.decryptForSelf(owner, c.encryptForSelf(owner, 'note')), 'note')
 })
 
