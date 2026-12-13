@@ -303,7 +303,7 @@ const CLASSIC_THEMES: Record<ClassicThemeId, Theme> = {
     windowBg: '#120e05',
     style: 'mirror',
     decor: 'mirror'
-  },
+  }
 }
 
 export const THEMES: Record<ThemeId, Theme> = { ...CLASSIC_THEMES, ...GAME_SET_THEMES, ...LEAGUE_THEME_RECORDS }
@@ -415,7 +415,6 @@ export interface ActiveTheme {
   // Seasonal mode: the next theme and the day it starts
   next?: { id: ThemeId, date: Date }
 }
-
 
 export function resolveTheme (cfg: Partial<AppearanceConfig> | undefined, leagueId?: string, game: Game = storageGame(), now = new Date()): ActiveTheme {
   const a = { ...defaultAppearance(), ...cfg }
