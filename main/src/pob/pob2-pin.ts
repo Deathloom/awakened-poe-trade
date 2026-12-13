@@ -20,7 +20,10 @@
 // Now master 3b7dc31 ("Release for Orbhoarder: manifest for dev@6fb111a") = the above + #20
 // (export of a build on an older tree links the whole passive path on the 1.0 tree and names
 // what it couldn't place). Moved for test build 1.0.110-beta.3 on Gerhard's yes (13 Dec 2026).
-export const POB2_PIN = '3b7dc310aa168e1383ebe79e00c92d6d06db7eda'
+// Now master 13002f5 ("Release for Orbhoarder: manifest for dev@8d3374c") = the above + #21
+// (planner files keep the allocation order with step text, attribute and option picks, and
+// the variant's level range). Moved for test build 1.0.110-beta.4 on Gerhard's yes (13 Dec 2026).
+export const POB2_PIN = '13002f51c6018faddc9dd309a36e6d6cb6a56492'
 export const POB2_VERSION = '0.25.0'
 export const POB2_RAW_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/'
 // as named in PoB-PoE2's manifest (its own installer renames it with real spaces)
@@ -61,9 +64,9 @@ export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, by
   { path: 'src/Modules/BuildSyncCore.lua', sha256: 'e8d43bfd324503fe38fca12c1d97dc6073411302eeafe7ae1af480fc4a1d80df', bytes: 10908 },
   { path: 'src/Modules/BuildSyncAuth.lua', sha256: 'bb93eb6e50181b18ff9bfda8c5cf7ef0fb07c47e82a1059bc6ada190ea6c0bc5', bytes: 5382 },
   { path: 'src/Modules/BuildSyncWorker.lua', sha256: '38ebe497628277a9b4342367e131060b64836bfc2e7cceee072325d148a44ee7', bytes: 9835 },
-  { path: 'src/Modules/BuildImportPoE2.lua', sha256: 'b3faaeab8272c6bff7a375eeedfac5bfa30de31c95e61a5e0dbb391d4b00c840', bytes: 18823 },
+  { path: 'src/Modules/BuildImportPoE2.lua', sha256: 'd80907b9abe49c7b1ff7b40dccce53f51498eab600dc693a755724fbdbaef911', bytes: 22418 },
   // 13 Dec: Build Planner export (fork #15: ImpactServer buildPlannerExport; SkillsTab / ImportTab keep unknown gem ids)
-  { path: 'src/Modules/BuildExportPoE2.lua', sha256: '90e9ddf60796d20af3f64a6d3cedb02f54d2874a57432272459f8bb4ddbdd024', bytes: 28349 },
+  { path: 'src/Modules/BuildExportPoE2.lua', sha256: 'e779065ffd5be4119d16ec9294bf45d184a23cad1af1d6e772f796033d5c4c7e', bytes: 36236 },
   { path: 'src/Classes/SkillsTab.lua', sha256: 'aeb4d8bd5278e509f8bd025177d0bb8332a2892015775bb915c92b00b34fcc42', bytes: 81683 },
   { path: 'src/Classes/ImportTab.lua', sha256: 'de3e4232dda4c3bf60953af294c252eb5fa56bb7b3173c7cddc1c78340a74381', bytes: 69234 }
 ]
