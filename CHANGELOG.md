@@ -18,6 +18,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - **Private build sharing** (Discord sign-in, once the sharing service is updated): your builds are encrypted on your PC before they upload, so nobody, the app's owner included, can read them. A friend asks with your share code and sees your builds only after you approve; Remove takes their access away. The service keeps no Discord ID or name, and friends see only the name you choose. Turn it on under Build sharing → Private sharing and save the recovery code it shows. Needs the updated Path of Building. (#576)
 - Problem reports are now off unless you turn them on (Settings → Path of Building), and automatic reports no longer include log lines; IDs, codes and email addresses are taken out of every report. (#576)
 
+### Fixed
+- Private sharing: a problem report could have been posted as a friends' trade board listing that every signed-in player can read. Orbhoarder now refuses to send problem reports through private sharing, and the sharing service refuses to store one as a listing (it also protects apps that haven't updated yet). With private sharing on, Report a bug → Send says it wasn't sent; **Open on GitHub** still works.
+
 ## [1.0.109] - 2026-12-13
 
 ### Added

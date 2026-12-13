@@ -241,6 +241,10 @@ test('board: names are chosen per post; no account ids in the answer; only the p
   assert.equal((await call(env, `/v2/board/${id}/close`, jsonReq('POST', B.h, {}))).status, 403)
   assert.equal((await call(env, `/v2/board/${id}/close`, jsonReq('POST', A.h, {}))).status, 200)
   assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM board').get().n, 0)
+  // a problem report from an older app is never stored as a listing
+  const rep = await call(env, '/v2/board', jsonReq('POST', A.h, { title: '[bug] It broke', body: 'stack\n\n<!-- loot-goblin-report:abc -->\n\n<!-- loot-goblin-board:v1 -->', name: 'Goblin' }))
+  assert.equal(rep.status, 422)
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM board').get().n, 0)
 })
 
 test('delete my account removes everything of mine', async () => {

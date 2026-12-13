@@ -21,6 +21,11 @@ export interface GatewayContext {
 }
 
 const BOARD_MARKER = '<!-- loot-goblin-board:v1 -->'
+// Problem reports (SyncServer's 'report' job) also use GET/POST /issues. They must never
+// become trade board listings that every signed-in player can read, so the gateway refuses
+// them: only a board post (the board marker, no labels) goes to /v2/board.
+const REPORT_MARKER = '<!-- loot-goblin-report:'
+export const REPORT_REFUSED = 'Problem reports are not sent through private sharing'
 
 // ---- pure helpers (tested) ------------------------------------------------------
 
@@ -234,6 +239,8 @@ export class PrivateGateway {
     })
     let m: RegExpExecArray | null
     if (method === 'GET' && rest === '/issues') {
+      // a report looks for its earlier issue by label; the board never asks by label
+      if (q.has('labels')) return { status: 200, body: [] }
       if (q.get('page') && q.get('page') !== '1') return { status: 200, body: [] }
       const r = await (await this.vault.call('GET', '/board')).json() as any
       this.boardCache.clear()
@@ -242,6 +249,9 @@ export class PrivateGateway {
     }
     const b = JSON.parse(body.toString('utf8') || '{}')
     if (method === 'POST' && rest === '/issues') {
+      const raw = String(b.body ?? '')
+      const labelled = Array.isArray(b.labels) && b.labels.length > 0
+      if (labelled || !raw.includes(BOARD_MARKER) || raw.includes(REPORT_MARKER)) return { status: 403, body: { message: REPORT_REFUSED } }
       const text = String(b.body ?? '').replace(BOARD_MARKER, '').trim()
       const r = await (await this.vault.call('POST', '/board', { json: { title: b.title, body: text + '\n\n' + BOARD_MARKER, name: player } })).json() as any
       return { status: 201, body: { number: r.id } }
