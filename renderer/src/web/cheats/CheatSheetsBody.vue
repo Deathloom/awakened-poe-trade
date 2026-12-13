@@ -138,31 +138,31 @@ function setTab (id: string) {
 // Deathloom fork: the tab bar in groups (league mechanics, Lab and trials, bosses, atlas;
 // in the panel also the league planners and the recipes). An id not listed goes to "Other".
 const TAB_GROUP: Record<string, string> = {
-  covens: 'League mechanics',
-  betrayal: 'League mechanics',
-  heist: 'League mechanics',
-  delve: 'League mechanics',
-  sanctum: 'League mechanics',
-  temple: 'League mechanics',
+  'covens': 'League mechanics',
+  'betrayal': 'League mechanics',
+  'heist': 'League mechanics',
+  'delve': 'League mechanics',
+  'sanctum': 'League mechanics',
+  'temple': 'League mechanics',
   'p2-ritual': 'League mechanics',
   'p2-breach': 'League mechanics',
   'p2-delirium': 'League mechanics',
   'p2-expedition': 'League mechanics',
   'p2-abyss': 'League mechanics',
-  lab: 'Lab and trials',
+  'lab': 'Lab and trials',
   'p2-ascend': 'Lab and trials',
-  bosses: 'Bosses',
-  leagues: 'Atlas and maps',
+  'bosses': 'Bosses',
+  'leagues': 'Atlas and maps',
   'p2-atlas': 'Atlas and maps',
-  threads: 'League',
-  viscera: 'League',
+  'threads': 'League',
+  'viscera': 'League',
   'temple-plan': 'League',
-  wombgifts: 'League',
-  challenges: 'League',
-  progress: 'League',
-  recap: 'League',
-  recipes: 'Recipes',
-  bench: 'Recipes'
+  'wombgifts': 'League',
+  'challenges': 'League',
+  'progress': 'League',
+  'recap': 'League',
+  'recipes': 'Recipes',
+  'bench': 'Recipes'
 }
 const groupedTabs = computed(() => {
   const out: Array<{ label: string, tabs: Array<{ id: string, label: string }> }> = []

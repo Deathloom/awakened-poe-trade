@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig, type Config } from '@/web/Config'
 import { useCopyFeedback } from '../pob/market'
@@ -75,8 +75,9 @@ const unit = computed(() => poe2.value ? 'ex' : 'c')
 
 // read when the card opens and again on a game switch (the card is a look back, not
 // live; farming runs and the ledger are kept per game)
-const farmRuns = computed(() => { void poe2.value; return loadFarmRuns() })
-const ledger = computed(() => { void poe2.value; return loadLedger() })
+const farmRuns = shallowRef(loadFarmRuns())
+const ledger = shallowRef(loadLedger())
+watch(poe2, () => { farmRuns.value = loadFarmRuns(); ledger.value = loadLedger() })
 const paceRuns = computed(() => poe2.value ? [] : loadPaceStore().runs)
 
 // the current league first, then other leagues seen in farming runs or trades
