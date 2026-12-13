@@ -117,6 +117,8 @@ export function limits (env) {
     grants: n('MAX_GRANTS', 200),
     openListings: n('MAX_OPEN_LISTINGS', 20),
     callsPerMinute: n('MAX_CALLS_PER_MINUTE', 240),
+    accounts: n('MAX_ACCOUNTS', 300),
+    newAccountsPerDay: n('MAX_NEW_ACCOUNTS_PER_DAY', 25),
     backupBytes: 64_000,
     // sealed data carries a 1,121-byte hybrid header (X25519 + ML-KEM-768)
     noteBytes: 4_000,

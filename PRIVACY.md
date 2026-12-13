@@ -54,10 +54,10 @@ Build sharing is optional. Which kind you get depends on how you sign in:
 | You sign in with | Your builds are stored | Who can read them |
 |---|---|---|
 | **Discord, with private sharing on** | Encrypted, in the login service's Cloudflare D1 database | You, and friends you approved. Not the service or the operator. |
-| Discord, private sharing not on yet | In the private GitHub repo POE-Builds/poe-builds, in a folder named after your Discord username | The operator and **every signed-in member**, as plain files with their git history |
-| GitHub | In private repositories in the POE-Builds GitHub organisation | The organisation's owners, and anyone GitHub gives access to those repositories |
+| Discord on Orbhoarder 1.0.109 or older (switched off 13 Dec 2026) | Was: the private GitHub repo POE-Builds/poe-builds, in a folder named after your Discord username | The operator and every member of that repo, as plain files with their git history |
+| GitHub (Orbhoarder 1.0.109 or older) | Was: private repositories in the POE-Builds GitHub organisation | The organisation's owners, and anyone GitHub gives access to those repositories |
 
-Private sharing is used when you sign in with Discord, the login service has it set up, and your Path of Building fork is new enough. Orbhoarder → Build sharing shows whether it is on. Builds that were uploaded the older way stay where they are; they are not moved or deleted automatically.
+Private sharing is used when you sign in with Discord, the login service has it set up, and your Path of Building fork is new enough. Orbhoarder → Build sharing shows whether it is on. Builds that were uploaded the older way stay in the GitHub repo until the operator removes them; your own copies on your PC are not touched, and your next sync with private sharing uploads them encrypted.
 
 ### Private sharing
 
@@ -81,11 +81,11 @@ What happens:
 
 **What it does not store:** your Discord ID, username, e-mail, IP address or build text. The Worker's Cloudflare request logs and traces are switched off (`[observability] enabled = false` in `worker/wrangler.toml`). It logs only the stack trace of an unexpected error, never the request or who made it.
 
-**Discord sign-in.** The sign-in happens on Discord's own page. The service asks Discord who you are (`identify`) and, while the group uses the role gate, whether you have the Orbhoarder role (`guilds.members.read`). It uses your Discord ID once to make your account code and then drops it. Your sign-in on your PC carries your Discord refresh token, encrypted with the service's secret, so the service can check your role again when the sign-in renews (every 8 hours; a sign-in you don't use for 30 days runs out). Your Discord membership and role are visible in Discord itself to the server's members and admins.
+**Discord sign-in.** The sign-in happens on Discord's own page. The service asks Discord who you are (`identify`). Sign-in is open to any Discord account at least 14 days old (since 13 Dec 2026); while the group used the role gate it also asked whether you have the Orbhoarder role (`guilds.members.read`). It uses your Discord ID once to make your account code and then drops it. Your sign-in on your PC carries your Discord refresh token, encrypted with the service's secret, so the service can check your account again when the sign-in renews (every 8 hours; a sign-in you don't use for 30 days runs out). Your Discord membership and role are visible in Discord itself to the server's members and admins.
 
 ### Older sharing (GitHub-backed)
 
-Still running while `LEGACY_GITHUB = "on"`, for players who haven't moved to private sharing:
+Switched off on 13 Dec 2026 (`LEGACY_GITHUB = "off"`): Orbhoarder 1.0.109 and older can no longer sync builds, post to the trade board or send problem reports through the login service. How it worked, and what is still in the POE-Builds GitHub organisation until the operator removes it:
 
 - The login service keeps the only GitHub key for POE-Builds/poe-builds and passes members' requests to GitHub. Any signed-in member can read every folder.
 - Folders are named after Discord usernames. A Discord ID to folder table (`FOLDER_MAP`) is public in `worker/wrangler.toml`, and the service keeps a folder to Discord ID record.
@@ -126,4 +126,5 @@ To see or remove what is stored about you, or for any question about this page, 
 
 - The service records each account's day of last use so old accounts can be cleaned up, but no automatic clean-up runs yet.
 - Fixed in [#578](https://github.com/Deathloom/awakened-poe-trade/pull/578), not yet released: with private sharing on, a problem report could have been posted as a friends' trade board listing. The fix stops the app sending problem reports through private sharing and has the service refuse a report as a listing. Until it is released, leave **Send problem reports automatically** off and use **Open on GitHub** for bug reports. (Found on 13 Dec 2026 by reading the code; not seen in a running app.)
-- Turning `LEGACY_GITHUB` off and moving or deleting old GitHub-backed builds is the operator's decision and hasn't happened yet.
+- The old GitHub-backed sharing is off (13 Dec 2026). The builds, trade board issues and history already in POE-Builds/poe-builds stay there until the operator archives or deletes the repo; the service can't move them, because only each player's PC can encrypt their builds.
+- **Sign-in is open to any Discord account** at least 14 days old (13 Dec 2026), so everyone who signs in can read the friends' trade board. Build files stay encrypted and need the owner's approval.
