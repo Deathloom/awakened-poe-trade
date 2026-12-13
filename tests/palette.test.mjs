@@ -7,8 +7,8 @@ const tabs = await import('./.build/desktop-tabs.mjs')
 
 const PAGES = [
   { id: 'hotkeys', label: 'Hotkeys', keywords: 'keys shortcut keyboard' },
-  { id: 'callouts', label: 'Spoken callouts', keywords: 'voice tts' },
-  { id: 'tools', label: 'Tools', keywords: 'backup diagnostics' }
+  { id: 'callouts', label: 'Alerts and sounds', keywords: 'voice tts' },
+  { id: 'tools', label: 'Backup and troubleshooting', keywords: 'backup diagnostics' }
 ]
 
 test('every tab and sub-tab of each game is in the list and routes', () => {
@@ -26,7 +26,8 @@ test('every tab and sub-tab of each game is in the list and routes', () => {
 test('PoE2 leaves out PoE1-only sub-tabs and tools', () => {
   const e = p.buildPalette('poe2', [], PAGES)
   assert.ok(!e.some(x => x.go === 'mapping/atlas'))
-  assert.ok(!e.some(x => x.label === 'Div cards'))
+  assert.ok(!e.some(x => x.label === 'Div card flips'))
+  assert.ok(p.buildPalette('poe1', [], PAGES).some(x => x.label === 'Div card flips'))
   assert.ok(p.buildPalette('poe1', [], PAGES).some(x => x.go === 'mapping/atlas'))
 })
 
@@ -37,6 +38,10 @@ test('Switchboard: switched-off modules are hidden', () => {
   assert.ok(!e.some(x => x.go === 'tool/price-check'))
   assert.ok(e.some(x => x.go === 'build'))
   assert.ok(e.some(x => x.go === 'settings/hotkeys'))
+  // the Levelling tab follows the Levelling guide module, Build its own
+  const lev = p.buildPalette('poe1', ['levelling'], PAGES)
+  assert.ok(!lev.some(x => x.go === 'levelling'))
+  assert.ok(lev.some(x => x.go === 'build'))
 })
 
 test('tools in Settings go to their page; game tools to Help', () => {
@@ -80,4 +85,35 @@ test('key match and hotkey clash', () => {
   assert.ok(p.hotkeyClash(cfg, 'Ctrl + H'))
   assert.ok(p.hotkeyClash(cfg, 'Ctrl + D'))
   assert.ok(!p.hotkeyClash(cfg, null))
+})
+
+// UI review 13 Dec 2026: Dashboard panels, commands and per-game tool names
+test('Dashboard panels and commands are in the list', () => {
+  for (const game of ['poe1', 'poe2']) {
+    const e = p.buildPalette(game, [], PAGES)
+    const panels = e.filter(x => x.kind === 'panel')
+    assert.ok(panels.length > 10, `${game} panels`)
+    assert.ok(panels.every(x => x.go === 'overview'))
+    assert.ok(panels.some(x => x.label === 'Boss readiness'))
+    assert.equal(panels.some(x => x.label === 'Atlas tree'), game === 'poe1', `${game} Atlas tree panel`)
+    const tips = e.find(x => x.go === 'do/reset-tips')
+    assert.ok(tips && tips.kind === 'command')
+    assert.deepEqual(p.routeOf('do/reset-tips'), { view: '', action: 'reset-tips' })
+    assert.deepEqual(p.routeOf('do/tour'), { view: '', action: 'tour' })
+  }
+  assert.equal(p.routeOf('do/nope'), null)
+  assert.equal(p.routeOf('do'), null)
+  // a switched-off module hides its panels too
+  assert.ok(!p.buildPalette('poe1', ['friends'], PAGES).some(x => x.kind === 'panel' && x.label === 'Trade board'))
+})
+
+test('tools carry each game\'s name and only show in their game', () => {
+  const one = p.buildPalette('poe1', [], PAGES)
+  const two = p.buildPalette('poe2', [], PAGES)
+  assert.ok(one.some(x => x.label === 'Map check' && x.go === 'tool/map-check'))
+  assert.ok(two.some(x => x.label === 'Waystone check' && x.go === 'tool/map-check'))
+  assert.equal(p.searchPalette(two, 'map check')[0]?.go, 'tool/map-check', 'the PoE1 name still finds it in PoE2')
+  assert.ok(two.some(x => x.go === 'build/build' && x.label === 'Save to the PoE2 Build Planner'))
+  assert.ok(!one.some(x => x.label === 'Save to the PoE2 Build Planner'))
+  assert.ok(one.some(x => x.label === 'Build card for Discord') && two.some(x => x.label === 'Build card for Discord'))
 })

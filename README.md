@@ -26,12 +26,13 @@ If you already use Awakened PoE Trade or PoE Overlay, close it first, because th
 |---|---|
 | **Build impact** | Price-checking an item shows what it does to your active PoB build: DPS, eHP, life, ES, resistances and attributes. It compares against the build's gear. |
 | **Build panel** (Ctrl+G) | Gear, Gems and Tree tabs for the active build. Every item has Copy / Trade / Price check buttons, plus a **regex** button: a stash / vendor search for items like it (tick its lines, at least these values). Gems are shown per gear piece, with socket colours and links. Pick the build, loadout and character from the panel. |
-| **Build sharing** | Cloud button in the build panel: sign in with GitHub, Pull / Push / Sync now. Builds sync automatically when Orbhoarder starts and after you change them. Same sign-in as the PoB window. |
+| **Build sharing** | Cloud button in the build panel: sign in with Discord (Orbhoarder role in the group's server) or GitHub, Pull / Push / Sync now. Builds sync automatically when Orbhoarder starts and after you change them. The GitHub sign-in is shared with the PoB window; the Discord sign-in is Orbhoarder's own. |
 | **Import builds** | Import button in the build panel: paste a PoB code or a pobb.in / poe.ninja / pastebin / maxroll link and save it to your folder, without opening PoB. |
 | **Open PoB** (Ctrl+P) | Opens Orbhoarder's own Path of Building. |
 | **Jump to anything** (Ctrl+K) | Type a few letters of any tab, tool or setting and press Enter to go there, in the Orbhoarder window or over the game. Change the key in Settings → Hotkeys. |
 | **Campaign guide** (Ctrl+H) | Route for acts 1–10. It moves forward as you enter zones. |
 | **Trade companion** (Ctrl+B) | Opens on an incoming trade whisper, with Invite / Trade / Thanks / Kick buttons. They copy the command to the clipboard, or send it if you turn that on. |
+| **Value bag** | Check an item in game (Ctrl+D) and pick Open as… → Add to value bag (or set its Direct shortcut in Settings → Hotkeys): a running list with each item's poe.ninja worth and the total. Rares: type your own price. Kept until you close Orbhoarder; no stash reading. |
 | **Ledger** | What you sold and bought per currency, per league. |
 | **Market history** | 7-day poe.ninja trend, plus prices recorded while the app runs. |
 | **Show while playing** | Any panel (guide, trade companion, build, tree map, atlas tree, this session, market history, market overview) can be pinned over the game as a small window you can drag and resize, or shown in the overlay, each with its own hotkey. You choose per panel whether clicks go through to the game. Test option: all pinned panels in one window (Settings → Panels). |
@@ -51,12 +52,12 @@ If you already use Awakened PoE Trade or PoE Overlay, close it first, because th
 | **Where panels show** | Per panel: in game, in the overlay and/or in the Orbhoarder window. |
 | **PoE2 mode** (beta) | Settings → General → Game: switch to Path of Exile 2. Finds the PoE2 window, log and config, lists PoE2 trade leagues and price checks PoE2 items on the PoE2 trade site (search, bulk exchange, filters; from Exiled Exchange 2). English game client only for now. Quick poe.ninja prices for currency, runes, soul cores, uniques and more. **Path of Building (PoE2)**: Settings → Path of Building, the tray menu or the Open Path of Building hotkey opens the official PoB for PoE2 (downloaded once at a pinned release); paste a build link or PoB code there to open it. |
 
-Shift+Space opens the full overlay. If the overlay or a panel ever keeps your mouse, **Ctrl+Alt+Space** (or the tray menu's Give clicks back to the game) hands every click back to the game. Settings → **Switchboard** turns off tools you don't use (no hotkeys, no background checks), with Mapper, Levelling, Trader and Price check only presets. Hover the menu icons to see their names and hotkeys, or press **?** for a quick how-to. The Orbhoarder window's **Help** tab has the full help, an FAQ and links to build guides.
+Shift+Space opens the full overlay. If the overlay or a panel ever keeps your mouse, **Ctrl+Alt+X** (or the tray menu's Give clicks back to the game) hands every click back to the game. Settings → **Switchboard** turns off tools you don't use (no hotkeys, no background checks), with Mapper, Levelling, Trader and Price check only presets. Hover the menu icons to see their names and hotkeys, or press **?** for a quick how-to. The Orbhoarder window's **Help** tab has the full help, an FAQ and links to build guides.
 
 ## Setting it up
 
-1. Install Orbhoarder. On first run it downloads our [PoB fork](https://github.com/Deathloom/PathOfBuilding) (once, then it keeps itself up to date). Your GitHub account must be a member of POE-Builds.
-2. Press Ctrl+G, click the cloud button and **Sign in with GitHub**. Your player folder becomes your GitHub name and everyone's builds are pulled.
+1. Install Orbhoarder. On first run it downloads our [PoB fork](https://github.com/Deathloom/PathOfBuilding) (once, then it keeps itself up to date). You need the Orbhoarder role in the group's Discord server (or a GitHub account that's a member of POE-Builds).
+2. Press Ctrl+G, click the cloud button and **Sign in with Discord** (or **Use GitHub instead**). Your player folder becomes your Discord (or GitHub) name and everyone's builds are pulled.
    Leave the folder fields in **Settings → Path of Building** empty to use the defaults (Orbhoarder's PoB, `Documents\Loot Goblin\Builds`); **Browse…** sets your own.
 3. Optional, in the same settings page: choose which panels show while playing, and set the chat buttons to copy or send.
 

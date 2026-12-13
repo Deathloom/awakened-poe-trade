@@ -4,7 +4,7 @@
 // PoB), checks for a pin change once per app start when it's there, and opens the
 // window, optionally with a pasted build.
 
-import { app, net, clipboard } from 'electron'
+import { app, net, clipboard, dialog } from 'electron'
 import { spawn } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
@@ -15,6 +15,7 @@ import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { syncPob, readLocalManifest, type FetchFn } from './PobDownload'
 import { APP_DOCS_FOLDER } from './defaults'
+import { readBuildPlannerFiles, importedBuildName, importSummary, exportSummary, plannerFileName, MAX_PICKED_BYTES, MAX_PICKED_BUILD_BYTES, type BuildPlannerFile, type BuildPlannerReport, type BuildPlannerOutFile } from './build-planner'
 import { POB2_PIN, POB2_RAW_BASE, POB2_EXE_NAMES, POB2_VERSION, POB2_HELPER_FILES, pob2HelperUrl, pob2BuildsDir, parsePob2Paste } from './pob2-pin'
 
 export function pob2Dir (): string {
@@ -65,6 +66,21 @@ export class Pob2Lite {
   // PoB-PoE2 (with Orbhoarder's server files) became usable for the build tools
   beforeReplace: () => void = () => {}
   onReady: () => void = () => {}
+  // new helper files written (e.g. a SyncServer.lua that makes Discord sign-in available)
+  onHelperInstalled: () => void = () => {}
+  // Deathloom fork (11 Dec 2026): Build Planner files -> PoB-PoE2 build XML (PoB-PoE2's
+  // headless server, set by main.ts)
+  convertBuildPlanner: (files: BuildPlannerFile[]) => Promise<{ xml: string, report: BuildPlannerReport }> =
+    async () => { throw new Error('Not ready yet') }
+
+  // Deathloom fork (12 Dec 2026): a PoB-PoE2 build -> Build Planner files (set by main.ts)
+  exportBuildPlanner: (xml: string, name: string) => Promise<BuildPlannerOutFile[]> =
+    async () => { throw new Error('Not ready yet') }
+
+  // Deathloom fork (13 Dec 2026, Gerhard: the picker "is attempting to open a file instead
+  // of save", and Settings is out of the way): a build from the build list (path relative
+  // to the player folder) -> its full path, only when it is inside that folder (set by main.ts)
+  resolveBuild: (rel: string) => string | undefined = () => undefined
 
   constructor (
     private server: ServerEvents,
@@ -82,6 +98,9 @@ export class Pob2Lite {
     this.server.onEventAnyClient('CLIENT->MAIN::pob2', (e) => {
       if (e.op === 'open') void this.open()
       else if (e.op === 'import') void this.open(typeof e.text === 'string' ? e.text : '')
+      else if (e.op === 'importFile') void this.importFile()
+      else if (e.op === 'exportFile') void this.exportFile()
+      else if (e.op === 'exportBuild') void this.exportBuild(typeof e.text === 'string' ? e.text : '')
       else this.publish()
     })
   }
@@ -162,6 +181,7 @@ export class Pob2Lite {
       }
       this.logger.write('info [PoB PoE2] build tools server installed')
       this.onReady()
+      this.onHelperInstalled()
     } catch (err) {
       this.logger.write(`error [PoB PoE2] build tools server: ${(err as Error).message}`)
     }
@@ -176,6 +196,139 @@ export class Pob2Lite {
     if (!await this.ensure()) return false
     if (!pob2HelperReady(dir)) await this.ensureHelper(dir)
     return pob2HelperReady(dir)
+  }
+
+  // Deathloom fork (11 Dec 2026): the player picks an in-game Build Planner file (.build, or
+  // Mobalytics' .zip of them); it becomes "<PoB-PoE2 builds>\Imported\<name>.xml" (never
+  // over an existing file) and opens in PoB-PoE2. The path comes from the dialog only.
+  private importing = false
+  async importFile () {
+    if (this.importing) return
+    this.importing = true
+    try {
+      const picked = await dialog.showOpenDialog({
+        title: 'Open a Build Planner file (.build, or a Mobalytics .zip)',
+        properties: ['openFile'],
+        filters: [{ name: 'Build Planner files', extensions: ['build', 'zip', 'json'] }]
+      })
+      const file = picked.filePaths[0]
+      if (picked.canceled || !file) return
+      const stat = await fs.promises.stat(file)
+      if (!stat.isFile() || stat.size > MAX_PICKED_BYTES) throw new Error('That file is too large.')
+      const files = readBuildPlannerFiles(path.basename(file), await fs.promises.readFile(file))
+      this.publish({ error: undefined, message: `Reading ${files.length} build file${files.length === 1 ? '' : 's'}…` })
+      if (!await this.ensure()) throw new Error('Path of Building (PoE2) isn\'t ready: open it once from Settings → Path of Building.')
+      const { xml, report } = await this.convertBuildPlanner(files)
+      const folder = path.join(pob2BuildsFolder(), 'Imported')
+      await fs.promises.mkdir(folder, { recursive: true })
+      const name = importedBuildName(path.basename(file), files)
+      let target = path.join(folder, name + '.xml')
+      for (let n = 2; fs.existsSync(target) && n < 100; n++) target = path.join(folder, `${name} (${n}).xml`)
+      await fs.promises.writeFile(target, xml, { encoding: 'utf8', flag: 'wx' })
+      this.logger.write(`info [PoB PoE2] Build Planner import: ${report.loadouts.length} loadouts, ${report.missingGems.length} unknown gems`)
+      const opened = await this.openBuildFile(target)
+      this.publish({ error: undefined, message: importSummary(path.join('Imported', path.basename(target)), report, opened) })
+    } catch (err) {
+      this.publish({ error: `Couldn't import that file: ${(err as Error).message}`, message: undefined })
+    } finally {
+      this.importing = false
+    }
+  }
+
+  // Deathloom fork (12 Dec 2026, Gerhard: "build a build planner file based on a POB build"):
+  // the player picks a PoB-PoE2 build (.xml); PoB-PoE2's headless server makes one in-game
+  // Build Planner file per loadout (else per passive tree), written to PoE2's own
+  // "Documents\My Games\Path of Exile 2\BuildPlanner" folder, never over an existing file.
+  private exporting = false
+  // Settings button: the player picks any PoB-PoE2 build file
+  async exportFile () {
+    if (this.exporting) return
+    const picked = await dialog.showOpenDialog({
+      title: 'Pick a Path of Building (PoE2) build to turn into Build Planner files',
+      buttonLabel: 'Make Build Planner files',
+      defaultPath: pob2BuildsFolder(),
+      properties: ['openFile'],
+      filters: [{ name: 'Path of Building (PoE2) builds', extensions: ['xml'] }]
+    })
+    const file = picked.filePaths[0]
+    if (picked.canceled || !file) return
+    await this.exportFrom(file)
+  }
+
+  // Build panel button: the build picked there, no dialog
+  async exportBuild (rel: string) {
+    if (this.exporting) return
+    const file = rel ? this.resolveBuild(rel) : undefined
+    if (!file) {
+      this.publish({ error: 'Couldn\'t make Build Planner files: pick a build first.', message: undefined })
+      return
+    }
+    await this.exportFrom(file)
+  }
+
+  private async exportFrom (file: string) {
+    if (this.exporting) return
+    this.exporting = true
+    try {
+      const stat = await fs.promises.stat(file)
+      if (!stat.isFile() || stat.size > MAX_PICKED_BUILD_BYTES) throw new Error('That file is too large for a build.')
+      const xml = (await fs.promises.readFile(file, 'utf8')).replace(/^\uFEFF/, '')
+      if (!/<PathOfBuilding2[\s>]/.test(xml.slice(0, 4096))) {
+        throw new Error('That is not a Path of Building (PoE2) build. PoE1 builds can\'t go in PoE2\'s Build Planner.')
+      }
+      this.publish({ error: undefined, message: 'Making Build Planner files…' })
+      if (!await this.ensure()) throw new Error('Path of Building (PoE2) isn\'t ready: open it once from Settings → Path of Building.')
+      const files = await this.exportBuildPlanner(xml, path.basename(file).replace(/\.xml$/i, ''))
+      const folder = path.join(app.getPath('documents'), 'My Games', 'Path of Exile 2', 'BuildPlanner')
+      await fs.promises.mkdir(folder, { recursive: true })
+      const written: string[] = []
+      for (const f of files) {
+        const base = plannerFileName(f.fileName).replace(/\.build$/i, '')
+        for (let n = 1; n < 100; n++) {
+          const name = n === 1 ? `${base}.build` : `${base} (${n}).build`
+          try {
+            await fs.promises.writeFile(path.join(folder, name), f.text, { encoding: 'utf8', flag: 'wx' })
+            written.push(name)
+            break
+          } catch (err) {
+            if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
+          }
+        }
+      }
+      this.logger.write(`info [PoB PoE2] Build Planner export: ${written.length} files`)
+      this.publish({ error: undefined, message: exportSummary(path.join('Documents', 'My Games', 'Path of Exile 2', 'BuildPlanner'), written) })
+    } catch (err) {
+      this.publish({ error: `Couldn't make Build Planner files: ${(err as Error).message}`, message: undefined })
+    } finally {
+      this.exporting = false
+    }
+  }
+
+  // Open a build from the PoB-PoE2 builds folder (the build panel's "Open in PoB"); no file: just the window
+  async openBuild (buildFile?: string) {
+    if (!buildFile) { await this.open(); return }
+    if (!await this.ensure()) return
+    if (!await this.openBuildFile(buildFile)) {
+      this.publish({ error: 'Path of Building (PoE2) was not found after the download.', message: undefined })
+    }
+  }
+
+  // a running PoB-PoE2 takes it from runtime\orbhoarder-open.txt (checked once a second);
+  // else start it with --orbhoarder-import (fork, PoB-PoE2 #3)
+  private async openBuildFile (buildFile: string): Promise<boolean> {
+    const exe = findExe(pob2Dir())
+    if (!exe) return false
+    const request = path.join(path.dirname(exe), 'orbhoarder-open.txt')
+    try {
+      await fs.promises.writeFile(request, buildFile + '\n', 'utf8')
+      await new Promise(resolve => setTimeout(resolve, 2500))
+      if (!fs.existsSync(request)) return true
+      await fs.promises.unlink(request)
+    } catch {}
+    const proc = spawn(exe, ['--orbhoarder-import', buildFile], { cwd: path.dirname(exe), detached: true, stdio: 'ignore' })
+    proc.on('error', (err) => { this.publish({ error: `Can't start Path of Building (PoE2): ${err.message}` }) })
+    proc.unref()
+    return true
   }
 
   // Open the PoB-PoE2 window; `pasted`: a build link (opened in PoB) or a PoB code

@@ -5,6 +5,8 @@
 // already has (Client.txt trade whispers, price alerts, a map you price check,
 // the crash and slowness watch).
 
+import { readAlertSound, type AlertSound } from './alert-sounds'
+
 export type CalloutKind = 'whisper' | 'priceAlert' | 'map' | 'health'
 
 export interface CalloutSettings {
@@ -16,12 +18,14 @@ export interface CalloutSettings {
   // 0 – 1
   volume: number
   kinds: Record<CalloutKind, boolean>
+  // backlog #50: a sound per alert type, also when the voice is off ('none' = muted)
+  sounds: Record<CalloutKind, AlertSound>
 }
 
 export const CALLOUT_KINDS: Array<{ k: CalloutKind, label: string, help: string }> = [
   { k: 'whisper', label: 'Trade whispers', help: 'Someone wants to buy: item and price.' },
   { k: 'priceAlert', label: 'Price alerts', help: 'One of your price alerts fired.' },
-  { k: 'map', label: 'Map warnings', help: 'A map you check has mods that are bad for your build.' },
+  { k: 'map', label: 'Map warnings', help: 'A map or waystone you check has mods that are bad for your build.' },
   { k: 'health', label: 'Path of Building problems', help: 'PoB crashed, timed out or is very slow.' }
 ]
 
@@ -33,7 +37,7 @@ export const ANY_GAP_MS = 3_000
 export const MAX_CALLOUT_CHARS = 120
 
 export function defaultCalloutSettings (): CalloutSettings {
-  return { on: false, voice: '', rate: 1, volume: 0.8, kinds: { whisper: true, priceAlert: true, map: true, health: true } }
+  return { on: false, voice: '', rate: 1, volume: 0.8, kinds: { whisper: true, priceAlert: true, map: true, health: true }, sounds: { whisper: 'none', priceAlert: 'none', map: 'none', health: 'none' } }
 }
 
 function clamp (n: unknown, lo: number, hi: number, dflt: number): number {
@@ -46,6 +50,7 @@ export function readCalloutSettings (raw: unknown): CalloutSettings {
   if (raw == null || typeof raw !== 'object') return d
   const r = raw as Record<string, unknown>
   const kinds = (r.kinds != null && typeof r.kinds === 'object') ? r.kinds as Record<string, unknown> : {}
+  const sounds = (r.sounds != null && typeof r.sounds === 'object') ? r.sounds as Record<string, unknown> : {}
   return {
     on: r.on === true,
     voice: typeof r.voice === 'string' ? r.voice.slice(0, 200) : '',
@@ -56,6 +61,12 @@ export function readCalloutSettings (raw: unknown): CalloutSettings {
       priceAlert: kinds.priceAlert !== false,
       map: kinds.map !== false,
       health: kinds.health !== false
+    },
+    sounds: {
+      whisper: readAlertSound(sounds.whisper),
+      priceAlert: readAlertSound(sounds.priceAlert),
+      map: readAlertSound(sounds.map),
+      health: readAlertSound(sounds.health)
     }
   }
 }
@@ -94,9 +105,10 @@ export function priceAlertCallout (f: { label: string, dir: string, value: numbe
   return sayable(`Price alert: ${f.label} is ${f.dir} ${f.value} ${unit}`)
 }
 
-export function mapCallout (bad: number): string | null {
+// what: 'waystone' for PoE2 (PoE2 has waystones, not maps)
+export function mapCallout (bad: number, what: 'map' | 'waystone' = 'map'): string | null {
   if (bad <= 0) return null
-  return bad === 1 ? 'Careful: one map mod is bad for your build' : `Careful: ${bad} map mods are bad for your build`
+  return bad === 1 ? `Careful: one ${what} mod is bad for your build` : `Careful: ${bad} ${what} mods are bad for your build`
 }
 
 export function healthCallout (text: string): string {

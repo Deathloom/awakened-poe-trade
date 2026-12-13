@@ -88,7 +88,7 @@
           <div class="flex flex-wrap gap-1.5">
             <span v-for="w of wants" :key="w.label + (w.node ?? '')" class="craft-card py-1 px-2 text-sm flex items-center gap-2">
               {{ wantText(w, nodeName(w.node)) }}
-              <button class="text-gray-500 hover:text-red-400" title="Remove" @click="wants = removeWant(wants, w)"><i class="fas fa-times" /></button>
+              <button class="text-gray-500 hover:text-red-400" title="Remove" aria-label="Remove" @click="wants = removeWant(wants, w)"><i class="fas fa-times" /></button>
             </span>
             <span v-if="!wants.length" class="text-gray-500 text-sm">Pick what you want on the left: a passive on one notable, or a stat anywhere in the radius. Then Find seeds.</span>
           </div>
@@ -102,8 +102,8 @@
                 <div class="flex items-center gap-2">
                   <span class="font-semibold text-gray-100">Seed {{ s.seed }}</span>
                   <span class="text-xs" :class="s.all ? 'text-green-400' : 'text-gray-500'">{{ s.met }}/{{ search.wants }} wanted</span>
-                  <button class="craft-btn ml-auto py-0.5" title="Show all passives with this seed" @click="showSeed(s.seed)"><i class="fas fa-eye" /></button>
-                  <button class="craft-btn py-0.5" title="Search the trade site for this seed (any conqueror)" @click="tradeSeed(s.seed)"><i class="fas fa-store" /></button>
+                  <button class="craft-btn ml-auto py-0.5" title="Show all passives with this seed" aria-label="Show all passives with this seed" @click="showSeed(s.seed)"><i class="fas fa-eye" /></button>
+                  <button class="craft-btn py-0.5" title="Search the trade site for this seed (any conqueror)" aria-label="Search the trade site for this seed (any conqueror)" @click="tradeSeed(s.seed)"><i class="fas fa-store" /></button>
                 </div>
                 <ul class="mt-1 text-sm leading-snug">
                   <li v-for="(h, i) of s.hits" :key="i" class="text-gray-400">
@@ -152,6 +152,7 @@ import type { TimelessJewelInfo, TimelessResult, TimelessSocket, TimelessNode, T
 import { Host } from '@/web/background/IPC'
 import { useLeagues } from '@/web/background/Leagues'
 import { openTradeLink } from '@/web/desktop/trade-tab'
+import { tradeSiteUrl } from '@/web/pob/gear-actions'
 import { pobError } from './pob-error'
 import { addWant, removeWant, wantText, timelessTradeQuery } from './timeless-find'
 
@@ -248,7 +249,8 @@ function openTrade (query: unknown) {
     error.value = 'Pick a league first (price check window title).'
     return
   }
-  openTradeLink(`https://www.pathofexile.com/trade/search/${encodeURIComponent(league)}?q=${JSON.stringify(query)}`)
+  // Deathloom fork: the shared trade link helper (your realm's trade site); timeless jewels are PoE1 only
+  openTradeLink(tradeSiteUrl(query, league))
 }
 
 function tradeSearch () {

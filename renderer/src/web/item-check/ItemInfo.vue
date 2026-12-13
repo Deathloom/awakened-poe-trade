@@ -4,7 +4,7 @@
     <div :class="$style.actionBtns">
       <button class="btn flex-1" @click="openWiki">wiki</button>
       <button class="btn flex-1" @click="openPoedb">poedb</button>
-      <button v-if="showCoE" class="btn flex-1" @click="openCoE">CoE</button>
+      <button v-if="showCoE" class="btn flex-1" title="Open this item on Craft of Exile (PoE1)" @click="openCoE">CoE</button>
       <i class="fa-solid fa-ellipsis-vertical text-gray-600"></i>
       <button class="btn flex-1 whitespace-nowrap" @click="stashSearch">{{ t('item.find_in_stash') }}</button>
     </div>
@@ -18,7 +18,7 @@
           <div>{{ t('item.total_dps') }}</div>
           <div>{{ weaponDPS.total }}</div>
         </template>
-        <template v-if="item.dustEquivalent">
+        <template v-if="item.dustEquivalent && !poe2">
           <div>{{ t('item.disenchanting') }}</div>
           <div class="flex gap-1 items-center">{{ item.dustEquivalent.toLocaleString() }} <img src="/icons/dust.svg" class="w-5" /></div>
         </template>
@@ -32,6 +32,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ParsedItem } from '@/parser'
 import * as actions from './hotkeyable-actions'
+import { AppConfig } from '@/web/Config'
 
 const props = defineProps<{
   item: ParsedItem
@@ -44,9 +45,11 @@ function openWiki () { actions.openWiki(props.item) }
 function openPoedb () { actions.openPoedb(props.item) }
 function openCoE () { actions.openCoE(props.item) }
 
+// Deathloom fork: Craft of Exile (opened as PoE1) and Thaumaturgic Dust are PoE1 only
+const poe2 = computed(() => AppConfig().game === 'poe2')
 const showCoE = computed(() => {
   const { item } = props
-  return item.info.craftable && !item.isCorrupted && !item.isMirrored
+  return !poe2.value && item.info.craftable && !item.isCorrupted && !item.isMirrored
 })
 
 const weaponDPS = computed(() => {

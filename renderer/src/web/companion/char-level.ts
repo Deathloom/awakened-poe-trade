@@ -6,6 +6,7 @@
 
 import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
+import { gameKey } from '../game-storage'
 import { parseLogLine } from './game-log'
 import { applySessionLines, loadPlaySession, savePlaySession } from './play-session'
 import { afterReady } from './lazy-data'
@@ -59,16 +60,17 @@ export interface SessionInfo {
   loadingSeconds: number
   loadingCount: number
 }
+// review 12 Dec 2026: per game (gameKey); listeners compare with gameKey(SESSION_KEY)
 export const SESSION_KEY = 'deathloom.session.v1'
 export function loadSession (): SessionInfo {
   try {
-    const raw = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null')
+    const raw = JSON.parse(localStorage.getItem(gameKey(SESSION_KEY)) ?? 'null')
     if (raw && typeof raw === 'object') return { afk: !!raw.afk, disconnects: raw.disconnects || 0, loadingSeconds: raw.loadingSeconds || 0, loadingCount: raw.loadingCount || 0 }
   } catch {}
   return { afk: false, disconnects: 0, loadingSeconds: 0, loadingCount: 0 }
 }
 function saveSession (v: SessionInfo) {
-  try { localStorage.setItem(SESSION_KEY, JSON.stringify(v)) } catch {}
+  try { localStorage.setItem(gameKey(SESSION_KEY), JSON.stringify(v)) } catch {}
 }
 export interface CharLevels {
   chars: CharLevel[]
@@ -84,13 +86,15 @@ export interface CharLevels {
   atlas?: Record<string, number>
 }
 
+// review 12 Dec 2026: per game, so PoE1 and PoE2 characters don't mix (listeners
+// compare with gameKey(CHAR_LEVELS_KEY))
 export const CHAR_LEVELS_KEY = 'deathloom.char-levels.v1'
 const MAX_CHARS = 20
 
 export function loadCharLevels (): CharLevels {
   const empty: CharLevels = { chars: [], selected: '', manual: null, questPoints: null, progress: {} }
   try {
-    const raw = JSON.parse(localStorage.getItem(CHAR_LEVELS_KEY) ?? 'null')
+    const raw = JSON.parse(localStorage.getItem(gameKey(CHAR_LEVELS_KEY)) ?? 'null')
     if (!raw || !Array.isArray(raw.chars)) return empty
     return {
       chars: raw.chars.filter((c: Partial<CharLevel> | null) => typeof c?.name === 'string' && Number.isFinite(c.level)).slice(0, MAX_CHARS),
@@ -104,7 +108,7 @@ export function loadCharLevels (): CharLevels {
 }
 
 export function saveCharLevels (v: CharLevels) {
-  try { localStorage.setItem(CHAR_LEVELS_KEY, JSON.stringify(v)) } catch {}
+  try { localStorage.setItem(gameKey(CHAR_LEVELS_KEY), JSON.stringify(v)) } catch {}
   // Q8: fresh starts are kept as pace runs (outlive the 20-character list)
   try {
     const pace = loadPaceStore()

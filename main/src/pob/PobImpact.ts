@@ -9,13 +9,14 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'child_process'
 import * as fs from 'fs/promises'
 import { readFileSync, readdirSync } from 'fs'
 import * as path from 'path'
+import * as os from 'os'
 import { applyBuildOp, realFileInside, type BuildFileOp } from './BuildFiles'
 import { BuildHistory } from './build-history'
-import { parseBuildXml, treeJewels } from './build-xml'
+import { parseBuildXml, treeJewels, treeWeaponSets } from './build-xml'
 import { parseTreeSprites } from './tree-art'
 import { lootGoblinUserAgent } from '../proxy'
 import { app, net, dialog, BrowserWindow } from 'electron'
-import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobTreeArt, PobPlan, PobBuildSummary, PobSetSelection, PobRunesReply, PobRuneCompare } from '../../../ipc/types'
+import type { PobEditOp, PobConfig, PobBuildInfo, PobImpactResult, PobEquippedInfo, PobGearItem, PobLoadoutChoice, PobBuildList, PobLoadouts, PobSocketGroup, PobSocketedItem, PobCharacterEntry, PobTreeSummary, PobTreeAlloc, PobTreeMapLayout, PobTreeArt, PobPlan, PobBuildSummary, PobSetSelection, PobRunesReply, PobRuneCompare, PobSupportsReply } from '../../../ipc/types'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { CharacterBuilds, scanLog, type LogScanState } from './ActiveCharacter'
@@ -24,6 +25,7 @@ import { pobDefaults, withDefaults, isLegacyPobSetting, type PobDefaults } from 
 import { findExistingBuilds, copyBuilds } from './ExistingPob'
 import { isCodeError } from '../ErrorReporter'
 import { pobCapsFromReady, pobCapFor, pobSupports, pobNeedsUpdate, type PobCaps } from '../../../ipc/pob-caps'
+import { parseBuildPlannerReply, parseBuildPlannerExportReply, type BuildPlannerFile, type BuildPlannerReport, type BuildPlannerOutFile } from './build-planner'
 import { shouldAnnounce } from './announce'
 import { pob2Dir, pob2BuildsFolder, pob2HelperReady, pob2UserDir } from './Pob2Lite'
 import { poe2SyncPlayer } from './poe2-sync'
@@ -53,6 +55,12 @@ interface Pending {
   reject: (err: Error) => void
   timer: NodeJS.Timeout
 }
+
+// Deathloom fork (11 Dec 2026): background warm-up delay when Orbhoarder starts mid-game
+const WARM_UP_IN_GAME_MS = 60_000
+// review 12 Dec 2026: the helper (~1.5 GB) is stopped after this long with no request;
+// the next build panel or price check starts it again (a few seconds)
+const IDLE_STOP_MS = 20 * 60 * 1000
 
 export class PobImpact {
   private cfg: PobConfig | undefined
@@ -93,6 +101,10 @@ export class PobImpact {
   onCodeError: (message: string, detail?: string) => void = () => {}
   // Deathloom fork (Q26): start / answer times and crashes for the local health watch
   onHealth: (s: { k: 'pob-start' | 'pob-call' | 'pob-crash', ms: number, ok: boolean, what?: string, timeout?: boolean }) => void = () => {}
+  // Deathloom fork (11 Dec 2026): set by main; true while a game window is attached. Orbhoarder
+  // starting mid-game then waits before the background warm-up, so the helper's ~1.5 GB load
+  // doesn't land on top of the game's at the same moment as the app's own startup.
+  gameRunning: () => boolean = () => false
   // Deathloom fork: Orbhoarder wrote a file in the player folder (auto sync pushes it)
   onPlayerFilesChanged: () => void = () => {}
   // Deathloom fork: why Orbhoarder's PoB isn't usable yet (null = it is), from PobInstaller
@@ -135,7 +147,7 @@ export class PobImpact {
     this.server.onEventAnyClient('CLIENT->MAIN::pob-defaults', ({ requestId }) => {
       this.server.replyTo()({
         name: 'MAIN->CLIENT::pob-defaults',
-        payload: { requestId, ...this.defaults() }
+        payload: { requestId, ...this.defaults(), poe2: this.poe2Folders() }
       })
     })
     // Deathloom fork: price checks in quick succession: only the newest waiting item is
@@ -210,6 +222,9 @@ export class PobImpact {
     this.server.onEventAnyClient('CLIENT->MAIN::pob-runes', (req) => {
       this.reply('MAIN->CLIENT::pob-runes', req.requestId, async () => ({ result: await this.runes(req) }))
     })
+    this.server.onEventAnyClient('CLIENT->MAIN::pob-supports', (req) => {
+      this.reply('MAIN->CLIENT::pob-supports', req.requestId, async () => ({ result: await this.supports(req) }))
+    })
     this.server.onEventAnyClient('CLIENT->MAIN::pob-craft', (req) => {
       this.reply('MAIN->CLIENT::pob-craft', req.requestId, async () => await this.craft(req))
     })
@@ -239,7 +254,7 @@ export class PobImpact {
     })
   }
 
-  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-friend-builds' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-runes' | 'MAIN->CLIENT::pob-craft'> (
+  private reply<N extends 'MAIN->CLIENT::pob-builds' | 'MAIN->CLIENT::pob-manage-build' | 'MAIN->CLIENT::pob-build-versions' | 'MAIN->CLIENT::pob-friend-builds' | 'MAIN->CLIENT::pob-edit' | 'MAIN->CLIENT::pob-gems' | 'MAIN->CLIENT::pob-tree' | 'MAIN->CLIENT::pob-tree-map' | 'MAIN->CLIENT::pob-plan' | 'MAIN->CLIENT::pob-compare' | 'MAIN->CLIENT::pob-timeless' | 'MAIN->CLIENT::pob-runes' | 'MAIN->CLIENT::pob-supports' | 'MAIN->CLIENT::pob-craft'> (
     name: N, requestId: number, work: () => Promise<Record<string, unknown>>
   ) {
     const send = this.server.replyTo()
@@ -279,11 +294,36 @@ export class PobImpact {
 
   // Bundled PoB, Documents\Loot Goblin\Builds and the PoB sync player (see defaults.ts)
   defaults (): PobDefaults {
-    return pobDefaults({
+    const d = pobDefaults({
       isPackaged: app.isPackaged,
       resourcesPath: process.resourcesPath,
       documents: app.getPath('documents')
     }, this.rawCfg?.pobDir ?? '')
+    // the build folder PoB (PoE1) says it syncs wins over the saved guess
+    return this.syncedBuilds.poe1 ? { ...d, buildsDir: this.syncedBuilds.poe1 } : d
+  }
+
+  // Deathloom fork: the build folder each game's PoB reports while syncing. With no Builds
+  // folder setting, Orbhoarder reads builds from there, so it always matches what PoB syncs.
+  private syncedBuilds: Partial<Record<Game, string>> = {}
+  followSyncedBuilds (dir: string): void {
+    const game = this.game
+    if (!dir || this.syncedBuilds[game] === dir) return
+    this.syncedBuilds[game] = dir
+    this.logger.write(`info [PoB] ${game}: build folder follows what PoB syncs`)
+    if (this.rawCfg) this.configure(this.rawCfg)
+  }
+
+  // Path of Building (PoE2)'s folders for Settings (shown, not settings)
+  poe2Folders (): { pobDir: string, buildsDir: string, player: string } {
+    let player = ''
+    try { player = poe2SyncPlayer(readFileSync(path.join(pob2UserDir(), 'BuildSync.json'), 'utf8')) } catch {}
+    return { pobDir: pob2Dir(), buildsDir: this.syncedBuilds.poe2 || pob2BuildsFolder(), player }
+  }
+
+  // the settings as saved (empty fields are defaults)
+  rawSettings (): PobConfig | undefined {
+    return this.rawCfg
   }
 
   // Deathloom fork: Orbhoarder's PoB was downloaded or updated: use it (defaults
@@ -320,7 +360,7 @@ export class PobImpact {
   // character being played comes from Client.txt like PoE1 (no pathofexile.com).
   private forGame (cfg: PobConfig): PobConfig {
     if (this.game !== 'poe2') return cfg
-    const buildsDir = pob2BuildsFolder()
+    const buildsDir = this.syncedBuilds.poe2 || pob2BuildsFolder()
     let player = ''
     try { player = poe2SyncPlayer(readFileSync(path.join(pob2UserDir(), 'BuildSync.json'), 'utf8')) } catch {}
     if (player && !hasXml(path.join(buildsDir, player))) player = ''
@@ -369,15 +409,24 @@ export class PobImpact {
   private warmUp () {
     this.warmedUp = true
     if (this.warmTimer) clearTimeout(this.warmTimer)
-    this.warmTimer = setTimeout(() => {
+    let deferred = false
+    const run = () => {
       this.warmTimer = null
       if (!this.cfg?.enabled) return
+      // game already running: warm up a minute later instead (a real request still starts it at once)
+      if (!deferred && !this.ready && this.gameRunning()) {
+        deferred = true
+        this.logger.write(`info [PoB] game running: warm-up in ${WARM_UP_IN_GAME_MS / 1000} s`)
+        this.warmTimer = setTimeout(run, WARM_UP_IN_GAME_MS)
+        return
+      }
       const t0 = Date.now()
       this.queue = this.queue
         .then(async () => { await this.ensureBuild() })
         .then(() => { this.logger.write(`info [PoB] warmed up in ${Math.round((Date.now() - t0) / 1000)} s`) })
         .catch((err: Error) => { this.logger.write(`warn [PoB] warm-up: ${err.message}`) })
-    }, 4000)
+    }
+    this.warmTimer = setTimeout(run, 4000)
   }
 
   private liveTarget () {
@@ -535,7 +584,8 @@ export class PobImpact {
     if (this.proc) {
       this.proc.kill()
     }
-    this.cleanup(new Error('Path of Building stopped'))
+    // on purpose (a PoB update, a settings change): not counted as a failed answer
+    this.cleanup(Object.assign(new Error('Path of Building stopped'), { pobStopped: true }))
   }
 
   private cleanup (err: Error) {
@@ -579,6 +629,10 @@ export class PobImpact {
 
       const proc = spawn(cmd, args, { cwd: srcDir, windowsHide: true })
       this.proc = proc
+      // Deathloom fork (11 Dec 2026): the game gets the CPU first while the helper loads
+      if (proc.pid !== undefined) {
+        try { os.setPriority(proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL) } catch {}
+      }
       this.logger.write(`info [PoB] starting ${cmd} in ${srcDir}`)
 
       proc.on('error', (err) => {
@@ -640,8 +694,11 @@ export class PobImpact {
             if (reply.ok) p.resolve(reply)
             else {
               const msg = String(reply.error ?? 'Unknown error')
-              if (isCodeError(msg)) this.onCodeError(msg)
-              p.reject(new Error(msg))
+              const codeError = isCodeError(msg)
+              if (codeError) this.onCodeError(msg)
+              // Deathloom fork (11 Dec 2026): PoB answered, just not with a result (no
+              // build, an item it can't use): that's not a failed answer in Speed and crashes
+              p.reject(Object.assign(new Error(msg), { pobAnswered: !codeError }))
             }
           }
         }
@@ -650,7 +707,27 @@ export class PobImpact {
     return this.ready
   }
 
+  private idleTimer: ReturnType<typeof setTimeout> | null = null
+  private armIdleStop () {
+    if (this.idleTimer) clearTimeout(this.idleTimer)
+    this.idleTimer = setTimeout(() => {
+      this.idleTimer = null
+      if (!this.proc || this.pending.size) return
+      this.logger.write(`info [PoB] no requests for ${IDLE_STOP_MS / 60000} min: stopping the helper (starts again when needed)`)
+      this.stop()
+    }, IDLE_STOP_MS)
+    this.idleTimer.unref?.()
+  }
+
   private async call (cmd: string, params: Record<string, unknown> = {}, timeout = REQUEST_TIMEOUT): Promise<any> {
+    try {
+      return await this.callNow(cmd, params, timeout)
+    } finally {
+      this.armIdleStop()
+    }
+  }
+
+  private async callNow (cmd: string, params: Record<string, unknown>, timeout: number): Promise<any> {
     await this.start()
     const proc = this.proc
     if (!proc) throw new Error('Path of Building is not running')
@@ -667,7 +744,11 @@ export class PobImpact {
       }, timeout)
       this.pending.set(id, {
         resolve: (r) => { took(true); resolve(r) },
-        reject: (e) => { took(false); reject(e) },
+        reject: (e) => {
+          const why = e as Error & { pobAnswered?: boolean, pobStopped?: boolean }
+          if (!why.pobStopped) took(why.pobAnswered === true)
+          reject(e)
+        },
         timer
       })
       proc.stdin.write(JSON.stringify({ id, cmd, ...params }) + '\n')
@@ -783,6 +864,36 @@ export class PobImpact {
     return {}
   }
 
+  // Deathloom fork (11 Dec 2026): in-game Build Planner files (Mobalytics' .zip) -> a
+  // PoB-PoE2 build; needs PoB-PoE2's headless server, not a loaded build
+  async buildPlanner (files: BuildPlannerFile[]): Promise<{ xml: string, report: BuildPlannerReport }> {
+    if (this.game !== 'poe2') throw new Error('Build Planner files are PoE2 builds: switch Orbhoarder to PoE2 first (Settings → General → Game).')
+    if (!this.cfg?.enabled) throw new Error('Path of Building is turned off in settings (Path of Building page)')
+    if (!this.cfg.pobDir && await this.pob2Prepare()) this.configure(this.rawCfg)
+    if (!this.cfg?.pobDir) throw new Error('Path of Building (PoE2) is needed for this: Settings → Path of Building → Path of Building (PoE2) → Open (downloads it once).')
+    return parseBuildPlannerReply(await this.call('buildPlanner', { files }, 60_000))
+  }
+
+  // Deathloom fork (12 Dec 2026): a PoB-PoE2 build -> in-game Build Planner files. The
+  // server loads that build to export it, so the active build is loaded again (and live
+  // gear sent again) on the next build command.
+  async buildPlannerExport (xml: string, name: string): Promise<BuildPlannerOutFile[]> {
+    if (this.game !== 'poe2') throw new Error('Build Planner files are for PoE2: switch Orbhoarder to PoE2 first (Settings → General → Game).')
+    if (!this.cfg?.enabled) throw new Error('Path of Building is turned off in settings (Path of Building page)')
+    if (!this.cfg.pobDir && await this.pob2Prepare()) this.configure(this.rawCfg)
+    if (!this.cfg?.pobDir) throw new Error('Path of Building (PoE2) is needed for this: Settings → Path of Building → Path of Building (PoE2) → Open (downloads it once).')
+    try {
+      return parseBuildPlannerExportReply(await this.call('buildPlannerExport', { xml, name: name.slice(0, 100) }, 60_000))
+    } finally {
+      this.loadedKey = null
+      this.loadedBuild = null
+      this.appliedLoadout = ''
+      this.sentGearAt = 0
+      this.pobHasGear = false
+      this.fileGearKey = ''
+    }
+  }
+
   // Start PoB if needed and make sure it holds the current active build
   private async ensureBuild (): Promise<PobBuildInfo> {
     if (!this.cfg?.enabled) throw new Error('Path of Building is turned off in settings (Path of Building page)')
@@ -878,6 +989,12 @@ export class PobImpact {
       if (choice.skillSet) clean.skillSet = choice.skillSet
     }
     return Object.keys(clean).length ? JSON.stringify(clean) : ''
+  }
+
+  // review 12 Dec 2026: the folders of the game being played (PoE2: PoB-PoE2's build
+  // folder and BuildSync player), for files that each game keeps on its own
+  resolvedForGame (): PobConfig | undefined {
+    return this.cfg
   }
 
   // Settings with defaults filled in (undefined before the first settings arrive)
@@ -1349,10 +1466,18 @@ export class PobImpact {
   // Deathloom fork: crafting simulator (Craft tab): bases, or the mod pool of one
   async craft (req: { base?: string, ilvl?: number, influences?: string[] }): Promise<Record<string, unknown>> {
     const list = (v: unknown): any[] => Array.isArray(v) ? v : []
+    // PoE2 (13 Dec 2026): older PoB-PoE2 copies have the PoE1 crafting code, which fails there
+    const poe2Check = () => {
+      if (this.game === 'poe2' && !pobSupports(this.caps, 'craftMods.poe2')) {
+        throw new Error('The PoE2 crafting simulator comes with the next Path of Building (PoE2) update. Orbhoarder installs it by itself once it is out.')
+      }
+    }
     if (typeof req.base !== 'string' || !req.base) {
       const reply = await this.call('craftBases')
+      poe2Check()
       return { bases: list(reply.bases) }
     }
+    poe2Check()
     const reply = await this.call('craftMods', {
       base: req.base.slice(0, 80),
       ilvl: Number(req.ilvl) || 84,
@@ -1366,7 +1491,14 @@ export class PobImpact {
         influences: list(reply.influences),
         maxAffixes: reply.maxAffixes,
         mods: list(reply.mods).map((m: any) => ({ ...m, text: list(m.text), tags: list(m.tags) })),
-        essences: list(reply.essences).map((e: any) => ({ ...e, text: list(e.text) }))
+        essences: list(reply.essences).map((e: any) => ({ ...e, text: list(e.text), perfect: e.perfect === true })),
+        ...(reply.game === 'poe2'
+          ? {
+              game: 'poe2',
+              bone: typeof reply.bone === 'string' ? reply.bone.slice(0, 20) : 'Jawbone',
+              desecrated: list(reply.desecrated).map((m: any) => ({ ...m, text: list(m.text), tags: list(m.tags) }))
+            }
+          : {})
       }
     }
   }
@@ -1409,14 +1541,19 @@ export class PobImpact {
       nodes: list(reply.layout.nodes).map((n: any[]) => { const c = [...n]; c[8] = list(n[8]); return c }),
       groups: Array.isArray(reply.layout.groups) ? {} : reply.layout.groups,
       links: list(reply.layout.links),
-      orbitRadii: list(reply.layout.orbitRadii)
+      orbitRadii: list(reply.layout.orbitRadii),
+      ...(this.game === 'poe2' ? { game: 'poe2' } : {})
     } as PobTreeMapLayout : undefined
     const alloc = fixAlloc(reply.alloc)
     // Deathloom fork (Gerhard 1 Dec): jewels in the tree, from the build file
     // (read-only; PoB's headless server doesn't report them)
     if (alloc) {
       try {
-        alloc.jewels = treeJewels(await fs.readFile(await this.resolveActiveBuild(), 'utf8'), alloc.ids)
+        const xml = await fs.readFile(await this.resolveActiveBuild(), 'utf8')
+        alloc.jewels = treeJewels(xml, alloc.ids)
+        // Deathloom fork (backlog #36): weapon set passives (PoE2 builds only have them)
+        const ws = treeWeaponSets(xml, alloc.ids)
+        if (ws.set1.length || ws.set2.length) alloc.weaponSets = ws
       } catch {}
     }
     return {
@@ -1535,6 +1672,21 @@ export class PobImpact {
     return parseRunesReply(reply)
   }
 
+  // Deathloom fork (#35, 12 Dec 2026): PoE2 best support gems for one skill group
+  // (one PoB calculation per support that fits, so a long timeout)
+  async supports (req: { group?: unknown }): Promise<PobSupportsReply> {
+    await this.ensureBuild()
+    const params: Record<string, unknown> = { limit: 15 }
+    if (typeof req.group === 'number' && Number.isInteger(req.group) && req.group >= 1 && req.group <= 200) {
+      params.group = req.group
+    }
+    // the command comes with a newer PoB-PoE2 copy than some players have yet
+    if (!pobSupports(this.caps, 'supports')) {
+      throw new Error('Best support gems comes with the next Path of Building (PoE2) update. Orbhoarder installs it by itself once it is out.')
+    }
+    return parseSupportsReply(await this.call('supports', params, 300_000))
+  }
+
   // Deathloom fork (19 Nov 2026): "vs character" from your character's file. Path of Building's
   // own Import character filled it (the player clicked it); Orbhoarder only reads the saved
   // file, so no GGG character pages are called. Sent again when the file or the build changes.
@@ -1646,5 +1798,29 @@ export function parseRunesReply (reply: any): PobRunesReply {
     options: list(reply?.options)
       .filter(o => typeof o?.name === 'string')
       .map(o => ({ ...compare(o), name: o.name as string }))
+  }
+}
+
+// Deathloom fork (#35): best support gems reply, typed (PoB writes empty lists as {})
+export function parseSupportsReply (reply: any): PobSupportsReply {
+  const list = (v: unknown): any[] => Array.isArray(v) ? v : []
+  const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : 0
+  return {
+    group: num(reply?.group),
+    skill: typeof reply?.skill === 'string' ? reply.skill : undefined,
+    stat: reply?.stat === 'MinionDPS' ? 'MinionDPS' : 'CombinedDPS',
+    base: num(reply?.base),
+    tried: num(reply?.tried),
+    options: list(reply?.options)
+      .filter(o => typeof o?.name === 'string')
+      .map(o => ({
+        name: o.name as string,
+        lineage: o.lineage === true || undefined,
+        usedElsewhere: o.usedElsewhere === true || undefined,
+        old: num(o.old),
+        new: num(o.new),
+        pct: typeof o.pct === 'number' && Number.isFinite(o.pct) ? o.pct : undefined,
+        summary: list(o.summary)
+      }))
   }
 }

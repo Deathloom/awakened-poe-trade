@@ -41,7 +41,8 @@ const TARGET: Partial<Record<OpenAsId, string>> = {
   'price': 'price-check',
   'map': 'item-check',
   'loot-filter': 'loot-filter',
-  'board': 'board-post'
+  'board': 'board-post',
+  'value-bag': 'value-bag'
 }
 
 function pick (e: Event) {

@@ -1,22 +1,25 @@
 <template>
-  <!-- Deathloom fork: where the app's panels show (overlay, over the game, Orbhoarder window) -->
-  <div class="max-w-2xl p-2">
-    <div class="text-gray-500 text-sm mb-2">
-      Panel hotkeys are in Settings → Hotkeys.
+  <!-- Deathloom fork: where the app's panels show (overlay, over the game, Orbhoarder window).
+       UI review 13 Dec 2026: "Panels and layouts", cards, PoE1-only panels hidden while PoE2 is
+       played, and the cards over the game in one place (the trade site switch is in Price check) -->
+  <div class="max-w-2xl p-2 flex flex-col gap-4">
+    <div class="setting-help mt-0">
+      Panel keys are in <button class="text-blue-400 hover:underline" @click="openPage('hotkeys')">Hotkeys</button>;
+      the chat buttons (copy or send) in <button class="text-blue-400 hover:underline" @click="openPage('chat')">Chat commands</button>.
     </div>
-    <div class="mb-2">
-      <div class="mb-1">Where panels show</div>
-      <div class="text-gray-500 text-sm mb-2">
+    <SettingsCard title="Where panels show" game="both" icon="fa-columns">
+      <div class="setting-help mt-0">
         Pick for each panel where you want it: <b>In game</b> (a small window over the game, below),
-        the <b>overlay</b> (Shift+Space and its menu) and/or the <b>Orbhoarder window</b>'s All tab (arrange it there with Edit layout).
-        Every panel also has its own tab in the Orbhoarder window (last column). A panel that's in neither In game nor the overlay opens that tab when you press its hotkey.
+        the <b>overlay</b> (Shift+Space and its menu) and/or the <b>Orbhoarder window</b>'s Dashboard (arrange it there with Edit layout).
+        Every panel also has its own tab in the Orbhoarder window (last column). A panel that's in neither In game nor the overlay opens that tab when you press its key.
+        <template v-if="poe2 && hiddenCount">{{ hiddenNames }} {{ hiddenCount === 1 ? 'is' : 'are' }} PoE1 only and hidden while you play PoE2.</template>
       </div>
-      <table class="mb-2">
+      <table>
         <tr class="text-gray-500 text-sm">
-          <td class="pr-4"></td><td class="pr-4">In game</td><td class="pr-4">Overlay</td><td class="pr-4">All tab</td><td>Window tab</td>
+          <td class="pr-4"></td><td class="pr-4">In game</td><td class="pr-4">Overlay</td><td class="pr-4">Dashboard</td><td>Window tab</td>
         </tr>
-        <tr v-for="p of PANELS" :key="p.key">
-          <td class="pr-4 py-0.5" :title="p.hint">{{ p.label }}</td>
+        <tr v-for="p of panels" :key="p.key">
+          <td class="pr-4 py-0.5" :title="p.hint"><span class="inline-flex items-center gap-1">{{ p.label }}<GameTag v-if="POE1_ONLY_PANELS.has(p.key)" game="poe1" /></span></td>
           <td class="pr-4"><ui-toggle v-if="p.hud" :modelValue="Boolean(pob.hud[p.hud])" @update:modelValue="v => { if (p.hud) pob.hud[p.hud] = v }" /><span v-else class="text-gray-600 text-sm">—</span></td>
           <td class="pr-4">
             <ui-toggle v-if="p.overlay" :modelValue="placement(p.key).overlay !== false" @update:modelValue="v => setPlacement(p.key, 'overlay', v)" />
@@ -27,46 +30,45 @@
           <td class="text-gray-400 text-sm">{{ p.tab }}</td>
         </tr>
       </table>
-    </div>
+    </SettingsCard>
 
-    <div class="mt-6 mb-2">
-      <div class="mb-1">Show while playing</div>
-      <div class="text-gray-500 text-sm mb-2">
-        Pinned panels stay on screen while the game has focus, in a small window of their own that never
+    <SettingsCard title="Panels over the game" game="both" icon="fa-thumbtack">
+      <div class="setting-help mt-0">
+        Panels set to <b>In game</b> above are pinned: they stay on screen while the game has focus, in a small window of their own that never
         takes focus from the game. Drag the grip at the top to move it. Unpinned panels only show with
-        the overlay active (Shift+Space). If the game crashes with a panel pinned, try "Solid background",
+        the overlay open (Shift+Space). If the game crashes with a panel pinned, try "Solid background",
         and make sure the game's Display mode is <b>Windowed Fullscreen</b>.
       </div>
-      <table class="mb-2">
+      <!-- review 12 Dec 2026: pinning is the In game column above (it was here too) -->
+      <table v-if="pinned.length">
         <tr class="text-gray-500 text-sm">
-          <td class="pr-4"></td><td class="pr-4">Pinned</td><td>Clicks go through while playing</td>
+          <td class="pr-4">Pinned</td><td>Clicks go through while playing</td>
         </tr>
-        <tr v-for="p of HUD_PANELS" :key="p.key">
-          <td class="pr-4 py-0.5">{{ p.label }} <span class="text-gray-500 text-sm">({{ hotkeyOf(p) || 'no hotkey' }})</span></td>
-          <td class="pr-4"><ui-toggle :modelValue="Boolean(pob.hud[p.key])" @update:modelValue="v => { pob.hud[p.key] = v }" /></td>
-          <td><ui-toggle v-if="pob.hud[p.key]" v-model="pob.hud.clickThroughPanels[p.key]" /></td>
+        <tr v-for="p of pinned" :key="p.key">
+          <td class="pr-4 py-0.5">{{ p.label }} <span class="text-gray-500 text-sm">({{ hotkeyOf(p) || 'no key' }})</span></td>
+          <td><ui-toggle v-model="pob.hud.clickThroughPanels[p.key]" /></td>
         </tr>
       </table>
-      <div class="text-gray-500 text-sm mb-2">
-        Pinned panels start closed: open and close them with their hotkey. Clicks going through means you can't
+      <div class="setting-help mt-0">
+        Pinned panels start closed: open and close them with their key. Clicks going through means you can't
         press that panel's buttons while you play (Shift+Space makes them clickable).
       </div>
-      <template v-if="pob.hud.trades">
-        <ui-toggle v-model="pob.hud.autoHideTrades" class="mb-1">Trade companion opens on a trade whisper and closes when no trades are left</ui-toggle>
-      </template>
+      <ui-toggle v-if="pob.hud.trades" v-model="pob.hud.autoHideTrades">Whispers and ledger opens on a trade whisper and closes when no trades are left</ui-toggle>
       <!-- Deathloom fork (17 Nov): always shown, so it can be found before pinning anything -->
-      <ui-toggle :modelValue="pob.hud.sharedWindow === true" @update:modelValue="v => { pob.hud.sharedWindow = v }" class="mb-1">
-        One window for all pinned panels <span class="bg-gray-200 text-gray-900 rounded px-1 text-sm">test</span></ui-toggle>
-      <div class="text-gray-500 text-sm mb-2">
-        Uses less memory with several panels pinned. Clicks outside a panel go to the game; panels set to let clicks
-        through still do. Always see-through. If clicks stop reaching the game or a panel, turn this off.
-        <template v-if="!HUD_PANELS.some(p => pob.hud[p.key])">Pin a panel in the table above to use it.</template>
+      <div>
+        <ui-toggle :modelValue="pob.hud.sharedWindow === true" @update:modelValue="v => { pob.hud.sharedWindow = v }">
+          One window for all pinned panels <TestChip kind="test" /></ui-toggle>
+        <div class="setting-help">
+          Uses less memory with several panels pinned. Clicks outside a panel go to the game; panels set to let clicks
+          through still do. Always see-through. If clicks stop reaching the game or a panel, turn this off.
+          <template v-if="!pinned.length">Pin a panel (In game, above) to use it.</template>
+        </div>
       </div>
-      <template v-if="HUD_PANELS.some(p => pob.hud[p.key])">
-        <ui-toggle v-if="!pob.hud.sharedWindow" v-model="pob.hud.opaque" class="mb-1">Solid background (no see-through window)</ui-toggle>
-        <div class="flex items-center gap-2 mb-1">
+      <template v-if="pinned.length">
+        <ui-toggle v-if="!pob.hud.sharedWindow" v-model="pob.hud.opaque">Solid background (no see-through window)</ui-toggle>
+        <div class="flex items-center gap-2">
           <span class="shrink-0">Opacity</span>
-          <input v-model.number="pob.hud.opacity" type="range" min="30" max="100" step="5" class="flex-1">
+          <input v-model.number="pob.hud.opacity" type="range" min="30" max="100" step="5" class="flex-1" aria-label="Opacity of pinned panels">
           <span class="w-10 text-right">{{ pob.hud.opacity }}%</span>
         </div>
         <div class="flex items-center gap-2">
@@ -74,48 +76,50 @@
           <button type="button" class="ui-btn" @click="resetHudPositions">Reset positions and sizes</button>
         </div>
       </template>
-    </div>
-    <!-- Deathloom fork (N19): layout presets -->
-    <div class="mt-6 mb-2">
-      <div class="mb-1">Layout presets</div>
-      <div class="text-gray-500 text-sm mb-1">
-        Save where the panels over the game and the overlay widgets are (and their sizes), for example one per monitor or
-        resolution, and put them back in one click. This screen: {{ screen }}. Applied when Settings closes, like every setting.
+    </SettingsCard>
+
+    <!-- UI review 13 Dec 2026: the small cards that show over the game by themselves; each
+         switch was only on the tab the card belongs to -->
+    <SettingsCard title="Cards over the game" game="both" icon="fa-clone">
+      <SavedNow text="These switches are saved straight away (no need to press Save) and are the same as the ones on their tabs." />
+      <div>
+        <ui-toggle :modelValue="cards.zone" @update:modelValue="v => setCard('zone', v)">Cheat sheet card when you enter {{ poe2 ? 'an ascendancy trial' : 'Delve, Heist, the Temple, the Lab or the Sanctum' }}</ui-toggle>
+        <div class="setting-help">The matching cheat sheet, top right. Also on Cheat sheets, at the bottom.</div>
       </div>
-      <div class="flex items-center gap-2 mb-1">
-        <input v-model="presetName" maxlength="40" class="rounded bg-gray-900 px-1 flex-1" :placeholder="`Name (e.g. ${screen} or Laptop)`" @keydown.enter="savePresetNow">
+      <div>
+        <ui-toggle :modelValue="cards.death" @update:modelValue="v => setCard('death', v)">Death recap card</ui-toggle>
+        <div class="setting-help">When your character dies: where, deaths this map and session, and the mods of the map you checked that were marked dangerous. Also on This session.</div>
+      </div>
+      <div>
+        <ui-toggle :modelValue="cards.level" @update:modelValue="v => setCard('level', v)">Level-up card</ui-toggle>
+        <div class="setting-help">When you level up and there is something to do (passive points left, a gem you can use now, a new levelling tree), for 15 seconds. Also on the Levelling tab.</div>
+      </div>
+      <div class="setting-help mt-0">
+        Other cards open with a key: the essence card with Scan, Tree over the game with its key (both in
+        <button class="text-blue-400 hover:underline" @click="openPage('hotkeys')">Hotkeys</button>). Hide any card: Shift+Space, then Hide.
+      </div>
+    </SettingsCard>
+
+    <!-- Deathloom fork (N19): layout presets -->
+    <SettingsCard title="Layout presets" game="both" icon="fa-desktop">
+      <div class="setting-help mt-0">
+        Save where the panels over the game and the overlay widgets are (and their sizes), for example one per monitor or
+        resolution, and put them back in one click. This screen: {{ screen }}. Applied when you press Save.
+      </div>
+      <div class="flex items-center gap-2">
+        <input v-model="presetName" maxlength="40" class="rounded bg-gray-800 px-1 flex-1" :placeholder="`Name (e.g. ${screen} or Laptop)`" @keydown.enter="savePresetNow">
         <button type="button" class="ui-btn" @click="savePresetNow">Save current layout</button>
       </div>
-      <div v-for="p of presets" :key="p.name" class="flex items-center gap-2 py-0.5">
-        <span class="flex-1 truncate">{{ p.name }}
-          <span class="text-gray-500 text-sm">{{ p.screen }}<template v-if="p.screen === screen"> (this screen)</template></span></span>
-        <span v-if="applied === p.name" class="text-green-400 text-sm">put back</span>
-        <button type="button" class="ui-btn" @click="applyPresetNow(p)">Use</button>
-        <button type="button" class="ui-btn" title="Delete this preset" @click="deletePreset(p.name)"><i class="fas fa-trash-alt" /></button>
+      <div v-if="presets.length">
+        <div v-for="p of presets" :key="p.name" class="flex items-center gap-2 py-0.5">
+          <span class="flex-1 truncate">{{ p.name }}
+            <span class="text-gray-500 text-sm">{{ p.screen }}<template v-if="p.screen === screen"> (this screen)</template></span></span>
+          <span v-if="applied === p.name" class="text-green-400 text-sm">put back</span>
+          <button type="button" class="ui-btn" @click="applyPresetNow(p)">Use</button>
+          <button type="button" class="ui-btn" title="Delete this preset" aria-label="Delete this preset" @click="deletePreset(p.name)"><i class="fas fa-trash-alt" /></button>
+        </div>
       </div>
-    </div>
-
-    <div class="mt-6 mb-2">
-      <div class="mb-1">Chat buttons (trade companion)</div>
-      <select v-model="pob.chatButtons" class="rounded bg-gray-900 px-1">
-        <option value="copy">Copy the command (paste it in chat yourself)</option>
-        <option value="send">Send it to game chat</option>
-      </select>
-      <div class="text-gray-500 text-sm mt-1">
-        Send: each click focuses the game and sends exactly one chat command (e.g. <code>/invite name</code>),
-        the same as a chat hotkey. Nothing is ever sent without a click.
-      </div>
-    </div>
-
-    <div class="mt-6 mb-2">
-      <ui-toggle :modelValue="pob.tradeLinksInWindow !== false" @update:modelValue="v => pob.tradeLinksInWindow = v">
-        Open Trade buttons in the Orbhoarder window (Trade site tab)</ui-toggle>
-      <div class="text-gray-500 text-sm mt-1">
-        The official trade site in its own tab, signed in separately from your browser (sign in on GGG's own page;
-        Orbhoarder never sees your login). Off: Trade buttons open your browser as before.
-      </div>
-    </div>
-
+    </SettingsCard>
   </div>
 </template>
 
@@ -123,7 +127,16 @@
 import { defineComponent, computed, ref } from 'vue'
 import { capturePreset, applyPreset, readPresets, savePreset, sortForScreen, screenLabel, type LayoutPreset, type LayoutConfig } from './layout-presets'
 import UiToggle from '@/web/ui/UiToggle.vue'
+import GameTag from '@/web/ui/GameTag.vue'
+import SettingsCard from './SettingsCard.vue'
+import SavedNow from './SavedNow.vue'
+import TestChip from './TestChip.vue'
 import { configProp } from './utils'
+import { POE1_ONLY_PANELS } from '@ipc/game'
+import { settingsPageRequest } from '../help/help-nav'
+import { zoneCardOn, setZoneCardOn } from '../cheats/zone-sheet'
+import { deathRecapOn, setDeathRecapOn } from '../companion/death-recap'
+import { levelPingOn, setLevelPingOn } from '../companion/level-ping'
 import { defaultHudConfig } from '@/web/Config'
 import { PANELS } from '@/web/desktop/panels'
 import type { PanelKey, PanelPlacement } from '@ipc/types'
@@ -131,8 +144,8 @@ import { usePobConfig, HUD_PANELS, type PanelHotkeyField } from './pob-config'
 import type { HudPanel } from '@ipc/types'
 
 export default defineComponent({
-  name: 'Panels',
-  components: { UiToggle },
+  name: 'Panels and layouts',
+  components: { UiToggle, GameTag, SettingsCard, SavedNow, TestChip },
   props: configProp(),
   setup (props) {
     const pob = usePobConfig(() => props.config)
@@ -142,8 +155,30 @@ export default defineComponent({
     const applied = ref('')
     const presets = computed(() => sortForScreen(readPresets(pob.value.layoutPresets), screen))
     const layoutConfig = () => props.config as unknown as LayoutConfig
+    // UI review 13 Dec 2026: PoE1-only panels (Atlas tree) are hidden while PoE2 is played
+    const poe2 = computed(() => props.config.game === 'poe2')
+    const panels = computed(() => PANELS.filter(p => !(poe2.value && POE1_ONLY_PANELS.has(p.key))))
+    const hidden = computed(() => PANELS.filter(p => POE1_ONLY_PANELS.has(p.key)).map(p => p.label))
+    const pinned = computed(() => HUD_PANELS.filter(p => pob.value.hud[p.key] && !(poe2.value && POE1_ONLY_PANELS.has(p.key))))
+    // the cards over the game: their own switches (this PC's storage, saved straight away)
+    const cards = ref({ zone: zoneCardOn(), death: deathRecapOn(), level: levelPingOn() })
+    function setCard (k: 'zone' | 'death' | 'level', on: boolean) {
+      if (k === 'zone') setZoneCardOn(on)
+      else if (k === 'death') setDeathRecapOn(on)
+      else setLevelPingOn(on)
+      cards.value = { ...cards.value, [k]: on }
+    }
     return {
       pob,
+      poe2,
+      panels,
+      pinned,
+      hiddenNames: computed(() => hidden.value.join(', ')),
+      hiddenCount: computed(() => hidden.value.length),
+      POE1_ONLY_PANELS,
+      cards,
+      setCard,
+      openPage (id: string) { settingsPageRequest.value = id },
       screen,
       presetName,
       applied,
@@ -161,8 +196,6 @@ export default defineComponent({
       deletePreset (name: string) {
         pob.value.layoutPresets = readPresets(pob.value.layoutPresets).filter(p => p.name !== name)
       },
-      PANELS,
-      HUD_PANELS,
       placement (key: PanelKey): PanelPlacement {
         return pob.value.panels?.[key] ?? {}
       },

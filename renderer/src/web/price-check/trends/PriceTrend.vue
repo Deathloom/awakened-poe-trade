@@ -49,7 +49,7 @@
         </div>
       </div>
       <!-- Deathloom fork: watch this item in the market history panel -->
-      <button class="px-1 text-gray-500 hover:text-yellow-400" :title="watched ? 'Stop watching' : watchFull ? `Watchlist full (${maxWatched} items): remove one in Market history` : 'Watch price (market history panel)'"
+      <button class="px-1 text-gray-500 hover:text-yellow-400" :title="watched ? 'Stop watching' : watchFull ? `Watchlist full (${maxWatched} items): remove one in Market history` : 'Watch price (market history panel)'" :aria-label="watched ? 'Stop watching' : watchFull ? `Watchlist full (${maxWatched} items): remove one in Market history` : 'Watch price (market history panel)'"
         @click="toggleWatched"><i :class="watched ? 'fas fa-star text-yellow-400' : 'far fa-star'" /></button>
     </template>
   </div>

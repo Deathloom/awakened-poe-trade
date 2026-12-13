@@ -5,25 +5,25 @@
 /* Potato PC: chunky borders and old-school bevelled buttons */
 html.lg-style-potato .border { border-width: 2px; }
 html.lg-style-potato :is(.btn, .ui-btn:not(.ui-btn-quiet)) {
-  box-shadow: inset -2px -2px 0 rgb(0 0 0 / .45), inset 2px 2px 0 rgb(255 255 255 / .14);
+  box-shadow: inset -2px -2px 0 rgb(0 0 0 / .45), inset 2px 2px 0 rgb(255 255 255 / .14), 0 0 0 1px rgb(var(--g-500) / .8);
 }
 html.lg-style-potato :is(.btn, .ui-btn:not(.ui-btn-quiet)):active {
-  box-shadow: inset 2px 2px 0 rgb(0 0 0 / .45), inset -2px -2px 0 rgb(255 255 255 / .14);
+  box-shadow: inset 2px 2px 0 rgb(0 0 0 / .45), inset -2px -2px 0 rgb(255 255 255 / .14), 0 0 0 1px rgb(var(--g-500) / .8);
 }
 
 /* Comic Exile: hand-drawn wobbly corners and a little drop shadow */
 html.lg-style-comic :is(.rounded, .rounded-md, .rounded-lg, .btn, .ui-btn) {
   border-radius: 0.55rem 0.2rem 0.5rem 0.25rem / 0.25rem 0.5rem 0.2rem 0.55rem;
 }
-html.lg-style-comic :is(.btn, .ui-btn:not(.ui-btn-quiet)) { box-shadow: 2px 2px 0 rgb(0 0 0 / .55); }
+html.lg-style-comic :is(.btn, .ui-btn:not(.ui-btn-quiet)) { box-shadow: var(--btn-edge), 2px 2px 0 rgb(0 0 0 / .55); }
 
 /* Vendor Trash: slightly worn-out buttons */
-html.lg-style-vendor :is(.btn, .ui-btn:not(.ui-btn-quiet)) { box-shadow: inset 0 0 0 1px rgb(var(--g-600) / .6); }
+html.lg-style-vendor :is(.btn, .ui-btn:not(.ui-btn-quiet)) { box-shadow: var(--btn-edge); }
 
 /* Mirror Tier: everything shines */
 html.lg-style-mirror :is(.btn, .ui-btn:not(.ui-btn-quiet)) {
   background-image: linear-gradient(135deg, rgb(255 255 255 / .16), transparent 45%, rgb(255 255 255 / .08) 55%, transparent 70%);
-  box-shadow: inset 0 0 0 1px rgb(var(--accent) / .35);
+  box-shadow: var(--btn-edge), 0 0 0 1px rgb(var(--accent) / .35);
 }
 
 /* Orbhoarder window: glass panels over the theme background
@@ -138,7 +138,7 @@ html.lg-style-clean .pc-collapse {
 html.lg-style-clean .pc-collapse:hover { background-color: rgb(var(--g-800)); color: rgb(var(--g-200)); }
 html.lg-style-clean .btn.pc-search {
   background-color: rgb(var(--accent));
-  color: #fff;
+  color: rgb(var(--t-on-accent, 255 255 255));
   font-weight: 600;
 }
 html.lg-style-clean .btn.pc-search:hover { filter: brightness(1.1); background-color: rgb(var(--accent)); }
@@ -202,10 +202,13 @@ html.lg-readable .guide-task::before { color: rgb(var(--g-400)); }
 html.lg-style-hoard { --field-bg: #0a0b09; }
 html.lg-style-hoard:not(.desktop) .widget-default-style,
 html.desktop.lg-style-hoard :is(.lg-panel, .lg-view:not(.lg-all) > *) {
-  position: relative;
   border-radius: calc(.125rem * var(--round, 1));
   box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .34), 0 2px 12px rgb(0 0 0 / .6);
 }
+/* the frame layer needs a positioned panel; one already placed with .absolute or
+   .fixed (Tailwind, e.g. the tree over the game) keeps its own position */
+html.lg-style-hoard:not(.desktop) .widget-default-style:not(.absolute, .fixed),
+html.desktop.lg-style-hoard :is(.lg-panel, .lg-view:not(.lg-all) > *) { position: relative; }
 /* studs and the top hairline sit on a layer above the panel's content, so the
    content's own backgrounds can't hide them; clicks go through */
 html.lg-style-hoard:not(.desktop) .widget-default-style::after,
@@ -256,7 +259,8 @@ html.lg-style-hoard .lg-head {
 /* buttons: dark with a gold hairline; hover warms up. Main actions are gold */
 html.lg-style-hoard .btn {
   background-color: rgb(var(--g-800));
-  box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .28);
+  /* themes overhaul: edge .28 → .7 so the button shows against the panel (3:1) */
+  box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .7);
   color: rgb(var(--g-200));
 }
 html.lg-style-hoard .btn:hover {
@@ -308,3 +312,161 @@ html.lg-style-hoard ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(
 html.lg-motion-full.lg-style-hoard .lg-tab-active {
   box-shadow: inset 0 -2px 0 rgb(var(--t-line)), inset 0 0 0 1px rgb(var(--t-line) / .25), 0 0 10px rgb(var(--t-line) / .2);
 }
+
+/* ── Framed themes (themes overhaul, Dec 2026) ────────────────────────────
+   The PoE1 set, the PoE2 set and the league themes: lg-style-clean (readable
+   base) + lg-style-relic (this block) + lg-style-g1 (PoE1: riveted bronze) or
+   lg-style-g2 (PoE2: chamfered steel), plus a league's own class. Reads only
+   tokens (--t-line, --t-alt, --t-glint, --t-on-accent, --t-heading, --t-ground),
+   so a new theme needs no CSS of its own. Panels are solid: text never sits on
+   the moving background, and the frame marks sit on the panel edge only.
+   Overlay panels over the game get the same frame, but nothing moves there. */
+html.lg-style-relic { --field-bg: var(--t-ground); }
+html.lg-style-relic:not(.desktop) .widget-default-style,
+html.desktop.lg-style-relic :is(.lg-panel, .lg-view:not(.lg-all) > *) {
+  border-radius: calc(.25rem * var(--round, 1));
+  box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .45), 0 2px 14px rgb(0 0 0 / .55);
+}
+/* the frame layer needs a positioned panel; one already placed with .absolute or
+   .fixed (Tailwind, e.g. the tree over the game) keeps its own position */
+html.lg-style-relic:not(.desktop) .widget-default-style:not(.absolute, .fixed),
+html.desktop.lg-style-relic :is(.lg-panel, .lg-view:not(.lg-all) > *) { position: relative; }
+html.desktop.lg-style-relic .lg-view:not(.lg-all) > * { background-color: rgb(var(--g-900) / var(--panel-alpha, 1)); }
+html.desktop.lg-style-relic .lg-panel { background-color: rgb(var(--g-900) / var(--panel-alpha, 1)); padding: 2px; }
+/* frame marks: a layer above the content (so content backgrounds can't hide them); clicks go through */
+html.lg-style-relic:not(.desktop) .widget-default-style::after,
+html.desktop.lg-style-relic :is(.lg-panel, .lg-view:not(.lg-all) > *)::after {
+  content: '';
+  position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  border-radius: inherit;
+  background-repeat: no-repeat;
+}
+
+/* PoE1: riveted bronze. A rivet in each corner, a bright hairline along the top
+   and a faint second line just inside the frame */
+html.lg-style-g1:not(.desktop) .widget-default-style::after,
+html.desktop.lg-style-g1 :is(.lg-panel, .lg-view:not(.lg-all) > *)::after {
+  background-image:
+    radial-gradient(circle at 5px 5px, rgb(var(--t-glint)) 0 .8px, rgb(var(--t-line)) 1.3px 2.4px, rgb(0 0 0 / .6) 2.8px, transparent 3.4px),
+    radial-gradient(circle at calc(100% - 5px) 5px, rgb(var(--t-glint)) 0 .8px, rgb(var(--t-line)) 1.3px 2.4px, rgb(0 0 0 / .6) 2.8px, transparent 3.4px),
+    radial-gradient(circle at 5px calc(100% - 5px), rgb(var(--t-glint)) 0 .8px, rgb(var(--t-line)) 1.3px 2.4px, rgb(0 0 0 / .6) 2.8px, transparent 3.4px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), rgb(var(--t-glint)) 0 .8px, rgb(var(--t-line)) 1.3px 2.4px, rgb(0 0 0 / .6) 2.8px, transparent 3.4px),
+    linear-gradient(90deg, transparent 10px, rgb(var(--t-line) / .8) 28%, rgb(var(--t-glint) / .7) 50%, rgb(var(--t-line) / .8) 72%, transparent calc(100% - 10px));
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 1px;
+  box-shadow: inset 0 0 0 3px rgb(0 0 0 / .3), inset 0 0 0 4px rgb(var(--t-line) / .14);
+}
+
+/* PoE2: chamfered steel. Sharper corners, a bright bracket on each corner and a
+   cold hairline along the top with the accent at its centre */
+html.lg-style-g2:not(.desktop) .widget-default-style,
+html.desktop.lg-style-g2 :is(.lg-panel, .lg-view:not(.lg-all) > *) { border-radius: calc(.125rem * var(--round, 1)); }
+html.lg-style-g2:not(.desktop) .widget-default-style::after,
+html.desktop.lg-style-g2 :is(.lg-panel, .lg-view:not(.lg-all) > *)::after {
+  --br: linear-gradient(rgb(var(--t-glint) / .8), rgb(var(--t-glint) / .8));
+  background-image:
+    var(--br), var(--br), var(--br), var(--br), var(--br), var(--br), var(--br), var(--br),
+    linear-gradient(90deg, transparent 16px, rgb(var(--t-line) / .55) 30%, rgb(var(--accent) / .9) 50%, rgb(var(--t-line) / .55) 70%, transparent calc(100% - 16px));
+  background-size: 12px 2px, 2px 12px, 12px 2px, 2px 12px, 12px 2px, 2px 12px, 12px 2px, 2px 12px, 100% 1px;
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%, 0 0;
+}
+
+/* window top bar: solid band, a rule in the line colour, tabs in the heading font */
+html.desktop.lg-style-relic .desktop-root > div:first-child {
+  background-color: rgb(var(--g-900));
+  background-image: linear-gradient(180deg, rgb(var(--t-alt) / .08), transparent 70%);
+  box-shadow: 0 1px 0 rgb(var(--t-line) / .5), 0 2px 12px rgb(0 0 0 / .5);
+  border-bottom-color: transparent;
+}
+html.desktop.lg-style-relic .desktop-topbar > button { font-family: var(--t-heading); letter-spacing: .02em; }
+html.desktop.lg-style-relic .lg-tab-active {
+  background-color: rgb(var(--t-line) / .16);
+  color: rgb(var(--g-100));
+  box-shadow: inset 0 -2px 0 rgb(var(--accent)), inset 0 0 0 1px rgb(var(--t-line) / .3);
+}
+html.desktop.lg-motion-full.lg-style-relic .lg-tab-active {
+  box-shadow: inset 0 -2px 0 rgb(var(--accent)), inset 0 0 0 1px rgb(var(--t-line) / .3), 0 0 12px rgb(var(--accent) / .22);
+}
+html.lg-style-relic .lg-logo { filter: drop-shadow(0 0 3px rgb(var(--t-line) / .45)); }
+
+/* headings: heading font, line colour (4.5:1, tested), a rule that fades out */
+html.lg-style-relic .lg-head {
+  font-family: var(--t-heading);
+  color: rgb(var(--t-line));
+  letter-spacing: .03em;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, rgb(var(--t-line) / .65), rgb(var(--t-line) / .15) 70%, transparent) 1;
+}
+
+/* buttons: a raised fill with a clear line-colour edge (3:1 on the panel, tested);
+   main actions are filled with the accent, text in the colour that reads on it */
+html.lg-style-relic .btn {
+  background-color: rgb(var(--g-800));
+  color: rgb(var(--g-200));
+  box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .9);
+}
+html.lg-style-relic .btn:hover { background-color: rgb(var(--t-line) / .2); color: rgb(var(--g-100)); }
+html.lg-style-relic .ui-btn:not(.ui-btn-quiet, .ui-btn-primary, .ui-btn-danger, .ui-btn-on) {
+  background: rgb(var(--g-800));
+  color: rgb(var(--g-200));
+  box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .9);
+}
+html.lg-style-relic .ui-btn:not(.ui-btn-quiet, .ui-btn-primary, .ui-btn-danger, .ui-btn-on):hover {
+  background: rgb(var(--t-line) / .2);
+  color: rgb(var(--g-100));
+}
+html.lg-style-relic .ui-btn-on { box-shadow: inset 0 0 0 1px rgb(var(--t-line)), inset 0 -2px 0 rgb(var(--accent)); }
+html.lg-style-relic :is(.btn.pc-search, .ui-btn-primary) {
+  background-color: rgb(var(--accent));
+  background-image: none;
+  color: rgb(var(--t-on-accent));
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgb(var(--t-glint) / .45), 0 1px 8px rgb(var(--accent) / .3);
+}
+html.lg-style-relic :is(.btn.pc-search, .ui-btn-primary):hover {
+  background-color: rgb(var(--accent));
+  color: rgb(var(--t-on-accent));
+  filter: brightness(1.08);
+}
+
+/* fields: line-colour focus ring */
+html.lg-style-relic :is(input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="password"], input[type="url"], textarea, select)[class~="rounded"]:focus {
+  box-shadow: inset 0 0 0 1px rgb(var(--accent)), 0 0 0 1px rgb(var(--accent) / .55);
+}
+
+/* price check rows: a hairline that fades at both ends, a light hover band */
+html.lg-style-relic .pc-row {
+  border-bottom-color: transparent;
+  background-image: linear-gradient(90deg, transparent, rgb(var(--t-line) / .24) 20%, rgb(var(--t-line) / .24) 80%, transparent);
+  background-size: 100% 1px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+html.lg-style-relic .pc-row:hover { background-color: rgb(var(--t-alt) / .08); }
+html.lg-style-relic .pc-chip-on { border-color: rgb(var(--t-line) / .8); background-color: rgb(var(--t-line) / .15); }
+html.lg-style-relic .pc-check-on { color: rgb(var(--accent)); }
+
+/* overlay menu bar: open panels get an accent underline */
+html.lg-style-relic .wm-btn { background-color: rgb(var(--g-800) / .85); box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .3); }
+html.lg-style-relic .wm-btn:hover { background-color: rgb(var(--t-line) / .18); }
+html.lg-style-relic .wm-btn.wm-btn-on {
+  color: rgb(var(--g-100));
+  background-color: rgb(var(--t-line) / .18);
+  box-shadow: inset 0 0 0 1px rgb(var(--t-line) / .5), inset 0 -2px 0 rgb(var(--accent));
+}
+
+/* numbers line up in columns; scrollbars pick up the line colour on hover */
+html.lg-style-relic #app { font-variant-numeric: tabular-nums; }
+html.lg-style-relic ::-webkit-scrollbar-thumb { background-color: rgb(var(--g-600) / .8); }
+html.lg-style-relic ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--t-line) / .75); }
+
+/* Conquerors of Wraeclast (PoE2 league): battlements along the bottom of the top bar */
+html.desktop.lg-style-conquerors .desktop-root > div:first-child {
+  background-image:
+    linear-gradient(180deg, rgb(var(--t-alt) / .08), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(var(--t-line) / .6) 0 10px, transparent 10px 16px);
+  background-size: 100% 100%, 100% 3px;
+  background-position: 0 0, 0 100%;
+  background-repeat: no-repeat;
+}
+/* Covens of Umbra (PoE1 league): headings glow faintly, like a hex */
+html.lg-style-covens .lg-head { text-shadow: 0 0 8px rgb(var(--t-alt) / .25); }

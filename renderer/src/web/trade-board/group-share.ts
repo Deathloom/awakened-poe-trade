@@ -74,6 +74,92 @@ export function groupWants (lists: Array<SharedShopping & { player: string, own:
   return [...byName.values()].sort((a, b) => Number(b.youSell) - Number(a.youSell) || b.players.length - a.players.length || a.name.localeCompare(b.name))
 }
 
+// backlog #39 (11 Dec 2026): a status chip next to your name in Friends → Group,
+// set by hand (nothing read from the game). Shared like the race card, so it
+// reaches friends with the next Push / Pull; old ones fade out.
+export type GroupStatus = 'ready' | 'trade' | 'afk'
+export const GROUP_STATUSES: Array<{ id: GroupStatus, label: string, icon: string, hint: string }> = [
+  { id: 'ready', label: 'Ready', icon: 'fa-check-circle', hint: 'Up for a group map, a carry or a trade now' },
+  { id: 'trade', label: 'Need a trade', icon: 'fa-exchange-alt', hint: 'Looking to buy or sell with someone in the group' },
+  { id: 'afk', label: 'AFK', icon: 'fa-moon', hint: 'Away for a while' }
+]
+// a status older than this is shown faded ("may be old"); older than STATUS_DROP_MS it is left out
+export const STATUS_STALE_MS = 3 * 60 * 60_000
+export const STATUS_DROP_MS = 24 * 60 * 60_000
+export interface SharedStatus { game: 'poe1' | 'poe2', status: GroupStatus, note: string, at: number }
+
+export function readStatus (d: Record<string, unknown>): SharedStatus | null {
+  const status = GROUP_STATUSES.find(s => s.id === d.status)?.id
+  if (!status) return null
+  return { game: game(d.game), status, note: str(d.note, 60), at: num(d.at) }
+}
+
+export interface StatusRow extends SharedStatus { player: string, own: boolean, stale: boolean }
+// this game, newest first; very old ones left out
+export function statusList (rows: Array<SharedStatus & { player: string, own: boolean }>, g: 'poe1' | 'poe2', now: number): StatusRow[] {
+  return rows.filter(r => r.game === g && now - r.at < STATUS_DROP_MS)
+    .map(r => ({ ...r, stale: now - r.at > STATUS_STALE_MS }))
+    .sort((a, b) => Number(b.own) - Number(a.own) || b.at - a.at)
+}
+
+// backlog #40 (11 Dec 2026): weekly group recap. Each friend who opts in shares the
+// totals of their own last 7 days of farming (Market → Farming's weekly card);
+// Friends → Group adds them up. Money is in the game's own unit (chaos / exalted).
+export interface SharedWeek { game: 'poe1' | 'poe2', league: string, maps: number, hours: number, profit: number, best: string, at: number }
+const WEEK_MS = 7 * 86_400_000
+
+export function readWeek (d: Record<string, unknown>): SharedWeek | null {
+  const maps = Math.floor(num(d.maps))
+  if (!maps) return null
+  const profit = typeof d.profit === 'number' && Number.isFinite(d.profit) ? Math.max(-1e9, Math.min(1e9, d.profit)) : 0
+  return { game: game(d.game), league: str(d.league, 60), maps: Math.min(maps, 100_000), hours: Math.min(num(d.hours), 168), profit, best: str(d.best, 40), at: num(d.at) }
+}
+
+export interface WeekRow extends SharedWeek { player: string, own: boolean, perHour: number }
+export interface GroupWeek {
+  rows: WeekRow[]
+  maps: number
+  hours: number
+  profit: number
+  // fun lines: who ran most maps, best per hour, top earner
+  mostMaps: WeekRow | null
+  bestPerHour: WeekRow | null
+  topProfit: WeekRow | null
+}
+
+// this game (and league when both know it), shared in the last 7 days, most profit first
+export function groupWeek (list: Array<SharedWeek & { player: string, own: boolean }>, g: 'poe1' | 'poe2', league: string, now: number): GroupWeek | null {
+  const rows = list
+    .filter(w => w.game === g && now - w.at < WEEK_MS && (!league || !w.league || w.league === league))
+    .map(w => ({ ...w, perHour: w.hours > 0 ? w.profit / w.hours : 0 }))
+    .sort((a, b) => b.profit - a.profit)
+  if (!rows.length) return null
+  const by = (f: (r: WeekRow) => number, min = 0) => {
+    const r = rows.filter(x => f(x) > min).sort((a, b) => f(b) - f(a))[0]
+    return rows.length > 1 && r ? r : null
+  }
+  return {
+    rows,
+    maps: rows.reduce((a, r) => a + r.maps, 0),
+    hours: rows.reduce((a, r) => a + r.hours, 0),
+    profit: rows.reduce((a, r) => a + r.profit, 0),
+    mostMaps: by(r => r.maps),
+    // per hour only counts with an hour or more of maps
+    bestPerHour: by(r => r.hours >= 1 ? r.perHour : 0),
+    topProfit: by(r => r.profit)
+  }
+}
+
+// a few lines to paste in Discord
+export function groupWeekText (w: GroupWeek, g: 'poe1' | 'poe2', money: (n: number) => string): string {
+  const name = (r: WeekRow) => (r.own ? 'You' : r.player).replace(/[*_`~|>\\]/g, (c) => `\\${c}`)
+  const lines = [`**Group week** (${g === 'poe2' ? 'PoE2' : 'PoE1'}): ${w.rows.length} player${w.rows.length === 1 ? '' : 's'}, ${w.maps} ${g === 'poe2' ? 'waystones' : 'maps'}, ${w.hours.toFixed(1)} h, ${money(w.profit)}`]
+  for (const r of w.rows) lines.push(`${name(r)}: ${r.maps} in ${r.hours.toFixed(1)} h, ${money(r.profit)} (${money(r.perHour)}/h)${r.best ? `, mostly ${r.best}` : ''}`)
+  if (w.mostMaps) lines.push(`Most ${g === 'poe2' ? 'waystones' : 'maps'}: ${name(w.mostMaps)}`)
+  if (w.bestPerHour) lines.push(`Best per hour: ${name(w.bestPerHour)}`)
+  return lines.join('\n')
+}
+
 export function hms (ms: number): string {
   if (!(ms > 0)) return '–'
   const m = Math.floor(ms / 60_000)

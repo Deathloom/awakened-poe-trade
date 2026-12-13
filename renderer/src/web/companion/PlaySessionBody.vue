@@ -10,17 +10,18 @@
       <!-- stopwatch you start yourself (replaces the old Stopwatch widget) -->
       <span class="ml-auto flex items-center gap-x-1 text-gray-300" title="Stopwatch: start and pause it yourself">
         <i class="fas fa-hourglass-half text-gray-500" />{{ dur(watchMs) }}
-        <button class="ui-btn ui-btn-quiet px-0.5" :title="watch.startedAt ? 'Pause the stopwatch' : 'Start the stopwatch'" @click="toggleWatch">
+        <button class="ui-btn ui-btn-quiet px-0.5" :title="watch.startedAt ? 'Pause the stopwatch' : 'Start the stopwatch'" :aria-label="watch.startedAt ? 'Pause the stopwatch' : 'Start the stopwatch'" @click="toggleWatch">
           <i class="fas" :class="watch.startedAt ? 'fa-pause' : 'fa-play'" /></button>
       </span>
-      <UiMenu class="ml-1" :items="menuItems" title="More: reset the stopwatch, start a new session" align-right />
+      <span v-if="copied" class="ml-2 text-green-400" role="status">Copied for Discord</span>
+      <UiMenu class="ml-1" :items="menuItems" title="More: copy for Discord, reset the stopwatch, start a new session" align-right />
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-2 py-1 space-y-1">
       <div class="flex flex-wrap gap-x-4 text-gray-300">
         <span>Maps: {{ maps.length }}<span v-if="avgMap" class="text-gray-500"> · avg {{ dur(avgMap) }}</span></span>
         <span v-if="perHour" title="Maps finished per hour of map time">{{ perHour }}/h</span>
         <span :class="s.deaths ? 'text-red-300' : ''">Deaths: {{ s.deaths }}</span>
-        <span title="Trades this session. What you sold and bought, with prices: Trade companion → Ledger.">Trades: {{ s.trades }}</span>
+        <span title="Trades this session. What you sold and bought, with prices: Trade → Whispers and ledger → Ledger.">Trades: {{ s.trades }}</span>
         <span v-if="pace" :title="pace.title">Levelling: {{ pace.text }}</span>
         <span v-if="profit.perHour != null" class="text-yellow-300" :title="`Loot ${money(profit.loot)} − map costs ${money(profit.cost)}, per hour of map time`">
           Profit: {{ money(profit.perHour) }}/h</span>
@@ -35,8 +36,8 @@
         <button v-if="divine" class="ui-btn" :title="`1 divine = ${Math.round(divine)} ${unit}`" @click="addLoot(divine)">+1 div</button>
         <input v-model.number="lootInput" type="number" min="0" class="w-14 bg-gray-900 rounded px-1" :placeholder="unit" :title="`Type an amount in ${unitName} and press Enter`"
           @keydown.enter="lootInput && addLoot(lootInput); lootInput = null">
-        <button v-if="lootTarget.loot" class="ui-btn" title="Clear this map's loot" @click="setLoot(0)"><i class="fas fa-undo" /></button>
-        <span class="ml-auto text-gray-500" title="What running one map costs you (map, threads, astrolabes…), taken off the profit">
+        <button v-if="lootTarget.loot" class="ui-btn" title="Clear this map's loot" aria-label="Clear this map's loot" @click="setLoot(0)"><i class="fas fa-undo" /></button>
+        <span class="ml-auto text-gray-500" :title="poe2 ? 'What running one map costs you (waystone, tablets, splinters…), taken off the profit' : 'What running one map costs you (map, threads, astrolabes…), taken off the profit'">
           Cost/map <input :value="cost || ''" type="number" min="0" class="w-12 bg-gray-900 rounded px-1" placeholder="0" @change="setCost(($event.target as HTMLInputElement).valueAsNumber)"> {{ unit }}</span>
       </div>
 
@@ -100,6 +101,7 @@
         <button class="lg-sub w-full text-left" @click="lastOpen = !lastOpen">
           <i class="fas mr-1" :class="lastOpen ? 'fa-caret-down' : 'fa-caret-right'" />Last session: {{ day(last.start) }} {{ clock(last.start) }}–{{ clock(last.end) }}
           <span class="text-gray-500">({{ dur(last.end - last.start) }})</span></button>
+        <button v-if="lastOpen" class="ui-btn ui-btn-quiet px-1 mt-0.5" title="Copy the last session as text for Discord" @click="copyLast"><i class="fas fa-copy mr-1" />Copy for Discord</button>
         <div v-if="lastOpen" class="flex flex-wrap gap-x-4 text-gray-400 pt-1">
           <span>Maps: {{ last.maps }}<span v-if="last.maps" class="text-gray-500"> · avg {{ dur(last.mapMs / last.maps) }}</span></span>
           <span :class="last.deaths ? 'text-red-300' : ''">Deaths: {{ last.deaths }}</span>
@@ -129,8 +131,11 @@ import { gameKey } from '../game-storage'
 import { computed, onUnmounted, ref, watch as vueWatch } from 'vue'
 import {
   currentMapMs, topZones, sessionAfkMs, emptySession, loadPlaySession, PLAY_SESSION_KEY, savePlaySession, sessionHints, type PlaySession,
-  addMapLoot, addDrop, mapProfit, loadMapCost, saveMapCost, MAP_COST_KEY, loadLastSession, keepLastSession, LAST_SESSION_KEY
+  addMapLoot, addDrop, mapProfit, loadMapCost, saveMapCost, isMapCostKey, loadLastSession, keepLastSession, LAST_SESSION_KEY, summarize
 } from './play-session'
+import { keepStorage, offerUndo } from '../undo/undo'
+import { sessionShareText } from './session-share'
+import { Host } from '@/web/background/IPC'
 import { usePoeninja } from '@/web/background/Prices'
 import { useMarket } from '@/web/market-history/use-market'
 import { AppConfig } from '@/web/Config'
@@ -196,8 +201,8 @@ function resetWatch () {
 }
 const onStorage = (e: StorageEvent) => {
   if (e.key === gameKey(PLAY_SESSION_KEY)) s.value = loadPlaySession()
-  if (e.key === CHAR_LEVELS_KEY) me.value = currentChar(loadCharLevels())?.name ?? ''
-  if (e.key === MAP_COST_KEY) cost.value = loadMapCost()
+  if (e.key === gameKey(CHAR_LEVELS_KEY)) me.value = currentChar(loadCharLevels())?.name ?? ''
+  if (isMapCostKey(e.key)) cost.value = loadMapCost()
   if (e.key === gameKey(LAST_SESSION_KEY)) last.value = loadLastSession()
   if (e.key === WATCH_KEY) watch.value = loadWatch()
   if (e.key === gameKey(FARM_RUNS_KEY)) archived.value = loadFarmRuns()
@@ -211,12 +216,39 @@ onUnmounted(() => {
 
 // rare actions live in the ⋯ menu (calmer header, 20 Nov 2026)
 const menuItems = computed<UiMenuItem[]>(() => [
+  { label: 'Copy for Discord', icon: 'fas fa-copy', hint: 'Maps, profit, deaths, levels and drops as text to paste', action: copyNow },
+  { divider: true },
   { label: 'Reset the stopwatch', icon: 'fas fa-undo', disabled: !watchMs.value, action: resetWatch },
   { divider: true },
   { label: 'Start a new session', icon: 'fas fa-redo', hint: 'A new one also starts after 2 hours without playing', action: reset }
 ])
 
+// backlog #42: the session as text for Discord
+const copied = ref(false)
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
+function copyText (text: string) {
+  Host.sendEvent({ name: 'CLIENT->MAIN::write-clipboard', payload: { text } })
+  copied.value = true
+  clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => { copied.value = false }, 1800)
+}
+const shareGame = () => AppConfig().game === 'poe2' ? 'poe2' as const : 'poe1' as const
+function copyNow () {
+  const cur = s.value
+  copyText(sessionShareText({ summary: summarize(cur, cost.value), game: shareGame(), money, dur, maps: cur.maps, drops: cur.drops }))
+}
+function copyLast () {
+  if (last.value) copyText(sessionShareText({ summary: last.value, game: shareGame(), money, dur }))
+}
+
 function reset () {
+  // backlog #9: Undo puts this session (and the summary of the one before) back
+  const restore = keepStorage([gameKey(PLAY_SESSION_KEY), gameKey(LAST_SESSION_KEY)])
+  offerUndo('New session started', () => {
+    restore()
+    s.value = loadPlaySession()
+    last.value = loadLastSession()
+  })
   keepLastSession(loadPlaySession())
   last.value = loadLastSession()
   s.value = emptySession()

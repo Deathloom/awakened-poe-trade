@@ -1,5 +1,5 @@
-// Deathloom fork (app review wave R3, 1 Dec 2026): the settings pages in five
-// named groups, shared by Settings in the Orbhoarder window and the overlay's
+// Deathloom fork (app review wave R3, 1 Dec 2026): the settings pages in named
+// groups, shared by Settings in the Orbhoarder window and the overlay's
 // Settings, plus a search over every page's text (each page's source is loaded
 // only when you first type in the search box).
 import type { Component } from 'vue'
@@ -7,10 +7,9 @@ import SettingsHotkeys from './hotkeys.vue'
 import SettingsChat from './chat.vue'
 import SettingsGeneral from './general.vue'
 import SettingsAbout from './about.vue'
-import SettingsPricecheck from '../price-check/settings-price-check.vue'
-import SettingsItemcheck from '../item-check/settings-item-check.vue'
+import SettingsPricecheck from './price-check-page.vue'
 import SettingsDebug from './debug.vue'
-import SettingsMaps from '../map-check/settings-maps.vue'
+import SettingsMaps from './map-mods-page.vue'
 import SettingsPob from './pob.vue'
 import SettingsAppearance from './appearance.vue'
 import SettingsTools from './tools.vue'
@@ -19,57 +18,70 @@ import SettingsSwitchboard from './switchboard.vue'
 import SettingsLootFilter from './loot-filter.vue'
 import SettingsCallouts from './callouts.vue'
 import SettingsCredits from './credits.vue'
-import { pageMatches, pageText } from './settings-search'
+import SettingsUsage from './usage.vue'
+import SettingsPhone from './phone.vue'
+import { movedSettingsPage, pageMatches, pageText } from './settings-search'
 
 export interface SettingsPage {
   id: string
   component: Component
-  // source file (search reads its text)
-  src: string
+  // source files (search reads their text)
+  src: string | string[]
   // words the page's text doesn't say but people search for
   keywords: string
+  // UI review 13 Dec 2026: a page for one game only. It gets that game's tag in the
+  // menu and is hidden while the other game is played (the rule for every page).
+  game?: 'poe1' | 'poe2'
 }
 export interface SettingsGroup { title: string, pages: SettingsPage[] }
 
+// UI review 13 Dec 2026: the busy first group is split into Keys and Tools; pages are
+// named for what they hold (Turn tools on/off, Map mods, Alerts and sounds…)
 export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     title: 'Game and builds',
     pages: [
-      { id: 'general', component: SettingsGeneral, src: './general.vue', keywords: 'game poe1 poe2 path of exile 2 league language client.txt folder window title overlay startup' },
-      { id: 'pob', component: SettingsPob, src: './pob.vue', keywords: 'path of building pob builds folder import character impact headless' },
-      { id: 'hotkeys', component: SettingsHotkeys, src: './hotkeys.vue', keywords: 'keys shortcut keyboard ctrl alt shift space price check hotkey' },
-      { id: 'switchboard', component: SettingsSwitchboard, src: './switchboard.vue', keywords: 'modules turn off disable tools presets mapper levelling leveling trader price check only clicks stuck mouse safety' }
+      { id: 'general', component: SettingsGeneral, src: './general.vue', keywords: 'game poe1 poe2 path of exile 2 automatic league language realm client.txt log config folder path window title overlay background startup start with windows second window updates testing beta problem reports tips hints show tips again' },
+      { id: 'pob', component: SettingsPob, src: './pob.vue', keywords: 'path of building pob builds folder player import character impact headless build planner' }
+    ]
+  },
+  {
+    title: 'Keys',
+    pages: [
+      { id: 'hotkeys', component: SettingsHotkeys, src: './hotkeys.vue', keywords: 'keys shortcut keyboard ctrl alt shift space price check hotkey item info wiki poedb poe2db craft of exile find in stash overlay key panel keys app keys jump to anything scan delve grid' },
+      { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro chat buttons copy send whispers and ledger trade companion /hideout /exit' },
+      { id: 'debug', component: SettingsDebug, src: './debug.vue', keywords: 'debug log developer key press record hotkey not working' }
     ]
   },
   {
     title: 'Look and panels',
     pages: [
-      { id: 'appearance', component: SettingsAppearance, src: './appearance.vue', keywords: 'theme colour color font text size background accessibility colour-blind contrast look' },
-      { id: 'panels', component: SettingsPanels, src: './panels.vue', keywords: 'where panels show overlay in game hud window all tab layout presets positions monitor resolution reset' }
+      { id: 'appearance', component: SettingsAppearance, src: './appearance.vue', keywords: 'theme colour color font text size background accessibility colour-blind contrast look league theme league themes poe1 themes poe2 themes classic themes seasonal' },
+      { id: 'panels', component: SettingsPanels, src: './panels.vue', keywords: 'where panels show overlay in game hud window all tab layout presets positions monitor resolution reset pinned click through cards over the game zone cheat sheet death recap level-up card' }
     ]
   },
   {
     title: 'Checks over the game',
     pages: [
-      { id: 'price', component: SettingsPricecheck, src: '../price-check/settings-price-check.vue', keywords: 'price check trade listings poe.ninja instant card bulk exchange' },
-      { id: 'item', component: SettingsItemcheck, src: '../item-check/settings-item-check.vue', keywords: 'item check wiki poedb craft of exile' },
-      { id: 'maps', component: SettingsMaps, src: '../map-check/settings-maps.vue', keywords: 'map mods waystone warn dangerous mapping' },
-      { id: 'filter', component: SettingsLootFilter, src: './loot-filter.vue', keywords: 'loot filter neversink filterblade add-on shopping' }
+      { id: 'price', component: SettingsPricecheck, src: ['./price-check-page.vue', '../price-check/settings-price-check.vue'], keywords: 'price check trade listings poe.ninja instant card bulk exchange trade site tab trade buttons poeprices prediction currency filter stat filters' },
+      { id: 'maps', component: SettingsMaps, src: ['./map-mods-page.vue', '../map-check/settings-maps.vue'], keywords: 'map mods map check warn dangerous mapping colour', game: 'poe1' },
+      { id: 'filter', component: SettingsLootFilter, src: './loot-filter.vue', keywords: 'loot filter neversink filterblade add-on shopping hide re-tier' }
     ]
   },
   {
-    title: 'Alerts and chat',
+    title: 'Tools',
     pages: [
-      { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro' },
-      { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken voice text to speech tts sound alert' }
+      { id: 'switchboard', component: SettingsSwitchboard, src: './switchboard.vue', keywords: 'switchboard modules turn off disable tools presets mapper levelling leveling trader price check only clicks stuck mouse safety give clicks back patch notes check screen scans' },
+      { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken callouts voice text to speech tts sound alert chime bell beep mute volume' },
+      { id: 'tools', component: SettingsTools, src: './tools.vue', keywords: 'health check backup restore diagnostics error log speed crashes before update troubleshooting problem' },
+      { id: 'phone', component: SettingsPhone, src: './phone.vue', keywords: 'phone qr code wifi remote second screen other pc lan link key browser tablet' },
+      { id: 'usage', component: SettingsUsage, src: './usage.vue', keywords: 'usage stats statistics tab use most used counts privacy local' }
     ]
   },
   {
-    title: 'Tools and about',
+    title: 'About',
     pages: [
-      { id: 'tools', component: SettingsTools, src: './tools.vue', keywords: 'backup restore diagnostics phone qr speed crashes tray' },
-      { id: 'debug', component: SettingsDebug, src: './debug.vue', keywords: 'debug log developer' },
-      { id: 'about', component: SettingsAbout, src: './about.vue', keywords: 'version update help tour whats new setup guide licence' },
+      { id: 'about', component: SettingsAbout, src: './about.vue', keywords: 'version update help tour whats new setup guide licence check for updates' },
       { id: 'credits', component: SettingsCredits, src: './credits.vue', keywords: 'credits licence license copyright attribution mit wiki neversink repoe ggg grinding gear path of building poe.ninja exiled exchange awakened sources' }
     ]
   }
@@ -77,20 +89,36 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
 
 export const SETTINGS_PAGES = SETTINGS_GROUPS.flatMap(g => g.pages)
 
+// a page by id; a page that went away opens where its settings are now
+export function findSettingsPage (id: string): SettingsPage | undefined {
+  return SETTINGS_PAGES.find(p => p.id === movedSettingsPage(id))
+}
+
+// UI review 13 Dec 2026: the page's name in the menu (and Jump to anything)
+export function settingsPageLabel (p: SettingsPage, t: (key: string) => string): string {
+  return t((p.component as { name?: string }).name ?? p.id)
+}
+
+// shown in the menu while this game is played (a page for the other game is hidden)
+export function settingsPageShown (p: SettingsPage, game: string | null | undefined): boolean {
+  return !p.game || p.game === (game === 'poe2' ? 'poe2' : 'poe1')
+}
+
 // each page's .vue source as text, loaded on first search
 const SOURCES = import.meta.glob([
   './*.vue',
   '../price-check/settings-price-check.vue',
-  '../item-check/settings-item-check.vue',
   '../map-check/settings-maps.vue'
 ], { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>
 
 let texts: Promise<Map<string, string>> | null = null
 export function loadSearchTexts (translate: (key: string) => string): Promise<Map<string, string>> {
   texts ??= Promise.all(SETTINGS_PAGES.map(async (p) => {
-    let src = ''
-    try { src = await SOURCES[p.src]?.() ?? '' } catch {}
-    return [p.id, pageText(src, translate)] as const
+    const files = Array.isArray(p.src) ? p.src : [p.src]
+    const text = await Promise.all(files.map(async (f) => {
+      try { return pageText(await SOURCES[f]?.() ?? '', translate) } catch { return '' }
+    }))
+    return [p.id, text.join(' ')] as const
   })).then(list => new Map(list))
   return texts
 }

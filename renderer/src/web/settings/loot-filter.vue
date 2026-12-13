@@ -1,11 +1,13 @@
 <template>
   <!-- Deathloom fork (Q11): loot filter add-on settings (part 1 is Market → Shopping ⋯ → Make loot filter add-on…) -->
-  <div class="max-w-2xl p-2 text-sm">
-    <div class="text-base mb-1">Loot filter add-on</div>
-    <div class="text-gray-500 mb-2">
+  <!-- UI review 13 Dec 2026: cards, SavedNow banner, setting-help -->
+  <div class="max-w-2xl p-2 text-sm flex flex-col gap-4">
+    <SavedNow />
+    <SettingsCard title="Loot filter add-on" game="both" icon="fa-filter">
+    <div class="setting-help mt-0">
       Orbhoarder writes <i>"your filter + Orbhoarder.filter"</i> next to your filter: big, highlighted Show blocks for what your
       build still needs (Market → Shopping: uniques by base type, the rares' bases, gems), then your filter unchanged. Your own file is never changed.
-      In game: <b>Options → UI → Item filter</b>. Changes here apply straight away (no need to press Save).
+      In game: <b>Options → UI → Item filter</b>.
     </div>
     <div v-if="otherDevice" class="text-yellow-300">Only on the PC.</div>
     <template v-else>
@@ -20,10 +22,10 @@
           <input type="radio" name="lf-source" :value="f" :checked="settings.source === f" @change="setLfSettings({ source: f })">{{ f.replace(/\.filter$/i, '') }}</label>
         <div v-if="settings.source && !busy && filters.length && !filters.includes(settings.source)" class="text-yellow-300">{{ settings.source }} is no longer in the folder: pick another.</div>
       </div>
-      <div v-if="folder" class="text-gray-600 truncate mb-3" :title="folder">{{ folder }}</div>
+      <div v-if="folder" class="text-gray-500 truncate" :title="folder">{{ folder }}</div>
 
       <ui-toggle :modelValue="settings.auto" :disabled="!settings.source" @update:modelValue="(on: boolean) => setLfSettings({ auto: on })">Keep it updated when the Shopping list changes</ui-toggle>
-      <div class="text-gray-500 mt-1 mb-3">
+      <div class="setting-help">
         Writes the add-on again a few seconds after the list changes: you tick something as got, or switch builds. Orbhoarder works the list out
         while Market → Shopping is open (in any window, pinned too). The game only reads a filter when you pick it or press reload, so reload it in
         <b>Options → UI → Item filter</b> to see changes. When everything is ticked, the add-on is just your filter.
@@ -40,9 +42,13 @@
         <template v-else>{{ ago(status.at) }}: {{ status.error }}</template>
       </div>
 
-      <!-- W8: loot filter editor edits -->
-      <div class="text-base mt-4 mb-1">Your edits</div>
-      <div class="text-gray-500 mb-1">
+    </template>
+    </SettingsCard>
+
+    <template v-if="!otherDevice">
+    <!-- W8: loot filter editor edits -->
+    <SettingsCard title="Your edits" game="both">
+      <div class="setting-help mt-0">
         Check an item in game and pick Open as… → Loot filter rule (or set a Direct shortcut in Settings → Hotkeys) to see which rule of your filter catches it,
         then hide it or move it to another tier. Edits go at the top of the add-on (newest first), so they win over your filter's rules.
       </div>
@@ -51,24 +57,44 @@
         <span class="flex-1 truncate">{{ e.label }} <span class="text-gray-500">· {{ editTarget(e) }} · {{ ago(e.at) }}</span></span>
         <button class="text-gray-500 hover:text-red-400" title="Remove this edit" @click="removeLfEdit(e.id)"><i class="fas fa-times" /></button>
       </div>
-      <button v-if="edits.length" class="ui-btn mt-1" title="Take back the newest edit" @click="undoLfEdit()"><i class="fas fa-undo mr-1" />Undo</button>
+      <div v-if="edits.length"><button class="ui-btn" title="Take back the newest edit" @click="undoLfEdit()"><i class="fas fa-undo mr-1" />Undo</button></div>
+    </SettingsCard>
+
+    <!-- backlog #31: vendor-trash filter -->
+    <SettingsCard title="Cheap items you checked" game="both">
+      <div class="setting-help mt-0">
+        Stackables the price card showed under 1 {{ unitName }} each (uniques never: a filter would hide every unique on that base).
+        Hide adds an edit like the one above (Alt still shows it).
+      </div>
+      <div v-if="!cheap.length" class="text-gray-500">None yet.</div>
+      <div v-for="f of cheap" :key="f.base" class="flex items-center gap-2">
+        <span class="flex-1 truncate">{{ f.base }} <span class="text-gray-500">· {{ priceOf(f) }} · {{ ago(f.at) }}</span></span>
+        <button class="ui-btn" :disabled="!settings.source" :title="settings.source ? 'Hide it in the add-on' : 'Pick your filter first'" @click="hideCheap(f.base)"><i class="fas fa-eye-slash mr-1" />Hide</button>
+        <button class="text-gray-500 hover:text-red-400" title="Take it off this list" @click="forgetCheap(f.base)"><i class="fas fa-times" /></button>
+      </div>
+    </SettingsCard>
     </template>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, onUnmounted, ref } from 'vue'
+import { computed, defineComponent, onUnmounted, ref } from 'vue'
 import { Host } from '@/web/background/IPC'
 import UiToggle from '@/web/ui/UiToggle.vue'
+import SettingsCard from './SettingsCard.vue'
+import SavedNow from './SavedNow.vue'
 import { configProp } from './utils'
 import { wantsCount, type LootFilterWants } from '@ipc/loot-filter'
-import { lfSettings, lfStatus, lfLastWants, lfEdits, setLfSettings, updateAddon, removeLfEdit, undoLfEdit } from '../market-history/loot-filter-store'
+import { lfSettings, lfStatus, lfLastWants, lfEdits, lfCheap, setLfSettings, updateAddon, removeLfEdit, undoLfEdit, hideCheap, forgetCheap } from '../market-history/loot-filter-store'
+import { offerable, type CheapFind } from '../market-history/vendor-trash'
+import { priceText } from '../price-check/instant-card/instant-card'
 import { editTarget } from '@ipc/loot-filter-edit'
 import { IS_OTHER_DEVICE } from '../market-history/price-alerts-store'
+import { AppConfig } from '@/web/Config'
 
 export default defineComponent({
   name: 'Loot filter',
-  components: { UiToggle },
+  components: { UiToggle, SettingsCard, SavedNow },
   props: configProp(),
   setup () {
     const busy = ref(false)
@@ -107,8 +133,11 @@ export default defineComponent({
       return iso.slice(0, 10)
     }
     const count = (w: LootFilterWants) => wantsCount(w)
+    const cheap = computed(() => offerable(lfCheap.value, lfEdits.value))
+    const unitName = computed(() => AppConfig().game === 'poe2' ? 'exalted (or chaos)' : 'chaos')
+    const priceOf = (f: CheapFind) => priceText(f.each, f.unit, undefined).main
 
-    return { edits: lfEdits, editTarget, removeLfEdit, undoLfEdit, otherDevice: IS_OTHER_DEVICE, busy, error, folder, filters, list, settings: lfSettings, status: lfStatus, last: lfLastWants, setLfSettings, updateNow, ago, count }
+    return { cheap, unitName, priceOf, hideCheap, forgetCheap, edits: lfEdits, editTarget, removeLfEdit, undoLfEdit, otherDevice: IS_OTHER_DEVICE, busy, error, folder, filters, list, settings: lfSettings, status: lfStatus, last: lfLastWants, setLfSettings, updateNow, ago, count }
   }
 })
 </script>

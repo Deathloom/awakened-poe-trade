@@ -110,7 +110,27 @@ export function passiveLayout (data: unknown, game: 'poe1' | 'poe2'): PobTreeMap
       links.push([a, b])
     }
   }
-  return { nodes, groups, links, orbitRadii: radii }
+  // PoE2 (Gerhard 11 Dec 2026): links that curve off their group's orbit carry
+  // their arc's centre in connections (orbit != 0); the rest are drawn as before
+  const arcs: Array<[number, number, number, number]> = []
+  if (game === 'poe2') {
+    const linked = new Set(links.map(([a, b]) => a < b ? `${a},${b}` : `${b},${a}`))
+    const done = new Set<string>()
+    for (const [key, v] of Object.entries(d.nodes as Record<string, Raw>)) {
+      if (!usable(key, v) || !Array.isArray(v.connections)) continue
+      for (const c of v.connections) {
+        if (!c || Number(c.orbit ?? 0) === 0 || typeof c.orbitX !== 'number' || typeof c.orbitY !== 'number') continue
+        const w = d.nodes[String(c.to)] as Raw | undefined
+        if (!usable(String(c.to), w)) continue
+        const a = Number(v.skill); const b = Number(w.skill)
+        const pair = a < b ? `${a},${b}` : `${b},${a}`
+        if (!linked.has(pair) || done.has(pair)) continue
+        done.add(pair)
+        arcs.push([a, b, Math.round(c.orbitX), Math.round(c.orbitY)])
+      }
+    }
+  }
+  return game === 'poe2' ? { nodes, groups, links, orbitRadii: radii, arcs, game } : { nodes, groups, links, orbitRadii: radii }
 }
 
 export interface GggAtlasLayout {

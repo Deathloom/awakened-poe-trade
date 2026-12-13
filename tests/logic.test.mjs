@@ -354,6 +354,19 @@ test('auto game switch: titles, tasklist, settings switch', () => {
   assert.equal(cfg.leagueId, 'Covens of Umbra'); assert.equal(cfg.leagueIdByGame.poe2, 'Forbidden Rites'); assert.equal(cfg.windowTitle, 'Path of Exile')
 })
 
+test('game: a pinned game that is not the window you are on is reported', () => {
+  assert.equal(game.pinnedMismatch('auto', 'poe2'), null)
+  assert.equal(game.pinnedMismatch('poe1', 'poe1'), null)
+  assert.equal(game.pinnedMismatch('poe1', undefined), null)
+  assert.deepEqual(game.pinnedMismatch('poe1', 'poe2'), { pinned: 'poe1', playing: 'poe2' })
+  assert.deepEqual(game.pinnedMismatch('poe2', 'poe1'), { pinned: 'poe2', playing: 'poe1' })
+  assert.equal(game.gameOfWindow('Path of Exile 2'), 'poe2')
+  assert.equal(game.gameOfWindow('Path of Exile'), 'poe1')
+  assert.equal(game.gameOfWindow('My custom title'), undefined)
+  assert.equal(game.gameOfWindow(undefined), undefined)
+  assert.ok(game.POE1_ONLY_WIDGETS.has('delve-grid') && game.POE1_ONLY_WIDGETS.has('item-search') && !game.POE1_ONLY_WIDGETS.has('price-check'))
+})
+
 const vr = await import('./.build/vendor-regex.mjs')
 test('vendor regex: numbers, links, query', () => {
   const re = (n, d) => new RegExp('^(' + vr.atLeast(n, d) + ')$')
@@ -465,6 +478,19 @@ test('changelog: one heading per kind in What\'s new', () => {
   assert.equal(v[0].body, '### Changed\n- a\n- c\n  - c2\n\n### Added\n- b')
   assert.equal(v[1].body, '### Fixed\n- d')
   assert.equal(changelog.mergeSections('just text'), 'just text')
+})
+
+// UI review 13 Dec 2026: What's new shows no PR or backlog numbers
+test('changelog: What\'s new drops (#123) and backlog tags', () => {
+  const s = changelog.stripRefs
+  assert.equal(s('- **Value bag** (PoE1 + PoE2, backlog #30): check it. (#535)'), '- **Value bag** (PoE1 + PoE2): check it.')
+  assert.equal(s('- **Picker** (Build → Get a build, backlog #37): pick'), '- **Picker** (Build → Get a build): pick')
+  assert.equal(s('- A Run checks button (backlog #8) (#505).'), '- A Run checks button.')
+  assert.equal(s('- backlog #33: thing (#1)'), '- thing')
+  assert.equal(s('- (backlog #5, PoE2) x'), '- (PoE2) x')
+  assert.equal(s('- 3 (of 5) items #1 in a row'), '- 3 (of 5) items #1 in a row')
+  const html = changelog.renderMarkdown('### Added (#12)\n- New thing (backlog #4) (#99)')
+  assert.ok(!/#\d/.test(html), html)
 })
 
 test('campaign guide: per-character step, campaign done, endgame areas', async () => {
@@ -701,8 +727,22 @@ test('All tab layout: auto switches to Mapping on maps, Levelling on a new chara
   assert.equal(lp.phaseForArea('1_2_1'), null)
   assert.equal(lp.phaseForArea('2_6_town'), null)
   assert.equal(lp.phaseForArea(undefined), null)
+  // only act 1's first zone (going back to act 1 while mapping doesn't flip it)
+  assert.equal(lp.phaseForArea('1_1_2'), null)
+  assert.equal(lp.phaseForArea('1_1_town'), null)
+  assert.equal(lp.phaseForArea('1_1_7_1'), null)
+  // PoE2: maps, act 1 ("G1_1" The Riverbank), towns and hideouts
+  assert.equal(lp.phaseForArea('MapBluff'), 'mapping')
+  assert.equal(lp.phaseForArea('MapHideoutFelled'), null)
+  assert.equal(lp.phaseForArea('G1_1'), 'levelling')
+  assert.equal(lp.phaseForArea('G1_15'), null)
+  assert.equal(lp.phaseForArea('G1_town'), null)
+  assert.equal(lp.phaseForArea('G2_1'), null)
   assert.equal(lp.effectiveMode('auto', 'mapping'), 'mapping')
   assert.equal(lp.effectiveMode('levelling', 'mapping'), 'levelling')
+  // UI review 13 Dec 2026: the Trader layout is picked by hand; Auto never goes there
+  assert.equal(lp.effectiveMode('trader', 'mapping'), 'trader')
+  assert.equal(lp.effectiveMode('auto', 'levelling'), 'levelling')
 })
 
 test('poe.ninja categories: new slugs land in a Market group and atlas value', async () => {
@@ -727,6 +767,34 @@ test('Mapping layout: tree map added once to saved layouts, above Build', async 
   assert.equal(l.cols[1].items.filter(i => i.id === 'tree').length, 1)
   const noGear = { cols: [{ items: [{ id: 'atlas', h: 1 }] }] }
   assert.deepEqual(lp.addTreeMapOnce(noGear).cols[0].items.map(i => i.id), ['atlas', 'tree'])
+})
+
+test('all layout: Mapping gets Build back once', async () => {
+  const lp = await import('./.build/layout-phase.mjs')
+  const l = { cols: [{ items: [{ id: 'atlas', h: 0.5 }, { id: 'tree', h: 0.5 }] }, { items: [{ id: 'session', h: 1 }] }] }
+  lp.addGearOnce(l)
+  assert.deepEqual(l.cols[0].items.map(i => i.id), ['gear', 'atlas', 'tree'])
+  lp.addGearOnce(l)
+  assert.equal(l.cols.flatMap(c => c.items).filter(i => i.id === 'gear').length, 1)
+  const has = { cols: [{ items: [{ id: 'session', h: 1 }] }, { items: [{ id: 'gear', h: 1 }] }] }
+  assert.deepEqual(lp.addGearOnce(has).cols[0].items.map(i => i.id), ['session'])
+})
+
+test('Mapping layout: untouched old default moves to the 10 Dec one, own layouts stay', async () => {
+  const lp = await import('./.build/layout-phase.mjs')
+  const mk = cols => ({ cols: cols.map(ids => ({ items: ids.map(id => ({ id, h: 0.3 })) })) })
+  // Gerhard's beta.3 screenshot: 4 Dec PoE1 default, resized
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'atlas', 'tree'], ['session', 'farm', 'mods'], ['boss', 'alerts', 'cheats', 'trades']])))
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree', 'session'], ['farm', 'boss', 'split'], ['alerts', 'cheats', 'trades']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'atlas', 'tree'], ['session', 'farm'], ['boss', 'alerts', 'cheats', 'trades']])))
+  // beta.3/4's 10 Dec default moves on to the 11 Dec one
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats', 'alerts']])))
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats', 'alerts']])))
+  // PoE2 #517 layout moves to the PoE1-shaped one; the new defaults stay
+  assert.ok(lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'farm', 'boss'], ['cheats', 'progress', 'alerts']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'boss', 'farm'], ['progress', 'cheats', 'alerts']])))
+  assert.ok(!lp.isOldMappingDefault(mk([['gear', 'tree'], ['session', 'mods', 'farm'], ['atlas', 'cheats', 'alerts']])))
 })
 
 test('tree steps: clamp, stable key', async () => {
@@ -1144,6 +1212,9 @@ test('patch notes: newest forum thread, alert once, first check silent', async (
   assert.deepEqual(pn.afterCheck(seen, undefined, 5).state.known, next)
   // no state yet: link goes to the forum
   assert.equal(pn.linkUrl({}), pn.PATCH_NOTES_FORUM)
+  // PoE2 has its own patch notes forum
+  assert.equal(pn.linkUrl({}, 'poe2'), 'https://www.pathofexile.com/forum/view-forum/2212')
+  assert.equal(pn.forumProxyPath('poe1'), pn.PATCH_NOTES_PROXY_PATH)
   // stored state is checked
   assert.deepEqual(pn.loadState('{"known":{"id":"x","title":1},"seenId":2.5}'), { known: undefined, seenId: undefined, checkedAt: undefined })
   assert.deepEqual(pn.loadState('not json'), {})
@@ -1170,6 +1241,67 @@ test('proxy cache: only poe.ninja dense overview GETs are cached', () => {
   assert.equal(ok('GET', 'poe.ninja.evil.com/poe1/api/economy/current/dense/overviews'), false)
   assert.equal(ok('GET', 'poe.ninja:8443/poe1/api/economy/current/dense/overviews'), false)
   assert.equal(ok('GET', 'x@poe.ninja/poe1/api/economy/current/dense/overviews'), false)
+})
+
+// review item 9: GGG's PoE2 trade item / stat lists, kept 2 h for all windows
+test('proxy cache: only the two exact PoE2 trade data GETs are shared game data', () => {
+  const ok = pc.isSharedGameDataRequest
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/items'), true)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/stats'), true)
+  // other methods
+  assert.equal(ok('POST', 'www.pathofexile.com/api/trade2/data/items'), false)
+  assert.equal(ok('HEAD', 'www.pathofexile.com/api/trade2/data/stats'), false)
+  assert.equal(ok(undefined, 'www.pathofexile.com/api/trade2/data/items'), false)
+  // PoE1 trade data and other trade2 paths stay uncached
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade/data/items'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade/data/stats'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/leagues'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/static'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/filters'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/search/Standard'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/fetch/abc?query=x'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/items/'), false)
+  // query strings, fragments, traversal, encoding, case
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/items?x=1'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/items#x'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/x/../items'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/api/trade2/data/%69tems'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com/API/trade2/data/items'), false)
+  // other hosts, ports, user info
+  assert.equal(ok('GET', 'ru.pathofexile.com/api/trade2/data/items'), false)
+  assert.equal(ok('GET', 'pathofexile.com/api/trade2/data/items'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com.evil.com/api/trade2/data/items'), false)
+  assert.equal(ok('GET', 'www.pathofexile.com:443/api/trade2/data/items'), false)
+  assert.equal(ok('GET', 'x@www.pathofexile.com/api/trade2/data/items'), false)
+  assert.equal(ok('GET', ''), false)
+  // and they are not poe.ninja lists (no price alerts, poe.ninja status or last good copy)
+  assert.equal(pc.isCacheableProxyRequest('GET', 'www.pathofexile.com/api/trade2/data/items'), false)
+  assert.equal(pc.isCacheableProxyRequest('GET', 'www.pathofexile.com/api/trade2/data/stats'), false)
+})
+
+test('proxy cache: PoE2 trade data kept 2 h, 200s only, one download for all windows', async () => {
+  assert.equal(pc.GAME_DATA_CACHE_TTL_MS, 2 * 60 * 60 * 1000)
+  let t = 0
+  const cache = new pc.ResponseCache(pc.GAME_DATA_CACHE_TTL_MS, pc.GAME_DATA_CACHE_MAX_ENTRIES, () => t)
+  const res = (statusCode, body) => ({ statusCode, statusMessage: '', headers: {}, body: new TextEncoder().encode(body) })
+  const key = 'www.pathofexile.com/api/trade2/data/items'
+  let loads = 0
+  const load = (r) => () => { loads++; return new Promise(resolve => setTimeout(() => resolve(r), 5)) }
+  // a Cloudflare check or rate limit is passed on, not kept
+  assert.equal((await cache.fetch(key, load(res(403, 'cf')))).statusCode, 403)
+  assert.equal((await cache.fetch(key, load(res(429, 'slow')))).statusCode, 429)
+  assert.equal(loads, 2)
+  // three windows at once: one download
+  const got = await Promise.all([1, 2, 3].map(() => cache.fetch(key, load(res(200, 'items')))))
+  assert.equal(loads, 3)
+  assert.ok(got.every(g => g === got[0]))
+  // still kept just before 2 h, downloaded again at 2 h
+  t = pc.GAME_DATA_CACHE_TTL_MS - 1
+  assert.equal(await cache.fetch(key, load(res(200, 'x'))), got[0])
+  assert.equal(loads, 3)
+  t = pc.GAME_DATA_CACHE_TTL_MS
+  await cache.fetch(key, load(res(200, 'new')))
+  assert.equal(loads, 4)
 })
 
 test('proxy cache: keeps 200s for the TTL, bounded size, shares one download', async () => {
@@ -2638,4 +2770,34 @@ test('play session: drop counter (W11)', async () => {
   assert.deepEqual(s.drops, {})
   for (let i = 0; i < ps.MAX_DROP_KINDS + 3; i++) s = ps.countDrop(s, `Item ${i}`, 1)
   assert.equal(Object.keys(s.drops).length, ps.MAX_DROP_KINDS)
+})
+
+// Deathloom fork: This session's map cost follows the game's own key
+test('play session: map cost storage key per game', async () => {
+  const ps = await import('./.build/play-session.mjs')
+  assert.equal(ps.isMapCostKey(ps.MAP_COST_KEY, 'poe1'), true)
+  assert.equal(ps.isMapCostKey(ps.MAP_COST_KEY, 'poe2'), false)
+  assert.equal(ps.isMapCostKey(`${ps.MAP_COST_KEY}.poe2`, 'poe2'), true)
+  assert.equal(ps.isMapCostKey(`${ps.MAP_COST_KEY}.poe2`, 'poe1'), false)
+  assert.equal(ps.isMapCostKey(null, 'poe1'), false)
+})
+
+// backlog #25: scarab/tablet set break-even and presets
+test('farming setups: break-even and other sets', async () => {
+  const mt = await import('./.build/market-tools.mjs')
+  assert.deepEqual(mt.breakEven(100, null), { need: 100, loot: null, maps: 0, ratio: null, verdict: 'unknown' })
+  assert.equal(mt.breakEven(100, { lootPerMap: 250, maps: 3 }).verdict, 'unknown') // too few maps
+  assert.equal(mt.breakEven(100, { lootPerMap: 250, maps: 5 }).verdict, 'pays')
+  assert.equal(mt.breakEven(100, { lootPerMap: 250, maps: 5 }).ratio, 2.5)
+  assert.equal(mt.breakEven(100, { lootPerMap: 110, maps: 8 }).verdict, 'thin')
+  assert.equal(mt.breakEven(100, { lootPerMap: 90, maps: 8 }).verdict, 'loses')
+  assert.equal(mt.breakEven(0, { lootPerMap: 90, maps: 8 }).ratio, null)
+  assert.equal(mt.breakEven(-5, null).need, 0)
+  const setups = {
+    Breach: { items: [{ name: 'Breach Scarab', qty: 2 }], extra: 0, chaos: 20, at: 1 },
+    Abyss: { items: [], extra: 15, chaos: 15, at: 1 },
+    Empty: { items: [], extra: 0, chaos: 0, at: 1 }
+  }
+  assert.deepEqual(mt.otherSets(setups, ' Breach ').map(s => s.name), ['Abyss'])
+  assert.deepEqual(mt.otherSets(setups, 'New').map(s => `${s.name}:${s.items}:${s.chaos}`), ['Abyss:0:15', 'Breach:1:20'])
 })

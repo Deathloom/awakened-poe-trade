@@ -8,13 +8,19 @@
 // Pure logic only (no Electron), tested in tests/pob2-lite.test.mjs. Named pob2-pin.ts
 // (audit 3 Dec): pob2-lite.ts clashed with Pob2Lite.ts on case-insensitive disks.
 
-// Deathloom/PathOfBuilding-PoE2 master d03dfa4 ("Release for Orbhoarder: manifest for
-// dev@2b29a3a"): upstream dev 601768b (v0.23.1 + SimpleGraphic 2.5.6 DLLs) + fork PRs #1-#5
-export const POB2_PIN = 'd03dfa43e7e9e2ec2b343eb96fdca9ac51d01ebf'
-export const POB2_VERSION = '0.23.1'
+// Deathloom/PathOfBuilding-PoE2 master eaf7af3 ("Release for Orbhoarder: manifest for
+// dev@9519154"): upstream 0.25.0 (PoE2 1.0 passive tree) + fork PR #11 (GGG node ids, Build
+// Planner import), #14 (ImpactServer supports: best support gems), #15 (Build Planner
+// export; unknown gem ids kept on import), #16 (PoE2 crafting data, cap craftMods.poe2) and
+// #17 (SyncServer --session-target: Orbhoarder's Discord sign-in kept apart from PoB's).
+// Moved for test build beta.23 on Gerhard's yes (13 Dec 2026).
+export const POB2_PIN = 'eaf7af334b26cd16f1508685c05cc140a6338a03'
+export const POB2_VERSION = '0.25.0'
 export const POB2_RAW_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/'
 // as named in PoB-PoE2's manifest (its own installer renames it with real spaces)
 export const POB2_EXE_NAMES = ['Path of Building-PoE2.exe', 'Path{space}of{space}Building-PoE2.exe']
+
+import { guidePageHint } from './guide-link'
 
 // What PoB-PoE2 accepts as its first argument: pob2://<site id>/<build id>
 // (BuildSiteTools.lua: it downloads that build and opens it). Site ids and the
@@ -42,13 +48,18 @@ export const POB2_HELPER_REF = POB2_PIN
 export const POB2_HELPER_BASE = POB2_RAW_BASE
 export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, bytes: number }> = [
   { path: 'src/HeadlessWrapper.lua', sha256: 'c23402983ee99e683108f3da7182a67837fd76bf3594ae5cb91906ce691e16ad', bytes: 2494 },
-  { path: 'src/ImpactServer.lua', sha256: 'f6e60d45f906fbbb1860e79b33fc6c66e12d1cff77f26b391fbbb8cbf73bd586', bytes: 94316 },
+  { path: 'src/ImpactServer.lua', sha256: '81b05668ca508e1a3aed7802ee1e3e39a0b62c6254dc6735dffa9a3501ade79b', bytes: 103972 },
   { path: 'runtime/PoBHeadless.exe', sha256: '2d8ed1766a51d511d206481d47934594937ec33e9c44cf61dab8df4459f4ae09', bytes: 41472 },
-  { path: 'src/SyncServer.lua', sha256: 'cb8e648e19fb85590fdec2add1c845788de7e4d1cfbbab07dd34c7dcad7a0e0b', bytes: 22509 },
+  { path: 'src/SyncServer.lua', sha256: '4946a4c0d85e14a04f3c8900e985b5ed11288268eb1fa6dacb7becf44c34eaf3', bytes: 23270 },
   { path: 'src/Modules/BuildSync.lua', sha256: 'b8d7ef020c3028bec0900a8278907d907f0ede060ed507be6dc723cb47b0613c', bytes: 42564 },
   { path: 'src/Modules/BuildSyncCore.lua', sha256: 'e8d43bfd324503fe38fca12c1d97dc6073411302eeafe7ae1af480fc4a1d80df', bytes: 10908 },
   { path: 'src/Modules/BuildSyncAuth.lua', sha256: 'bb93eb6e50181b18ff9bfda8c5cf7ef0fb07c47e82a1059bc6ada190ea6c0bc5', bytes: 5382 },
-  { path: 'src/Modules/BuildSyncWorker.lua', sha256: '38ebe497628277a9b4342367e131060b64836bfc2e7cceee072325d148a44ee7', bytes: 9835 }
+  { path: 'src/Modules/BuildSyncWorker.lua', sha256: '38ebe497628277a9b4342367e131060b64836bfc2e7cceee072325d148a44ee7', bytes: 9835 },
+  { path: 'src/Modules/BuildImportPoE2.lua', sha256: '15016bc22f485c77e217c9f0444cb02f571044b6aa7de0978c1494e39c0ccb06', bytes: 18393 },
+  // 13 Dec: Build Planner export (fork #15: ImpactServer buildPlannerExport; SkillsTab / ImportTab keep unknown gem ids)
+  { path: 'src/Modules/BuildExportPoE2.lua', sha256: 'e11a3c0d218b1852aabe9267530fee1ee48ece85326a9f3f1eafd1d37d9667a7', bytes: 21504 },
+  { path: 'src/Classes/SkillsTab.lua', sha256: 'aeb4d8bd5278e509f8bd025177d0bb8332a2892015775bb915c92b00b34fcc42', bytes: 81683 },
+  { path: 'src/Classes/ImportTab.lua', sha256: 'de3e4232dda4c3bf60953af294c252eb5fa56bb7b3173c7cddc1c78340a74381', bytes: 69234 }
 ]
 export function pob2HelperUrl (file: { path: string }): string {
   return `${POB2_HELPER_BASE}${POB2_HELPER_REF}/${file.path}`
@@ -85,7 +96,7 @@ export function parsePob2Paste (raw: string): Pob2Paste {
       const m = site.re.exec(text)
       if (m) return { kind: 'link', uri: `pob2://${site.id}/${m[1]}`, site: site.id }
     }
-    return { kind: 'bad', reason: `Unknown build site. Supported: ${POB2_SITES_TEXT}, or paste the PoB code itself.` }
+    return { kind: 'bad', reason: guidePageHint(text, 'poe2') ?? `Unknown build site. Supported: ${POB2_SITES_TEXT}, or paste the PoB code itself.` }
   }
   const code = text.replace(/\s+/g, '')
   if (code.length >= 50 && /^[A-Za-z0-9_\-+/=]+$/.test(code)) return { kind: 'code', code }

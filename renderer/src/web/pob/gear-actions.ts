@@ -4,7 +4,7 @@
 
 import { Host } from '@/web/background/IPC'
 import { openTradeLink } from '@/web/desktop/trade-tab'
-import { tradeSitePages } from '@/web/desktop/trade-links'
+import { tradeSitePages, tradeTypeSearchUrl } from '@/web/desktop/trade-links'
 import { loadPoe2Data } from '@/web/price-check/poe2-data'
 import { poe2GearTradeRequest } from './poe2-gear-trade'
 import { AppConfig } from '@/web/Config'
@@ -64,10 +64,13 @@ export function tradeQueryFor (text: string, mode: TradeQueryMode): { query: Ret
   return { query: createTradeRequest(preset.filters, preset.stats), league }
 }
 
+// UI review 13 Dec 2026: the league and the query are URL-encoded (a league name with
+// spaces, or a query with # or &, broke the link), as market-search/market-api.ts does
 export function tradeSiteUrl (query: unknown, league: string, queryId?: string) {
+  const base = `https://${getTradeEndpoint()}/trade/search/${encodeURIComponent(league)}`
   return queryId
-    ? `https://${getTradeEndpoint()}/trade/search/${league}/${queryId}`
-    : `https://${getTradeEndpoint()}/trade/search/${league}?q=${JSON.stringify(query)}`
+    ? `${base}/${queryId}`
+    : `${base}?q=${encodeURIComponent(JSON.stringify(query))}`
 }
 
 // Exact stat search on the official trade site; returns an error message or null.
@@ -125,8 +128,8 @@ function openPoe2TradeSearch (text: string, upgrade: boolean): string | null {
 export function openTradeByType (type: string): string | null {
   const league = useLeagues().selectedId.value
   if (!league) return 'Pick a league first (price check window title).'
-  const query = { query: { status: { option: 'online' }, type, stats: [{ type: 'and', filters: [] }] }, sort: { price: 'asc' } }
-  openTradeLink(`https://${getTradeEndpoint()}/trade/search/${league}?q=${JSON.stringify(query)}`)
+  // PoE2: the trade2 site (this went to PoE1's trade site before, 11 Dec 2026)
+  openTradeLink(tradeTypeSearchUrl(AppConfig().game === 'poe2' ? 'poe2' : 'poe1', league, type, getTradeEndpoint()))
   return null
 }
 

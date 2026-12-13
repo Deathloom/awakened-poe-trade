@@ -3,8 +3,13 @@
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800 text-sm leading-snug">
     <div class="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-gray-700 shrink-0">
       <span v-if="!only" class="lg-head mr-1"><i class="fas fa-book mr-1 text-gray-500" />Cheat sheets</span>
-      <button v-for="s of tabs" :key="s.id" class="ui-tab"
-        :class="{ 'ui-tab-on': curTab === s.id }" @click="setTab(s.id)">{{ s.label }}</button>
+      <!-- Deathloom fork: the sheets come per game, so the bar says which; tabs in groups -->
+      <GameTag :game="poe2 ? 'poe2' : 'poe1'" class="mr-1" />
+      <template v-for="g of groupedTabs" :key="g.label">
+        <span v-if="groupedTabs.length > 1" class="text-xs text-gray-500 ml-1">{{ g.label }}:</span>
+        <button v-for="s of g.tabs" :key="s.id" class="ui-tab"
+          :class="{ 'ui-tab-on': curTab === s.id }" @click="setTab(s.id)">{{ s.label }}</button>
+      </template>
       <PatchNotesLink class="ml-auto" show-title />
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-3">
@@ -69,6 +74,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import PatchNotesLink from '../patch-notes/PatchNotesLink.vue'
+import GameTag from '../ui/GameTag.vue'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
 import { PROGRESS, loadProgress, saveProgress } from './progress'
@@ -129,6 +135,45 @@ function setTab (id: string) {
   tab.value = id
   try { localStorage.setItem(KEY.value, id) } catch {}
 }
+// Deathloom fork: the tab bar in groups (league mechanics, Lab and trials, bosses, atlas;
+// in the panel also the league planners and the recipes). An id not listed goes to "Other".
+const TAB_GROUP: Record<string, string> = {
+  'covens': 'League mechanics',
+  'betrayal': 'League mechanics',
+  'heist': 'League mechanics',
+  'delve': 'League mechanics',
+  'sanctum': 'League mechanics',
+  'temple': 'League mechanics',
+  'p2-ritual': 'League mechanics',
+  'p2-breach': 'League mechanics',
+  'p2-delirium': 'League mechanics',
+  'p2-expedition': 'League mechanics',
+  'p2-abyss': 'League mechanics',
+  'lab': 'Lab and trials',
+  'p2-ascend': 'Lab and trials',
+  'bosses': 'Bosses',
+  'leagues': 'Atlas and maps',
+  'p2-atlas': 'Atlas and maps',
+  'threads': 'League',
+  'viscera': 'League',
+  'temple-plan': 'League',
+  'wombgifts': 'League',
+  'challenges': 'League',
+  'progress': 'League',
+  'recap': 'League',
+  'recipes': 'Recipes',
+  'bench': 'Recipes'
+}
+const groupedTabs = computed(() => {
+  const out: Array<{ label: string, tabs: Array<{ id: string, label: string }> }> = []
+  for (const t of tabs.value) {
+    const label = TAB_GROUP[t.id] ?? 'Other'
+    let g = out.find(x => x.label === label)
+    if (!g) { g = { label, tabs: [] }; out.push(g) }
+    g.tabs.push(t)
+  }
+  return out
+})
 const sheet = computed(() => sheetList.value.find(s => s.id === curTab.value) ?? (OWN_TABS.some(t => t.id === curTab.value) ? null : sheetList.value[0]))
 
 // per-sheet focus switch (Covens: levelling / mapping profit / bosses)

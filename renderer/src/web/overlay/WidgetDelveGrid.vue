@@ -23,25 +23,10 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
-import { DelveGridWidget } from './interfaces'
+import { DELVE_GRID_SPEC } from './widget-specs'
 
 export default {
-  widget: {
-    type: 'delve-grid',
-    instances: 'single',
-    initInstance: (): DelveGridWidget => {
-      return {
-        wmId: 0,
-        wmType: 'delve-grid',
-        wmTitle: '',
-        wmWants: 'hide',
-        wmZorder: null,
-        wmFlags: ['hide-on-focus', 'menu::skip'],
-        toggleKey: null
-      }
-    }
-  } satisfies WidgetSpec
+  widget: DELVE_GRID_SPEC
 }
 </script>
 

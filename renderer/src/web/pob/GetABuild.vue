@@ -4,13 +4,14 @@
        compact: the Build panel's empty state and its import box (sites + buttons). -->
   <div :class="compact ? 'text-xs space-y-1' : 'h-full overflow-y-auto rounded bg-gray-800 p-3 text-sm space-y-3'">
     <template v-if="!compact">
+      <StarterPicker />
       <div>
         <div class="text-gray-100 font-semibold mb-1"><i class="fas fa-file-import mr-1 text-gray-500" />Import a build</div>
         <div class="text-gray-400 mb-1">{{ poe2
           ? 'Paste a build link or Path of Building code: it opens in Path of Building (PoE2); save it there and Orbhoarder uses it.'
           : 'Paste a build link or Path of Building code: it is saved in your builds folder and can become your active build.' }}</div>
         <BuildImport v-if="!poe2" class="rounded" @imported="imported = true" />
-        <Pob2Lite v-else />
+        <Pob2Import v-else class="rounded" />
         <div v-if="imported" class="text-green-500 mt-1">Imported: see the Gear, gems and tree sub-tab.</div>
       </div>
       <div class="text-gray-100 font-semibold"><i class="fas fa-globe mr-1 text-gray-500" />Build sites ({{ poe2 ? 'PoE2' : 'PoE1' }})</div>
@@ -47,7 +48,8 @@ import { buildSitesFor } from '../help/build-sites'
 
 // the import boxes only load in the full view
 const BuildImport = defineAsyncComponent(() => import('./BuildImport.vue'))
-const Pob2Lite = defineAsyncComponent(() => import('./Pob2Lite.vue'))
+const Pob2Import = defineAsyncComponent(() => import('./Pob2Import.vue'))
+const StarterPicker = defineAsyncComponent(() => import('./StarterPicker.vue'))
 
 defineProps<{ compact?: boolean, empty?: boolean }>()
 const emit = defineEmits<{ (e: 'import'): void }>()

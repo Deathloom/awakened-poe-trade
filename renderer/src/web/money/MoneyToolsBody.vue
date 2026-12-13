@@ -4,8 +4,8 @@
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800 text-xs">
     <div class="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-gray-700 shrink-0">
       <span class="lg-head mr-1"><i class="fas fa-piggy-bank mr-1 text-gray-500" />Profit</span>
-      <button v-for="t of shownTabs" :key="t.id" class="ui-tab"
-        :class="{ 'ui-tab-on': cur === t.id }" :title="t.title" @click="setTab(t.id)">{{ t.label }}</button>
+      <!-- UI review 13 Dec 2026: the shared sub-tab bar (same look as every window tab) -->
+      <SubTabBar :tabs="shownTabs" :active="cur" :view="tab ? 'profit' : undefined" @pick="setTab($event as ProfitTab)" />
       <span class="ml-auto text-gray-500">{{ league ?? 'no league' }}<span v-if="divine"> · 1 div = {{ Math.round(divine) }} {{ unit.short }}</span></span>
     </div>
 
@@ -76,8 +76,11 @@ import MarketFarming from '../market-history/MarketFarming.vue'
 import { coreUnitFor } from '../market-history/core-unit'
 import { gameKey } from '../game-storage'
 import { defaultCurrencies, loadCounter, saveCounter, counterTotal, COUNTER_KEY, type CounterState } from './money'
-import { profitTabsFor, type ProfitTab } from './profit-tabs'
+import { PROFIT_TABS, profitTabsFor, type ProfitTab } from './profit-tabs'
+import { useSubTab } from '../desktop/view-route'
+import SubTabBar from '../desktop/SubTabBar.vue'
 import { contentFocus } from '../content-value/content-nav'
+import { offerUndo } from '../undo/undo'
 
 const LootSplit = defineAsyncComponent(async () => await import('./LootSplit.vue'))
 const DivCards = defineAsyncComponent(async () => await import('./DivCards.vue'))
@@ -90,14 +93,20 @@ const props = defineProps<{ tab?: boolean }>()
 const poe2 = computed(() => AppConfig().game === 'poe2')
 const unit = computed(() => coreUnitFor(AppConfig().game))
 const shownTabs = computed(() => profitTabsFor(poe2.value ? 'poe2' : 'poe1', props.tab ? 'tab' : 'panel'))
+// the panel (overlay, in game, Dashboard) keeps its own choice
 const TAB_KEY = 'deathloom.money-tab.v1'
-const savedTab = ref<string>((() => {
+const panelTab = ref<string>((() => {
   try { return localStorage.getItem(TAB_KEY) ?? 'advisor' } catch { return 'advisor' }
 })())
+// UI review 13 Dec 2026: the window's Profit tab uses the shared sub-tab (view-route.ts; the
+// old choice moved over once), so Ctrl+K, Help links and the ? open its sub-tabs
+const windowTab = useSubTab<ProfitTab>('profit', PROFIT_TABS.map(t => t.id), 'advisor')
+const savedTab = computed<string>(() => props.tab ? windowTab.value : panelTab.value)
 // a saved sub-tab this game / place doesn't show (e.g. Gems in PoE2): the first one shown
 const cur = computed<ProfitTab>(() => shownTabs.value.find(t => t.id === savedTab.value)?.id ?? shownTabs.value[0].id)
 function setTab (t: ProfitTab) {
-  savedTab.value = t
+  if (props.tab) { windowTab.value = t; return }
+  panelTab.value = t
   try { localStorage.setItem(TAB_KEY, t) } catch {}
 }
 // the Advisor's "Content value" button (mechanic drops)
@@ -161,7 +170,11 @@ function removeExtra (name: string) {
     c.counts = Object.fromEntries(Object.entries(c.counts).filter(([n]) => n !== name))
   })
 }
-function clearAll () { update(c => { c.chaos = 0; c.counts = {} }) }
+function clearAll () {
+  const was = { chaos: counter.value.chaos, counts: { ...counter.value.counts } }
+  offerUndo('Counts cleared', () => { update(c => { c.chaos = was.chaos; c.counts = was.counts }) })
+  update(c => { c.chaos = 0; c.counts = {} })
+}
 
 function money (chaos: number) {
   const d = divine.value

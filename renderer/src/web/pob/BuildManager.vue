@@ -6,7 +6,7 @@
     <div class="flex items-center gap-x-2">
       <span class="text-gray-400">Manage builds</span>
       <input v-model="filter" type="text" placeholder="Filter…" class="bg-gray-900 rounded px-1 w-40">
-      <button class="ui-btn ui-btn-quiet ml-auto" title="Reload" :disabled="busy" @click="load"><i class="fas fa-sync-alt" :class="{ 'fa-spin': busy }" /></button>
+      <button class="ui-btn ui-btn-quiet ml-auto" title="Reload" aria-label="Reload" :disabled="busy" @click="load"><i class="fas fa-sync-alt" :class="{ 'fa-spin': busy }" /></button>
     </div>
     <div v-if="error" class="text-red-400">{{ error }}</div>
     <div v-if="notOwn" class="text-gray-500">You're looking at {{ list?.player }}'s builds. Switch Player back to yourself to manage your own.</div>
@@ -46,11 +46,11 @@
           <template v-else>
             <span class="flex-1 truncate" :class="b.path === list?.active ? 'text-yellow-300' : 'text-gray-200'"
               :title="b.path === list?.active ? 'Active build' : b.path">{{ b.label }}</span>
-            <button class="ui-btn ui-btn-quiet" title="Rename" :disabled="busy" @click="start(b, 'rename')"><i class="fas fa-i-cursor" /></button>
-            <button class="ui-btn ui-btn-quiet" title="Move to a folder" :disabled="busy" @click="start(b, 'move')"><i class="fas fa-folder-open" /></button>
-            <button class="ui-btn ui-btn-quiet" title="Earlier versions" :disabled="busy" @click="openVersions(b.path)"><i class="fas fa-history" /></button>
-            <button class="ui-btn ui-btn-quiet" title="Duplicate" :disabled="busy" @click="run('duplicate', b.path)"><i class="fas fa-clone" /></button>
-            <button class="text-gray-500 hover:text-red-400" title="Delete" :disabled="busy" @click="start(b, 'delete')"><i class="fas fa-trash" /></button>
+            <button class="ui-btn ui-btn-quiet" title="Rename" aria-label="Rename" :disabled="busy" @click="start(b, 'rename')"><i class="fas fa-i-cursor" /></button>
+            <button class="ui-btn ui-btn-quiet" title="Move to a folder" aria-label="Move to a folder" :disabled="busy" @click="start(b, 'move')"><i class="fas fa-folder-open" /></button>
+            <button class="ui-btn ui-btn-quiet" title="Earlier versions" aria-label="Earlier versions" :disabled="busy" @click="openVersions(b.path)"><i class="fas fa-history" /></button>
+            <button class="ui-btn ui-btn-quiet" title="Duplicate" aria-label="Duplicate" :disabled="busy" @click="run('duplicate', b.path)"><i class="fas fa-clone" /></button>
+            <button class="text-gray-500 hover:text-red-400" title="Delete" aria-label="Delete" :disabled="busy" @click="start(b, 'delete')"><i class="fas fa-trash" /></button>
           </template>
         </div>
       </div>

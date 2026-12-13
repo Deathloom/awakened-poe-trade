@@ -1,14 +1,14 @@
 <template>
   <!-- Deathloom fork (layout review follow-up): Mapping → Map mods. The same page as
-       Settings → Maps, with its own Save, so you can colour mods while you map. -->
+       Settings → Map mods, with its own Save, so you can colour mods while you map. -->
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800 overflow-hidden">
     <div class="flex-1 min-h-0">
       <SettingsMaps :config="configClone" in-mapping />
     </div>
     <div class="border-t border-gray-700 p-2 flex items-center justify-end gap-x-2 shrink-0">
       <span v-if="note" class="text-xs mr-auto" :class="note.warn ? 'text-yellow-500' : 'text-green-500'">{{ note.text }}</span>
-      <button class="px-3 rounded" :class="dirty ? 'bg-gray-600 text-gray-100' : 'bg-gray-900'" @click="save">Save</button>
-      <button class="px-3" title="Undo changes not saved yet" @click="reset">Cancel</button>
+      <button class="ui-btn" :class="{ 'ui-btn-primary': dirty }" title="Save the map mod colours" @click="save">Save</button>
+      <button class="ui-btn ui-btn-quiet" title="Undo changes not saved yet" @click="reset">Cancel</button>
     </div>
   </div>
 </template>

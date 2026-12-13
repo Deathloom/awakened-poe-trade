@@ -10,7 +10,7 @@
       <div class="ml-auto flex items-center gap-x-1 shrink-0">
         <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showSetup }" title="Character, level and quest points"
           @click="showSetup = !showSetup"><i class="fas fa-user-edit" />Level</button>
-        <button class="ui-btn ui-btn-quiet" :disabled="loading" title="Reload from Path of Building" @click="request">
+        <button class="ui-btn ui-btn-quiet" :disabled="loading" title="Reload from Path of Building" aria-label="Reload from Path of Building" @click="request">
           <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
       </div>
     </div>
@@ -44,7 +44,7 @@
           <template v-for="(ph, i) of plan.phases" :key="i">
             <i v-if="i" class="fas fa-angle-right text-gray-600" />
             <button class="px-1 rounded" :class="i + 1 === plan.phase ? 'bg-gray-700 text-gray-100' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800'"
-              :title="(ph.level ? `Levelling tree up to level ${ph.level}` : 'End goal: the loadout picked in the Build tab') + '. Click to use this tree (it doesn\'t change by itself when you level).'"
+              :title="(ph.level ? `Levelling tree up to level ${ph.level}` : 'End goal: the loadout picked in Build → Gear, gems and tree') + '. Click to use this tree (it doesn\'t change by itself when you level).'"
               @click="pickPhase(ph.title)">{{ ph.title }}</button>
           </template>
         </div>
@@ -245,6 +245,7 @@ import { saveShared } from './build-progress'
 import type { PobPlan, PobPlanGem, PobPlanNode } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels, progressOf, rebuildFromLog, saveCharLevels, type CharLevels } from '../companion/char-level'
+import { gameKey } from '@/web/game-storage'
 import { AppConfig } from '@/web/Config'
 import { VENDOR_RECIPES } from '../companion/vendor-recipes'
 import { CAMPAIGN_STEP_KEY, STEPS, banditFromPob, loadCampaignStep, questPassivesBefore, saveBandit } from '../companion/campaign-route'
@@ -257,7 +258,7 @@ import LabHelper from '../companion/LabHelper.vue'
 const levels = ref<CharLevels>(loadCharLevels())
 const guideStep = ref(loadCampaignStep())
 const onStorage = (e: StorageEvent) => {
-  if (e.key === CHAR_LEVELS_KEY) levels.value = loadCharLevels()
+  if (e.key === gameKey(CHAR_LEVELS_KEY)) levels.value = loadCharLevels()
   if (e.key === CAMPAIGN_STEP_KEY) guideStep.value = loadCampaignStep()
   if (e.key === PHASE_KEY) { phaseChoice.value = loadPhases(); request() }
 }

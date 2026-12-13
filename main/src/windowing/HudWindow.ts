@@ -12,6 +12,7 @@ import { BrowserWindow, screen } from 'electron'
 import { uIOhook } from 'uiohook-napi'
 import { OverlayController, type MoveresizeEvent } from 'electron-overlay-window'
 import type { PobHudConfig, HudPanel } from '../../../ipc/types'
+import { POE1_ONLY_PANELS, type Game } from '../../../ipc/game'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import type { GameWindow } from './GameWindow'
@@ -112,6 +113,8 @@ export class HudWindow {
   // W15 (3 Dec 2026): after the "give clicks back" key every panel lets clicks
   // through until the overlay is next made active (Shift+Space)
   private clicksBack = false
+  // the game played (PoE1-only panels stay closed in PoE2)
+  private game: Game = 'poe1'
 
   constructor (
     private server: ServerEvents,
@@ -203,8 +206,9 @@ export class HudWindow {
     this.update()
   }
 
+  // UI review 13 Dec 2026: a PoE1-only panel (Atlas tree) pinned while PoE2 is played gets no window
   isPinned (panel: HudPanel) {
-    return Boolean(this.cfg?.[panel])
+    return Boolean(this.cfg?.[panel]) && !(this.game === 'poe2' && POE1_ONLY_PANELS.has(panel))
   }
 
   togglePanel (panel: HudPanel) {
@@ -238,8 +242,9 @@ export class HudWindow {
     this.update()
   }
 
-  configure (cfg: PobHudConfig | undefined) {
+  configure (cfg: PobHudConfig | undefined, game: Game = 'poe1') {
     this.cfg = cfg
+    this.game = game
     const shared = this.isShared()
     for (const panel of PANELS) {
       const pw = this.windows[panel]

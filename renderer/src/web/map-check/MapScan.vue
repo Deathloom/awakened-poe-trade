@@ -4,12 +4,12 @@
   <div class="bg-gray-800 text-gray-200 border-gray-900 border-4"
     style="min-width: 20rem; max-width: min(100vw - var(--game-panel), 30rem);">
     <div class="bg-gray-900 py-1 px-4 text-sm text-gray-400">
-      <i class="fas fa-eye mr-1" /> <b class="text-gray-300">Map scan</b>: read from the screen<template v-if="ocrTime"> in {{ Math.round(ocrTime) }} ms</template>.
+      <i class="fas fa-eye mr-1" /> <b class="text-gray-300">{{ isPoe2 ? 'Waystone scan' : 'Map scan' }}</b>: read from the screen<template v-if="ocrTime"> in {{ Math.round(ocrTime) }} ms</template>.
       The screen reader can misread a line: check it against the tooltip.
     </div>
     <div v-if="error" class="px-4 py-2 text-orange-300">{{ error }}</div>
     <div v-else-if="!lines.length" class="px-4 py-2">
-      No mod lines found. Hover the map or waystone so its tooltip shows, then press the key again.
+      No mod lines found. Hover the {{ isPoe2 ? 'waystone' : 'map' }} so its tooltip shows, then press {{ scanKeyText }} again.
       The mods must be on screen (not covered by the overlay).
     </div>
     <template v-else-if="!isPoe2">
@@ -24,7 +24,7 @@
           <span v-if="l.text" style="color: #8888ff;">{{ l.text }}<i v-if="l.fixed" class="fas fa-wrench text-green-400 text-xs ml-1" title="Fixed by you" /></span>
           <span v-else><span class="text-orange-400">Not recognized &mdash;</span> {{ l.read }}</span>
         </div>
-        <div class="text-xs text-gray-500">Waystone warnings come from Build → Notes (mods your build can't run) and the build's PoB-PoE2 stats.</div>
+        <div class="text-xs text-gray-500">Waystone warnings come from Build → Gear, gems and tree → Notes (mods your build can't run) and your build's stats in Path of Building (PoE2).</div>
       </template>
     </div>
     <ScanLineFixes v-if="lines.length && !error" :lines="matched" :index="activeIndex" :fix-count="fixCount"
@@ -36,7 +36,7 @@
 import { computed, shallowRef, watch } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { parseClipboard, type ParsedItem } from '@/parser'
-import { CLIENT_STRINGS as _$, ITEM_BY_REF, STATS_ITERATOR } from '@/assets/data'
+import { CLIENT_STRINGS as _$, ITEM_BY_REF, STATS_ITERATOR, ensurePoe1Data, poe1DataReady } from '@/assets/data'
 import { STATS_ITERATOR as POE2_STATS_ITERATOR } from '@/poe2/assets/data'
 import { loadPoe2Data } from '@/web/price-check/poe2-data'
 import { Host } from '@/web/background/IPC'
@@ -56,6 +56,8 @@ const props = defineProps<{
 }>()
 
 const isPoe2 = computed(() => AppConfig().game === 'poe2')
+// the Scan hotkey as set in Settings → Hotkeys (never a fixed key)
+const scanKeyText = computed(() => AppConfig().pob?.scanKey || 'the Scan hotkey')
 
 let poe1Index: ModIndex | null = null
 let poe2Index: ModIndex | null = null
@@ -133,6 +135,11 @@ watch(() => props.lines, async (lines) => {
   fixes.value = loadScanFixes()
   if (!lines.length) { matched.value = []; return }
   if (!isPoe2.value) {
+    // review item 8: the index is built once, so not before the PoE1 data is in
+    if (!poe1DataReady()) {
+      try { await ensurePoe1Data() } catch { return }
+      if (props.lines !== lines) return
+    }
     // map mods plus the ones you coloured (the default list has some that aren't marked as map mods)
     poe1Index ??= buildModIndex([
       ...areaModTexts(STATS_ITERATOR('fromAreaMods')),

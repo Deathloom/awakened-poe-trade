@@ -154,13 +154,13 @@ export const ESSENCE_CONTENT_POE2: ContentDef = {
     'Take the essence passives on the atlas tree.',
     'A Vaal Orb on the monster before you free it is a gamble: it can free the monster for nothing, reroll its essences, add one, or (rarely) raise one a tier, which is how corrupted essences (Hysteria, Delirium, Horror, Insanity) are made. Unsure: guides differ on whether that needs a Greater or a Perfect essence.',
     'Essence monsters inside an Abyss can drop the Abyss essence (unsure: 0.3 guides).',
-    'The Reforging Bench turns 3 of the same essence into 1 random essence (rarely a Greater one): only worth it for cheap essences.',
+    'The Forgemaster\'s Bench (was the Reforging Bench) turns 3 of the same essence into 1 random essence (rarely a Greater one): only worth it for cheap essences.',
     'Sell in bulk on the Currency Exchange.'
   ],
   sources: [
     { label: 'Essences guide (mobalytics)', url: 'https://mobalytics.gg/poe-2/guides/essences' },
     { label: 'Essence guide, 0.5.4 (timesaver)', url: 'https://timesaver.gg/blog/poe2-essence-guide' },
-    { label: 'Reforging Bench guide (maxroll)', url: 'https://maxroll.gg/poe2/resources/reforging-bench-guide' }
+    { label: 'Forgemaster\'s Bench guide (maxroll, written as Reforging Bench)', url: 'https://maxroll.gg/poe2/resources/reforging-bench-guide' }
   ],
   updated: '2026-12-04',
   hint: 'Rows are every essence poe.ninja lists. Corrupt rows count one Vaal Orb as the cost, but it rarely works (≤). Click a row for how to get it.',

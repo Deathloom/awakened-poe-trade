@@ -9,6 +9,7 @@ import * as zlib from 'zlib'
 import * as fs from 'fs/promises'
 import * as path from 'path'
 import type { PobImportPreview } from '../../../ipc/types'
+import { guidePageHint } from './guide-link'
 
 export type FetchText = (url: string) => Promise<string>
 
@@ -69,7 +70,7 @@ export function decodeCode (code: string): string {
     }
   }
   if (/<PathOfBuilding2[\s>]/.test(xml)) {
-    throw new Error('That is a Path of Building 2 (PoE2) build. Orbhoarder is PoE1 only for now.')
+    throw new Error('That is a Path of Building (PoE2) build. Open it in Path of Building (PoE2): play PoE2 (or set Settings → General → Game to PoE2), then Build tab → Open Path of Building (PoE2).')
   }
   if (!/<PathOfBuilding[\s>]/.test(xml)) {
     throw new Error('The code unpacked, but it is not a Path of Building build.')
@@ -164,7 +165,7 @@ export class PobImport {
       }
       xml = decodeCode(code)
     } else if (/^https?:\/\//i.test(text)) {
-      throw new Error('Unknown build site. Supported: pobb.in, pastebin.com, poe.ninja, maxroll.gg, pob.codes, rentry.co, poedb.tw — or paste the PoB code itself.')
+      throw new Error(guidePageHint(text, 'poe1') ?? 'Unknown build site. Supported: pobb.in, pastebin.com, poe.ninja, maxroll.gg, pob.codes, rentry.co, poedb.tw — or paste the PoB code itself.')
     } else {
       xml = decodeCode(text)
     }

@@ -33,30 +33,11 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec, ImageStripWidget } from '../overlay/interfaces'
+import { IMAGE_STRIP_SPEC } from './widget-specs'
+import type { ImageStripWidget } from '../overlay/interfaces'
 
 export default {
-  widget: {
-    type: 'image-strip',
-    instances: 'multi',
-    trNameKey: 'image_strip.name',
-    defaultInstances: (): ImageStripWidget[] => {
-      return [{
-        wmId: 0,
-        wmType: 'image-strip',
-        wmTitle: 'Cheat sheets',
-        wmWants: 'hide',
-        wmZorder: null,
-        wmFlags: ['invisible-on-blur'],
-        anchor: {
-          pos: 'tc',
-          x: 50,
-          y: 10
-        },
-        images: []
-      }]
-    }
-  } satisfies WidgetSpec
+  widget: IMAGE_STRIP_SPEC
 }
 </script>
 

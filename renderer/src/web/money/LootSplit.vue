@@ -25,7 +25,7 @@
         <input :value="m.weight" type="number" min="0" :max="MAX_WEIGHT" step="0.5" class="w-12 bg-gray-900 rounded px-1 text-right"
           @input="setWeight(i, ($event.target as HTMLInputElement).valueAsNumber)">
         <span class="w-24 text-right font-mono" :class="shares[i]?.core ? 'text-yellow-300' : 'text-gray-500'">{{ shares[i] ? fmt(shares[i].core) : '' }}</span>
-        <button class="ui-btn ui-btn-quiet px-1" title="Copy this share" :disabled="!shares[i]?.core" @click="copy(fmt(shares[i].core), `m${i}`)">
+        <button class="ui-btn ui-btn-quiet px-1" title="Copy this share" aria-label="Copy this share" :disabled="!shares[i]?.core" @click="copy(fmt(shares[i].core), `m${i}`)">
           <i :class="copiedKey === `m${i}` ? 'fas fa-check text-green-400' : 'far fa-copy'" /></button>
         <button class="ui-btn ui-btn-quiet px-1" title="Remove" :disabled="state.members.length <= 1" @click="remove(i)"><i class="fas fa-times" /></button>
       </div>

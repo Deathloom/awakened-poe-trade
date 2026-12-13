@@ -8,12 +8,15 @@
       <span v-if="areaLevel" class="text-gray-500 text-xs" title="Level of the campaign zone you're in">area level {{ areaLevel }}</span>
       <span v-if="opts.mode === 'twink'" class="text-xs px-1 rounded bg-gray-800 text-gray-400" title="Second character: the guide leaves out league-start vendor and town trips">twink run</span>
       <div class="ml-auto flex items-center gap-x-1 shrink-0">
-        <button class="ui-btn ui-btn-quiet" title="Previous step" @click="setIndex(index - 1)"><i class="fas fa-chevron-left" /></button>
-        <button class="ui-btn ui-btn-quiet" title="Next step" @click="setIndex(index + 1)"><i class="fas fa-chevron-right" /></button>
+        <button class="ui-btn ui-btn-quiet" title="Previous step" aria-label="Previous step" @click="setIndex(index - 1)"><i class="fas fa-chevron-left" /></button>
+        <button class="ui-btn ui-btn-quiet" title="Next step" aria-label="Next step" @click="setIndex(index + 1)"><i class="fas fa-chevron-right" /></button>
         <ui-menu :items="menu" align-right title="More: whole act, optional steps, twink run, start over" />
       </div>
     </div>
-    <div v-if="!steps.length" class="p-2 text-xs text-gray-500">Loading the route…</div>
+    <!-- Deathloom fork: a failed route load says so, with Retry (it used to say Loading for ever) -->
+    <div v-if="loadFailed" class="p-2 text-xs text-gray-400">Couldn't load the PoE2 campaign route.
+      <button class="ui-btn ml-1" @click="loadRoute">Retry</button></div>
+    <div v-else-if="!steps.length" class="p-2 text-xs text-gray-500">Loading the route…</div>
     <div v-else ref="listEl" class="p-1 min-h-0 space-y-0.5" :class="{ 'overflow-y-auto flex-1': tall }">
       <div v-for="s of visible" :key="s.i" class="flex gap-x-2 px-1 py-0.5 rounded" :data-current="s.i === index ? '1' : undefined"
         :class="s.i === index ? 'bg-gray-800' : (s.i < index ? 'opacity-50' : '')">
@@ -100,7 +103,15 @@ const ICON: Record<string, { fa?: string, word?: string, cls: string, title: str
 }
 
 const route = shallowRef<Poe2Route | null>(null)
-loadPoe2Route().then(r => { route.value = r; index.value = loadIndex() }, console.error)
+const loadFailed = ref(false)
+function loadRoute () {
+  loadFailed.value = false
+  loadPoe2Route().then(r => { route.value = r; index.value = loadIndex() }, (err: unknown) => {
+    console.error(err)
+    loadFailed.value = true
+  })
+}
+loadRoute()
 
 function get (k: string) { try { return localStorage.getItem(k) } catch { return null } }
 const opts = ref<Poe2Opts>(parseOpts(get(POE2_OPTS_KEY)))
@@ -148,7 +159,9 @@ const menu = computed<UiMenuItem[]>(() => [
   { label: 'Twink run (not my first character)', icon: 'fas fa-user-friends', checked: opts.value.mode === 'twink', hint: 'Leaves out league-start vendor checks and town trips', action: toggleMode },
   { label: 'What the colours mean', icon: 'fas fa-question-circle', checked: legendOpen.value, action: () => { legendOpen.value = !legendOpen.value } },
   { divider: true },
-  ...actStarts(allSteps.value).map(a => ({ label: `Go to ${a.act}`, icon: 'fas fa-share', action: () => setIndex(a.index) })),
+  // PoE2's own acts and interludes only, each once (the route comes back to Act 4 and Interlude 2)
+  ...actStarts(allSteps.value).filter((a, i, all) => all.findIndex(b => b.act === a.act) === i)
+    .map(a => ({ label: `Go to ${a.act}`, icon: 'fas fa-share', action: () => setIndex(a.index) })),
   { divider: true },
   { label: 'Start over (new character)', icon: 'fas fa-undo', action: () => { setIndex(0); lastCode.value = '' } }
 ])

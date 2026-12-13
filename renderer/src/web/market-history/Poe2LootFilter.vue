@@ -4,8 +4,8 @@
   <div class="mx-2 mb-1 p-2 rounded border border-gray-700 bg-gray-900 shrink-0 space-y-1">
     <div class="flex items-center gap-2">
       <span class="text-gray-300">Loot filter add-on: pick your filter</span>
-      <button class="ui-btn ui-btn-quiet ml-auto" :class="{ 'ui-btn-on': help }" title="How it works" @click="help = !help"><i class="fas fa-question" /></button>
-      <button class="ui-btn ui-btn-quiet" title="Close" @click="emit('close')"><i class="fas fa-times" /></button>
+      <button class="ui-btn ui-btn-quiet ml-auto" :class="{ 'ui-btn-on': help }" title="How it works" aria-label="How it works" @click="help = !help"><i class="fas fa-question" /></button>
+      <button class="ui-btn ui-btn-quiet" title="Close" aria-label="Close" @click="emit('close')"><i class="fas fa-times" /></button>
     </div>
     <div v-if="help" class="text-gray-400">
       Orbhoarder writes a new file next to your filter in Documents\My Games\Path of Exile 2, <i>"your filter + Orbhoarder.filter"</i>: first a few Show blocks

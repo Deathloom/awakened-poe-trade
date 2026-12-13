@@ -10,7 +10,8 @@
 // starts, and a quiet Push a few seconds after Orbhoarder changes a file in
 // the player folder (import, active build).
 
-import { spawn } from 'child_process'
+import * as os from 'os'
+import { spawn, type ChildProcess } from 'child_process'
 import * as fs from 'fs'
 import * as path from 'path'
 import { app, clipboard, shell } from 'electron'
@@ -26,6 +27,7 @@ import { parseBuildXml } from './build-xml'
 import { pob2UserDir, pob2BuildsFolder } from './Pob2Lite'
 import { pobUserDir } from './defaults'
 import { poe2SyncFile, looseBuildMoves } from './poe2-sync'
+import { pickLogin, syncArgs, signInHost, discordLoginAvailable, type SyncLogin } from './discord-login'
 
 const REPLY_PREFIX = '@pob '
 const START_TIMEOUT = 30_000
@@ -59,6 +61,11 @@ export class PobSync {
   private diffs2 = new PullDiffStore(path.join(app.getPath('userData'), 'pull-diff-poe2'))
   private get diffs () { return this.impact.isPoe2() ? this.diffs2 : this.diffs1 }
   private changesLoaded = false
+  // Deathloom fork: Discord or GitHub sign-in (discord-login.ts); undefined = not picked yet
+  private loginFile = path.join(app.getPath('userData'), 'sync-login.json')
+  private loginSaved: SyncLogin | undefined = this.readLogin()
+  // the repoPrefix (private builds) GitHub sign-in had before switching to Discord
+  private githubPrefix: string | undefined = this.readLoginFile()?.githubPrefix
 
   constructor (
     private server: ServerEvents,
@@ -76,10 +83,73 @@ export class PobSync {
     })
   }
 
+  private readLoginFile (): { login?: unknown, githubPrefix?: string } | undefined {
+    try {
+      const v = JSON.parse(fs.readFileSync(this.loginFile, 'utf8'))
+      if (!v || typeof v !== 'object') return undefined
+      return { login: v.login, githubPrefix: v.githubPrefix === '' || v.githubPrefix === 'builds-' ? v.githubPrefix : undefined }
+    } catch { return undefined }
+  }
+
+  private readLogin (): SyncLogin | undefined {
+    const v = this.readLoginFile()?.login
+    return v === 'github' || v === 'discord' ? v : undefined
+  }
+
+  private saveLogin (login: SyncLogin) {
+    this.loginSaved = login
+    try { fs.writeFileSync(this.loginFile, JSON.stringify({ login, githubPrefix: this.githubPrefix })) } catch (err) {
+      this.logger.write(`warn [PoB sync] couldn't save the sign-in choice: ${(err as Error).message}`)
+    }
+  }
+
+  private get login (): SyncLogin {
+    const st = this.state.status
+    return pickLogin(this.loginSaved, st?.signedIn === true || st?.usingToken === true, this.discordReady())
+  }
+
+  // Discord sign-in needs the login service and a Path of Building whose SyncServer.lua keeps
+  // the Discord sign-in apart from the PoB window's GitHub one (--session-target)
+  private sessionTargetOk = new Map<string, boolean>()
+  private discordReady (): boolean {
+    if (!discordLoginAvailable()) return false
+    const pobDir = this.pobDir()
+    if (!pobDir) return false
+    const file = path.join(pobDir, 'src', 'SyncServer.lua')
+    let key = file
+    try { key += ':' + String(fs.statSync(file).mtimeMs) } catch { return false }
+    let ok = this.sessionTargetOk.get(key)
+    if (ok === undefined) {
+      try { ok = fs.readFileSync(file, 'utf8').includes('--session-target') } catch { ok = false }
+      this.sessionTargetOk.set(key, ok)
+    }
+    return ok
+  }
+
+  // First run with Discord sign-in available. The status here comes from the GitHub sign-in
+  // (run() passes no Discord options until a pick is saved), so a GitHub user keeps GitHub
+  private firstPick () {
+    const login = this.login
+    if (login === 'discord') this.githubPrefix = this.state.status?.settings.repoPrefix === '' ? '' : 'builds-'
+    this.saveLogin(login)
+  }
+
+  private loginInfo () {
+    return { mode: this.login, available: this.discordReady() }
+  }
+
+  // Discord: one shared repo (access is the Discord role), so no per-player repos
+  private async sharedRepoForDiscord () {
+    if (this.login !== 'discord' || !this.state.status?.settings.repoPrefix) return
+    const [reply] = await this.run([{ cmd: 'configure', repoPrefix: '' }])
+    this.setStatus(reply)
+    this.impact.refreshDefaults()
+  }
+
   // Deathloom fork (Q22): the builds folder Pull writes to, and your own folder (left out)
   private diffFolders (): { buildsDir: string, own: string } | null {
     const st = this.state.status
-    const cfg = this.impact.resolved()
+    const cfg = this.impact.isPoe2() ? this.impact.resolvedForGame() : this.impact.resolved()
     const buildsDir = st?.buildPath || cfg?.buildsDir
     if (!buildsDir) return null
     return { buildsDir, own: st?.settings.player || cfg?.player || '' }
@@ -110,28 +180,40 @@ export class PobSync {
 
   private publish (patch: Partial<PobSyncState> = {}) {
     this.state = { ...this.state, ...patch }
+    this.state.login = this.loginInfo()
     this.server.sendEventTo('broadcast', {
       name: 'MAIN->CLIENT::pob-sync-state',
       payload: this.state
     })
   }
 
-  // Settings arrived or changed: read the sync status; once per app start, Pull
-  configure () {
-    const pobDir = this.pobDir()
-    if (pobDir === this.lastPobDir && this.state.status) return
-    if (pobDir !== this.lastPobDir) {
+  // Settings arrived or changed: read the sync status; once per app start, Pull.
+  // force: Orbhoarder's PoB was just updated in the same folder (new SyncServer.lua, e.g. the
+  // one that makes Discord sign-in available), so read the status again
+  configure (force = false) {
+    const game = this.impact.isPoe2() ? 'poe2' : 'poe1'
+    // keyed on the game too: before PoB-PoE2 is set up both games can use PoE1's PoB folder
+    const key = `${game}|${this.pobDir()}`
+    if (!force && key === this.lastPobDir && this.state.status) return
+    if (key !== this.lastPobDir) {
       // Deathloom fork (PoE2 wave 5): other game (or other PoB): its own sync state and changes
       this.changesLoaded = false
       this.state = { ...this.state, status: null, last: null, changes: [], loose: undefined, mismatch: undefined }
+      // work started for the other game doesn't carry over (auto Push, a sign-in in progress)
+      if (this.lastPobDir) {
+        if (this.pushTimer) { clearTimeout(this.pushTimer); this.pushTimer = null }
+        if (this.device) { this.stopDevice(); this.state = { ...this.state, signIn: null } }
+      }
     }
-    this.lastPobDir = pobDir
-    const game = this.impact.isPoe2() ? 'poe2' : 'poe1'
+    this.lastPobDir = key
     void this.enqueue(async () => {
       await this.loadChanges()
       await this.refreshStatus()
       const st = this.state.status
-      if (st && game === 'poe1') await this.privateByDefault(st)
+      // first run with Discord sign-in available: remember the pick (GitHub if signed in already)
+      if (st && this.loginSaved === undefined && this.discordReady()) this.firstPick()
+      if (st && game === 'poe1' && this.login === 'github') await this.privateByDefault(st)
+      if (st) await this.sharedRepoForDiscord()
       if (!this.startupDone.has(game) && st) {
         this.startupDone.add(game)
         if (st.signedIn && st.prefs.autoSync) {
@@ -152,7 +234,15 @@ export class PobSync {
     }, AUTO_PUSH_DELAY)
   }
 
+  // PoE2: PoB-PoE2, which carries Orbhoarder's pinned SyncServer.lua (POB2_HELPER_FILES), so
+  // PoE2 sharing doesn't depend on PoE1's PoB (only downloaded once PoE1 is played, so it can
+  // be missing or out of date, e.g. without --session-target for Discord sign-in).
+  // PoE1's PoB only while PoB-PoE2 isn't set up yet.
   private pobDir () {
+    if (this.impact.isPoe2()) {
+      const pob2 = this.impact.resolvedForGame()?.pobDir
+      if (pob2) return pob2
+    }
     return this.impact.resolved()?.pobDir ?? this.impact.pobDir()
   }
 
@@ -192,10 +282,32 @@ export class PobSync {
           this.publish({ notice: undefined })
         })
         return
+      case 'setLogin':
+        if (req.login !== 'github' && req.login !== 'discord') return
+        this.stopDevice()
+        await this.enqueue(async () => {
+          if (req.login === this.login) return
+          // Discord is only offered with a Path of Building that keeps the two sign-ins apart
+          // (discordReady), so switching signs nobody out; each sign-in stays for switching back
+          if (req.login === 'discord') this.githubPrefix = this.state.status?.settings.repoPrefix === '' ? '' : 'builds-'
+          this.saveLogin(req.login!)
+          await this.sharedRepoForDiscord()
+          // back to GitHub: private builds again if they were on before
+          if (req.login === 'github' && this.githubPrefix !== undefined && this.state.status?.settings.repoPrefix !== this.githubPrefix) {
+            const [r2] = await this.run([{ cmd: 'configure', repoPrefix: this.githubPrefix }])
+            this.setStatus(r2)
+            this.impact.refreshDefaults()
+          }
+          const [r3] = await this.run([{ cmd: 'status' }])
+          this.setStatus(r3)
+          this.logger.write(`info [PoB sync] sign-in switched to ${req.login!}`)
+          this.publish({ signIn: null, busy: null, notice: undefined })
+        })
+        return
       case 'configure':
         await this.enqueue(async () => {
           const repoPrefix = req.repoPrefix === undefined ? undefined
-            : (req.repoPrefix === '' || req.repoPrefix === 'builds-') ? req.repoPrefix : undefined
+            : req.repoPrefix === '' ? '' : (req.repoPrefix === 'builds-' && this.login === 'github') ? 'builds-' : undefined
           const [reply] = await this.run([{ cmd: 'configure', player: req.player, autoSync: req.autoSync, repoPrefix }])
           this.setStatus(reply)
           this.impact.refreshDefaults()
@@ -311,20 +423,28 @@ export class PobSync {
   }
 
   // Orbhoarder's builds folder / player vs. what PoB syncs
+  // Orbhoarder and PoB disagree on where your builds are. Only a setting the user made can
+  // cause that (empty settings follow PoB), so the advice always names that setting.
   private mismatch (st: PobSyncStatus): string | undefined {
+    if (!st.buildPath) return undefined
+    const poe2 = this.impact.isPoe2()
+    const raw = this.impact.rawSettings()
+    // no Builds folder setting (PoE2 has none): read builds where PoB syncs them
+    if (poe2 || !raw?.buildsDir) this.impact.followSyncedBuilds(st.buildPath)
+    if (poe2) return undefined // PoE2's folder and player both come from PoB (PoE2) itself
     const cfg = this.impact.resolved()
-    if (!cfg?.buildsDir || !st.buildPath) return undefined
+    if (!cfg) return undefined
     const norm = (p: string) => {
       const out = path.resolve(p).replace(/[\\/]+$/, '')
       return process.platform === 'win32' ? out.toLowerCase() : out
     }
-    if (norm(cfg.buildsDir) !== norm(st.buildPath)) {
-      return `Orbhoarder reads builds from ${cfg.buildsDir}, but Path of Building syncs ${st.buildPath}. ` +
-        'Clear the Builds folder in Settings → Path of Building to use PoB\'s.'
+    if (raw?.buildsDir && cfg.buildsDir && norm(cfg.buildsDir) !== norm(st.buildPath)) {
+      return `PoE1: Orbhoarder reads builds from ${cfg.buildsDir}, but Path of Building (PoE1) syncs ${st.buildPath}. ` +
+        'To fix it, clear Builds folder under Path of Building (PoE1) in Settings → Path of Building.'
     }
-    if (st.settings.player && cfg.player && cfg.player !== st.settings.player) {
-      return `Orbhoarder uses the player folder "${cfg.player}", but sync uploads "${st.settings.player}". ` +
-        'Clear the Player field in Settings → Path of Building, or change the player folder here.'
+    if (raw?.player && st.settings.player && cfg.player && cfg.player !== st.settings.player) {
+      return `PoE1: Orbhoarder reads your builds from the player folder "${cfg.player}", but build sharing uploads "${st.settings.player}". ` +
+        'To fix it, clear Player folder under Path of Building (PoE1) in Settings → Path of Building, or set Player folder here to the same name.'
     }
     return undefined
   }
@@ -358,7 +478,7 @@ export class PobSync {
 
   // Problem report (ErrorReporter): only when signed in; runs after any sync job
   async report (r: { key: string, title: string, body: string, seen: string }): Promise<{ sent: boolean, reason?: string }> {
-    if (!this.state.status?.signedIn) return { sent: false, reason: 'not signed in to GitHub' }
+    if (!this.state.status?.signedIn) return { sent: false, reason: 'not signed in' }
     let out: { sent: boolean, reason?: string } = { sent: false, reason: 'not run' }
     await this.enqueue(async () => {
       const [reply] = await this.run([{ cmd: 'report', ...r }])
@@ -382,7 +502,8 @@ export class PobSync {
   // ---- Sign in with GitHub (device flow) --------------------------------
   private async startSignIn () {
     this.stopDevice()
-    this.publish({ busy: 'Contacting GitHub…', notice: undefined })
+    if (this.loginSaved === undefined && this.discordReady()) this.firstPick()
+    this.publish({ busy: this.login === 'discord' ? 'Contacting the sign-in service…' : 'Contacting GitHub…', notice: undefined })
     const [reply] = await this.run([{ cmd: 'signInStart' }])
     const expiresAt = Date.now() + Number(reply.expiresIn ?? 900) * 1000
     this.device = { code: reply.deviceCode, interval: Number(reply.interval ?? 5), expiresAt, timer: null }
@@ -390,9 +511,9 @@ export class PobSync {
       busy: null,
       signIn: { userCode: reply.userCode, verificationUri: reply.verificationUri, expiresAt }
     })
-    // like PoB: the code is on the clipboard and GitHub opens in the browser
+    // like PoB: the code is on the clipboard and GitHub (or the Discord sign-in page) opens in the browser
     await clipboard.writeText(String(reply.userCode)).catch(() => { /* code is shown in the panel too */ })
-    openWebLink(String(reply.verificationUri), 'github.com')
+    openWebLink(String(reply.verificationUri), signInHost(this.login))
     this.schedulePoll()
   }
 
@@ -442,6 +563,19 @@ export class PobSync {
     }
   }
 
+  // The SyncServer process running now and the PoB folder it runs from
+  private current: { proc: ChildProcess, pobDir: string, replacing: boolean } | null = null
+
+  // Orbhoarder is about to replace files in this PoB folder (update, helper files): stop a
+  // sync running from it, so Windows doesn't keep its exe locked and no run mixes old and
+  // new files. The job fails with a "try again" message.
+  stopFor (pobDir: string | undefined) {
+    const cur = this.current
+    if (!cur || !pobDir || path.resolve(cur.pobDir).toLowerCase() !== path.resolve(pobDir).toLowerCase()) return
+    cur.replacing = true
+    cur.proc.kill()
+  }
+
   private stopDevice () {
     if (this.device?.timer) clearTimeout(this.device.timer)
     this.device = null
@@ -470,9 +604,16 @@ export class PobSync {
       this.preparePoe2SyncFile()
       args.push('--user', pob2UserDir() + path.sep)
     }
+    // Discord sign-in: every sign-in and GitHub call of the sync goes to the login service
     if (process.env.APT_POB_SYNC_TEST_BASE) args.push('--test-base', process.env.APT_POB_SYNC_TEST_BASE)
+    // not picked yet: the status that decides the pick is the PoB window's GitHub sign-in
+    else if (this.loginSaved !== undefined) args.push(...syncArgs(this.login))
     const cmd = launcher ?? exe
     const proc = spawn(cmd, launcher ? [exe, ...args] : args, { cwd: srcDir, windowsHide: true })
+    const current = { proc, pobDir, replacing: false }
+    this.current = current
+    // review 12 Dec 2026: like the impact helper, below the game's priority
+    if (proc.pid) { try { os.setPriority(proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL) } catch {} }
 
     return await new Promise<any[]>((resolve, reject) => {
       const replies: any[] = []
@@ -486,6 +627,8 @@ export class PobSync {
         if (done) return
         done = true
         if (timer) clearTimeout(timer)
+        if (this.current === current) this.current = null
+        if (current.replacing) err = new Error('Path of Building is being updated. Try again in a minute.')
         if (err) {
           proc.kill()
           reject(err)

@@ -91,6 +91,18 @@ export function gameForWindowTitle (title: string | null | undefined): Game | un
   return GAMES.find(g => GAME_WINDOW_TITLE[g] === title)
 }
 
+// Deathloom fork (review 12 Dec 2026): the game whose window the overlay sits on, or
+// undefined (no window, a custom title, or the library didn't say which title)
+export function gameOfWindow (attachedTitle: string | null | undefined): Game | undefined {
+  return gameForWindowTitle(attachedTitle)
+}
+
+// Settings → Game pins one game, but the overlay sits on the other game's window
+export function pinnedMismatch (mode: GameMode, playing: Game | undefined): { pinned: Game, playing: Game } | null {
+  if (mode === 'auto' || !playing || playing === mode) return null
+  return { pinned: mode, playing }
+}
+
 export function isDefaultWindowTitle (title: string | null | undefined): boolean {
   const t = (title ?? '').trim()
   return !t || gameForWindowTitle(t) !== undefined
@@ -150,8 +162,11 @@ export function applyGameSwitch (cfg: GameSwitchable, to: Game): boolean {
 // PoE2 parity P3: the campaign guide ('guide', Levelling tab) and the cheat sheets
 // ('cheats') have PoE2 versions now. P4: Build tab, gear/tree/progress panels run on
 // PoB-PoE2 (main/src/pob/Pob2Lite.ts). Codex tools: the Craft tab shows in PoE2 with
-// only its Divine re-roll part (CraftBody.vue hides the PoE1-only parts).
+// its Divine re-roll and Jewel finders parts (CraftBody.vue hides the PoE1-only parts).
 // App review wave R (1 Dec 2026): Profit shows in PoE2 too (Currency counter, plus
 // Loot split and Farming in the panel); its PoE1-only sub-tabs hide themselves.
 export const POE1_ONLY_PANELS: ReadonlySet<string> = new Set(['atlas'])
 export const POE1_ONLY_VIEWS: ReadonlySet<string> = new Set<string>()
+// review 12 Dec 2026: overlay widgets that are PoE1 tools (Delve grid; Item search reads
+// PoE1 item names and shows chaos prices). Hidden from the widget menu in PoE2.
+export const POE1_ONLY_WIDGETS: ReadonlySet<string> = new Set(['delve-grid', 'item-search'])

@@ -3,6 +3,9 @@
 // browser's ~5 MB localStorage limit: 50 items at full hourly history was ~6.5 MB
 // and a failed save lost the history silently.
 
+import { isDuplicateAlert, MAX_PRICE_ALERTS, type PriceAlertDir, type PriceAlertInput } from '@ipc/price-alerts'
+import type { Game } from '@ipc/game'
+
 export interface WatchedItem {
   key: string
   ns: string
@@ -14,7 +17,8 @@ export interface WatchedItem {
   addedAt: number
   // [time ms, chaos]
   points: Array<[number, number]>
-  // price alert: tell when the price moved this many % from base (then base = new price)
+  // Old % move alert (before there was one alert type). Only read once, to turn it
+  // into price alerts (oldAlertMove), then dropped from the list.
   alert?: { pct: number, base: number }
 }
 
@@ -45,14 +49,12 @@ export function canAdd (list: WatchedItem[]): boolean {
 }
 
 export interface PriceNow { key: string, chaos: number }
-export interface AlertHit { key: string, change: number, chaos: number }
 
 // One pass for every watched item with a price (was one load + save per item):
-// adds a point when the last is older than minGap, thins old points, checks
-// alerts (and moves their base on). Mutates `list`; `changed` says whether to save.
-export function applyPrices (list: WatchedItem[], prices: PriceNow[], now: number, minGap = 55 * 60_000): { changed: boolean, alerts: AlertHit[] } {
+// adds a point when the last is older than minGap and thins old points.
+// Mutates `list`; `changed` says whether to save.
+export function applyPrices (list: WatchedItem[], prices: PriceNow[], now: number, minGap = 55 * 60_000): { changed: boolean } {
   let changed = false
-  const alerts: AlertHit[] = []
   for (const { key, chaos } of prices) {
     const w = list.find(x => x.key === key)
     if (!w) continue
@@ -63,14 +65,74 @@ export function applyPrices (list: WatchedItem[], prices: PriceNow[], now: numbe
     }
     const thinned = thinPoints(w.points, now)
     if (thinned !== w.points) { w.points = thinned; changed = true }
-    if (w.alert && w.alert.base > 0) {
-      const change = (chaos - w.alert.base) / w.alert.base * 100
-      if (Math.abs(change) >= w.alert.pct) {
-        w.alert = { ...w.alert, base: chaos }
-        alerts.push({ key, change, chaos })
-        changed = true
-      }
-    }
   }
-  return { changed, alerts }
+  return { changed }
+}
+
+// ---- one price alert type (review item 10) ------------------------------------
+// Watched rows used to have two bells: a % move alert kept here (only checked
+// while the Market panel was open) and price lines kept in main (checked even with
+// every window closed). Now there are only price lines; "% move" is a shortcut
+// that adds two of them, one above and one below today's price.
+
+export const MOVE_STEPS = [10, 20, 50]
+
+// 3 significant digits, so a 0.05 c item doesn't round to 0
+function round3 (n: number): number {
+  return Number(n.toPrecision(3))
+}
+
+// the two price lines for "tell me when it moves pct % from base"
+export function moveLines (base: number, pct: number): Array<{ dir: PriceAlertDir, value: number }> {
+  if (!(Number.isFinite(base) && base > 0 && Number.isFinite(pct) && pct > 0 && pct < 100)) return []
+  return [
+    { dir: 'above', value: round3(base * (1 + pct / 100)) },
+    { dir: 'below', value: round3(base * (1 - pct / 100)) }
+  ]
+}
+
+// The price alerts for one item moving pct % from base, in the game's core unit
+// (PoE1 chaos, PoE2 exalted, same as the watched prices).
+export function moveAlertInputs (
+  item: { league: string, type: string, name: string, variant?: string, label: string },
+  base: number, pct: number, game: Game
+): PriceAlertInput[] {
+  return moveLines(base, pct).map(l => ({
+    league: item.league,
+    type: item.type,
+    name: item.name,
+    variant: item.variant,
+    label: item.label,
+    dir: l.dir,
+    value: l.value,
+    unit: game === 'poe2' ? 'exalted' : 'chaos',
+    ...(game === 'poe2' ? { game: 'poe2' as const } : {})
+  }))
+}
+
+// Old % alerts of watched items -> price alerts, once. `typeOf` gives an item's
+// poe.ninja list type (only known once its price is loaded; items without one wait
+// for a later try). Lines main already has are skipped. When they don't all fit
+// under main's limit nothing moves (the old alerts stay, so none is lost) and
+// `full` says why.
+export function oldAlertMove (
+  list: WatchedItem[],
+  typeOf: (w: WatchedItem) => string | undefined,
+  rules: PriceAlertInput[],
+  game: Game,
+  max = MAX_PRICE_ALERTS
+): { moves: Array<{ key: string, inputs: PriceAlertInput[] }>, full: boolean } {
+  const moves: Array<{ key: string, inputs: PriceAlertInput[] }> = []
+  const all: PriceAlertInput[] = []
+  for (const w of list) {
+    if (!w.alert) continue
+    const type = typeOf(w)
+    if (!type) continue
+    const inputs = moveAlertInputs({ ...w, type }, w.alert.base, w.alert.pct, game)
+      .filter(input => !isDuplicateAlert(rules, input) && !isDuplicateAlert(all, input))
+    all.push(...inputs)
+    moves.push({ key: w.key, inputs })
+  }
+  if (rules.length + all.length > max) return { moves: [], full: true }
+  return { moves, full: false }
 }

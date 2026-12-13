@@ -5,9 +5,11 @@ import { join } from 'path'
 import type { Logger } from './RemoteLogger'
 import type { NinjaResult } from './problems'
 import {
-  isCacheableProxyRequest, ResponseCache, LastGoodStore, staleResponse,
+  isCacheableProxyRequest, isSharedGameDataRequest, ResponseCache, LastGoodStore, staleResponse,
+  GAME_DATA_CACHE_TTL_MS, GAME_DATA_CACHE_MAX_ENTRIES,
   type CachedResponse, type LastGood, type LastGoodBackend
 } from './proxy-cache'
+import { forwardedRequestHeaders, sharedListRequestHeaders } from './proxy-headers'
 
 // Deathloom fork: identify the tool on every request it forwards (GGG asks third-party
 // tools to say who they are). Keeps Electron's browser string so nothing breaks.
@@ -25,6 +27,8 @@ const PROXY_HOSTS = [
 ]
 
 const ninjaCache = new ResponseCache()
+// Deathloom fork (review item 9): GGG's PoE2 trade item / stat lists, 2 h, all windows
+const gameDataCache = new ResponseCache(GAME_DATA_CACHE_TTL_MS, GAME_DATA_CACHE_MAX_ENTRIES)
 
 // Deathloom fork (N17): last good poe.ninja lists on disk (userData/ninja-last), so
 // prices still work after a restart while poe.ninja is down. Prices only, no cookies.
@@ -53,13 +57,13 @@ function diskBackend (): LastGoodBackend | undefined {
 const lastGood = new LastGoodStore(diskBackend())
 const DOWNLOAD_TIMEOUT_MS = 60 * 1000
 
-function downloadToMemory (options: Electron.ClientRequestConstructorOptions): Promise<CachedResponse> {
+function downloadToMemory (options: Electron.ClientRequestConstructorOptions, label = 'poe.ninja'): Promise<CachedResponse> {
   return new Promise((resolve, reject) => {
     const proxyReq = net.request(options)
     // a stalled download must not keep the shared in-flight entry forever
     let settled = false
     const timer = setTimeout(() => {
-      fail(new Error('poe.ninja download timed out'))
+      fail(new Error(`${label} download timed out`))
       proxyReq.abort()
     }, DOWNLOAD_TIMEOUT_MS)
     function fail (err: Error) {
@@ -74,7 +78,7 @@ function downloadToMemory (options: Electron.ClientRequestConstructorOptions): P
       clearTimeout(timer)
       resolve(value)
     }
-    proxyReq.addListener('abort', () => { fail(new Error('poe.ninja download aborted')) })
+    proxyReq.addListener('abort', () => { fail(new Error(`${label} download aborted`)) })
     proxyReq.addListener('response', (proxyRes) => {
       const headers = { ...proxyRes.headers }
       // `net.request` returns an already decoded body; the length is set when sent
@@ -94,7 +98,7 @@ function downloadToMemory (options: Electron.ClientRequestConstructorOptions): P
           body: Buffer.concat(chunks)
         })
       })
-      proxyRes.on('aborted', () => { fail(new Error('poe.ninja download aborted')) })
+      proxyRes.on('aborted', () => { fail(new Error(`${label} download aborted`)) })
       proxyRes.on('error', fail)
     })
     proxyReq.addListener('error', fail)
@@ -128,11 +132,17 @@ export class HttpProxy {
       }
 
       const target = req.url.slice('/proxy/'.length)
+      // shared poe.ninja lists: always asked for in full, never a bodiless 304
+      const shared = isCacheableProxyRequest(req.method, target)
+      // Deathloom fork (review item 9): GGG's PoE2 trade data, also kept for all windows
+      // (in full too: a joined window must never get another window's bodiless 304)
+      const gameData = !shared && isSharedGameDataRequest(req.method, target)
       const requestOptions: Electron.ClientRequestConstructorOptions = {
         url: 'https://' + target,
         method: req.method,
         headers: {
-          ...req.headers,
+          // allow-list: never the remote-access key's cookie, referer or authorization
+          ...((shared || gameData) ? sharedListRequestHeaders(req.headers) : forwardedRequestHeaders(req.headers)),
           // Deathloom fork (17 Nov 2026): GGG's sites get exactly the same browser
           // string as the "Browser" window. Cloudflare ties its check (cf_clearance)
           // to that string: a different one meant passing the check in the Browser
@@ -145,7 +155,7 @@ export class HttpProxy {
 
       // Deathloom fork (F4a): poe.ninja's full price list is shared by all windows
       // for a few minutes instead of each one downloading it (see proxy-cache.ts)
-      if (isCacheableProxyRequest(req.method, target)) {
+      if (shared) {
         req.resume()
         ninjaCache.fetch(target, () => downloadToMemory(requestOptions).then((fresh) => {
           // only real downloads (not cache hits): the alerts follow the same refresh, no extra requests
@@ -170,6 +180,30 @@ export class HttpProxy {
             logger.write(`warn [cors-proxy] ${err.message}: last good prices used (${host})`)
             return staleResponse(old)
           })
+          .then((cached) => {
+            if (res.destroyed) return
+            res.writeHead(cached.statusCode, cached.statusMessage, {
+              ...cached.headers,
+              'content-length': String(cached.body.byteLength)
+            })
+            res.end(cached.body)
+          }, (err: Error) => {
+            logger.write(`error [cors-proxy] ${err.message} (${host})`)
+            res.destroy(err)
+          })
+        return
+      }
+
+      // Deathloom fork (review item 9): GGG's PoE2 trade item / stat lists. Same
+      // request as before (official user-agent, session cookies for Cloudflare), one
+      // download shared by every window for 2 hours; only 200s are kept and the kept
+      // copy has no Set-Cookie. No poe.ninja status, price alerts or last good copy.
+      if (gameData) {
+        req.resume()
+        gameDataCache.fetch(target, () => downloadToMemory(requestOptions, 'PoE2 trade data').then((fresh) => {
+          logger.write(`info [cors-proxy] PoE2 trade data downloaded: ${target.slice(target.lastIndexOf('/') + 1)} answered ${fresh.statusCode}, ${fresh.body.byteLength} bytes${fresh.statusCode === 200 ? ' (shared by all windows for 2 h)' : ''}`)
+          return fresh
+        }))
           .then((cached) => {
             if (res.destroyed) return
             res.writeHead(cached.statusCode, cached.statusMessage, {

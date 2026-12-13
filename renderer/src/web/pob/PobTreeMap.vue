@@ -5,10 +5,17 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1 text-xs shrink-0">
       <span v-if="alloc" class="text-gray-300">{{ alloc.ascendancy ?? alloc.className }}</span>
       <span v-if="alloc" class="text-gray-500">{{ alloc.points }} points · {{ alloc.ascendancyPoints }} ascendancy</span>
+      <!-- Deathloom fork (backlog #36): PoE2 weapon-set point split -->
+      <button v-if="wsSplit" class="hover:text-gray-200" :class="wsOn ? 'text-gray-300' : 'text-gray-500'"
+        title="PoE2 weapon sets: passives that only work with weapon set 1 or 2 get a coloured ring; the rest work with both. Click to show or hide the rings."
+        @click="wsOn = !wsOn"><i class="fas fa-exchange-alt mr-1" />Weapon sets:
+        <span :style="{ color: WEAPON_SET_COLOR[1] }">I {{ wsSplit.set1 }}</span> ·
+        <span :style="{ color: WEAPON_SET_COLOR[2] }">II {{ wsSplit.set2 }}</span> ·
+        both {{ wsSplit.both }}</button>
       <template v-if="fromOn">
         <span><i class="fas fa-circle text-green-500" /> keep ({{ counts.both }})</span>
         <span><i class="fas fa-circle text-orange-400" /> to take ({{ counts.build }})</span>
-        <button class="text-red-400 hover:text-red-200" title="Passives of the build you switch from that this one doesn't have. Refund them in game (one Orb of Regret each, or refund points), outermost first. Click for the list."
+        <button class="text-red-400 hover:text-red-200" :title="`Passives of the build you switch from that this one doesn't have. ${respec.title} Click for the list.`"
           @click="refundListOpen = !refundListOpen"><i class="fas fa-circle" /> to remove ({{ refundIds.length }})</button>
       </template>
       <template v-else-if="levellingOn && levelPlan">
@@ -30,31 +37,31 @@
       <span v-else-if="alloc"><i class="fas fa-circle text-yellow-400" /> in the build</span>
       <span class="flex-1" />
       <input v-if="!compact" v-model="search" class="px-1 rounded bg-gray-800 text-gray-200 w-40" placeholder="Search nodes / stats" spellcheck="false">
-      <button v-if="alloc || live || levelPlan" class="ui-btn ui-btn-quiet" :title="levelPlan ? 'Zoom to the next passives' : 'Zoom to the passives still to take (or the build)'" @click="focusTarget"><i class="fas fa-crosshairs" /></button>
+      <button v-if="alloc || live || levelPlan" class="ui-btn ui-btn-quiet" :title="levelPlan ? 'Zoom to the next passives' : 'Zoom to the passives still to take (or the build)'" :aria-label="levelPlan ? 'Zoom to the next passives' : 'Zoom to the passives still to take (or the build)'" @click="focusTarget"><i class="fas fa-crosshairs" /></button>
       <button v-if="!compact" class="hover:text-gray-200" :class="editMode ? 'text-yellow-300' : 'text-gray-500'"
         title="Edit: click a passive to take it (with the path to it) or refund it (with what hangs off it). Saved to the build file; masteries are picked in Path of Building."
         :disabled="editBusy" @click="editMode = !editMode"><i class="fas fa-pen mr-1" />{{ editMode ? 'Editing' : 'Edit' }}</button>
       <span v-if="editError" class="text-red-400">{{ editError }}</span>
       <button v-if="hasArt" class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': artOn }"
-        title="Tree art from your Path of Building copy (off: plain background)" @click="artOn = !artOn"><i class="fas fa-image" /></button>
+        title="Tree art from your Path of Building copy (off: plain background)" aria-label="Tree art from your Path of Building copy (off: plain background)" @click="artOn = !artOn"><i class="fas fa-image" /></button>
       <button v-if="!compact && layout" class="ui-btn ui-btn-quiet" :class="{ 'text-yellow-300': jewelPanel }"
         title="Jewels: a small map of the whole tree with each jewel's socket numbered, and the list (click one to zoom to it)"
         @click="jewelPanel = !jewelPanel"><i class="fas fa-gem" />{{ treeJewelList.length + clusterSubJewels.length || '' }}</button>
       <build-card-button v-if="!compact && activePath && alloc" :path="activePath" :layout="layout" />
-      <button class="ui-btn ui-btn-quiet" title="Fit the tree in the window" @click="fit"><i class="fas fa-expand" /></button>
-      <button class="ui-btn ui-btn-quiet" title="Reload (and fetch the character again, rate-limited)"
+      <button class="ui-btn ui-btn-quiet" title="Fit the tree in the window" aria-label="Fit the tree in the window" @click="fit"><i class="fas fa-expand" /></button>
+      <button class="ui-btn ui-btn-quiet" title="Reload (and fetch the character again, rate-limited)" aria-label="Reload (and fetch the character again, rate-limited)"
         :disabled="loading" @click="request(true)"><i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
     </div>
     <!-- the fixed "live character is turned off" notice only where it explains a missing view (not over the levelling / switch maps) -->
     <div v-if="error" class="px-2 text-gray-400">{{ error }}</div>
     <div v-else-if="liveError && !levelPlan && !fromOn" class="px-2 pb-1 text-xs text-gray-500">{{ liveError }}</div>
     <div v-if="!compact && alloc && otherBuilds.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-1 text-xs shrink-0">
-      <span class="text-gray-400" title="Moving on from another build? Pick it: passives only in that one turn red (refund them: one Orb of Regret each), the ones in both stay green. Fills in by itself when you switch your active build.">Switching from</span>
+      <span class="text-gray-400" title="Moving on from another build? Pick it: passives only in that one turn red (refund them), the ones in both stay green. Fills in by itself when you switch your active build.">Switching from</span>
       <select class="rounded bg-gray-800 px-1 max-w-[16rem]" :value="fromPath ?? ''" @change="setFrom(($event.target as HTMLSelectElement).value || null)">
         <option value="">nothing</option>
         <option v-for="b of otherBuilds" :key="b" :value="b">{{ b.replace(/\.xml$/i, '').replace(/\\/g, '/') }}</option>
       </select>
-      <span v-if="fromOn" class="text-gray-500">{{ refundIds.length }} to remove ({{ refundIds.length }} Orb{{ refundIds.length === 1 ? '' : 's' }} of Regret), {{ counts.build }} to take</span>
+      <span v-if="fromOn" class="text-gray-500" :title="respec.title">{{ refundIds.length }} to remove ({{ respec.text }}), {{ counts.build }} to take</span>
       <span v-else-if="fromError" class="text-red-400">{{ fromError }}</span>
     </div>
     <div v-if="fromOn && refundListOpen && refundIds.length" class="px-2 pb-1 text-xs shrink-0 max-h-24 overflow-y-auto">
@@ -102,6 +109,7 @@
         <div v-for="(line, i) of hover.stats" :key="i" class="text-blue-300">{{ line }}</div>
         <div v-if="hover.buildEffect" class="text-purple-300">Build: {{ hover.buildEffect }}</div>
         <div v-if="hover.liveEffect" class="text-purple-300">Yours: {{ hover.liveEffect }}</div>
+        <div v-if="hover.weaponSet" :style="{ color: WEAPON_SET_COLOR[hover.weaponSet] }">{{ weaponSetLabel(hover.weaponSet) }}</div>
         <div class="pt-px" :class="hover.statusClass">{{ hover.status }}</div>
       </div>
     </div>
@@ -115,6 +123,10 @@ import { groupDiscs, paintBackdrop, paintGroupDiscs } from '../ui/tree-paint'
 import { currentPlan as plan, planStep, stepPlan as stepPlanStore, jumpPlanToLevel, treeLayout } from './plan-store'
 import TreeStepper from '../ui/TreeStepper.vue'
 import BuildCardButton from './BuildCardButton.vue'
+import { AppConfig } from '@/web/Config'
+import { usePoeninja } from '@/web/background/Prices'
+import { respecCost } from './respec'
+import { weaponSetSplit, weaponSetLabel, WEAPON_SET_COLOR, type WeaponSet } from './weapon-sets'
 
 const props = defineProps<{
   // levelling view: colours from the levelling plan (taken / next / later) and
@@ -124,6 +136,13 @@ const props = defineProps<{
   compact?: boolean
 }>()
 const levellingOn = computed(() => props.levelling === true)
+// Deathloom fork (backlog #20): what the refunds cost (Orbs of Regret priced in PoE1, gold in PoE2)
+const ninja = usePoeninja()
+const respec = computed(() => {
+  const poe2 = AppConfig().game === 'poe2'
+  const regret = poe2 || ninja.dbVersion.value < 0 ? null : ninja.findPriceByQuery({ ns: 'ITEM', name: 'Orb of Regret', variant: undefined })?.chaos
+  return respecCost({ game: poe2 ? 'poe2' : 'poe1', refunds: refundIds.value.length, regretChaos: regret, divineChaos: ninja.xchgRate.value })
+})
 import { Host } from '@/web/background/IPC'
 
 const loading = ref(false)
@@ -263,6 +282,16 @@ request()
 
 // ---- node state ----
 const KIND_RADIUS = [10, 16, 22, 14, 14, 30, 16]
+// Deathloom fork (Gerhard 11 Dec 2026): PoE2's tree draws its nodes about three
+// times bigger for the same spacing; without this the small passives vanish
+const nodeScale = computed(() => layout.value?.game === 'poe2' ? 3 : 1)
+function kindR (kind: number) { return (KIND_RADIUS[kind] ?? 10) * nodeScale.value }
+// PoE2 links that curve: pair -> arc centre (GGG's export)
+const arcAt = computed(() => {
+  const m = new Map<string, [number, number]>()
+  for (const [a, b, x, y] of layout.value?.arcs ?? []) m.set(a < b ? `${a},${b}` : `${b},${a}`, [x, y])
+  return m
+})
 
 const byId = computed(() => {
   const m = new Map<number, PobTreeMapNode>()
@@ -290,6 +319,14 @@ function isClusterSocket (n: PobTreeMapNode) {
   return n[3] === 4 && /^(large|medium|small) jewel socket/i.test(n[6])
 }
 const hoverJewel = ref<number | null>(null)
+// ---- Deathloom fork (backlog #36): weapon-set passives (PoE2) ----
+const WS_KEY = 'deathloom.pob-tree-weapon-sets.v1'
+const wsOn = ref((() => { try { return localStorage.getItem(WS_KEY) !== '0' } catch { return true } })())
+watch(wsOn, (v) => {
+  try { localStorage.setItem(WS_KEY, v ? '1' : '0') } catch {}
+  draw()
+})
+const wsSplit = computed(() => weaponSetSplit(alloc.value))
 function setHoverJewel (id: number | null) {
   hoverJewel.value = id
   draw()
@@ -604,7 +641,7 @@ function onUp (e: MouseEvent) {
 }
 
 // ---- hover ----
-const hover = shallowRef<null | { id?: number, name: string, stats: string[], status: string, statusClass: string, buildEffect?: string, liveEffect?: string, jewel?: PobTreeJewel, socket?: string, x: number, y: number }>(null)
+const hover = shallowRef<null | { id?: number, name: string, stats: string[], status: string, statusClass: string, buildEffect?: string, liveEffect?: string, jewel?: PobTreeJewel, socket?: string, weaponSet?: WeaponSet, x: number, y: number }>(null)
 const tipStyle = computed(() => {
   const h = hover.value; const box = boxRef.value
   if (!h || !box) return {}
@@ -627,7 +664,7 @@ function onMove (e: MouseEvent) {
   let bestD = Infinity
   for (const n of layout.value.nodes) {
     if (!visibleNode(n) || n[3] === 5) continue
-    const r = n[3] === 4 ? socketRadius(n) : Math.max(KIND_RADIUS[n[3]] ?? 10, 6 / scale)
+    const r = n[3] === 4 ? socketRadius(n) : Math.max(kindR(n[3]), 6 / scale)
     const d = (n[1] - wx) ** 2 + (n[2] - wy) ** 2
     if (d < r * r && d < bestD) { best = n; bestD = d }
   }
@@ -653,6 +690,7 @@ function onMove (e: MouseEvent) {
     liveEffect: live.value?.masteries[key],
     jewel: jewelAt.value.get(best[0])?.j,
     socket: best[3] === 4 ? (isClusterSocket(best) ? 'Empty: takes a cluster jewel or a normal jewel' : 'Empty jewel socket') : undefined,
+    weaponSet: wsSplit.value?.of.get(best[0]),
     x: mx,
     y: my
   }
@@ -784,7 +822,7 @@ function paint () {
   paintBackdrop(ctx, w, h)
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY)
   const nodes = byId.value
-  if (!paintArt(ctx, -offX / scale, -offY / scale, (w - offX) / scale, (h - offY) / scale)) {
+  if (!paintArt(ctx, -offX / scale, -offY / scale, (w - offX) / scale, (h - offY) / scale) && lay.game !== 'poe2') {
     paintGroupDiscs(ctx, groupDiscs(lay.nodes, lay.groups, n => !!n[7]), scale)
   }
 
@@ -800,7 +838,17 @@ function paint () {
       if (linkState(a, b) !== st) continue
       const g = lay.groups[String(na[4])]
       const r = lay.orbitRadii[na[5]]
-      if (na[4] === nb[4] && na[5] === nb[5] && na[5] > 0 && g && r) {
+      const c = arcAt.value.get(a < b ? `${a},${b}` : `${b},${a}`)
+      if (c) {
+        // the shorter way round the arc's own centre, as in the game
+        const a1 = Math.atan2(na[2] - c[1], na[1] - c[0])
+        const a2 = Math.atan2(nb[2] - c[1], nb[1] - c[0])
+        let d = a2 - a1
+        while (d > Math.PI) d -= 2 * Math.PI
+        while (d < -Math.PI) d += 2 * Math.PI
+        ctx.moveTo(na[1], na[2])
+        ctx.arc(c[0], c[1], Math.hypot(na[1] - c[0], na[2] - c[1]), a1, a1 + d, d < 0)
+      } else if (na[4] === nb[4] && na[5] === nb[5] && na[5] > 0 && g && r) {
         const a1 = Math.atan2(na[2] - g[1], na[1] - g[0])
         const a2 = Math.atan2(nb[2] - g[1], nb[1] - g[0])
         let d = a2 - a1
@@ -822,7 +870,7 @@ function paint () {
     if (!visibleNode(n)) continue
     const kind = n[3]
     const st = stateOf(n[0])
-    const r = KIND_RADIUS[kind] ?? 10
+    const r = kindR(kind)
     if (kind === 5) {
       ctx.beginPath(); ctx.arc(n[1], n[2], r * 3, 0, Math.PI * 2)
       ctx.strokeStyle = '#7b8aa3'; ctx.lineWidth = 4; ctx.stroke()
@@ -848,6 +896,11 @@ function paint () {
       ctx.beginPath(); ctx.arc(n[1], n[2], r + 12, 0, Math.PI * 2)
       ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 6; ctx.stroke()
     }
+    const ws = wsRings.value?.get(n[0])
+    if (ws) {
+      ctx.beginPath(); ctx.arc(n[1], n[2], (kind === 4 ? socketRadius(n) : r) + 7, 0, Math.PI * 2)
+      ctx.strokeStyle = WEAPON_SET_COLOR[ws]; ctx.lineWidth = 5; ctx.stroke()
+    }
     if (hits?.has(n[0])) {
       ctx.beginPath(); ctx.arc(n[1], n[2], r + 14, 0, Math.PI * 2)
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6; ctx.stroke()
@@ -864,7 +917,7 @@ function paint () {
       const x = n[1] * scale + offX; const y = n[2] * scale + offY
       if (x < -50 || y < -20 || x > w + 50 || y > h + 20) continue
       ctx.fillStyle = stateOf(n[0]) === 'none' ? '#a3b1c6' : '#f3f4f6'
-      ctx.fillText(n[6], x, y + (KIND_RADIUS[n[3]] ?? 10) * scale + 12)
+      ctx.fillText(n[6], x, y + kindR(n[3]) * scale + 12)
     }
   }
   // jewel numbers (and names when zoomed in), same numbers as the inset and list
@@ -904,7 +957,7 @@ function paint () {
     for (const [id, i] of nextIndex.value) {
       const n = nodes.get(id)
       if (!n) continue
-      const x = n[1] * scale + offX; const y = n[2] * scale + offY - (KIND_RADIUS[n[3]] ?? 10) * scale - 12
+      const x = n[1] * scale + offX; const y = n[2] * scale + offY - kindR(n[3]) * scale - 12
       ctx.fillStyle = '#0e7490'
       ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill()
       ctx.fillStyle = '#ecfeff'
@@ -915,7 +968,9 @@ function paint () {
   if (showJewels.value) paintMini()
 }
 
-watch([searchHits, buildSet, liveSet, nextIndex, refundSet, jewelAt], () => draw())
+// rings only on the build's own view (not while comparing, levelling or switching)
+const wsRings = computed(() => wsOn.value && !fromOn.value && !levelPlan.value ? wsSplit.value?.of ?? null : null)
+watch([searchHits, buildSet, liveSet, nextIndex, refundSet, jewelAt, wsRings], () => draw())
 watch(showJewels, (v) => { if (v) nextTick(() => draw()).catch(() => {}) })
 let ro: ResizeObserver | null = null
 onMounted(() => {

@@ -4,21 +4,26 @@ import { Host } from '@/web/background/IPC'
 import { HostConfig, ShortcutAction, PobConfig, PobHudConfig } from '@ipc/types'
 import { asGame, asGameMode, isPoe2Path, pathForGame, POE1_ONLY_PANELS, type Game, type GameMode } from '@ipc/game'
 import { IS_HUD, IS_DESKTOP, IS_DESKTOP2 } from './hud/is-hud'
-import { applyAppearance, defaultAppearance, type AppearanceConfig } from './appearance'
+import { applyAppearance, defaultAppearance, upgradeAppearance, type AppearanceConfig } from './appearance'
 import type * as widget from './overlay/widgets'
 import type { StashSearchWidget } from './stash-search/widget'
 import type { SavedSearchString } from '@ipc/types'
 import type { ItemCheckWidget } from './item-check/widget'
 import type { ItemSearchWidget } from './item-search/widget'
-import { registry as widgetRegistry } from './overlay/widget-registry.js'
+// review item 8: the specs only, not the widget components (they stay in the overlay's chunk)
+import { defaultWidgets } from './overlay/widget-specs'
 import { PANEL_WIDGET_TYPES } from './desktop/panel-defs'
 import type { QuickWhisper } from './companion/quick-whispers'
 import { setStorageGame } from './game-storage'
-import { filterActions, moduleOn, type ModuleId } from './settings/modules'
+import { filterActions, moduleOn, upgradeModulesOff, type ModuleId } from './settings/modules'
+import { sheetKeyAfterClash } from './overlay/hotkey-sheet'
 import { DEFAULT_PALETTE_KEY } from './palette/palette-index'
+import { NEW_SETTINGS_SHARED_WINDOW, savedSharedWindow } from './hud/shared-window'
 
 // Deathloom fork (W15)
-export const DEFAULT_CLICKS_BACK_KEY = 'Ctrl + Alt + Space'
+// 12 Dec 2026: was Ctrl + Alt + Space, which Claude's own hotkey takes. Only people who
+// never set this key themselves (clicksBackKey undefined) move to the new default.
+export const DEFAULT_CLICKS_BACK_KEY = 'Ctrl + Alt + X'
 export function moduleEnabled (id: ModuleId): boolean {
   return moduleOn(_config.value?.pob?.modulesOff, id)
 }
@@ -49,11 +54,13 @@ export function surfaceAppearance (cfg: Config): AppearanceConfig {
   return (IS_DESKTOP2 && cfg.window2Appearance) ? cfg.window2Appearance : cfg.appearance
 }
 
-export function saveConfig (opts?: { isTemporary: boolean }) {
+export function saveConfig (opts?: { isTemporary?: boolean, force?: boolean }) {
   // Deathloom fork: the HUD window only reads settings; the overlay owns them
   if (IS_HUD) return
   const rawConfig = toRaw(_config.value!)
-  if (rawConfig.widgets.some(w => w.wmZorder === 'exclusive' && w.wmWants === 'show')) {
+  // force (review 12 Dec 2026): a game switch is saved even while Settings is open,
+  // so the other windows don't keep (and push back) the old game
+  if (!opts?.force && rawConfig.widgets.some(w => w.wmZorder === 'exclusive' && w.wmWants === 'show')) {
     return
   }
 
@@ -213,19 +220,7 @@ export const defaultConfig = (): Config => ({
   realm: 'pc-ggg',
   useIntlSite: false,
   fontSize: 16,
-  widgets: widgetRegistry.widgets.reduce<widget.Widget[]>((widgets, { widget }) => {
-    const res: widget.Widget[] = []
-    if (widget.instances === 'single') {
-      res.push(widget.initInstance!())
-    } else if (widget.instances === 'multi' && widget.defaultInstances != null) {
-      res.push(...widget.defaultInstances())
-    }
-    for (const config of res) {
-      config.wmId = widgets.length + 1
-      widgets.push(config)
-    }
-    return widgets
-  }, [])
+  widgets: defaultWidgets()
 })
 
 function upgradeConfig (_config: Config): Config {
@@ -458,6 +453,7 @@ function upgradeConfig (_config: Config): Config {
   priceCheck.rememberListingType ??= false
   priceCheck.savedAugments ??= {}
   priceCheck.instantCard ??= true
+  priceCheck.claudeLink ??= false
 
   for (const widget of config.widgets) {
     if (widget.wmType === 'stash-search') {
@@ -504,27 +500,19 @@ function upgradeConfig (_config: Config): Config {
     config.gameConfigPoe2 = config.gameConfig
     config.gameConfig = null
   }
+  // review item 8: one window for all pinned panels is the default for new settings
+  // only; saved settings without the choice keep one window per panel
+  const savedShared = savedSharedWindow(config.pob?.hud?.sharedWindow)
   config.pob ??= defaultPobConfig()
-  config.appearance = { ...defaultAppearance(), ...config.appearance }
-  if (config.window2Appearance) config.window2Appearance = { ...defaultAppearance(), ...config.window2Appearance }
-  // Deathloom fork (2026-11-16): the Clean look is the new default. Configs still on
-  // the old default (Classic, picked, theme's own accent) move to it once.
-  for (const look of [config.appearance, config.window2Appearance]) {
-    if (!look || look.cleanV1) continue
-    if (look.theme === 'classic' && look.themeMode === 'fixed' && !look.accent) look.theme = 'clean'
-    look.cleanV1 = true
-  }
-  // Deathloom fork (wave T, 1 Dec 2026): Hoard is the new default. Configs still on
-  // the old default (Clean, picked, theme's own accent) move to it once; Clean
-  // stays in Settings → Appearance for anyone who wants it back.
-  for (const look of [config.appearance, config.window2Appearance]) {
-    if (!look || look.hoardV1) continue
-    if (look.theme === 'clean' && look.themeMode === 'fixed' && !look.accent) look.theme = 'hoard'
-    look.hoardV1 = true
-  }
+  // Deathloom fork: Settings → Appearance. Fills in new look settings and runs the
+  // one-time moves to a newer default (Classic → Clean → Hoard → Match the current
+  // league), only for looks still on the old default; see upgradeAppearance.
+  config.appearance = upgradeAppearance(config.appearance)
+  if (config.window2Appearance) config.window2Appearance = upgradeAppearance(config.window2Appearance)
   config.pob = { ...defaultPobConfig(), ...config.pob }
   config.pob.stash = { ...defaultPobConfig().stash, ...config.pob.stash }
   config.pob.hud = { ...defaultHudConfig(), ...config.pob.hud }
+  config.pob.hud.sharedWindow = savedShared
   config.pob.panelKeys ??= {}
   if (typeof config.pob.hud.x === 'number' && typeof config.pob.hud.y === 'number') {
     // one HUD window per panel now: the old shared spot goes to the guide, trades below it
@@ -572,6 +560,23 @@ function upgradeConfig (_config: Config): Config {
     // configs that already got Ctrl+Shift+F keep it (a Direct shortcut).
     config.pob.hotkeysV5 = true
   }
+  // Deathloom fork (12 Dec 2026, review item 11): the Levelling guide got its own
+  // Switchboard module; a saved list with Build off keeps the guide key off too.
+  if (!config.pob.modulesV2) {
+    config.pob.modulesOff = upgradeModulesOff(config.pob.modulesOff)
+    config.pob.modulesV2 = true
+  }
+  // ===== Deathloom fork (UI review 13 Dec 2026, settings package) =====
+  // Patch notes had two switches (General and Turn tools on/off → Patch notes check);
+  // only the second is kept. "Off" in General moves over once.
+  if (config.pob.patchNotesAlert === false) {
+    config.pob.modulesOff = [...new Set([...(config.pob.modulesOff ?? []), 'patch'])]
+    delete config.pob.patchNotesAlert
+  }
+  // ===== end settings package =====
+  // Deathloom fork (12 Dec 2026): F5 / F9 left the hold-for-all-hotkeys picker (the
+  // default /hideout and /exit keys); a saved one a chat command also uses goes off.
+  config.pob.hotkeySheetKey = sheetKeyAfterClash(config.pob.hotkeySheetKey, config.commands.map(c => c.hotkey))
   // Deathloom fork (audit 3 Dec 2026): the old "Map scan only" / "Essence scan only" keys
   // fold into the one Scan key (map scan first, else essence scan). A key moves over when
   // the Scan key is empty; the Scan key already does what both did.
@@ -579,6 +584,12 @@ function upgradeConfig (_config: Config): Config {
     config.pob.scanKey = config.pob.scanKey || config.pob.mapScanKey || config.pob.essenceScanKey || null
     delete config.pob.mapScanKey
     delete config.pob.essenceScanKey
+  }
+  // Deathloom fork (review 12 Dec 2026): the default image strip was titled "Cheat sheets"
+  // with no images, next to the real Cheat sheets panel in the menu. An empty one keeps
+  // its place and becomes "Image strip"; a strip you put images in keeps its title.
+  for (const w of config.widgets) {
+    if (w.wmType === 'image-strip' && w.wmTitle === 'Cheat sheets' && !(w.images as unknown[] | undefined)?.length) w.wmTitle = 'Image strip'
   }
   // Deathloom fork (2026-11-14): stash tracker removed (GGG rules: no login cookie in shared apps)
   config.widgets = config.widgets.filter(w => w.wmType !== 'stash-tracker')
@@ -627,7 +638,7 @@ function upgradeConfig (_config: Config): Config {
   if (config.pob.stash) config.pob.stash.enabled = false
   // live character data off (character-window endpoints are outside GGG's official API)
   config.pob.liveGear = false
-  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'essence-scan', 'tree-overlay', ...PANEL_WIDGET_TYPES]) {
+  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'level-ping', 'essence-scan', 'tree-overlay', ...PANEL_WIDGET_TYPES]) {
     if (!config.widgets.some(w => w.wmType === type)) {
       config.widgets.push({
         ...defaultConfig().widgets.find(w => w.wmType === type)!,
@@ -646,10 +657,12 @@ function upgradeConfig (_config: Config): Config {
   return config as unknown as Config
 }
 
-function getConfigForHost (): HostConfig {
+export function getConfigForHost (): HostConfig {
   const actions: ShortcutAction[] = []
 
   const config = AppConfig()
+  // review 12 Dec 2026: PoE1-only tools don't take keys while PoE2 is played
+  const poe2 = config.game === 'poe2'
   const priceCheck = AppConfig('price-check') as widget.PriceCheckWidget
   if (priceCheck.hotkey) {
     actions.push({
@@ -676,7 +689,7 @@ function getConfigForHost (): HostConfig {
       action: { type: 'copy-item', target: 'open-wiki' }
     })
   }
-  if (itemCheck.craftOfExileKey) {
+  if (itemCheck.craftOfExileKey && !poe2) {
     actions.push({
       shortcut: itemCheck.craftOfExileKey,
       action: { type: 'copy-item', target: 'open-craft-of-exile' }
@@ -701,7 +714,7 @@ function getConfigForHost (): HostConfig {
     })
   }
   const delveGrid = AppConfig('delve-grid') as widget.DelveGridWidget
-  if (delveGrid.toggleKey) {
+  if (delveGrid.toggleKey && !poe2) {
     actions.push({
       shortcut: delveGrid.toggleKey,
       action: { type: 'trigger-event', target: 'delve-grid' },
@@ -762,6 +775,13 @@ function getConfigForHost (): HostConfig {
       action: { type: 'copy-item', target: 'loot-filter', focusOverlay: true }
     })
   }
+  // Deathloom fork (backlog #30): add the hovered item to the value bag (card beside the item)
+  if (config.pob?.valueBagKey) {
+    actions.push({
+      shortcut: config.pob.valueBagKey,
+      action: { type: 'copy-item', target: 'value-bag', focusOverlay: false }
+    })
+  }
   // Deathloom fork (hotkey consolidation): one Scan key, map scan first, else essence scan
   if (config.pob?.scanKey) {
     actions.push({
@@ -786,7 +806,7 @@ function getConfigForHost (): HostConfig {
   }
   // Deathloom fork: hotkeys of the panels added in 1.0.63 (tree map, atlas, …)
   for (const [panel, key] of Object.entries(config.pob?.panelKeys ?? {})) {
-    if (key) {
+    if (key && !(poe2 && POE1_ONLY_PANELS.has(panel))) {
       actions.push({
         shortcut: key,
         action: { type: 'trigger-event', target: `panel:${panel}` },
@@ -821,7 +841,7 @@ function getConfigForHost (): HostConfig {
           })
         }
       }
-    } else if (widget.wmType === 'item-search') {
+    } else if (widget.wmType === 'item-search' && !poe2) {
       const itemSearch = widget as ItemSearchWidget
       if (itemSearch.ocrGemsKey) {
         actions.push({
@@ -883,6 +903,8 @@ export function defaultHudConfig (): PobHudConfig {
     clickThroughPanels: { guide: false, trades: false, gear: false, tree: false, atlas: false, session: false, market: false, overview: false, cheats: false, money: false, board: false, search: false, progress: false },
     autoHideTrades: true,
     opaque: false,
+    // review item 8: new settings start with one window for all pinned panels
+    sharedWindow: NEW_SETTINGS_SHARED_WINDOW,
     opacity: 90,
     pos: {
       guide: { x: 10, y: 90 },

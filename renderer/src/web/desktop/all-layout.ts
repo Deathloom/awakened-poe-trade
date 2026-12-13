@@ -1,4 +1,4 @@
-// Deathloom fork: customisable All tab in the Orbhoarder window.
+// Deathloom fork: customisable Dashboard (was the All tab) in the Orbhoarder window.
 // Columns of stacked panels; widths and heights are fractions. Saved per
 // player in localStorage (each player has their own install).
 import { ref, watch } from 'vue'
@@ -10,7 +10,7 @@ import {
   type AllPanelId, type AllPanelDef, type AllLayout, type LayoutCol, type LayoutItem, type PresetId
 } from './all-panels'
 import { readWindowKey, windowKey } from '@/web/hud/is-hud'
-import { effectiveMode, phaseForArea, addTreeMapOnce, type LayoutMode, type LayoutPref } from './layout-phase'
+import { effectiveMode, phaseForArea, addTreeMapOnce, addGearOnce, isOldMappingDefault, type LayoutMode, type LayoutPref, type LayoutSlot } from './layout-phase'
 import { PLAY_SESSION_KEY, loadPlaySession } from '../companion/play-session'
 import { gameKey } from '../game-storage'
 
@@ -24,12 +24,20 @@ const KEY = 'deathloom.all-layout.v1'
 const MAP_KEY = 'deathloom.all-layout.mapping.v1'
 const PREF_KEY = 'deathloom.all-layout.pref.v1'
 const PHASE_KEY = 'deathloom.all-layout.phase.v1'
+// UI review 13 Dec 2026: the Trader layout picked in the top bar (its own slot)
+const TRADER_KEY = 'deathloom.all-layout.trader.v1'
 const MAP_TREE_KEY = 'deathloom.all-layout.mapping.tree.v1'
+const MAP_GEAR_KEY = 'deathloom.all-layout.mapping.gear.v1'
+// 11 Dec: new key so layouts moved to the 10 Dec default move on once more;
+// v2 (PoE2 1.0): untouched #517 PoE2 Mapping layouts move to the PoE1-shaped one
+const MAP_DEC10_KEY = 'deathloom.all-layout.mapping.dec11.v2'
 
 // app review wave S2: ready-made layouts per game (all-panels.ts)
 const game = (): Game => (AppConfig() as Config | null)?.game === 'poe2' ? 'poe2' : 'poe1'
 export function defaultLayout (): AllLayout { return presetLayout('levelling', game()) }
 export function defaultMappingLayout (): AllLayout { return presetLayout('mapping', game()) }
+function defaultFor (mode: LayoutSlot): AllLayout { return presetLayout(mode, game()) }
+const slotKey = (mode: LayoutSlot) => gk(mode === 'mapping' ? MAP_KEY : mode === 'trader' ? TRADER_KEY : KEY)
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function valid (l: any): l is AllLayout {
@@ -59,45 +67,97 @@ function readStr (key: string): string | null {
   try { return readWindowKey(key) } catch { return null }
 }
 
-export const layoutPref = ref<LayoutPref>((['auto', 'levelling', 'mapping'] as const).find(p => p === readStr(PREF_KEY)) ?? 'auto')
-const phase = ref<LayoutMode>(readStr(PHASE_KEY) === 'mapping' ? 'mapping' : 'levelling')
+export const layoutPref = ref<LayoutPref>((['auto', 'levelling', 'mapping', 'trader'] as const).find(p => p === readStr(PREF_KEY)) ?? 'auto')
+// 11 Dec 2026: each game keeps its own Levelling and Mapping layouts (PoE1 under
+// the old keys, PoE2 under key + '.poe2'), so PoE2 gets its own ready-made
+// layout instead of PoE1's with the PoE1-only panels missing.
+const gk = (key: string) => game() === 'poe2' ? `${key}.poe2` : key
+// the Auto phase is per game too (PoE1 mapping while a PoE2 character levels)
+const readPhase = (): LayoutMode => readStr(gk(PHASE_KEY)) === 'mapping' ? 'mapping' : 'levelling'
+const phase = ref<LayoutMode>(readPhase())
 export const layoutMode = () => effectiveMode(layoutPref.value, phase.value)
+const ids = (l: AllLayout) => JSON.stringify(l.cols.map(c => c.items.map(it => it.id)))
 
-function load (mode: LayoutMode): AllLayout {
+// PoE2, nothing saved for it yet: keep a layout the player arranged before (then
+// shared by both games); a ready-made one gives way to PoE2's own
+function sharedOwnLayout (mode: LayoutMode): AllLayout | null {
+  if (game() !== 'poe2') return null
   try {
-    const saved = JSON.parse(readWindowKey(mode === 'mapping' ? MAP_KEY : KEY) ?? 'null')
+    const shared = JSON.parse(readWindowKey(mode === 'mapping' ? MAP_KEY : KEY) ?? 'null')
+    if (!valid(shared)) return null
+    if (ids(shared) === ids(presetLayout(mode, 'poe1')) || ids(shared) === ids(presetLayout(mode, 'poe2'))) return null
+    if (mode === 'mapping' && isOldMappingDefault(shared)) return null
+    return shared
+  } catch { return null }
+}
+
+function load (mode: LayoutSlot): AllLayout {
+  const key = slotKey(mode)
+  const store = (l: AllLayout, flag?: string) => {
+    try {
+      localStorage.setItem(windowKey(key), JSON.stringify(l))
+      if (flag) localStorage.setItem(windowKey(gk(flag)), '1')
+    } catch {}
+  }
+  try {
+    let saved = JSON.parse(readWindowKey(key) ?? 'null')
+    if (!valid(saved) && mode !== 'trader') {
+      saved = sharedOwnLayout(mode)
+      if (saved) {
+        store(saved)
+        // the one-time steps already ran on it (a panel removed since stays removed)
+        for (const f of [MAP_TREE_KEY, MAP_GEAR_KEY, MAP_DEC10_KEY]) {
+          if (readStr(f) === '1') try { localStorage.setItem(windowKey(gk(f)), '1') } catch {}
+        }
+      }
+    }
     if (valid(saved)) {
       normalise(saved)
-      if (mode === 'mapping' && readStr(MAP_TREE_KEY) !== '1') {
+      if (mode === 'mapping' && readStr(gk(MAP_TREE_KEY)) !== '1') {
         addTreeMapOnce(saved)
         normalise(saved)
-        try {
-          localStorage.setItem(windowKey(MAP_KEY), JSON.stringify(saved))
-          localStorage.setItem(windowKey(MAP_TREE_KEY), '1')
-        } catch {}
+        store(saved, MAP_TREE_KEY)
+      }
+      if (mode === 'mapping' && readStr(gk(MAP_GEAR_KEY)) !== '1') {
+        addGearOnce(saved)
+        normalise(saved)
+        store(saved, MAP_GEAR_KEY)
+      }
+      // an untouched old ready-made Mapping layout moves once to the current one
+      if (mode === 'mapping' && readStr(gk(MAP_DEC10_KEY)) !== '1') {
+        const moved = isOldMappingDefault(saved) ? defaultMappingLayout() : saved
+        store(moved, MAP_DEC10_KEY)
+        return moved
       }
       return saved
     }
   } catch {}
-  return mode === 'mapping' ? defaultMappingLayout() : defaultLayout()
+  return defaultFor(mode)
 }
 
-let shownMode: LayoutMode = layoutMode()
+let shownMode: LayoutSlot = layoutMode()
 export const layout = ref<AllLayout>(load(shownMode))
 
 export function saveLayout () {
-  try { localStorage.setItem(windowKey(shownMode === 'mapping' ? MAP_KEY : KEY), JSON.stringify(layout.value)) } catch {}
+  try { localStorage.setItem(windowKey(slotKey(shownMode)), JSON.stringify(layout.value)) } catch {}
 }
 
+// game switched (PoE1 ↔ PoE2): that game's Auto phase and layout
+watch(game, () => {
+  phase.value = readPhase()
+  shownMode = layoutMode()
+  layout.value = load(shownMode)
+})
+
 // Edit layout → Layout: put a ready-made layout in place of the one shown (the
-// Levelling or Mapping slot, whichever is showing)
+// Levelling, Mapping or Trader slot, whichever is showing)
 export function applyPreset (preset: PresetId) {
   layout.value = presetLayout(preset, game())
   saveLayout()
 }
 
 export function resetLayout () {
-  layout.value = shownMode === 'mapping' ? defaultMappingLayout() : defaultLayout()
+  layout.value = defaultFor(shownMode)
   saveLayout()
 }
 
@@ -117,7 +177,7 @@ export function setLayoutPref (p: LayoutPref) {
 function setPhase (p: LayoutMode) {
   if (phase.value === p) return
   phase.value = p
-  try { localStorage.setItem(windowKey(PHASE_KEY), p) } catch {}
+  try { localStorage.setItem(windowKey(gk(PHASE_KEY)), p) } catch {}
   showMode()
 }
 
@@ -130,7 +190,9 @@ export function useLayoutPhase () {
   check()
   const onStorage = (e: StorageEvent) => { if (e.key === gameKey(PLAY_SESSION_KEY)) check() }
   window.addEventListener('storage', onStorage)
-  return () => window.removeEventListener('storage', onStorage)
+  // game switched: follow that game's last zone
+  const stop = watch(game, check)
+  return () => { window.removeEventListener('storage', onStorage); stop() }
 }
 
 export const panelDef = allPanelDef

@@ -32,21 +32,23 @@
 </template>
 
 <script lang="ts">
+import { SETTINGS_SPEC } from '../overlay/widget-specs'
 import { defineComponent, shallowRef, computed, Component, PropType, nextTick, inject, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig, updateConfig, saveConfig, pushHostConfig, Config } from '@/web/Config'
 import { Host } from '@/web/background/IPC'
-import type { Widget, WidgetManager, WidgetSpec } from '@/web/overlay/interfaces'
+import type { Widget, WidgetManager } from '@/web/overlay/interfaces'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import SettingsHotkeys from './hotkeys.vue'
-import SettingsPricecheck from '../price-check/settings-price-check.vue'
-import SettingsItemcheck from '../item-check/settings-item-check.vue'
-import SettingsMaps from '../map-check/settings-maps.vue'
+import SettingsGeneral from './general.vue'
+import SettingsPricecheck from './price-check-page.vue'
+import SettingsMaps from './map-mods-page.vue'
 import SettingsStashSearch from '../stash-search/stash-search-editor.vue'
 import SettingsItemSearch from '../item-search/settings-item-search.vue'
 import SettingsMenu from './SettingsMenu.vue'
-import { SETTINGS_GROUPS, SETTINGS_PAGES } from './settings-groups'
+import { SETTINGS_GROUPS, SETTINGS_PAGES, findSettingsPage, settingsPageShown } from './settings-groups'
 import { settingsPageRequest } from '../help/help-nav'
+import { applyGameSwitch } from '@ipc/game'
 
 function quit () {
   Host.sendEvent({
@@ -56,20 +58,7 @@ function quit () {
 }
 
 export default defineComponent({
-  widget: {
-    type: 'settings',
-    instances: 'single',
-    initInstance: () => {
-      return {
-        wmId: 0,
-        wmType: 'settings',
-        wmTitle: '{icon=fa-cog}',
-        wmWants: 'hide',
-        wmZorder: 'exclusive',
-        wmFlags: ['invisible-on-blur', 'ignore-ui-visibility']
-      }
-    }
-  } satisfies WidgetSpec,
+  widget: SETTINGS_SPEC,
   components: { AppTitleBar, SettingsMenu },
   props: {
     config: {
@@ -85,30 +74,41 @@ export default defineComponent({
       props.config.wmWants = 'hide'
     })
 
-    const selectedComponent = shallowRef<Component>(SettingsHotkeys)
+    // UI review 13 Dec 2026: opens on General (game, league, paths: the top of the
+    // menu), then on the page you last had open
+    const selectedComponent = shallowRef<Component>(lastPage)
     // Deathloom fork: a page asked for by id (About → Credits and licences)
     watch(settingsPageRequest, (id) => {
       if (!id) return
-      const page = SETTINGS_PAGES.find(p => p.id === id)
+      const page = findSettingsPage(id)
       if (!page) return
       settingsPageRequest.value = null
-      selectedComponent.value = page.component
+      // UI review 13 Dec 2026: a page for the other game (Map mods in PoE2) opens General instead
+      selectedComponent.value = settingsPageShown(page, AppConfig().game) ? page.component : SettingsGeneral
     })
 
     const configClone = shallowRef<Config | null>(null)
+    // review 12 Dec 2026: the game when Settings opened (an automatic switch while it's
+    // open must not be undone by Save)
+    let gameAtOpen: Config['game'] | undefined
     watch(() => props.config.wmWants, (wmWants) => {
       if (wmWants === 'show') {
         configClone.value = reactive(JSON.parse(JSON.stringify(AppConfig())))
+        gameAtOpen = AppConfig().game
+        // a page for the other game (switched since): back to General
+        const page = SETTINGS_PAGES.find(p => p.component === selectedComponent.value)
+        if (page && !settingsPageShown(page, gameAtOpen)) selectedComponent.value = SettingsGeneral
       } else {
         configClone.value = null
         if (selectedWmId.value != null) {
           selectedWmId.value = null
-          selectedComponent.value = SettingsHotkeys
+          selectedComponent.value = lastPage
         }
       }
     })
 
     const selectedWmId = shallowRef<number | null>(null)
+    watch(selectedComponent, (c) => { if (selectedWmId.value == null) lastPage = c })
     const configWidget = computed(() => configClone.value?.widgets.find(w => w.wmId === selectedWmId.value))
 
     watch(() => props.config.wmFlags, (wmFlags) => {
@@ -136,7 +136,10 @@ export default defineComponent({
     return {
       t,
       save () {
-        updateConfig(configClone.value!)
+        const clone = configClone.value!
+        const live = AppConfig().game
+        if (clone.gameMode === 'auto' && live !== gameAtOpen && clone.game === gameAtOpen) applyGameSwitch(clone, live)
+        updateConfig(clone)
         saveConfig()
         pushHostConfig()
 
@@ -161,16 +164,21 @@ function menuByType (type?: string) {
   switch (type) {
     case 'stash-search':
       return [[SettingsStashSearch]]
+    // review 12 Dec 2026: the item info keys are only in Hotkeys → Direct shortcuts now
+    // UI review 13 Dec 2026: Map mods is PoE1 only
     case 'item-check':
-      return [[SettingsItemcheck, SettingsMaps]]
+      return AppConfig().game === 'poe2' ? [[SettingsHotkeys]] : [[SettingsHotkeys, SettingsMaps]]
     case 'price-check':
       return [[SettingsPricecheck]]
     case 'item-search':
       return [[SettingsItemSearch]]
     default:
-      return SETTINGS_GROUPS.map(g => g.pages.map(p => p.component))
+      return SETTINGS_GROUPS.map(g => g.pages.filter(p => settingsPageShown(p, AppConfig().game)).map(p => p.component))
   }
 }
+
+// the page Settings opens on (kept while the app runs)
+let lastPage: Component = SettingsGeneral
 
 function flatJoin<T, J> (arr: T[][], joinEl: () => J) {
   const out: Array<T | J> = []

@@ -4,9 +4,10 @@ import { Host } from '@/web/background/IPC'
 import { useLeagues } from './Leagues'
 import { AppConfig } from '@/web/Config'
 import { onPriceTick } from './price-tick'
-import { staleAtOf, oldest, setStaleAt, nextUpdateBase } from './price-staleness'
+import { staleAtOf, setStaleAt, nextUpdateBase } from './price-staleness'
 import { uniquePriceFile } from './pob-unique-prices'
-import { NINJA_CATEGORIES, ninjaListPath, toDbEntry, coreRate, toListings, exaltedLine, ninjaLeagueSlug, type PriceDbEntry } from '@/poe2/web/background/ninja-poe2'
+import { toListings, exaltedLine, ninjaLeagueSlug } from '@/poe2/web/background/ninja-poe2'
+import { poe2NinjaLists } from '@/poe2/web/background/poe2-ninja-share'
 
 interface NinjaDenseInfo {
   chaos: number
@@ -53,6 +54,9 @@ export const usePoeninja = createGlobalState(() => {
   let PRICES_DB: PriceDatabase = []
   let lastUpdateTime = 0
   let downloadController: AbortController | undefined
+  // a download still running after this long is replaced by the next ask
+  let downloadStartedAt = 0
+  const STUCK_DOWNLOAD_MS = 120_000
   let lastInterestTime = 0
   // Deathloom fork (audit 3 Dec): open panels that show prices hold them fresh
   // (the 4 min loop below keeps loading while any are held) instead of each
@@ -70,13 +74,19 @@ export const usePoeninja = createGlobalState(() => {
       (Date.now() - lastUpdateTime) < UPDATE_INTERVAL_MS ||
       ((Date.now() - lastInterestTime) > INTEREST_SPAN_MS && !holders)
     )) return
-    if (downloadController) downloadController.abort()
+    // Deathloom fork (12 Dec 2026): one download at a time. Aborting the running one on every
+    // call let its finally clear isLoading while the new one ran; panels that hide while
+    // loading then re-mounted, asked again and looped (overlay out of memory at start, PoE2).
+    if (downloadController && !force && Date.now() - downloadStartedAt < STUCK_DOWNLOAD_MS) return
+    downloadController?.abort()
+    const controller = new AbortController()
+    downloadController = controller
+    downloadStartedAt = Date.now()
 
     try {
       isLoading.value = true
-      downloadController = new AbortController()
       const response = await Host.proxy(`poe.ninja/poe1/api/economy/current/dense/overviews?league=${league.id}&language=en`, {
-        signal: downloadController.signal
+        signal: controller.signal
       })
       const jsonBlob = await response.text()
       // Deathloom fork (N17): an old copy (poe.ninja down) is used, and retried sooner
@@ -92,48 +102,42 @@ export const usePoeninja = createGlobalState(() => {
       setStaleAt(staleAt)
       lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
       sendPobPrices('poe1', league.id)
+    } catch (e) {
+      // failed (not replaced): ask again in RETRY_INTERVAL_MS, not on every panel's next ask
+      if ((e as Error)?.name !== 'AbortError') lastUpdateTime = nextUpdateBase(Date.now(), 0, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
+      throw e
     } finally {
-      isLoading.value = false
+      if (downloadController === controller) { downloadController = undefined; isLoading.value = false }
     }
   }
 
   // Deathloom fork (PoE2 parity P2): PoE2 lists for the Market tools. Same public
-  // poe.ninja lists the PoE2 price check loads (main caches them for both), turned
-  // into one flat list in exalted; xchgRate = exalted per divine.
+  // poe.ninja lists the PoE2 price check uses (one shared copy per window since
+  // review item 9), turned into one flat list in exalted; xchgRate = exalted per divine.
   let POE2_ITEMS: NinjaListing[] = []
   async function loadPoe2 (leagueId: string, force: boolean) {
     if (!force && (
       (Date.now() - lastUpdateTime) < UPDATE_INTERVAL_MS ||
       ((Date.now() - lastInterestTime) > INTEREST_SPAN_MS && !holders)
     )) return
-    if (downloadController) downloadController.abort()
+    // one download at a time (see load)
+    if (downloadController && !force && Date.now() - downloadStartedAt < STUCK_DOWNLOAD_MS) return
+    downloadController?.abort()
+    const controller = new AbortController()
+    downloadController = controller
+    downloadStartedAt = Date.now()
     try {
       isLoading.value = true
-      downloadController = new AbortController()
-      const signal = downloadController.signal
-      const lists: Array<{ category: typeof NINJA_CATEGORIES[number], entry: PriceDbEntry | null }> = []
-      let rate: number | undefined
-      let staleAt: number | null = null
-      for (const category of NINJA_CATEGORIES) {
-        let json: unknown
-        try {
-          const response = await Host.proxy(ninjaListPath(category, leagueId), { signal })
-          if (!response.ok) throw new Error(`poe.ninja ${category.type}: ${response.status}`)
-          staleAt = oldest(staleAt, staleAtOf(response))
-          json = await response.json()
-        } catch (e) {
-          if ((e as Error)?.name === 'AbortError' || category.type === 'Currency') throw e
-          console.warn('[prices poe2]', e)
-          continue
-        }
-        rate ??= coreRate(json, 'exalted')
-        lists.push({ category, entry: toDbEntry(category, json) })
-      }
+      // Deathloom fork (review item 9): the same lists (one download + parse per
+      // window) the PoE2 price check uses, see poe2/web/background/ninja-poe2-lists.ts
+      const snap = await poe2NinjaLists.get(leagueId, controller.signal)
+      const rate = snap.rates.exalted
       if (!rate) throw new Error('poe.ninja: no PoE2 exalted rate')
-      const exLine = exaltedLine(lists.find(l => l.category.type === 'Currency')?.entry ?? null)
+      const staleAt = snap.staleAt
+      const exLine = exaltedLine(snap.lists.find(l => l.category.type === 'Currency')?.entry ?? null)
       const slug = ninjaLeagueSlug(leagueId)
       const out: NinjaListing[] = []
-      for (const { category, entry } of lists) {
+      for (const { category, entry } of snap.lists) {
         for (const it of toListings(category, entry, rate, exLine)) {
           out.push({ ...it, url: `https://poe.ninja/poe2/economy/${slug}/${it.category}/${it.detailsId}` })
         }
@@ -144,10 +148,15 @@ export const usePoeninja = createGlobalState(() => {
       xchgRate.value = rate
       dbVersion.value++
       setStaleAt(staleAt)
-      lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
+      // from when the shared lists were downloaded (the price check may have done it)
+      lastUpdateTime = nextUpdateBase(snap.at, staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
       sendPobPrices('poe2', leagueId)
+    } catch (e) {
+      // failed (not replaced): ask again in RETRY_INTERVAL_MS, not on every panel's next ask
+      if ((e as Error)?.name !== 'AbortError') lastUpdateTime = nextUpdateBase(Date.now(), 0, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS)
+      throw e
     } finally {
-      isLoading.value = false
+      if (downloadController === controller) { downloadController = undefined; isLoading.value = false }
     }
   }
 
@@ -293,7 +302,8 @@ export const usePoeninja = createGlobalState(() => {
     allItems,
     dbVersion: readonly(dbVersion),
     isLoading: readonly(isLoading),
-    initialLoading: () => isLoading.value && !PRICES_DB.length
+    // PoE2 keeps its prices in POE2_ITEMS (PRICES_DB stays empty)
+    initialLoading: () => isLoading.value && !(AppConfig().game === 'poe2' ? POE2_ITEMS.length : PRICES_DB.length)
   }
 })
 

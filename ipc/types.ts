@@ -58,6 +58,7 @@ export interface PobHudConfig {
   opaque: boolean
   // Deathloom fork (idea 16 step 2, test): all pinned panels in one see-through
   // window over the game instead of one window each. Off/absent = one window each.
+  // On in new settings (review item 8); saved settings without it stay off.
   sharedWindow?: boolean
   // 30-100
   opacity: number
@@ -114,6 +115,8 @@ export interface PobConfig {
   boardPostKey?: string | null
   // W8: hotkey that copies the hovered item and shows which loot filter rule catches it
   lootFilterKey?: string | null
+  // backlog #30: hotkey that adds the hovered item to the value bag (none by default)
+  valueBagKey?: string | null
   // Deathloom fork (2 Dec 2026): shows / hides the passive tree over the game's tree (none by default)
   treeOverlayKey?: string | null
   // Old "Essence scan only" / "Map scan only" keys: only read once, to move them to scanKey (audit 3 Dec 2026)
@@ -128,10 +131,15 @@ export interface PobConfig {
   // W15 (3 Dec 2026): Switchboard. Modules turned off (ids in renderer settings/modules.ts):
   // their hotkeys aren't registered and their background checks stop. undefined = all on
   modulesOff?: string[]
-  // W15: hotkey that gives every click back to the game (undefined = Ctrl + Alt + Space, null = none)
+  // set once modulesOff was upgraded for the Levelling guide's own module (12 Dec 2026)
+  modulesV2?: boolean
+  // W15: hotkey that gives every click back to the game (undefined = Ctrl + Alt + X, null = none; was Ctrl + Alt + Space until 12 Dec 2026, which Claude's own hotkey uses)
   clicksBackKey?: string | null
   // 4 Dec 2026: Ctrl+K jump to anything (undefined = Ctrl + K, null = none)
   paletteKey?: string | null
+  // backlog #6 (11 Dec 2026): key held over the game for a card of every hotkey
+  // (a uiohook key name such as F1, no modifiers; undefined / null = off)
+  hotkeySheetKey?: string | null
   // Hotkeys that open market search / the friends' trade board in the overlay (none by default)
   marketSearchKey?: string | null
   boardKey?: string | null
@@ -277,6 +285,11 @@ export interface PobTreeMapLayout {
   groups: Record<string, [number, number]>
   links: Array<[number, number]>
   orbitRadii: number[]
+  // Deathloom fork (Gerhard 11 Dec 2026): PoE2 links that curve, as GGG's
+  // export gives them: [from, to, arc centre x, arc centre y]
+  arcs?: Array<[number, number, number, number]>
+  // PoE2 tree: bigger nodes, no group discs (drawn like the game's tree)
+  game?: 'poe2'
 }
 // Deathloom fork: levelling planner ("Next" tab of the Orbhoarder window)
 export interface PobPlanNode {
@@ -338,6 +351,9 @@ export interface PobTreeAlloc {
   clusterNodes: number
   // Deathloom fork: jewels socketed in the tree (read from the build file by main)
   jewels?: PobTreeJewel[]
+  // Deathloom fork (backlog #36, PoE2): passives that only work with weapon set 1 / 2
+  // (read from the build file by main); the rest of the points work with both
+  weaponSets?: { set1: number[], set2: number[] }
   points: number
   ascendancyPoints: number
   className?: string
@@ -450,6 +466,8 @@ export interface PobBuildSummary {
   tree: { version?: string, nodes: number[], masteries: Record<string, string>, title?: string, classId?: number, ascendClassId?: number }
   // Deathloom fork: which sets were read (titles as PoB shows them)
   sets?: { spec?: string, itemSet?: string, skillSet?: string }
+  // Deathloom fork (backlog #14): Configuration tab "Resistance penalty" (absent: PoB's default, -60)
+  resPenalty?: number
 }
 
 // Deathloom fork: read these sets instead of the build's active ones (PoB ids)
@@ -547,6 +565,7 @@ export type IpcEvent =
   IpcClientIsActive |
   IpcLogEntry |
   IpcHostConfig |
+  IpcHotkeySheet |
   IpcWidgetAction |
   IpcItemText |
   IpcOcrText |
@@ -591,6 +610,8 @@ export type IpcEvent =
   IpcPobTimelessResult |
   IpcPobRunesRequest |
   IpcPobRunesResult |
+  IpcPobSupportsRequest |
+  IpcPobSupportsResult |
   IpcPobCraftRequest |
   IpcPobCraftResult |
   IpcPobSyncRequest |
@@ -750,13 +771,21 @@ type IpcUserReportResult =
 export interface HealthItem { name: string, ok: boolean, warn?: boolean, detail: string }
 export interface RemoteInfo { enabled: boolean, listening: boolean, urls: string[] }
 
+// Deathloom fork (backlog #6): the hotkey card's key is held / let go
+type IpcHotkeySheet =
+  Event<'MAIN->CLIENT::hotkey-sheet', { show: boolean }>
+
 type IpcToolsRequest =
   Event<'CLIENT->MAIN::tools', {
     requestId: number
-    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open'
+    op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open' |
+      // backlog #44: copies made before each update
+      'snapshot-save' | 'snapshot-list' | 'snapshot-open'
     enabled?: boolean
-    // backup-save: the backup file's text
+    // backup-save / snapshot-save: the backup file's text; snapshot-open: the copy's name
     text?: string
+    // snapshot-save: the version being installed
+    version?: string
   }>
 
 type IpcToolsResult =
@@ -768,6 +797,8 @@ type IpcToolsResult =
     backup?: { ok: boolean, path?: string, text?: string, error?: string }
     // log-info / log-open: the error log file
     logPath?: string
+    // snapshot-list (newest first)
+    snapshots?: Array<{ name: string, version: string, at: number }>
   }>
 
 // Deathloom fork (Q10): loot filter add-on (Market → Shopping ⋯). Main lists the .filter
@@ -987,6 +1018,8 @@ type IpcUserAction =
     // on the Import tab (PoB fork with --orbhoarder-import; else just opens PoB)
     action: 'open-pob'
     build?: string
+    // which game's PoB (Settings opens either one); default: the game being played
+    game?: 'poe1' | 'poe2'
   } | {
     action: 'stash-search'
     text: string
@@ -1098,6 +1131,9 @@ type IpcPobDefaultsResult =
     pobDir: string
     buildsDir: string
     player: string
+    // Path of Building (PoE2): its folder, the build folder it saves to and your folder
+    // from PoE2 build sharing ('' = not set up yet). Not settings: they come from PoB (PoE2).
+    poe2: { pobDir: string, buildsDir: string, player: string }
   }>
 
 // Deathloom fork: first-run setup guide. What Orbhoarder finds by itself
@@ -1168,8 +1204,14 @@ export interface Pob2State {
 type IpcPob2Request =
   Event<'CLIENT->MAIN::pob2', {
     // status: just send the state; open: open the window (downloads it first if needed);
-    // import: open it with a pasted build link (or put a PoB code on the clipboard)
-    op: 'status' | 'open' | 'import'
+    // import: open it with a pasted build link (or put a PoB code on the clipboard);
+    // importFile: main asks for an in-game Build Planner file (.build / Mobalytics .zip),
+    // saves it as a PoB-PoE2 build and opens it (the path never comes from the page);
+    // exportFile: main asks for a PoB-PoE2 build and saves it as Build Planner files in
+    // PoE2's BuildPlanner folder (Documents\My Games\Path of Exile 2\BuildPlanner);
+    // exportBuild: the same for a build from the build list (text = its path relative to the
+    // player folder; main checks it is inside that folder), no dialog
+    op: 'status' | 'open' | 'import' | 'importFile' | 'exportFile' | 'exportBuild'
     text?: string
   }>
 
@@ -1229,6 +1271,8 @@ export interface PobSyncState {
   // Deathloom fork (PoE2 wave 5): PoE2 builds lying loose in PoB-PoE2's build folder
   // (Push uploads only your player folder); undefined outside PoE2 / without a player
   loose?: number
+  // Deathloom fork: which sign-in build sharing uses; available = the Discord login service is set up
+  login?: { mode: 'github' | 'discord', available: boolean }
 }
 
 // Deathloom fork (Q22): a friend's build a Pull changed (old copy kept by main)
@@ -1244,7 +1288,9 @@ export interface PullChange {
 
 type IpcPobSyncRequest =
   Event<'CLIENT->MAIN::pob-sync', {
-    op: 'status' | 'signIn' | 'cancelSignIn' | 'signOut' | 'pull' | 'push' | 'syncNow' | 'configure' | 'clearChanges' | 'shareLoose'
+    op: 'status' | 'signIn' | 'cancelSignIn' | 'signOut' | 'pull' | 'push' | 'syncNow' | 'configure' | 'clearChanges' | 'shareLoose' | 'setLogin'
+    // setLogin: sign in with Discord (Orbhoarder login service) or GitHub
+    login?: 'github' | 'discord'
     // configure
     player?: string
     autoSync?: boolean
@@ -1295,7 +1341,7 @@ export interface AtlasFilesState {
 // player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
 export interface GroupFile {
   player: string
-  kind: 'race' | 'shopping' | 'goals'
+  kind: 'race' | 'shopping' | 'goals' | 'status' | 'week'
   data: Record<string, unknown>
   at: number
   own: boolean
@@ -1310,7 +1356,7 @@ export interface GroupFilesState {
 type IpcGroupFilesRequest =
   Event<'CLIENT->MAIN::group-files', {
     op: 'list' | 'write' | 'remove'
-    kind?: 'race' | 'shopping' | 'goals'
+    kind?: 'race' | 'shopping' | 'goals' | 'status' | 'week'
     data?: Record<string, unknown>
   }>
 type IpcGroupFilesState =
@@ -1372,6 +1418,8 @@ export interface BuildMapProfile {
   ascendancy?: string
   // allocated passive node ids (PoB tree ids, capped)
   treeNodes?: number[]
+  // Deathloom fork (backlog #14): the stats' resistance penalty (absent: PoB's default, -60)
+  resPenalty?: number
 }
 type IpcBuildNotesRequest =
   Event<'CLIENT->MAIN::build-notes', {
@@ -1751,6 +1799,42 @@ type IpcPobRunesResult =
     result?: PobRunesReply
   }>
 
+// Deathloom fork (#35, 12 Dec 2026): PoE2 best support gems. Path of Building tries each
+// support gem that fits a skill group (the main one by default) for one calculation and
+// returns the ones that raise the skill's DPS (minion DPS for minion builds), best first.
+export interface PobSupportOption {
+  name: string
+  lineage?: boolean
+  // already socketed in another group (a character can use one copy of each support)
+  usedElsewhere?: boolean
+  old: number
+  new: number
+  pct?: number
+  summary: PobImpactCompare['summary']
+}
+export interface PobSupportsReply {
+  group: number
+  skill?: string
+  stat: 'CombinedDPS' | 'MinionDPS'
+  base: number
+  tried: number
+  options: PobSupportOption[]
+}
+
+type IpcPobSupportsRequest =
+  Event<'CLIENT->MAIN::pob-supports', {
+    requestId: number
+    group?: number
+  }>
+
+type IpcPobSupportsResult =
+  Event<'MAIN->CLIENT::pob-supports', {
+    requestId: number
+    ok: boolean
+    error?: string
+    result?: PobSupportsReply
+  }>
+
 // Deathloom fork (16 Nov 2026): crafting simulator (mod pool from PoB's data)
 export interface CraftBase {
   name: string
@@ -1776,6 +1860,8 @@ export interface CraftEssence {
   type: 'Prefix' | 'Suffix'
   group: string
   text: string[]
+  // PoE2: Perfect essences go on a rare and remove a random mod first
+  perfect?: boolean
 }
 export interface CraftPool {
   base: string
@@ -1785,6 +1871,10 @@ export interface CraftPool {
   maxAffixes: number
   mods: CraftMod[]
   essences: CraftEssence[]
+  // PoE2 (13 Dec 2026): the desecrated mods an Abyssal bone can add, and which bone
+  game?: 'poe2'
+  desecrated?: CraftMod[]
+  bone?: string
 }
 
 type IpcPobCraftRequest =
@@ -1952,7 +2042,7 @@ type IpcHealthWarning =
   Event<'MAIN->CLIENT::health-warning', { k: HealthKind, text: string, fix: string }>
 
 // Deathloom fork (problem dot, 4 Dec 2026): what is wrong right now (main/src/problems.ts)
-export type ProblemKey = 'prices' | 'scan' | 'pob' | 'errors'
+export type ProblemKey = 'prices' | 'scan' | 'pob' | 'errors' | 'game' | 'hotkeys'
 export interface Problem {
   key: ProblemKey
   // only about this game (shown only while it is played); none: both
@@ -1964,6 +2054,8 @@ export interface Problem {
   text: string
   // what to do about it
   fix?: string
+  // hotkeys: the keys another program holds (Settings marks them)
+  keys?: string[]
 }
 
 type IpcProblemsRequest =

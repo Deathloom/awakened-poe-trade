@@ -520,3 +520,21 @@ test('wave 3: Abyss both games, Delve fossils, Incursion vial upgrades, Strongbo
   assert.equal(s.find(r => r.id === 'card:The Risk').rewardValue, 4)
   assert.equal(s.find(r => r.id === 'box:unique').profit, null)
 })
+
+test('poe2 wave 4: socketables, unique tablets and relics come from poe.ninja lists', () => {
+  const ids = cv.CONTENT_TABLES.poe2.map(d => d.id)
+  for (const id of ['socketables', 'tablets', 'sekhemas']) assert.ok(ids.includes(id), id)
+  assert.ok(!cv.CONTENT_TABLES.poe1.some(d => d.id === 'socketables'))
+  const items = [
+    { ns: 'ITEM', name: 'Greater Iron Rune', chaos: 3, type: 'Runes' },
+    { ns: 'ITEM', name: 'Soul Core of Tacati', chaos: 40, type: 'SoulCores' },
+    { ns: 'ITEM', name: 'Idol of Uldurn', chaos: 12, type: 'Idols' },
+    { ns: 'ITEM', name: 'Exalted Orb', chaos: 1, type: 'Currency' }
+  ]
+  const def = cv.CONTENT_TABLES.poe2.find(d => d.id === 'socketables')
+  const rows = cv.sortContentRows(cv.valueRows(def, items), 'profit')
+  assert.deepEqual(rows.map(r => r.label), ['Soul Core of Tacati', 'Idol of Uldurn', 'Greater Iron Rune'])
+  assert.deepEqual(rows.map(r => r.tier), ['Soul Core', 'Idol', 'Rune'])
+  const relics = cv.valueRows(cv.CONTENT_TABLES.poe2.find(d => d.id === 'sekhemas'), [{ ns: 'UNIQUE', name: 'The Last Flame', chaos: 90, type: 'UniqueSanctumRelics' }])
+  assert.equal(relics[0].profit, 90)
+})

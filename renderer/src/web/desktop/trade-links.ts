@@ -19,6 +19,16 @@ export function tradeSitePages (game: 'poe1' | 'poe2', league: string): { root: 
     : { root: `${base}/trade`, search: `${base}/trade/search/${l}`, exchange: `${base}/trade/exchange/${l}` }
 }
 
+// Deathloom fork (11 Dec 2026): trade search by item type only (Market → Shopping gem rows),
+// online, cheapest first, on the trade site of the game being played. PoE1 keeps its
+// realm's host (getTradeEndpoint); PoE2's trade2 lives on www.pathofexile.com.
+export function tradeTypeSearchUrl (game: 'poe1' | 'poe2', league: string, type: string, poe1Host = 'www.pathofexile.com'): string {
+  const query = { query: { status: { option: 'online' }, type, stats: [{ type: 'and', filters: [] }] }, sort: { price: 'asc' } }
+  return game === 'poe2'
+    ? `${tradeSitePages('poe2', league).search}?q=${encodeURIComponent(JSON.stringify(query))}`
+    : `https://${poe1Host}/trade/search/${league}?q=${JSON.stringify(query)}`
+}
+
 // which game a trade site page belongs to (undefined: not a trade page)
 export function tradeSiteGame (url: string): 'poe1' | 'poe2' | undefined {
   if (!isTradeSitePage(url)) return undefined

@@ -3,21 +3,21 @@
   <div class="widget-default-style flex flex-col text-gray-200 leading-tight"
     :style="desktop ? { width: '100%', height: '100%' } : hud ? { width: 'var(--hud-w, 26rem)', maxHeight: 'var(--hud-h, 40rem)' } : { width: '26rem', maxHeight: '85vh' }">
     <div class="flex items-center gap-x-2 px-2 py-1 bg-gray-900 rounded-t shrink-0">
-      <span class="text-gray-500 shrink-0"><i class="fas fa-hammer mr-1" />Build</span>
+      <span class="text-gray-500 shrink-0 flex items-center gap-1"><i class="fas fa-hammer" />Build<GameTag :game="poe2 ? 'poe2' : 'poe1'" /></span>
       <div class="flex gap-px text-sm shrink-0">
         <button v-for="t of tabs" :key="t.key" class="px-2 rounded"
           :class="tab === t.key ? 'bg-gray-700 text-gray-100' : 'text-gray-500 hover:text-gray-200'"
           @click="setTab(t.key)">{{ t.label }}</button>
       </div>
-      <span v-if="build" class="text-gray-400 truncate text-sm" :title="buildTitle">{{ buildTitle }}</span>
+      <button v-if="build" type="button" class="text-gray-400 hover:text-gray-200 truncate text-sm text-left min-w-0" :title="`${buildTitle} (click: pick build and loadout)`" @click="togglePicker">{{ buildTitle }}</button>
       <!-- Deathloom fork (19 Nov, calmer UI): one labelled button + one menu instead of 8 loose icons -->
       <div class="ml-auto flex items-center gap-x-1 shrink-0">
-        <button class="ui-btn" :class="{ 'ui-btn-on': showPicker }" title="Pick the build and loadout" @click="showPicker = !showPicker">
-          <i class="fas fa-exchange-alt" />Build</button>
+        <button class="ui-btn" :class="{ 'ui-btn-on': showPicker }" title="Switch to another build, loadout or tree" @click="togglePicker">
+          <i class="fas fa-exchange-alt" />Switch build</button>
         <!-- wave R4: import / get a build, always one click away -->
-        <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showImport }" title="Import a build or get one from a build site" @click="showImport = !showImport">
+        <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showImport }" title="Import a build or get one from a build site" aria-label="Import a build or get one from a build site" @click="showImport = !showImport">
           <i class="fas fa-file-import" /></button>
-        <button v-if="tab === 'gear'" class="ui-btn ui-btn-quiet" :disabled="loading" title="Reload from Path of Building" @click="request">
+        <button v-if="tab === 'gear'" class="ui-btn ui-btn-quiet" :disabled="loading" title="Reload from Path of Building" aria-label="Reload from Path of Building" @click="request">
           <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
         <ui-menu :items="headerMenu" align-right title="More: import, sync, compare, stages, edit, manage" />
       </div>
@@ -27,8 +27,8 @@
     <build-sync v-if="showSync" class="shrink-0 border-b border-gray-700" :hud="hud" @synced="pickerRef?.request()" />
     <build-import v-if="showImport && !poe2" class="shrink-0 border-b border-gray-700" :hud="hud"
       @imported="pickerRef?.request()" />
-    <!-- Deathloom fork (PoE2 wave P4): PoE2 builds are made / imported in PoB-PoE2 -->
-    <pob2-lite v-if="showImport && poe2" class="shrink-0 border-b border-gray-700" />
+    <!-- Deathloom fork (PoE2 wave P4): PoE2 builds are made / imported in PoB-PoE2; same box as PoE1's -->
+    <pob2-import v-if="showImport && poe2" class="shrink-0 border-b border-gray-700" :hud="hud" />
     <get-a-build v-if="showImport" compact class="shrink-0 px-2 py-1 bg-gray-800 border-b border-gray-700" />
     <loadout-editor v-if="desktop && showEdit" class="shrink-0 border-b border-gray-700" @changed="pickerRef?.request()" />
     <build-manager v-if="desktop && showManage" class="shrink-0 border-b border-gray-700" @changed="pickerRef?.request()" />
@@ -38,7 +38,7 @@
     <div v-if="filterReminder" class="shrink-0 px-2 py-1 text-xs text-gray-400 bg-gray-900 border-b border-gray-700">
       <i class="fas fa-filter mr-1" />Loot filter for {{ filterReminder.build }}: <span class="text-gray-200">{{ filterReminder.name }}</span>
       <button class="ml-1 text-blue-400 hover:underline" @click="setTab('notes')">Notes</button>
-      <button class="ui-btn ui-btn-quiet ml-1" title="Hide until the build changes" @click="hiddenFilterFor = notesState?.build ?? ''"><i class="fas fa-times" /></button>
+      <button class="ui-btn ui-btn-quiet ml-1" title="Hide until the build changes" aria-label="Hide until the build changes" @click="hiddenFilterFor = notesState?.build ?? ''"><i class="fas fa-times" /></button>
     </div>
     <pob-gems v-if="tab === 'gems'" ref="gemsRef" />
     <pob-tree v-else-if="tab === 'tree'" ref="treeRef" />
@@ -53,7 +53,7 @@
       <div class="flex items-center gap-x-2 px-1 pb-1 text-xs">
         <span class="text-gray-500">Tick the items you have.</span>
         <button class="ml-auto ui-btn ui-btn-quiet" @click="allMods = !allMods">{{ allMods ? 'Hide mods' : 'Show mods' }}</button>
-        <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showHelp }" title="What the buttons do" @click="toggleHelp"><i class="fas fa-question" /></button>
+        <button class="ui-btn ui-btn-quiet" :class="{ 'ui-btn-on': showHelp }" title="What the buttons do" aria-label="What the buttons do" @click="toggleHelp"><i class="fas fa-question" /></button>
       </div>
       <div v-if="showHelp" class="mx-1 mb-1 rounded bg-gray-900 px-2 py-1 text-xs text-gray-400">
         <b class="text-gray-300">Trade</b>: this item on the trade site (uniques: any copy) ·
@@ -148,7 +148,8 @@ import WickermanCard from './WickermanCard.vue'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import BuildSync from './BuildSync.vue'
 import BuildImport from './BuildImport.vue'
-import Pob2Lite from './Pob2Lite.vue'
+import Pob2Import from './Pob2Import.vue'
+import GameTag from '@/web/ui/GameTag.vue'
 import GetABuild from './GetABuild.vue'
 // Gems, Tree, Tree map and Compare load the first time they are shown (F4)
 import type PobGemsPanel from './PobGems.vue'
@@ -181,11 +182,21 @@ const opened = ref<Record<string, boolean>>({})
 const tradeError = ref<Record<string, string>>({})
 type Tab = 'gear' | 'gems' | 'tree' | 'map' | 'notes'
 const NOTES_TAB = { key: 'notes' as Tab, label: 'Notes' }
-const TABS: Array<{ key: Tab, label: string }> = [{ key: 'gear', label: 'Gear' }, { key: 'gems', label: 'Gems' }, { key: 'tree', label: 'Tree' }]
+const TABS: Array<{ key: Tab, label: string }> = [{ key: 'gear', label: 'Gear' }, { key: 'gems', label: 'Gems' }, { key: 'tree', label: 'Passives' }]
 // the whole tree drawn: only in the desktop window (room for it)
 const tabs = computed(() => props.desktop ? [...TABS, { key: 'map' as Tab, label: 'Tree map' }, NOTES_TAB] : [...TABS, NOTES_TAB])
 const tab = ref<Tab>('gear')
-const showPicker = ref(true)
+// Gerhard 11 Dec: the build / loadout / tree / character pickers fold away once
+// a build is showing (more room for gear and the tree); open while there is none.
+// The Build button (or the build name) opens them; your last choice is kept.
+// With no build showing they are always open (Pick a build…).
+const PICKER_KEY = 'deathloom.gear-picker-open.v1'
+const pickerPref = ref<boolean | null>((() => { try { const v = localStorage.getItem(PICKER_KEY); return v === null ? null : v === '1' } catch { return null } })())
+const showPicker = computed(() => !build.value || (pickerPref.value ?? false))
+function togglePicker () {
+  pickerPref.value = !showPicker.value
+  try { localStorage.setItem(PICKER_KEY, pickerPref.value ? '1' : '0') } catch {}
+}
 const showManage = ref(false)
 const showCompare = ref(false)
 const showSteps = ref(false)
@@ -197,8 +208,8 @@ const showHelp = ref((() => { try { return localStorage.getItem(HELP_KEY) !== '0
 function toggleHelp () { showHelp.value = !showHelp.value; try { localStorage.setItem(HELP_KEY, showHelp.value ? '1' : '0') } catch {} }
 // one menu with labels for everything that used to be a row of icons
 const headerMenu = computed<UiMenuItem[]>(() => [
-  { label: poe2.value ? 'Import a build (opens Path of Building PoE2)' : 'Import a build (PoB code or link)', icon: 'fas fa-file-import', checked: showImport.value, action: () => { showImport.value = !showImport.value } },
-  { label: 'Build sharing (GitHub sync)', icon: 'fas fa-cloud', checked: showSync.value, action: () => { showSync.value = !showSync.value } },
+  { label: 'Import a build (PoB code or link)', icon: 'fas fa-file-import', checked: showImport.value, action: () => { showImport.value = !showImport.value } },
+  { label: 'Build sharing (Discord or GitHub)', icon: 'fas fa-cloud', checked: showSync.value, action: () => { showSync.value = !showSync.value } },
   { divider: true },
   { label: 'What changes between stages', icon: 'fas fa-route', checked: showSteps.value, action: () => { showSteps.value = !showSteps.value } },
   ...(props.desktop
@@ -211,7 +222,7 @@ const headerMenu = computed<UiMenuItem[]>(() => [
     : [
         { divider: true },
         // Deathloom fork (overlay review 19 Nov): these need room, so they live in the Orbhoarder window
-        { label: 'Compare, edit loadouts, manage builds (Orbhoarder window)', icon: 'fas fa-external-link-alt', action: () => { Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'build' } }) } }
+        { label: 'Compare, edit loadouts, manage builds (Orbhoarder window)', icon: 'fas fa-external-link-alt', action: () => { Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'build/build' } }) } }
       ])
 ])
 const showSync = ref(false)
@@ -326,7 +337,7 @@ function rowMenu (item: PobGearItem): UiMenuItem[] {
   return [
     { label: 'Copy name for the in-game market', icon: 'far fa-copy', hint: `Copies '${item.searchText}': press / in game, then Ctrl+V`, action: () => copy(item.searchText, item.slot) },
     ...((item.rarity === 'Rare' || item.rarity === 'Magic') && !poe2.value
-      ? [{ label: 'Craft it', icon: 'fas fa-flask', hint: 'Craft tab with this base and mods, and a step-by-step plan', action: () => requestCraft(item) }]
+      ? [{ label: 'Craft it', icon: 'fas fa-flask', hint: 'Craft → Crafting simulator with this base and mods, and a step-by-step plan', action: () => requestCraft(item) }]
       : []),
     { label: 'Stash / vendor search (regex)', icon: 'fas fa-code', checked: regexSlot.value === item.slot, action: () => toggleRegex(item.slot) },
     { label: props.desktop ? 'Price check (opens over the game)' : 'Price check here', icon: 'fas fa-search-dollar', action: () => priceCheck(item, null) }

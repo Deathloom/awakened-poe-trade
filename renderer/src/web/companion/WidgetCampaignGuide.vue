@@ -6,27 +6,10 @@
 </template>
 
 <script lang="ts">
-import type { WidgetSpec } from '../overlay/interfaces'
-import type { Widget as WidgetT, Anchor } from '../overlay/widgets'
-
-export interface CampaignGuideWidget extends WidgetT {
-  anchor: Anchor
-}
+import { CAMPAIGN_GUIDE_SPEC, type CampaignGuideWidget } from '../overlay/widget-specs'
 
 export default {
-  widget: {
-    type: 'campaign-guide',
-    instances: 'single',
-    initInstance: (): CampaignGuideWidget => ({
-      wmId: 0,
-      wmType: 'campaign-guide',
-      wmTitle: '{icon=fa-route}',
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: ['invisible-on-blur'],
-      anchor: { pos: 'tl', x: 1, y: 30 }
-    })
-  } satisfies WidgetSpec
+  widget: CAMPAIGN_GUIDE_SPEC
 }</script>
 
 <script setup lang="ts">

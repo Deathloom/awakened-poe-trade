@@ -19,9 +19,13 @@
           <option v-for="b of folder.builds" :key="b.path" :value="b.path">{{ b.label }}</option>
         </optgroup>
       </select>
-      <button class="ui-btn ui-btn-quiet shrink-0" title="Reload builds and loadouts"
+      <button v-if="isPoe2 && list?.active" class="ui-btn ui-btn-quiet shrink-0"
+        title="Save this build as PoE2 Build Planner files (one per loadout), straight into PoE2's BuildPlanner folder" aria-label="Save this build as PoE2 Build Planner files (one per loadout), straight into PoE2's BuildPlanner folder"
+        :disabled="plannerBusy" @click="saveToPlanner()"><i class="fas fa-file-export" :class="{ 'fa-pulse': plannerBusy }" /></button>
+      <button class="ui-btn ui-btn-quiet shrink-0" title="Reload builds and loadouts" aria-label="Reload builds and loadouts"
         :disabled="busy" @click="request()"><i class="fas fa-sync-alt" :class="{ 'fa-spin': busy }" /></button>
     </div>
+    <div v-if="plannerNote" class="text-xs" :class="plannerError ? 'text-red-400' : 'text-gray-400'">{{ plannerNote }}</div>
     <div v-if="loadouts" class="flex items-center gap-x-2">
       <span class="text-gray-500 w-14 shrink-0">Loadout</span>
       <select class="flex-1 min-w-0 bg-gray-900 rounded px-1" :disabled="busy" :value="loadoutValue"
@@ -115,7 +119,29 @@ const listener = Host.onEvent('MAIN->CLIENT::pob-builds', (e) => {
 })
 // Played character changed: its remembered build may already be active now
 const characterListener = Host.onEvent('MAIN->CLIENT::pob-character', () => { request() })
-onUnmounted(() => { listener.abort(); characterListener.abort() })
+onUnmounted(() => { listener.abort(); characterListener.abort(); plannerListener.abort() })
+
+// Deathloom fork (13 Dec 2026): save the picked build as PoE2 Build Planner files, no dialog.
+// Main checks the path is inside the player folder; the result comes back as pob2-state.
+const isPoe2 = computed(() => AppConfig().game === 'poe2')
+const plannerBusy = ref(false)
+const plannerNote = ref('')
+const plannerError = ref(false)
+const plannerListener = Host.onEvent('MAIN->CLIENT::pob2-state', (e) => {
+  if (!plannerBusy.value) return
+  const text = e.error ?? e.message ?? ''
+  if (!text) return
+  plannerNote.value = text
+  plannerError.value = !!e.error
+  if (e.error || !text.endsWith('…')) plannerBusy.value = false
+})
+function saveToPlanner () {
+  if (!list.value?.active) return
+  plannerBusy.value = true
+  plannerError.value = false
+  plannerNote.value = 'Making Build Planner files…'
+  Host.sendEvent({ name: 'CLIENT->MAIN::pob2', payload: { op: 'exportBuild', text: list.value.active } })
+}
 
 function request (opts: { setActive?: string, setLoadout?: PobLoadoutChoice, setCharacter?: string, setPlayer?: string } = {}) {
   busy.value = true

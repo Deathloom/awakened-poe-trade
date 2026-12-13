@@ -127,6 +127,14 @@ export function parseBuildXml (xml: string, sel: PobSetSelection = {}): PobBuild
     if (items.length >= MAX_ITEMS) break
   }
 
+  // Deathloom fork (backlog #14): Configuration tab resistance penalty (active config set)
+  const configEl = block(xml, 'Config')
+  const cfgSets = blocks(configEl?.body ?? '', 'ConfigSet')
+  const cfgBody = cfgSets.length ? (cfgSets.find(c => c.attrs.id === configEl?.attrs.activeConfigSet) ?? cfgSets[0]).body : (configEl?.body ?? '')
+  const penaltyEl = blocks(cfgBody, 'Input').find(i => i.attrs.name === 'resistancePenalty')
+  const penalty = penaltyEl ? Number(penaltyEl.attrs.number) : NaN
+  const resPenalty = Number.isFinite(penalty) && penalty <= 0 && penalty >= -100 ? penalty : undefined
+
   return {
     className: b?.attrs.className || undefined,
     ascendancy: b?.attrs.ascendClassName && b.attrs.ascendClassName !== 'None' ? b.attrs.ascendClassName : undefined,
@@ -143,20 +151,21 @@ export function parseBuildXml (xml: string, sel: PobSetSelection = {}): PobBuild
       classId: spec?.attrs.classId != null ? Number(spec.attrs.classId) : undefined,
       ascendClassId: spec?.attrs.ascendClassId != null ? Number(spec.attrs.ascendClassId) : undefined
     },
+    ...(resPenalty != null ? { resPenalty } : {}),
     sets: { spec: spec?.attrs.title || undefined, itemSet: set?.attrs.title || undefined, skillSet: skillTitle }
   }
 }
 
-// Deathloom fork (Gerhard 1 Dec): jewels in the tree's sockets, for the tree map.
-// The spec is the one whose passives match allocIds best (the loadout the map
-// shows), else the active one. Jewels in sockets the spec hasn't taken are left out.
 const MAX_JEWELS = 40
-export function treeJewels (xml: string, allocIds?: number[]): PobTreeJewel[] {
+const idList = (s: string | undefined) => (s ?? '').split(',').map(n => Number(n)).filter(n => Number.isInteger(n) && n > 0)
+const specNodes = (sp: { attrs: Record<string, string> }) => new Set(idList(sp.attrs.nodes))
+
+// the build's passive tree (Spec) that the tree map shows: the active one, or with
+// allocIds (what PoB reports for the loadout picked) the one that matches them best
+function pickSpec (xml: string, allocIds?: number[]): { attrs: Record<string, string>, body: string } | null {
   const treeEl = block(xml, 'Tree')
   const specs = blocks(treeEl?.body ?? '', 'Spec')
-  if (!specs.length) return []
-  const specNodes = (sp: { attrs: Record<string, string> }) =>
-    new Set((sp.attrs.nodes ?? '').split(',').map(n => Number(n)).filter(n => Number.isInteger(n) && n > 0))
+  if (!specs.length) return null
   let spec = specs[(Number(treeEl?.attrs.activeSpec) || 1) - 1] ?? specs[0]
   if (allocIds?.length) {
     let best = -1
@@ -168,6 +177,28 @@ export function treeJewels (xml: string, allocIds?: number[]): PobTreeJewel[] {
       if (score > best || (score === best && sp === spec)) { best = score; spec = sp }
     }
   }
+  return spec
+}
+
+// Deathloom fork (backlog #36, PoE2): passives that only work with one weapon set.
+// PoB-PoE2 saves them as <WeaponSet1 nodes="…"/> and <WeaponSet2 …/> inside the Spec;
+// every other allocated passive works with both. Ids not in the Spec's nodes are dropped.
+export function treeWeaponSets (xml: string, allocIds?: number[]): { set1: number[], set2: number[] } {
+  const spec = pickSpec(xml, allocIds)
+  if (!spec) return { set1: [], set2: [] }
+  const taken = specNodes(spec)
+  const ids = (n: 1 | 2) => [...new Set(blocks(spec.body, `WeaponSet${n}`).flatMap(b => idList(b.attrs.nodes)))]
+    .filter(id => taken.has(id)).sort((a, b) => a - b)
+  const set1 = ids(1)
+  const one = new Set(set1)
+  return { set1, set2: ids(2).filter(id => !one.has(id)) }
+}
+
+// Deathloom fork (Gerhard 1 Dec): jewels in the tree's sockets, for the tree map.
+// Jewels in sockets the spec hasn't taken are left out.
+export function treeJewels (xml: string, allocIds?: number[]): PobTreeJewel[] {
+  const spec = pickSpec(xml, allocIds)
+  if (!spec) return []
   const taken = specNodes(spec)
   const itemText = new Map<string, string>()
   for (const it of blocks(block(xml, 'Items')?.body ?? '', 'Item')) {
@@ -225,7 +256,8 @@ export function buildMapProfile (sum: PobBuildSummary): BuildMapProfile {
     itemMods,
     className: sum.className?.slice(0, 40),
     ascendancy: sum.ascendancy?.slice(0, 40),
-    treeNodes: sum.tree.nodes.filter(n => Number.isInteger(n)).slice(0, MAX_PROFILE_NODES)
+    treeNodes: sum.tree.nodes.filter(n => Number.isInteger(n)).slice(0, MAX_PROFILE_NODES),
+    ...(sum.resPenalty != null ? { resPenalty: sum.resPenalty } : {})
   }
 }
 

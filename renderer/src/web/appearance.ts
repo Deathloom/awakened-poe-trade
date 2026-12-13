@@ -2,21 +2,30 @@
 // Tailwind's gray and blue colours, corner rounding and panel opacity are CSS
 // variables (tailwind.config.js); this file sets them for the chosen theme.
 // Gray = surfaces and text, blue = the accent colour.
+// Themes overhaul (Dec 2026): a theme set per game (themes/game-sets.ts), one theme
+// per league per game (themes/leagues.ts), and the older themes kept as "Classic".
+import type { Game } from '@ipc/game'
 import { decorAt, splitLayers } from './theme-decor'
+import { storageGame } from './game-storage'
+import type { Theme, ThemeGroup, ThemeTokens, UiFont } from './themes/types'
+import { GAME_SET_THEMES, type GameSetThemeId } from './themes/game-sets'
+import { LEAGUE_THEMES, LEAGUE_THEME_RECORDS, type LeagueTheme, type LeagueThemeId } from './themes/leagues'
 import './ui-shared.css'
 import './theme-decor.css'
 import './motion.css'
 
-export type ThemeId = 'hoard' | 'clean' | 'classic' | 'midnight' | 'ember' | 'abyss' | 'contrast' |
+export type { Theme, ThemeGroup, ThemeTokens, UiFont, LeagueTheme }
+export { LEAGUE_THEMES }
+
+// the older themes, kept unchanged under "Classic" in Settings → Appearance
+export type ClassicThemeId = 'hoard' | 'clean' | 'classic' | 'midnight' | 'ember' | 'abyss' | 'contrast' |
   // seasons and holidays (also picked by date in Seasonal mode)
   'summer' | 'autumn' | 'winter' | 'spring' |
   'halloween' | 'festive' | 'newyear' | 'easter' | 'valentine' |
   // fun
-  'goblin' | 'potato' | 'comic' | 'vendor' | 'mirror' |
-  // leagues: colour moods named after the league, nothing more
-  'covens'
-export type UiFont = 'poe-sc' | 'poe' | 'system'
-// fixed = the picked theme; seasonal = by today's date; league = by the league in Price check settings
+  'goblin' | 'potato' | 'comic' | 'vendor' | 'mirror'
+export type ThemeId = ClassicThemeId | GameSetThemeId | LeagueThemeId
+// fixed = the picked theme; seasonal = by today's date; league = by the league in Settings → General
 export type ThemeMode = 'fixed' | 'seasonal' | 'league'
 
 export interface AppearanceConfig {
@@ -59,11 +68,14 @@ export interface AppearanceConfig {
   cleanV1?: boolean
   // Deathloom fork (wave T, 1 Dec 2026): set once Hoard became the default
   hoardV1?: boolean
+  // Deathloom fork (themes overhaul, Dec 2026): set once "Match the current league" became the default
+  leagueV1?: boolean
 }
 
+// theme = the picked theme, also used in league mode when the league has no theme yet
 export const defaultAppearance = (): AppearanceConfig => ({
   theme: 'hoard',
-  themeMode: 'fixed',
+  themeMode: 'league',
   hemisphere: 'south',
   holidays: true,
   decorations: true,
@@ -83,51 +95,36 @@ export const defaultAppearance = (): AppearanceConfig => ({
   windowOpacity: 100
 })
 
-export type ThemeGroup = 'standard' | 'season' | 'holiday' | 'fun' | 'league'
-
-interface Theme {
-  name: string
-  group?: ThemeGroup
-  // used instead of the default font (Fontin Small Caps) / Normal corners, if those weren't changed
-  font?: UiFont
-  rounding?: number
-  // extra CSS class(es) on <html> for the theme's own style touches (theme-decor.css);
-  // space-separated, each becomes lg-style-<name> (Hoard builds on Clean: 'clean hoard')
-  style?: string
-  // theme tokens (wave T1): extra colours as CSS variables, see applyTokens
-  tokens?: ThemeTokens
-  // window background decoration: CSS gradients / inline SVG drawn by us (theme-decor.ts)
-  decor?: string
-  // gray 100..900
-  gray: string[]
-  // blue 100..900 for classic (exact upstream colours), else derived from accent
-  blue?: string[]
-  accent: string
-  // Orbhoarder window background
-  windowBg: string
-  // flat look: no glass panels or accent glow, whatever the glass setting says
-  flat?: boolean
-}
-
-// Deathloom fork (wave T1): one set of CSS variables every theme fills, so a
-// theme's look (frames, rules, studs, headings) is CSS that reads tokens, not
-// hard-coded colours. Unset = derived from the theme's accent / window colour.
-//   --t-line    frame lines and title rules (rgb triplet)
-//   --t-alt     second accent, e.g. Hoard's verdigris (rgb triplet)
-//   --t-glint   highlight on studs and price chips (rgb triplet)
-//   --t-ground  window ground (colour)
-//   --t-heading heading font (font-family list)
-export interface ThemeTokens {
-  line?: string
-  alt?: string
-  glint?: string
-  heading?: UiFont
+// One-time moves of saved looks to a newer default. Each only touches a look that is
+// still on the old default (that theme, picked, the theme's own accent); anyone who
+// picked something keeps it. Config.ts runs this for the look of each window.
+export function upgradeAppearance (saved: Partial<AppearanceConfig> | undefined): AppearanceConfig {
+  // a look saved before theme modes existed was a picked theme
+  const look: AppearanceConfig = { ...defaultAppearance(), ...(saved && saved.themeMode == null ? { themeMode: 'fixed' as const } : {}), ...saved }
+  // 16 Nov 2026: Classic → Clean
+  if (!look.cleanV1) {
+    if (look.theme === 'classic' && look.themeMode === 'fixed' && !look.accent) look.theme = 'clean'
+    look.cleanV1 = true
+  }
+  // 1 Dec 2026: Clean → Hoard
+  if (!look.hoardV1) {
+    if (look.theme === 'clean' && look.themeMode === 'fixed' && !look.accent) look.theme = 'hoard'
+    look.hoardV1 = true
+  }
+  // Dec 2026 themes overhaul: Hoard (picked) → Match the current league, with Hoard
+  // kept as the theme for leagues without one
+  if (!look.leagueV1) {
+    if (look.theme === 'hoard' && look.themeMode === 'fixed' && !look.accent) look.themeMode = 'league'
+    look.leagueV1 = true
+  }
+  return look
 }
 
 const CLASSIC_BLUE = ['#ebf8ff', '#bee3f8', '#90cdf4', '#63b3ed', '#4299e1', '#3182ce', '#2b6cb0', '#2c5282', '#2a4365']
 
-export const THEMES: Record<ThemeId, Theme> = {
-  // Deathloom fork (wave T2, 1 Dec 2026): Orbhoarder's own look and the default.
+const CLASSIC_THEMES: Record<ClassicThemeId, Theme> = {
+  // Deathloom fork (wave T2, 1 Dec 2026): Orbhoarder's own look (the picked theme by
+  // default, used in league mode when the league has no theme).
   // Dark ground with an olive undertone, antique gold for money, verdigris for
   // the goblin; thin gold frames with small coin studs in the corners and a gold
   // hairline under titles (theme-decor.css, lg-style-hoard). Own CSS/SVG only.
@@ -306,37 +303,64 @@ export const THEMES: Record<ThemeId, Theme> = {
     windowBg: '#120e05',
     style: 'mirror',
     decor: 'mirror'
-  },
-  // leagues (colour mood named after the league; no league art)
-  covens: {
-    name: 'Covens league (witchy purple and green)',
-    group: 'league',
-    gray: ['#f7f5fa', '#ebe6f2', '#d6cde5', '#b8aacd', '#9a8bb1', '#6c5f84', '#453c58', '#271f35', '#160f20'],
-    accent: '#7ddf64',
-    windowBg: '#0d0914',
-    decor: 'covens'
   }
 }
 
-export const THEME_GROUPS: Array<{ id: ThemeGroup, name: string }> = [
-  { id: 'standard', name: 'Standard' },
-  { id: 'season', name: 'Seasons' },
-  { id: 'holiday', name: 'Holidays' },
-  { id: 'fun', name: 'Just for fun' },
-  { id: 'league', name: 'Leagues' }
-]
+export const THEMES: Record<ThemeId, Theme> = { ...CLASSIC_THEMES, ...GAME_SET_THEMES, ...LEAGUE_THEME_RECORDS }
 
 export const themeGroup = (id: ThemeId): ThemeGroup => THEMES[id]?.group ?? 'standard'
+// which game a theme was made for; Classic themes are for both
+export const themeGame = (id: ThemeId): Game | 'both' => THEMES[id]?.game ?? 'both'
 
-// League id (Price check → League, e.g. "Covens", "Hardcore Covens", "SSF Covens") → theme.
-// To add a league: a colour-mood theme above plus one line here. No match → the picked theme.
-export const LEAGUE_THEMES: Array<{ match: RegExp, theme: ThemeId, league: string }> = [
-  { match: /\bcovens\b/i, theme: 'covens', league: 'Covens' }
-]
+export interface ThemeSection {
+  id: ThemeGroup
+  name: string
+  // GameTag shown on the section heading
+  game: Game | 'both'
+  // one of the older themes' groups, shown under "Classic themes"
+  classic: boolean
+  themes: ThemeId[]
+}
 
-export function leagueTheme (leagueId: string | undefined): ThemeId | null {
+const GAME_NAME: Record<Game, string> = { poe1: 'PoE1', poe2: 'PoE2' }
+
+// The picker's sections: the game being played first, then the other game's set,
+// league themes (this game's first, newest first), then the Classic groups.
+export function themeSections (game: Game): ThemeSection[] {
+  const ids = Object.keys(THEMES) as ThemeId[]
+  const inGroup = (g: ThemeGroup) => ids.filter(id => themeGroup(id) === g)
+  const other: Game = game === 'poe2' ? 'poe1' : 'poe2'
+  const leagues = [...LEAGUE_THEMES].reverse()
+  // each theme once (two league lines may share a theme); one not in LEAGUE_THEMES still shows, at the end
+  const leagueIds: ThemeId[] = [...new Set<ThemeId>([
+    ...leagues.filter(l => l.game === game).map(l => l.theme),
+    ...leagues.filter(l => l.game !== game).map(l => l.theme),
+    ...inGroup('league')
+  ])]
+  return [
+    { id: game, name: `${GAME_NAME[game]} themes`, game, classic: false, themes: inGroup(game) },
+    { id: other, name: `${GAME_NAME[other]} themes`, game: other, classic: false, themes: inGroup(other) },
+    { id: 'league', name: 'League themes', game: 'both', classic: false, themes: leagueIds },
+    { id: 'standard', name: 'Everyday', game: 'both', classic: true, themes: inGroup('standard') },
+    { id: 'season', name: 'Seasons', game: 'both', classic: true, themes: inGroup('season') },
+    { id: 'holiday', name: 'Holidays', game: 'both', classic: true, themes: inGroup('holiday') },
+    { id: 'fun', name: 'Just for fun', game: 'both', classic: true, themes: inGroup('fun') }
+  ]
+}
+
+// The theme for a league id (Settings → General → League, e.g. "Covens",
+// "Hardcore Covens", "SSF Covens") in the given game. Only that game's league
+// themes are looked at. To add a league: themes/leagues.ts. No match → null.
+export function leagueThemeEntry (leagueId: string | undefined, game: Game): LeagueTheme | null {
   if (!leagueId) return null
-  return LEAGUE_THEMES.find(l => l.match.test(leagueId))?.theme ?? null
+  return LEAGUE_THEMES.find(l => l.game === game && l.match.test(leagueId)) ?? null
+}
+export function leagueTheme (leagueId: string | undefined, game: Game): ThemeId | null {
+  return leagueThemeEntry(leagueId, game)?.theme ?? null
+}
+// the newest league theme of a game (its current league)
+export function currentLeagueTheme (game: Game): LeagueTheme | null {
+  return [...LEAGUE_THEMES].reverse().find(l => l.game === game) ?? null
 }
 
 // Easter Sunday (Gregorian calendar, anonymous algorithm)
@@ -392,7 +416,7 @@ export interface ActiveTheme {
   next?: { id: ThemeId, date: Date }
 }
 
-export function resolveTheme (cfg: Partial<AppearanceConfig> | undefined, leagueId?: string, now = new Date()): ActiveTheme {
+export function resolveTheme (cfg: Partial<AppearanceConfig> | undefined, leagueId?: string, game: Game = storageGame(), now = new Date()): ActiveTheme {
   const a = { ...defaultAppearance(), ...cfg }
   const picked: ThemeId = THEMES[a.theme] ? a.theme : defaultAppearance().theme
   if (a.themeMode === 'seasonal') {
@@ -407,15 +431,15 @@ export function resolveTheme (cfg: Partial<AppearanceConfig> | undefined, league
     return { id, why: `Seasonal: ${THEMES[id].name} (${kind})`, next }
   }
   if (a.themeMode === 'league') {
-    const id = leagueTheme(leagueId)
-    if (id) return { id, why: `League ${leagueId}: ${THEMES[id].name}` }
-    return { id: picked, why: `No theme for ${leagueId ? `league ${leagueId}` : 'the league'} yet, so your picked theme: ${THEMES[picked].name}` }
+    const entry = leagueThemeEntry(leagueId, game)
+    if (entry) return { id: entry.theme, why: `${GAME_NAME[game]} league ${leagueId}: ${THEMES[entry.theme].name}` }
+    return { id: picked, why: `No ${GAME_NAME[game]} theme for ${leagueId ? `league ${leagueId}` : 'the league'} yet, so your picked theme: ${THEMES[picked].name}` }
   }
   return { id: picked, why: THEMES[picked].name }
 }
 
 export const FONTS: Record<UiFont, { name: string, css: string }> = {
-  'poe-sc': { name: 'Fontin Small Caps (PoE style; Clean uses the system font)', css: 'FontinSmallCaps, FrizQuadrataC' },
+  'poe-sc': { name: 'Fontin Small Caps (PoE style; a theme with its own font uses that instead)', css: 'FontinSmallCaps, FrizQuadrataC' },
   'poe': { name: 'Fontin', css: 'Fontin, FrizQuadrataC' },
   'system': { name: 'System (Segoe UI)', css: '"Segoe UI", system-ui, sans-serif' }
 }
@@ -461,16 +485,86 @@ export function isValidColor (hex: string): boolean {
   return hexToRgb(hex) != null
 }
 
+// ── Reading clarity (themes overhaul, Dec 2026) ─────────────────────────────
+// WCAG 2 relative luminance and contrast ratio, so every theme can be checked:
+// body text 4.5:1, muted text and button edges 3:1 (tests/appearance-themes.test.mjs).
+export function relativeLuminance (hex: string): number {
+  const c = hexToRgb(hex) ?? [0, 0, 0]
+  const lin = c.map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 })
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+}
+export function contrastRatio (a: string, b: string): number {
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+// colour fg at alpha over bg, as #rrggbb
+export function blend (fg: string, alpha: number, bg: string): string {
+  const f = hexToRgb(fg) ?? [0, 0, 0]
+  const b = hexToRgb(bg) ?? [0, 0, 0]
+  return '#' + mix(b, f, alpha).map(v => v.toString(16).padStart(2, '0')).join('')
+}
+// text on an accent-filled button: the theme's dark ground if it reads well (4.5:1),
+// else white or black, whichever reads better (one of them always reaches 4.5:1)
+export function onAccent (accent: string, ground: string): string {
+  if (contrastRatio(ground, accent) >= 4.5) return ground
+  return contrastRatio('#ffffff', accent) >= contrastRatio('#000000', accent) ? '#ffffff' : '#000000'
+}
+
+// The edges the shared button styles draw (ui-shared.css, theme-decor.css):
+// a g-500 line at 80% over a g-700 button; framed themes a line-token edge at 90%
+// over a g-800 button. Keep these in step with the CSS.
+export const BUTTON_EDGE_ALPHA = 0.8
+export const FRAMED_EDGE_ALPHA = 0.9
+
+export interface ContrastCheck { what: string, ratio: number, min: number }
+
+// every text and button colour pair a theme draws, with the ratio it needs
+export function themeContrast (theme: Theme): ContrastCheck[] {
+  const g = theme.gray
+  const [g100, g200, g300, g400, g500, , g700, g800, g900] = g
+  const accent = theme.accent
+  const c = (what: string, a: string, b: string, min: number): ContrastCheck => ({ what, ratio: contrastRatio(a, b), min })
+  const edge = blend(g500, BUTTON_EDGE_ALPHA, g700)
+  const out = [
+    c('Body text on panels', g200, g900, 4.5),
+    c('Body text on raised panels', g200, g800, 4.5),
+    c('Body text on the window', g200, theme.windowBg, 4.5),
+    c('Text in fields', g100, theme.windowBg, 4.5),
+    c('Muted text on panels', g400, g900, 3),
+    c('Muted text on raised panels', g400, g800, 3),
+    c('Button text', g300, g700, 4.5),
+    c('Menu button text', g200, g700, 4.5),
+    c('Button edge on panels', edge, g900, 3),
+    c('Button edge on raised panels', edge, g800, 3),
+    c('Focus ring', accent, g900, 3),
+    c('Main button text', onAccent(accent, theme.windowBg), accent, 4.5),
+    c('Highlighted button text', g100, blend(accent, 0.25, g900), 4.5)
+  ]
+  const line = theme.tokens?.line
+  if (line && (theme.style ?? '').split(/\s+/).includes('relic')) {
+    const framed = blend(line, FRAMED_EDGE_ALPHA, g800)
+    out.push(
+      c('Headings', line, g900, 4.5),
+      c('Framed button edge on panels', framed, g900, 3),
+      c('Framed button edge on raised panels', framed, g800, 3),
+      c('Framed button text', g200, g800, 4.5)
+    )
+  }
+  return out
+}
+
 // wave T1: fill the theme tokens (see ThemeTokens). Same for PoE1 and PoE2.
 export function themeTokens (theme: Pick<Theme, 'tokens' | 'windowBg'>, accent: string, font: UiFont): Record<string, string> {
   const t = theme.tokens ?? {}
   const tri = (hex: string | undefined, fallback: string) => triplet(hex && isValidColor(hex) ? hex : fallback)
+  const ground = isValidColor(theme.windowBg) ? theme.windowBg : '#000000'
   return {
     '--t-line': tri(t.line, accent),
     '--t-alt': tri(t.alt, accent),
     '--t-glint': tri(t.glint, '#ffffff'),
     '--t-ground': theme.windowBg,
-    '--t-heading': (FONTS[t.heading ?? font] ?? FONTS['poe-sc']).css
+    '--t-heading': (FONTS[t.heading ?? font] ?? FONTS['poe-sc']).css,
+    '--t-on-accent': triplet(isValidColor(accent) ? onAccent(accent, ground) : '#ffffff')
   }
 }
 
@@ -481,21 +575,22 @@ function applyTokens (theme: Theme, accent: string, font: UiFont): void {
 
 export type Surface = 'overlay' | 'hud' | 'desktop'
 
-let lastApplied: { cfg: Partial<AppearanceConfig> | undefined, surface: Surface, leagueId?: string, id: ThemeId } | null = null
+let lastApplied: { cfg: Partial<AppearanceConfig> | undefined, surface: Surface, leagueId?: string, game: Game, id: ThemeId } | null = null
 let timer: ReturnType<typeof setInterval> | null = null
 
-export function applyAppearance (cfg: Partial<AppearanceConfig> | undefined, surface: Surface, leagueId?: string): void {
+// game: the game being played (league themes are per game); unset = the one Config.ts set last
+export function applyAppearance (cfg: Partial<AppearanceConfig> | undefined, surface: Surface, leagueId?: string, game: Game = storageGame()): void {
   const a = { ...defaultAppearance(), ...cfg }
-  const active = resolveTheme(a, leagueId)
+  const active = resolveTheme(a, leagueId, game)
   const theme = THEMES[active.id] ?? THEMES.hoard
   const root = document.documentElement.style
-  lastApplied = { cfg, surface, leagueId, id: active.id }
+  lastApplied = { cfg, surface, leagueId, game, id: active.id }
   // Seasonal: switch at midnight while the app keeps running
   if (!timer) {
     timer = setInterval(() => {
       if (!lastApplied) return
-      const now = resolveTheme(lastApplied.cfg, lastApplied.leagueId).id
-      if (now !== lastApplied.id) applyAppearance(lastApplied.cfg, lastApplied.surface, lastApplied.leagueId)
+      const now = resolveTheme(lastApplied.cfg, lastApplied.leagueId, lastApplied.game).id
+      if (now !== lastApplied.id) applyAppearance(lastApplied.cfg, lastApplied.surface, lastApplied.leagueId, lastApplied.game)
     }, 10 * 60 * 1000)
   }
 
@@ -519,7 +614,9 @@ export function applyAppearance (cfg: Partial<AppearanceConfig> | undefined, sur
   applyTokens(theme, accent, font)
 
   const cls = document.documentElement.classList
-  Array.from(cls).filter(c => c.startsWith('lg-style-') || c.startsWith('lg-motion-')).forEach(c => { cls.remove(c) })
+  Array.from(cls).filter(c => c.startsWith('lg-style-') || c.startsWith('lg-motion-') || c.startsWith('lg-ambient') || c.startsWith('lg-game-poe')).forEach(c => { cls.remove(c) })
+  // which game's look is on (CSS can tell PoE1 and PoE2 framed themes apart)
+  cls.add(`lg-game-${game}`)
   for (const s of (theme.style ?? '').split(/\s+/).filter(Boolean)) cls.add(`lg-style-${s}`)
   const motion = a.motion === 'off' || a.motion === 'subtle' ? a.motion : 'full'
   cls.add(`lg-motion-${motion}`)
@@ -572,6 +669,15 @@ export function applyAppearance (cfg: Partial<AppearanceConfig> | undefined, sur
       }
       root.setProperty('--window-bg-image', images.length ? images.join(', ') : 'none')
       root.setProperty('--window-bg-size', sizes.length ? sizes.join(', ') : 'cover')
+      // themes overhaul: a second layer of its own (banners that sway, a glow that
+      // breathes). Drawn in every Animations setting, moves only on Full (motion.css)
+      if (d.ambient) {
+        root.setProperty('--decor-ambient', d.ambient.image)
+        root.setProperty('--decor-ambient-size', d.ambient.size)
+        root.setProperty('--decor-ambient-pos', d.ambient.position)
+        root.setProperty('--decor-ambient-repeat', d.ambient.repeat ?? 'repeat')
+        cls.add('lg-ambient', `lg-ambient-${d.ambient.kind}`)
+      }
     } else {
       root.setProperty('--window-bg-image', 'none')
     }

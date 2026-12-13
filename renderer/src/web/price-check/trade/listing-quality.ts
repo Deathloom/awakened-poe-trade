@@ -157,3 +157,67 @@ function median (sorted: number[]): number {
   const m = Math.floor(s.length / 2)
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
 }
+
+// Deathloom fork (backlog #28): liquidity chip. Few matching listings, or listings
+// that have sat for a week or more, mean a slow sell at this price. Only the
+// search's own total and the loaded listings are used: no extra trade search.
+export type LiquidityLevel = 'thin' | 'few' | 'stale'
+
+export interface Liquidity {
+  level: LiquidityLevel
+  label: string
+  title: string
+}
+
+export const THIN_MAX = 5
+export const FEW_MAX = 15
+const STALE_TOTAL_MAX = 40
+const STALE_MIN_DATED = 4
+const STALE_SHARE = 0.7
+
+export function liquidity (opts: {
+  total: number
+  inexact?: boolean
+  offline?: boolean
+  items: ReadonlyArray<Pick<QualityListing, 'indexedAt'> | undefined>
+  now: number
+}): Liquidity | null {
+  const { total, inexact, offline, items, now } = opts
+  if (!(total > 0) || inexact) return null
+  const scope = offline
+    ? ' Offline sellers are counted too, so fewer are there to trade now.'
+    : ''
+  const note = ' Counts only listings that match this search: fewer filters show the wider market.'
+  if (total <= THIN_MAX) {
+    return {
+      level: 'thin',
+      label: 'Thin market, slow sell',
+      title: `Only ${total} listing${total === 1 ? '' : 's'} match. Expect to wait for a buyer, and treat the price as a rough guide.${scope}${note}`
+    }
+  }
+  if (total <= FEW_MAX) {
+    return {
+      level: 'few',
+      label: 'Few listings',
+      title: `${total} listings match. It may take a while to sell; a little under the cheapest real listing sells faster.${scope}${note}`
+    }
+  }
+  if (total <= STALE_TOTAL_MAX) {
+    let dated = 0; let old = 0
+    for (const it of items) {
+      if (!it?.indexedAt) continue
+      const tone = ageTone(it.indexedAt, now)
+      if (!tone) continue
+      dated++
+      if (tone === 'old') old++
+    }
+    if (dated >= STALE_MIN_DATED && old / dated >= STALE_SHARE) {
+      return {
+        level: 'stale',
+        label: 'Slow sell, old listings',
+        title: `${old} of the ${dated} loaded listings have sat for over a week, so they are not selling at these prices.${scope}`
+      }
+    }
+  }
+  return null
+}

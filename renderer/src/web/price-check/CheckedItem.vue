@@ -44,6 +44,8 @@
       {{ t('item.complexity_hint') }}
     </p>
     <stack-value :filters="itemFilters" :item="item"/>
+    <claude-link v-if="claudeOn" game="poe1" :league="itemFilters.trade.league" :raw-text="item.rawText"
+      :get-link="claudeLinkUrl" :get-trade="claudeTrade" />
     <dust-value v-if="item.dustEquivalent" :item="item"/>
     <div v-if="showSupportLinks" class="mt-auto border border-dashed p-2">
       <i18n-t keypath="app.thanks_3rd_party" tag="div">
@@ -71,6 +73,8 @@ import DustValue from './expected-value/DustValue.vue'
 import FilterName from './filters/FilterName.vue'
 import BuildImpact from './build-impact/BuildImpact.vue'
 import ClusterPicker from './odd-items/ClusterPicker.vue'
+import ClaudeLink from './claude-link/ClaudeLink.vue'
+import { tradeOf, linkOf } from './claude-link/from-trade'
 import { CATEGORY_TO_TRADE_ID, createTradeRequest } from './trade/pathofexile-trade'
 import { AppConfig } from '@/web/Config'
 import { FilterPreset } from './filters/interfaces'
@@ -92,7 +96,8 @@ export default defineComponent({
     StackValue,
     DustValue,
     BuildImpact,
-    ClusterPicker
+    ClusterPicker,
+    ClaudeLink
   },
   props: {
     item: {
@@ -249,6 +254,10 @@ export default defineComponent({
 
     const { t } = useI18n()
 
+    function makeTradeLink () {
+      return `https://${getTradeEndpoint()}/trade/search/${itemFilters.value.trade.league}?q=${JSON.stringify(createTradeRequest(itemFilters.value, itemStats.value))}`
+    }
+
     return {
       t,
       itemFilters,
@@ -268,9 +277,11 @@ export default defineComponent({
       selectPreset (id: string) {
         presets.value.active = id
       },
-      makeTradeLink () {
-        return `https://${getTradeEndpoint()}/trade/search/${itemFilters.value.trade.league}?q=${JSON.stringify(createTradeRequest(itemFilters.value, itemStats.value))}`
-      },
+      makeTradeLink,
+      // Deathloom fork (backlog W17): opt-in Copy for Claude
+      claudeOn: computed(() => widget.value.claudeLink === true),
+      claudeTrade: () => tradeOf(tradeService.value, tradeAPI.value),
+      claudeLinkUrl: () => linkOf(tradeService.value, tradeAPI.value, makeTradeLink),
       resetTradeResults () {
         doSearch.value = false
       }

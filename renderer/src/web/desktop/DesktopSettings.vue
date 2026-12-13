@@ -11,8 +11,8 @@
         <component :is="selected" v-if="configClone" :config="configClone" />
       </div>
       <div class="border-t bg-gray-900 border-gray-600 p-2 flex items-center justify-end gap-x-2">
-        <!-- Help, What's new, Take the tour and Run setup guide are in About (layout review step 6) -->
-        <button class="px-3 rounded bg-gray-800 text-gray-300" title="Help, What's new, Take the tour, Run setup guide"
+        <!-- Help, What's new, Take the tour and Setup guide are in About (layout review step 6) -->
+        <button class="px-3 rounded bg-gray-800 text-gray-300" title="Help, What's new, Take the tour, Setup guide"
           @click="selected = SettingsAbout"><i class="fas fa-question-circle mr-1" />Help and tour</button>
         <PatchNotesLink class="mr-auto" />
         <span v-if="note" class="text-xs" :class="note.warn ? 'text-yellow-500' : 'text-green-500'">{{ note.text }}</span>
@@ -27,24 +27,30 @@
 import { computed, onUnmounted, reactive, ref, shallowRef, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig, updateConfig, saveConfig, pushHostConfig, type Config } from '@/web/Config'
-import SettingsHotkeys from '../settings/hotkeys.vue'
+import SettingsGeneral from '../settings/general.vue'
 import SettingsAbout from '../settings/about.vue'
 import SettingsMenu from '../settings/SettingsMenu.vue'
 import PatchNotesLink from '../patch-notes/PatchNotesLink.vue'
-import { SETTINGS_PAGES } from '../settings/settings-groups'
+import { SETTINGS_PAGES, findSettingsPage, settingsPageShown } from '../settings/settings-groups'
 import { settingsPageRequest } from '../help/help-nav'
 
 const { t } = useI18n()
 
 // same pages and groups as the overlay's settings window (settings-groups.ts; no Quit here: the tray has it)
-const selected = shallowRef<Component>(SettingsHotkeys)
-// Jump to anything: open a settings page by id
+// UI review 13 Dec 2026: opens on General (game, league, paths), like the overlay's Settings
+const selected = shallowRef<Component>(SettingsGeneral)
+// Jump to anything: open a settings page by id (a page for the other game opens General)
 watch(settingsPageRequest, (id) => {
   if (!id) return
   settingsPageRequest.value = null
-  const page = SETTINGS_PAGES.find(p => p.id === id)
-  if (page) selected.value = page.component
+  const page = findSettingsPage(id)
+  if (page) selected.value = settingsPageShown(page, AppConfig().game) ? page.component : SettingsGeneral
 }, { immediate: true })
+// the game switched (saved here or elsewhere): leave a page the menu now hides
+watch(() => AppConfig().game, (game) => {
+  const page = SETTINGS_PAGES.find(p => p.component === selected.value)
+  if (page && !settingsPageShown(page, game)) selected.value = SettingsGeneral
+})
 const clone = () => reactive(JSON.parse(JSON.stringify(AppConfig()))) as Config
 const configClone = shallowRef<Config>(clone())
 const baseline = ref(JSON.stringify(AppConfig()))

@@ -179,7 +179,7 @@ export function drawBuildCard (ctx: CanvasRenderingContext2D, input: CardInput):
   } else {
     ctx.fillStyle = '#6b7280'
     ctx.font = '16px sans-serif'
-    ctx.fillText('Open the Tree tab once to add the tree', tx + 16, ty + size / 2 - 8)
+    ctx.fillText('Open the Passives tab once to add the tree', tx + 16, ty + size / 2 - 8)
   }
   ctx.fillStyle = '#9ca3af'
   ctx.font = '16px sans-serif'

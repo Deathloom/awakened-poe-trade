@@ -1,0 +1,42 @@
+// Deathloom fork (review 12 Dec 2026): duplicates merged and menus moved. A place
+// that went away still opens where the same thing is now (no blank view).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+const tabs = await import('./.build/desktop-tabs.mjs')
+const search = await import('./.build/settings-search.mjs')
+
+test('Levelling → Bench recipes went; a link to it opens Reference → Recipes', () => {
+  assert.ok(!tabs.LEVELLING_TABS.some(t => t.id === 'bench'))
+  assert.deepEqual(tabs.movedSubTab('levelling', 'bench'), { view: 'reference', sub: 'recipes' })
+  assert.ok(tabs.allSubTabs('reference').some(t => t.id === 'recipes'), 'Reference → Recipes still there')
+  // a saved Levelling sub-tab of "bench" falls back to the first one (the guide)
+  assert.equal(tabs.LEVELLING_TABS[0].id, 'guide')
+  // everything else goes where it was asked
+  assert.deepEqual(tabs.movedSubTab('levelling', 'lab'), { view: 'levelling', sub: 'lab' })
+  assert.deepEqual(tabs.movedSubTab('mapping', undefined), { view: 'mapping', sub: undefined })
+  for (const [from, [view, sub]] of Object.entries(tabs.MOVED_SUBS)) {
+    const [v, s] = from.split('/')
+    assert.ok(!tabs.allSubTabs(v).some(t => t.id === s), `${from} is gone`)
+    assert.ok(tabs.allSubTabs(view).some(t => t.id === sub), `${view}/${sub} exists`)
+  }
+})
+
+test('Craft: Jewel finders shows in PoE2 too, next to Divine re-roll', () => {
+  assert.deepEqual(tabs.subTabsFor('craft', 'poe2').map(t => t.id), ['craft', 'divine', 'jewels'])
+  assert.ok(tabs.subTabsFor('craft', 'poe1').some(t => t.id === 'jewels'))
+})
+
+test('Mapping → Farming says it also has the advisor', () => {
+  const farm = tabs.MAPPING_TABS.find(t => t.id === 'farm')
+  // UI review 13 Dec 2026: one name, Farming (like the Profit panel and the Dashboard);
+  // its hover text says the Strategy advisor's Top 3 is there too
+  assert.equal(farm.label, 'Farming')
+  assert.match(farm.title, /advisor/i)
+})
+
+test('Settings → Item info went; asking for it opens Hotkeys', () => {
+  assert.equal(search.movedSettingsPage('item'), 'hotkeys')
+  assert.equal(search.movedSettingsPage('general'), 'general')
+  assert.equal(search.movedSettingsPage('constructor'), 'constructor')
+})

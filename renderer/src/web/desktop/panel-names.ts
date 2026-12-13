@@ -3,19 +3,21 @@
 // All tab's Edit layout, the setup guide, the tour and Help). No imports: main,
 // Config.ts and the widgets read panel-defs.ts, which reads this.
 
+// UI review 13 Dec 2026: one canonical name per feature. The window's sub-tabs that
+// show the same thing as a panel take their label from here too (PANEL_SUB_TAB).
 export const PANEL_NAMES = {
   guide: 'Levelling guide',
   atlas: 'Atlas tree',
   session: 'This session',
-  gear: 'Build',
+  gear: 'Gear, gems and tree',
   tree: 'Tree map',
   progress: 'Build progress',
   market: 'Market',
-  overview: 'Market overview (poe.ninja)',
+  overview: 'All prices',
   money: 'Profit',
-  trades: 'Trade companion',
+  trades: 'Whispers and ledger',
   search: 'Market search',
-  board: "Friends' trade board",
+  board: 'Trade board',
   cheats: 'Cheat sheets'
 } as const
 
@@ -31,11 +33,38 @@ export const PANEL_HINTS: Record<NamedPanel, string> = {
   progress: 'Tree step, gem and gear ticks, Upgrade finder, Jewel finders, Boss readiness',
   market: 'Watched items, all prices, shopping and sell lists, bulk sell',
   overview: 'All poe.ninja prices',
-  money: 'Currency counter, gems, div cards, disenchant, Loot split, Farming',
+  money: 'Strategy advisor, Content value, Currency counter, Gem levelling, Div card flips, Disenchant, Loot split, Farming',
   trades: 'Trade whispers and your ledger',
   search: 'Who sells an item, cheapest first',
   board: 'Give, sell and ask your group',
   cheats: 'League mechanics, recipes, league planners'
+}
+
+// UI review 13 Dec 2026: what the panel holds while PoE2 is played, where it differs
+export const PANEL_HINTS_POE2: Partial<Record<NamedPanel, string>> = {
+  guide: 'PoE2 campaign guide: acts and interludes, moving on as you enter zones',
+  session: 'Waystone timer, maps run and loot this session',
+  progress: 'Tree step, gem and gear ticks, Upgrade finder, Jewel finders (Megalomaniac), Boss readiness',
+  money: 'Strategy advisor, Content value, Currency counter, Loot split, Farming',
+  cheats: 'PoE2 cheat sheets: ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss, atlas'
+}
+
+export function panelHint (panel: NamedPanel, game: string | undefined): string {
+  return (game === 'poe2' ? PANEL_HINTS_POE2[panel] : undefined) ?? PANEL_HINTS[panel]
+}
+
+// panel → the window sub-tab ('view/sub') that shows the same thing under the same
+// name (tabs.ts reads the label from PANEL_NAMES; tests/help-index.test.mjs checks)
+export const PANEL_SUB_TAB: Partial<Record<NamedPanel, string>> = {
+  guide: 'levelling/guide',
+  atlas: 'mapping/atlas',
+  session: 'mapping/session',
+  gear: 'build/build',
+  progress: 'build/progress',
+  trades: 'trade/whispers',
+  search: 'trade/search',
+  board: 'friends/board',
+  cheats: 'reference/sheets'
 }
 
 // order of the window's tabs (Levelling, Mapping, Build, Market, Profit, Trade,

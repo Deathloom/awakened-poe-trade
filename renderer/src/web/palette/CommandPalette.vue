@@ -37,14 +37,14 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
-import { SETTINGS_PAGES } from '../settings/settings-groups'
+import { SETTINGS_PAGES, settingsPageLabel, settingsPageShown } from '../settings/settings-groups'
 import { DEFAULT_PALETTE_KEY, buildPalette, pushRecent, searchPalette, withRecentFirst, type PaletteEntry, type PaletteKind } from './palette-index'
 
 const props = defineProps<{ open: boolean, overGame?: boolean }>()
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void, (e: 'pick', entry: PaletteEntry): void }>()
 
 const { t } = useI18n()
-const ICON: Record<PaletteKind, string> = { tab: 'fa-window-maximize', tool: 'fa-tools', setting: 'fa-cog' }
+const ICON: Record<PaletteKind, string> = { tab: 'fa-window-maximize', tool: 'fa-tools', setting: 'fa-cog', panel: 'fa-th-large', command: 'fa-bolt' }
 const RECENT_KEY = 'deathloom.palette-recent.v1'
 
 const query = ref('')
@@ -68,7 +68,10 @@ const keyLabel = computed(() => {
 
 const entries = computed(() => {
   const cfg = AppConfig()
-  const pages = SETTINGS_PAGES.map(p => ({ id: p.id, label: t((p.component as { name?: string }).name ?? p.id), keywords: p.keywords }))
+  // UI review 13 Dec 2026: a settings page for the other game (Map mods in PoE2) isn't offered
+  const pages = SETTINGS_PAGES
+    .filter(p => settingsPageShown(p, cfg.game))
+    .map(p => ({ id: p.id, label: settingsPageLabel(p, k => t(k)), keywords: p.keywords }))
   return buildPalette(cfg.game, cfg.pob?.modulesOff, pages)
 })
 const recentSet = computed(() => new Set(recent.value))

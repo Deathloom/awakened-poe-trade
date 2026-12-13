@@ -2,10 +2,12 @@
   <!-- Deathloom fork: search the market by item name and contact a seller.
        Whisper / Hideout: one chat message per click, never automatic. -->
   <div class="flex flex-col min-h-0 h-full text-sm" style="min-width: 28rem;">
-    <div class="flex gap-x-1 p-1 shrink-0">
+    <div class="flex items-center gap-x-1 p-1 shrink-0">
+      <!-- Deathloom fork: searches the active game's trade site -->
+      <GameTag :game="game" />
       <div class="relative flex-1">
         <input ref="inputEl" v-model="text" type="text" spellcheck="false"
-          class="w-full rounded bg-gray-900 px-2 py-0.5" placeholder="Item name (unique, base, gem, card…) or paste a trade link"
+          class="w-full rounded bg-gray-900 px-2 py-0.5" :placeholder="game === 'poe2' ? 'Item name (unique, base, gem, rune…) or paste a trade link' : 'Item name (unique, base, gem, card…) or paste a trade link'"
           @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="pickHighlighted"
           @focus="showSuggest = true">
         <div v-if="showSuggest && suggestions.length && !picked"
@@ -101,7 +103,7 @@
       <div v-if="!result && !busy && !error" class="px-2 py-2 text-gray-500">
         Type an item name, pick it from the list and press Search. Whisper and Hideout
         {{ mode === 'send' ? 'send one chat message per click' : 'copy the chat message (paste it in chat with Ctrl+V)' }};
-        nothing is ever sent by itself. Change this in Settings → Panels → Chat buttons.
+        nothing is ever sent by itself. Change this in Settings → Chat commands → Chat buttons.
       </div>
       <button v-if="result && moreIds.length" class="w-full ui-btn ui-btn-quiet justify-center"
         :disabled="busy" @click="more">Show more</button>
@@ -113,6 +115,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import { AppConfig } from '@/web/Config'
+import GameTag from '@/web/ui/GameTag.vue'
 import { loadPoe2Data } from '@/web/price-check/poe2-data'
 import { useLeagues } from '@/web/background/Leagues'
 import { usePoeninja, displayRounding } from '@/web/background/Prices'
@@ -216,7 +219,7 @@ watch(game, () => {
 
 async function run () {
   if (!picked.value || busy.value) return
-  if (!league.value) { error.value = 'Pick a league first (Settings → Price check).'; return }
+  if (!league.value) { error.value = 'Pick a league first (Settings → General).'; return }
   busy.value = true
   error.value = ''
   try {

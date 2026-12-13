@@ -373,6 +373,34 @@ const POE2: MechanicDef[] = [
     howTo: 'Ritual altars in maps (Ritual atlas passives, Ritual tablets). Spend tribute on the rewards; Omens are the valuable ones.',
     drops: [],
     ninja: [{ type: 'Ritual', top: 6, how: 'Ritual rewards (buy them with tribute)' }]
+  },
+  {
+    id: 'socketables',
+    name: 'Runes, Soul Cores and Idols',
+    contentId: 'socketables',
+    howTo: 'Socketables drop in maps and the campaign like currency; socket them in gear for a bonus, or sell them on the Currency Exchange.',
+    drops: [],
+    ninja: [
+      { type: 'Runes', top: 3, how: 'drops in maps and the campaign' },
+      { type: 'SoulCores', top: 3, how: 'drops in maps' },
+      { type: 'Idols', top: 3, how: 'drops in maps' }
+    ]
+  },
+  {
+    id: 'tablets',
+    name: 'Precursor Tablets',
+    contentId: 'tablets',
+    howTo: 'Precursor Tablets drop in Waystone maps; use them in Towers on the atlas to add modifiers to the maps around them. The unique ones sell best.',
+    drops: [],
+    ninja: [{ type: 'UniqueTablets', top: 6, how: 'drops in Waystone maps' }]
+  },
+  {
+    id: 'sekhemas',
+    name: 'Trial of the Sekhemas',
+    contentId: 'sekhemas',
+    howTo: 'Run the Trial of the Sekhemas with a Barya; relics come from the Trial and only work inside it.',
+    drops: [],
+    ninja: [{ type: 'UniqueSanctumRelics', top: 6, how: 'Trial of the Sekhemas rewards' }]
   }
 ]
 

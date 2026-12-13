@@ -46,7 +46,7 @@ export class Problems {
   ) {}
 
   // game: a problem about one game only (one slot per game)
-  set (key: ProblemKey, p: { level: Problem['level'], text: string, fix?: string } | null, game?: 'poe1' | 'poe2') {
+  set (key: ProblemKey, p: { level: Problem['level'], text: string, fix?: string, keys?: string[] } | null, game?: 'poe1' | 'poe2') {
     const slot = `${key}/${game ?? '*'}`
     const was = this.fixed.get(slot)
     if (!p) this.fixed.delete(slot)
@@ -126,7 +126,7 @@ export class Problems {
         level: 'error',
         at: this.errors.since,
         text: `${this.errors.count} error${this.errors.count === 1 ? '' : 's'} in the error log since ${clock(this.errors.since)}. Last: ${this.errors.last}`,
-        fix: 'Settings → Tools → Error log. Mark as seen clears this.'
+        fix: 'Settings → Backup and troubleshooting → Error log. Mark as seen clears this.'
       })
     }
     return out.sort((a, b) => b.at - a.at)

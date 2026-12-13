@@ -5,10 +5,9 @@ import { currencyIcon } from "@/web/ui/icons";
 import { AppConfig } from "@/web/Config";
 import { PriceCheckWidget } from "@/web/overlay/widgets";
 import { DropEntry, ITEM_BY_REF, ITEM_DROP as DATA_ITEM_DROP } from "@/poe2/assets/data";
-import { Host } from "@/web/background/IPC";
-import { NINJA_CATEGORIES, ninjaListPath, toDbEntry, coreRate } from "./ninja-poe2";
+import { poe2NinjaLists } from "./poe2-ninja-share";
 import { onPriceTick } from "@/web/background/price-tick";
-import { staleAtOf, oldest, setStaleAt, nextUpdateBase } from "@/web/background/price-staleness";
+import { setStaleAt, nextUpdateBase } from "@/web/background/price-staleness";
 
 export type NinjaSchema = NinjaSchemaV1;
 type NinjaSchemaV1 = {
@@ -155,6 +154,9 @@ export const usePoeninja = createGlobalState(() => {
   let PRICES_DB: PriceDatabase = [];
   let lastUpdateTime = 0;
   let downloadController: AbortController | undefined;
+  // a download still running after this long is replaced by the next ask
+  let downloadStartedAt = 0;
+  const STUCK_DOWNLOAD_MS = 120_000;
   let lastInterestTime = 0;
 
   let priceCache = new Map<string, CurrencyValue>();
@@ -170,10 +172,15 @@ export const usePoeninja = createGlobalState(() => {
         Date.now() - lastInterestTime > INTEREST_SPAN_MS)
     )
       return;
-    if (downloadController) downloadController.abort();
+    // Deathloom fork (12 Dec 2026): one download at a time (an abort per call let the
+    // aborted one's finally clear isLoading while the new one ran: re-mount loops)
+    if (downloadController && !force && Date.now() - downloadStartedAt < STUCK_DOWNLOAD_MS) return;
+    downloadController?.abort();
+    const controller = new AbortController();
+    downloadController = controller;
+    downloadStartedAt = Date.now();
     try {
       isLoading.value = true;
-      downloadController = new AbortController();
 
       // Deathloom fork: EE2 downloads item-drop data and prices from its own server
       // (api.exiledexchange2.dev). Orbhoarder takes prices from poe.ninja only (B2):
@@ -193,31 +200,17 @@ export const usePoeninja = createGlobalState(() => {
       }
 
       const core = selectedCoreCurrencyId.value;
-      const signal = downloadController.signal;
+      // Deathloom fork (review item 9): one download + parse of the poe.ninja lists
+      // per window, shared with the Market tools (see ninja-poe2-lists.ts). Old copies
+      // (poe.ninja down, N17) are used, and retried sooner.
+      const snap = await poe2NinjaLists.get(league.id, controller.signal);
+      const rate = snap.rates[core];
+      if (!rate) throw new Error("poe.ninja: no PoE2 exchange rate");
+      const staleAt = snap.staleAt;
       const db: PriceDatabase = [];
-      let rate: number | undefined;
-      // Deathloom fork (N17): old copies (poe.ninja down) are used, and retried sooner
-      let staleAt: number | null = null;
-      // one at a time: about 22 small lists, every ~30 min while price checking
-      for (const category of NINJA_CATEGORIES) {
-        let json: unknown;
-        try {
-          const response = await Host.proxy(ninjaListPath(category, league.id), { signal });
-          if (!response.ok) throw new Error(`poe.ninja ${category.type}: ${response.status}`);
-          staleAt = oldest(staleAt, staleAtOf(response));
-          json = await response.json();
-        } catch (e) {
-          if ((e as Error)?.name === "AbortError") throw e;
-          // without currency there is no exchange rate: try again later
-          if (category.type === "Currency") throw e;
-          console.warn("[poe2 prices]", e);
-          continue;
-        }
-        rate ??= coreRate(json, core);
-        const entry = toDbEntry(category, json);
+      for (const { entry } of snap.lists) {
         if (entry) db.push(entry);
       }
-      if (!rate) throw new Error("poe.ninja: no PoE2 exchange rate");
 
       PRICES_DB = db;
       xchgRate.value = rate;
@@ -227,11 +220,19 @@ export const usePoeninja = createGlobalState(() => {
       priceCache = new Map<string, CurrencyValue>();
 
       setStaleAt(staleAt);
-      lastUpdateTime = nextUpdateBase(Date.now(), staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS);
+      // from when the shared lists were downloaded (the Market tools may have done it)
+      lastUpdateTime = nextUpdateBase(snap.at, staleAt, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS);
     } catch (e) {
-      if ((e as Error)?.name !== "AbortError") console.warn("[poe2 prices]", e);
+      if ((e as Error)?.name !== "AbortError") {
+        console.warn("[poe2 prices]", e);
+        // failed: ask again in RETRY_INTERVAL_MS, not on every panel's next ask
+        lastUpdateTime = nextUpdateBase(Date.now(), 0, UPDATE_INTERVAL_MS, RETRY_INTERVAL_MS);
+      }
     } finally {
-      isLoading.value = false;
+      if (downloadController === controller) {
+        downloadController = undefined;
+        isLoading.value = false;
+      }
     }
   }
 

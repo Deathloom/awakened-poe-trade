@@ -40,13 +40,15 @@
         <!-- Deathloom fork (hotkey consolidation): map check, loot filter, board, wiki, … -->
         <div v-if="lastClipboard" class="flex items-center justify-end gap-2 px-2 pt-1">
           <!-- Deathloom fork (Ctrl+D next-press hint): maps, waystones, essences -->
-          <check-next-hint class="min-w-0 flex-1" :kind="infoView ? infoView.kind : priceKind" :view="infoView ? 'info' : 'price'" />
-          <open-as :clipboard="lastClipboard" :item="lastParsed" :position="checkPosition" :current="infoView ? 'info' : 'price'" @switch="onOpenAs" />
+          <check-next-hint class="min-w-0 flex-1" :kind="bagView ? null : (infoView ? infoView.kind : priceKind)" :view="infoView ? 'info' : 'price'" />
+          <open-as :clipboard="lastClipboard" :item="lastParsed" :position="checkPosition" :current="bagView ? 'value-bag' : (infoView ? 'info' : 'price')" @switch="onOpenAs" />
         </div>
         <check-position-circle v-if="showCheckPos"
           :position="checkPosition" style="z-index: -1;" />
         <!-- Deathloom fork (Check key toggle): Ctrl+D again on an essence / waystone -->
-        <check-text-info v-if="infoView" :clipboard="infoView.text" :kind="infoView.kind" class="m-2" />
+        <!-- Deathloom fork (backlog #30): Open as… → Add to value bag, or its Direct shortcut -->
+        <value-bag v-if="bagView" :last-added="bagAdded" class="m-2" />
+        <check-text-info v-else-if="infoView" :clipboard="infoView.text" :kind="infoView.kind" class="m-2" />
         <!-- Deathloom fork (A4): PoE2 items go to the PoE2 price check (renderer/src/poe2) -->
         <poe2-check v-else-if="isPoe2 && poe2Text !== null"
           :clipboard="poe2Text" :advanced-check="advancedCheck" :check-id="poe2CheckId" :initial-search="initialSearch" />
@@ -100,6 +102,7 @@
 </template>
 
 <script lang="ts">
+import { PRICE_CHECK_SPEC } from '../overlay/widget-specs'
 import { defineComponent, defineAsyncComponent, inject, PropType, shallowRef, watch, computed, nextTick, provide } from 'vue'
 import { Result, ok, err } from 'neverthrow'
 import { useI18n } from 'vue-i18n'
@@ -111,6 +114,7 @@ import { MainProcess, Host } from '@/web/background/IPC'
 import { usePoeninja } from '../background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
+import { poe1DataReady, withPoe1Data } from '@/assets/data'
 import { ItemCategory, ItemRarity, parseClipboard, ParsedItem } from '@/parser'
 import RelatedItems from './related-items/RelatedItems.vue'
 import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
@@ -127,58 +131,23 @@ import UnknownItemSearch from './odd-items/UnknownItemSearch.vue'
 import CheckPositionCircle from './CheckPositionCircle.vue'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import ItemQuickPrice from '@/web/ui/ItemQuickPrice.vue'
-import { PriceCheckWidget, WidgetManager, WidgetSpec } from '../overlay/interfaces'
+import { PriceCheckWidget, WidgetManager } from '../overlay/interfaces'
 import InstantCard from './instant-card/InstantCard.vue'
 import { cardRect, type InstantCardData, type Rect } from './instant-card/instant-card'
 import { poe1CardData } from './instant-card/poe1-card'
+import { cheapFind } from '../market-history/vendor-trash'
+import { noteCheap } from '../market-history/loot-filter-store'
 import OpenAs from '../item-check/OpenAs.vue'
 import CheckNextHint from '../item-check/CheckNextHint.vue'
 import { checkView, toggleKind, type CheckView, type ToggleKind } from '@ipc/check-route'
 import CheckTextInfo from '../item-check/CheckTextInfo.vue'
+import ValueBag from './value-bag/ValueBag.vue'
+import { addBagEntry, poe1BagEntry, textBagEntry } from './value-bag/bag-store'
 
 type ParseError = { name: string; message: string; rawText: ParsedItem['rawText'] }
 
 export default defineComponent({
-  widget: {
-    type: 'price-check',
-    instances: 'single',
-    initInstance: (): PriceCheckWidget => {
-      return {
-        wmId: 0,
-        wmType: 'price-check',
-        wmTitle: '',
-        wmWants: 'hide',
-        wmZorder: 'exclusive',
-        wmFlags: ['hide-on-blur', 'menu::skip'],
-        showRateLimitState: false,
-        apiLatencySeconds: 2,
-        collapseListings: 'api',
-        smartInitialSearch: true,
-        lockedInitialSearch: true,
-        activateStockFilter: false,
-        builtinBrowser: false,
-        hotkey: 'D',
-        hotkeyHold: 'Ctrl',
-        hotkeyLocked: 'Ctrl + Alt + D',
-        showSeller: false,
-        searchStatRange: 10,
-        showCursor: true,
-        requestPricePrediction: false,
-        merchantOnly: true,
-        defaultCurrency: null,
-        // Deathloom fork: PoE2 price check settings (Exiled Exchange 2 defaults)
-        rememberCurrency: false,
-        defaultAllSelected: false,
-        itemHoverTooltip: 'keybind',
-        alwaysShowTier: false,
-        coreCurrency: 'exalted',
-        currencyVolume: 'both',
-        rememberListingType: false,
-        savedAugments: {},
-        instantCard: true
-      }
-    }
-  } satisfies WidgetSpec,
+  widget: PRICE_CHECK_SPEC,
   components: {
     // Deathloom fork (A4): loaded only when a PoE2 item is checked
     Poe2Check: defineAsyncComponent(() => import('./Poe2Check.vue')),
@@ -188,6 +157,7 @@ export default defineComponent({
     CheckNextHint,
     OpenAs,
     CheckTextInfo,
+    ValueBag,
     UnidentifiedResolver,
     UnidSpread,
     HarvestSwap,
@@ -244,6 +214,9 @@ export default defineComponent({
     const priceKind = shallowRef<ToggleKind | null>(null)
     // the second view of an essence / waystone, shown in this window
     const infoView = shallowRef<{ text: string, kind: ToggleKind } | null>(null)
+    // Deathloom fork (backlog #30): the value bag shows in this window, in place of the price check
+    const bagView = shallowRef(false)
+    const bagAdded = shallowRef<string | null>(null)
 
     // the price window's side of the screen (the map check sits in the same place)
     function sideArea (position: { x: number, y: number }): Rect {
@@ -280,7 +253,48 @@ export default defineComponent({
     }
 
     MainProcess.onEvent('MAIN->CLIENT::item-text', (e) => {
+      if (e.target !== 'value-bag') return
+      const isPoe2Game = AppConfig().game === 'poe2'
+      const parsed = isPoe2Game ? null : parseClipboard(e.clipboard)
+      lastClipboard.value = e.clipboard
+      lastParsed.value = parsed?.isOk() ? parsed.value : null
+      card.value = null
+      infoView.value = null
+      lastToggle = null
+      priceKind.value = null
+      item.value = null
+      poe2Text.value = null
+      bagView.value = true
+      checkPosition.value = e.position
+      lastFrom = e.position
+      advancedCheck.value = e.focusOverlay
+      if (Host.isElectron && !e.focusOverlay) trackArea(e.position, sideArea(e.position))
+      closeBrowser()
+      wm.show(props.config.wmId)
+
+      const add = (res: { entry: ReturnType<typeof textBagEntry>, divRate: number | undefined }) => {
+        if (!res.entry) { bagAdded.value = null; return }
+        addBagEntry(res.entry, res.divRate)
+        bagAdded.value = res.entry.count > 1 ? `${res.entry.count}× ${res.entry.name}` : res.entry.name
+      }
+      if (!isPoe2Game) {
+        add(parsed!.isOk() ? poe1BagEntry(parsed!.value, e.clipboard) : { entry: textBagEntry(e.clipboard, 'chaos'), divRate: undefined })
+        return
+      }
+      const clipboard = e.clipboard
+      import('./instant-card/poe2-card')
+        .then(m => {
+          poe2Card = m
+          add(m.poe2BagEntry(clipboard) ?? { entry: textBagEntry(clipboard, 'exalted'), divRate: undefined })
+        })
+        .catch(() => { add({ entry: textBagEntry(clipboard, 'exalted'), divRate: undefined }) })
+    })
+
+    MainProcess.onEvent('MAIN->CLIENT::item-text', function onItemText (e) {
       if (e.target !== 'price-check') return
+      // review item 8: the PoE1 item data may still be loading (first item after a switch from PoE2)
+      if (AppConfig().game !== 'poe2' && !poe1DataReady()) { withPoe1Data(() => onItemText(e)); return }
+      bagView.value = false
 
       const isPoe2Game = AppConfig().game === 'poe2'
       const parsed = isPoe2Game
@@ -352,6 +366,14 @@ export default defineComponent({
       }
       card.value = nextCard
       lastFrom = e.position
+      // backlog #31: cheap finds are offered for hiding in the loot filter
+      if (nextCard) {
+        const pi = parsed?.isOk() ? parsed.value : null
+        const find = cheapFind(pi ? pi.info.refName : nextCard.name, nextCard.each, nextCard.unit,
+          // (captured beasts: a filter doesn't name them by the beast)
+          pi ? (pi.rarity === ItemRarity.Unique || pi.category === ItemCategory.CapturedBeast) : /^Rarity: Unique$/m.test(e.clipboard))
+        if (find) noteCheap(find)
+      }
 
       if (nextCard) {
         const fs = AppConfig().fontSize
@@ -521,6 +543,8 @@ export default defineComponent({
       openNinja,
       onOpenAs,
       infoView,
+      bagView,
+      bagAdded,
       priceKind,
       lastClipboard,
       lastParsed

@@ -6,28 +6,31 @@
       <span class="text-gray-300 mr-3 flex items-center shrink-0 font-semibold"><img src="/images/orbhoarder.svg" class="w-6 h-6 mr-1.5 lg-logo" alt="" /><span class="hidden 2xl:inline">Orbhoarder</span><span v-if="IS_DESKTOP2" class="text-gray-500" title="Second window: its own tabs, layout and look"> 2</span></span>
       <button v-for="v of shownViews" :key="v.key" class="shrink-0 px-2 py-1 rounded-md text-sm"
         :class="view === v.key ? 'bg-blue-600/25 text-blue-100 lg-tab-active' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
-        :title="v.title" :data-tour="v.key" @click="setView(v.key)">
-        <img :src="$icon(TAB_ART[v.key] ?? 'glyph')" class="inline-block w-5 h-5 -my-1 align-middle xl:mr-1.5" alt="" /><span class="hidden xl:inline">{{ v.label }}</span></button>
+        :title="`${v.label}: ${titleFor(v, game)}`" :aria-label="v.label" :data-tour="v.key" @click="setView(v.key)">
+        <!-- UI review 13 Dec 2026: names show from medium width (icons alone on a narrow window) -->
+        <img :src="$icon(TAB_ART[v.key] ?? 'glyph')" class="inline-block w-5 h-5 -my-1 align-middle md:mr-1.5" alt="" /><span class="hidden md:inline">{{ v.label }}</span></button>
       <select v-if="view === 'overview'" class="shrink-0 ml-auto rounded-md bg-transparent text-xs text-gray-400 hover:text-gray-100 px-1 py-1"
-        title="Which All tab layout shows. Auto: Mapping from your first atlas map, Levelling again when a new character starts (The Twilight Strand). Each layout is edited on its own."
+        :title="`Which Dashboard layout shows. Auto: Mapping from your first map, Levelling again when a new character starts (${poe2 ? 'The Riverbank' : 'The Twilight Strand'}). Trader: trades, prices and Market search. Each layout is edited on its own.`"
+        data-tour="layout" aria-label="Dashboard layout"
         :value="layoutPref" @change="setLayoutPref(($event.target as HTMLSelectElement).value as LayoutPref)">
         <option value="auto">Auto ({{ layoutMode() === 'mapping' ? 'Mapping' : 'Levelling' }})</option>
         <option value="levelling">Levelling layout</option>
         <option value="mapping">Mapping layout</option>
+        <option value="trader">Trader layout</option>
       </select>
       <button v-if="view === 'overview'" class="shrink-0 ml-1 px-2 py-1 rounded-md text-xs"
         :class="editLayout ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
-        title="Add, remove, move and resize the panels on the All tab" @click="editLayout = !editLayout">
+        title="Add, remove, move and resize the panels on the Dashboard" @click="editLayout = !editLayout">
         <i class="fas fa-th mr-1" />{{ editLayout ? 'Done' : 'Edit layout' }}</button>
-      <span class="shrink-0 text-xs text-gray-500" :class="view === 'overview' ? 'ml-3' : 'ml-auto'" :title="playingHelp">{{ status }}</span>
+      <span class="shrink-0 text-xs text-gray-500" :class="view === 'overview' ? 'ml-3' : 'ml-auto'" :title="playingHelp" data-tour="status">{{ status }}</span>
       <!-- 4 Dec 2026: lights up when something is wrong (hover: what; click: error log) -->
       <ProblemDot class="ml-3" @open-log="goTo('settings/tools')" />
       <!-- 4 Dec 2026: Jump to anything (Ctrl+K) -->
       <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
-        :title="`Jump to any tab, tool or setting (${paletteKey || 'no key: Settings → Hotkeys'})`" @click="paletteOpen = true"><i class="fas fa-search" /></button>
+        :title="`Jump to any tab, tool or setting (${paletteKey || 'no key: Settings → Hotkeys'})`" aria-label="Jump to anything" data-tour="palette" @click="paletteOpen = true"><i class="fas fa-search" /></button>
       <!-- wave S1: this tab's part of Help -->
-      <button v-if="!(view === 'reference' && currentSub('reference') === 'help')" class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
-        :title="`Help for ${VIEWS.find(v => v.key === view)?.label}`" data-tour="help" @click="helpHere"><i class="fas fa-question-circle" /></button>
+      <button v-if="!(view === 'reference' && shownSub('reference') === 'help')" class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
+        :title="`Help for ${VIEWS.find(v => v.key === view)?.label}`" aria-label="Help for this tab" data-tour="help" @click="helpHere"><i class="fas fa-question-circle" /></button>
       <button class="shrink-0 ml-1 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         title="Report a bug or suggest a feature" data-tour="feedback" @click="feedback = 'bug'">
         <i class="fas fa-bug mr-1" />Bug<span class="text-gray-600 mx-1">/</span><i class="fas fa-lightbulb mr-1" />Idea</button>
@@ -68,7 +71,7 @@
     <!-- Trade (whispers, search, trade site): kept alive once opened, so the trade
          site stays signed in and keeps its page -->
     <div v-if="tradeOpened" v-show="view === 'trade'" class="flex-1 min-h-0 p-2">
-      <TradeBody />
+      <TradeBody :active="view === 'trade'" />
     </div>
     <!-- Levelling (guide, Lab): kept once opened so the Lab page (poelab.com) stays
          alive like the Trade site; the guide itself only runs while it's shown -->
@@ -88,12 +91,18 @@
     <OnboardingTour v-if="tourOpen && !IS_DESKTOP2" @view="viewFromHotkey" />
     <FeedbackDialog v-if="feedback" :initial="feedback" @close="feedback = null" />
     <CommandPalette v-model:open="paletteOpen" @pick="e => goTo(e.go)" />
+    <!-- UI review 13 Dec 2026: first-time tips (one at a time, each once; Help → Show tips again) -->
+    <FirstTimeHint :id="`tab:${view}`" :target="view" />
+    <FirstTimeHint id="palette" target="palette" />
+    <FirstTimeHint v-if="view !== 'reference'" id="help-here" target="help" />
+    <UndoToast />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { loadSession, SESSION_KEY } from '../companion/char-level'
+import { gameKey } from '@/web/game-storage'
 import { Host } from '@/web/background/IPC'
 import {
   LazyMarketOverview as MarketOverview,
@@ -115,16 +124,20 @@ import { IS_DESKTOP2, readWindowKey, windowKey } from '@/web/hud/is-hud'
 import AllLayout from './AllLayout.vue'
 import { isPoe2, POE1_ONLY_VIEWS } from './panels'
 import ReferenceBody from './ReferenceBody.vue'
-import { VIEWS, TAB_ART, type ViewKey } from './tabs'
-import { currentSub, hasSavedSub, resolveView, setSub } from './view-route'
+import { VIEWS, TAB_ART, titleFor, type ViewKey } from './tabs'
+import { currentSub, hasSavedSub, resolveView, setSub, shownSub } from './view-route'
+import FirstTimeHint from '../ui/FirstTimeHint.vue'
+import { resetHints } from '../onboarding/hints'
 import { openHelpFor, settingsPageRequest, viewRequest } from '../help/help-nav'
 import CommandPalette from '../palette/CommandPalette.vue'
+import UndoToast from '../undo/UndoToast.vue'
 import ProblemDot from '../problems/ProblemDot.vue'
 import { DEFAULT_PALETTE_KEY, keyMatches, routeOf } from '../palette/palette-index'
-import { allSubTabs } from './tabs'
+import { allSubTabs, movedSubTab } from './tabs'
 import { layoutPref, layoutMode, setLayoutPref, useLayoutPhase } from './all-layout'
 import type { LayoutPref } from './layout-phase'
 import PriceAlertBanner from '../market-history/PriceAlertBanner.vue'
+import { trackTabUse } from '../usage/usage-track'
 
 // Deathloom fork: moving backgrounds pause while you play (the window is drawn without
 // the GPU, so a constantly moving background under glass panels costs CPU the game wants)
@@ -171,14 +184,16 @@ function isView (v: string) { return VIEWS.some(x => x.key === v) }
 function viewFromHotkey (v: string) {
   // Jump to anything from over the game: 'view/sub', 'settings/<page>', 'tool/<id>'
   if (v.includes('/')) { goTo(v); return }
-  const r = resolveView(v, isView)
-  if (!r) return
+  const r0 = resolveView(v, isView)
+  if (!r0) return
+  const r = movedSubTab(r0.view, r0.sub)
   if (r.sub) setSub(r.view, r.sub)
   setView(r.view as View)
 }
 // wave S1: "?" opens this tab's (and sub-tab's) part of Help; Help's links open a tab
+// UI review 13 Dec 2026: the sub-tab actually shown (a saved one hidden in this game is not)
 function helpHere () {
-  const sub = currentSub(view.value)
+  const sub = shownSub(view.value)
   const known = sub && allSubTabs(view.value).some(t => t.id === sub)
   openHelpFor(known ? `${view.value}/${sub}` : view.value)
 }
@@ -191,10 +206,14 @@ const paletteKey = computed(() => {
 function goTo (go: string) {
   const r = routeOf(go)
   if (!r) return
+  // UI review 13 Dec 2026: commands in Jump to anything
+  if (r.action === 'reset-tips') { resetHints(); return }
+  if (r.action === 'tour') { if (!IS_DESKTOP2) tourOpen.value = true; return }
   if (r.helpKey) { openHelpFor(r.helpKey); return }
   if (r.settingsPage) settingsPageRequest.value = r.settingsPage
-  if (r.sub) setSub(r.view, r.sub)
-  setView(r.view as View)
+  const m = movedSubTab(r.view, r.sub)
+  if (m.sub) setSub(m.view, m.sub)
+  setView(m.view as View)
 }
 function onPaletteKey (e: KeyboardEvent) {
   if (e.repeat || !keyMatches(paletteKey.value, e)) return
@@ -209,7 +228,11 @@ watch(viewRequest, (v) => {
   if (!v) return
   viewRequest.value = null
   const [top, sub] = v.split('/')
-  if (sub && isView(top)) { setSub(top, sub); setView(top as View) } else viewFromHotkey(top)
+  if (sub && isView(top)) {
+    const m = movedSubTab(top, sub)
+    if (m.sub) setSub(m.view, m.sub)
+    setView(m.view as View)
+  } else viewFromHotkey(top)
 })
 const askedView = new URLSearchParams(window.location.search).get('view')
 if (askedView) viewFromHotkey(askedView)
@@ -223,14 +246,18 @@ function setView (v: View) {
 }
 // Deathloom fork (wave 6): PoE1-only tabs are hidden while PoE2 is the active game
 const shownViews = computed(() => isPoe2() ? VIEWS.filter(v => !POE1_ONLY_VIEWS.has(v.key)) : VIEWS)
-watch(() => isPoe2(), (poe2) => {
-  if (poe2 && POE1_ONLY_VIEWS.has(view.value)) view.value = 'overview'
-  else if (!poe2 && view.value === 'overview') {
+const poe2 = computed(() => isPoe2())
+const game = computed(() => poe2.value ? 'poe2' as const : 'poe1' as const)
+watch(() => isPoe2(), (nowPoe2) => {
+  if (nowPoe2 && POE1_ONLY_VIEWS.has(view.value)) view.value = 'overview'
+  else if (!nowPoe2 && view.value === 'overview') {
     // back on PoE1: the tab you had saved
     const saved = loadView()
     if (saved !== 'overview') view.value = saved
   }
 }, { immediate: true })
+// backlog #43: local-only counts of the tabs you open (Settings → Your tab use)
+onUnmounted(trackTabUse(() => view.value, currentSub, () => isPoe2() ? 'poe2' : 'poe1'))
 watch(view, (v) => {
   const label = VIEWS.find(x => x.key === v)?.label
   const name = IS_DESKTOP2 ? 'Orbhoarder (2)' : 'Orbhoarder'
@@ -279,10 +306,15 @@ function installUpdate () {
 
 // AFK from the game log (": AFK mode is now ON")
 const session = ref(loadSession())
-const onSession = (e: StorageEvent) => { if (e.key === SESSION_KEY) session.value = loadSession() }
+const onSession = (e: StorageEvent) => { if (e.key === gameKey(SESSION_KEY)) session.value = loadSession() }
 window.addEventListener('storage', onSession)
 onUnmounted(() => { window.removeEventListener('storage', onSession) })
-const status = computed(() => playing.value == null ? '' : playing.value ? (session.value.afk ? 'In game · AFK' : 'In game') : 'Not playing')
+// UI review 13 Dec 2026: which game the window follows ("In game: PoE2")
+const status = computed(() => {
+  if (playing.value == null) return ''
+  const g = poe2.value ? 'PoE2' : 'PoE1'
+  return playing.value ? `In game: ${g}${session.value.afk ? ' · AFK' : ''}` : `Not playing (${g})`
+})
 const playingHelp = 'Panels update live from the game (Client.txt). Clicking here takes focus away from the game. Not affiliated with or endorsed by Grinding Gear Games.'
 </script>
 

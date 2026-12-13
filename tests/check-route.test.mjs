@@ -45,18 +45,18 @@ test('next-press hint: says what the Check key shows next', () => {
 
 test('open as: PoE1 lists every target except the current card', () => {
   const ids = r.openAsOptions('poe1', { current: 'price', mapLike: true, craftable: true, hasName: true }).map(o => o.id)
-  assert.deepEqual(ids, ['map', 'loot-filter', 'board', 'wiki', 'poedb', 'coe', 'similar'])
+  assert.deepEqual(ids, ['map', 'loot-filter', 'board', 'value-bag', 'wiki', 'poedb', 'coe', 'similar'])
   const m = r.openAsOptions('poe1', { current: 'map', mapLike: true, craftable: false, hasName: true }).map(o => o.id)
-  assert.deepEqual(m, ['price', 'loot-filter', 'board', 'wiki', 'poedb', 'similar'])
+  assert.deepEqual(m, ['price', 'loot-filter', 'board', 'value-bag', 'wiki', 'poedb', 'similar'])
   const gear = r.openAsOptions('poe1', { current: 'price', mapLike: false, craftable: true, hasName: true }).map(o => o.id)
   assert.ok(!gear.includes('map'))
 })
 
 test('open as: PoE2 hides Craft of Exile and the map check', () => {
   const ids = r.openAsOptions('poe2', { current: 'price', mapLike: true, craftable: true, hasName: true }).map(o => o.id)
-  assert.deepEqual(ids, ['loot-filter', 'board', 'wiki', 'poedb', 'similar'])
+  assert.deepEqual(ids, ['loot-filter', 'board', 'value-bag', 'wiki', 'poedb', 'similar'])
   const noName = r.openAsOptions('poe2', { current: 'price', mapLike: false, craftable: false, hasName: false }).map(o => o.id)
-  assert.deepEqual(noName, ['loot-filter', 'board'])
+  assert.deepEqual(noName, ['loot-filter', 'board', 'value-bag'])
 })
 
 test('names from copied text (PoE2 / unparsed items) and wiki / poedb links per game', () => {
