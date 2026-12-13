@@ -8,6 +8,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+- Strategy advisor (PoE2): rows refreshed for 1.0 Conquerors of Wraeclast: 1.0 Atlas nodes, tablets and tips, a new **Boss rush (Citadels and Halls)** row, Fubgun's 1.0 Atlas progression guide on every row, a **Bosses** entry under Mechanic drops (fragments and Lineage Supports), and a plain warning in place of "Unsure". No guide has measured 1.0 profit yet, so every PoE2 figure shows as a rough guess (Abyss omens and Ritual lowered for the 1.0 cuts); your own runs still replace a row after 10 maps. (#569)
+
+## [1.0.109] - 2026-12-13
+
 ### Added
 - **Value bag** (PoE1 + PoE2, backlog #30): check an item and pick Open as… → Add to value bag (or set its optional Direct shortcut in Settings → Hotkeys) to put it on a running list in the price check window: each row with its count and poe.ninja worth, and the total (in divines once it passes one). The same item adds to its row; rares and magic gear have no quick price, so you can type your own. Change a count, remove a row, Copy the list as text, or Clear (Undo for 10 s). Kept in memory until you close Orbhoarder; nothing is read from your stash or sent anywhere. (#535)
 - **Your tab use** (PoE1 + PoE2, new in Settings → Tools and about): counts how often you open each tab and sub-tab of the Orbhoarder window, per game, and lists the ones you never opened, so we can see which tools get used. Counted on this PC only: never sent anywhere and not in diagnostics, bug reports or a settings backup. Copy as text shares it if you want to; a tick switches counting off and Clear counts empties it. (#501)
@@ -91,7 +96,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Navigation (PoE1 + PoE2): one name per feature everywhere (**All** is now **Dashboard**, **Web** is **poe.ninja**); Craft, Profit and Market sub-tabs open from Ctrl+K, help links and **?**; tab names show at medium width; tooltips describe the game you play; **In game: PoE1/PoE2** in the top bar; first-time tips show once each (Help → **Show tips again**); two new tour steps and a **Trader layout**. (#566)
 - UI review follow-up (PoE1 + PoE2): first-time tips only on their own tab and never over the game; **Show tips again** in Settings works; PoE1-only settings pages never open in PoE2; the tray tooltip names the game; no pinned Atlas tree window in PoE2; hotkey warnings follow the game on the page; Price check settings match the other pages; every "Settings → …" text names a real page; in **Match the current league**, picking a theme sets the fallback and keeps league mode. (#567)
 - Path of Building (PoE1): moved to the fork release with upstream 2.69.1's crash fixes (minion energy shield, Impossible Escape on a jewel without a radius); first start updates it by itself. Test builds only until the next stable. (#568)
-- Strategy advisor (PoE2): rows refreshed for 1.0 Conquerors of Wraeclast: 1.0 Atlas nodes, tablets and tips, a new **Boss rush (Citadels and Halls)** row, Fubgun's 1.0 Atlas progression guide on every row, a **Bosses** entry under Mechanic drops (fragments and Lineage Supports), and a plain warning in place of "Unsure". No guide has measured 1.0 profit yet, so every PoE2 figure shows as a rough guess (Abyss omens and Ritual lowered for the 1.0 cuts); your own runs still replace a row after 10 maps. (#569)
 
 ## [1.0.108] - 2026-12-04
 
