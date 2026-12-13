@@ -66,7 +66,8 @@ function cookie (request, name) {
 function setupProblem (env) {
   if (!secretOk(env.ORB_SESSION_SECRET)) return 'ORB_SESSION_SECRET'
   if (!env.DISCORD_CLIENT_SECRET) return 'DISCORD_CLIENT_SECRET'
-  if (!env.BUILDS_GITHUB_TOKEN) return 'BUILDS_GITHUB_TOKEN'
+  // only the old GitHub-backed sharing (LEGACY_GITHUB on) uses the builds token
+  if (!legacyOff(env) && !env.BUILDS_GITHUB_TOKEN) return 'BUILDS_GITHUB_TOKEN'
   if (!env.DISCORD_CLIENT_ID || !env.DISCORD_GUILD_ID || !env.DISCORD_ROLE_ID) return 'Discord IDs in wrangler.toml'
   return null
 }
