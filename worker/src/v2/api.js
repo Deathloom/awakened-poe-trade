@@ -357,6 +357,8 @@ export async function v2api (request, env, me, nowMs) {
     const text = cleanText(b.body, 8000)
     const name = cleanName(b.name)
     if (!title || !text || !name) throw new ApiError(422, 'Title, text and your name are needed')
+    // a problem report from an app without the gateway fix is never a listing everyone reads
+    if (text.includes('<!-- loot-goblin-report:')) throw new ApiError(422, 'Problem reports are not board listings')
     if (row.day_writes >= L.writesPerDay) return json({ message: 'Daily limit reached, try again tomorrow' }, 429)
     const open = await db.prepare('SELECT COUNT(*) AS n FROM board WHERE author = ? AND parent IS NULL AND open = 1').bind(me).first()
     if ((open?.n ?? 0) >= L.openListings) return json({ message: 'Close an old listing first' }, 429)

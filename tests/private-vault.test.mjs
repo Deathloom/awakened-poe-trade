@@ -241,6 +241,27 @@ test('board through the gateway: chosen names, close own only', async () => {
   assert.equal((await alice.call('PATCH', `${REPO}/issues/${n}`, { state: 'closed', state_reason: 'completed' })).status, 200)
 })
 
+test('problem reports never reach the trade board with private sharing on', async () => {
+  const alice = await player('alice', 'Alice')
+  const bob = await player('bob', 'Bob')
+  const before = env.DB.raw.prepare('SELECT COUNT(*) AS n FROM board').get().n
+  // exactly what SyncServer's report job sends: look up its issue by label, then post one
+  const lookup = await alice.call('GET', REPO + '/issues?state=open&labels=auto-report&per_page=100')
+  assert.equal(lookup.status, 200)
+  assert.deepEqual(lookup.body, [])
+  const report = await alice.call('POST', REPO + '/issues', { title: '[bug] It broke', body: 'stack trace\n\n<!-- loot-goblin-report:abc123 -->', labels: ['auto-report'] })
+  assert.equal(report.status, 403)
+  // also refused without the label, or dressed up with the board marker
+  assert.equal((await alice.call('POST', REPO + '/issues', { title: 'x', body: 'stack trace <!-- loot-goblin-report:abc123 -->' })).status, 403)
+  assert.equal((await alice.call('POST', REPO + '/issues', { title: 'x', body: 'stack <!-- loot-goblin-report:abc123 --> <!-- loot-goblin-board:v1 -->' })).status, 403)
+  assert.equal((await alice.call('POST', REPO + '/issues', { title: 'x', body: 'no board marker' })).status, 403)
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM board').get().n, before)
+  const list = await bob.call('GET', REPO + '/issues?state=open&per_page=100&page=1')
+  assert.ok(!list.body.some(i => i.title.includes('It broke') || i.body.includes('loot-goblin-report')))
+  // the board itself still works
+  assert.equal((await alice.call('POST', REPO + '/issues', { title: '[Give] Tabula', body: 'free <!-- loot-goblin-board:v1 -->' })).status, 201)
+})
+
 test('the gateway answers only on 127.0.0.1 under its random path', async () => {
   const alice = await player('alice', 'Alice')
   await alice.gw.start()
