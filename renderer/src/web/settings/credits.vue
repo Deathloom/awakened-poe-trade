@@ -11,7 +11,7 @@
           <a class="text-gray-100 border-b border-gray-500" :href="c.url" target="_blank">{{ c.name }}</a>
           <a v-if="c.licenceUrl" class="text-xs px-1 rounded bg-gray-700 text-gray-300" :href="c.licenceUrl" target="_blank">{{ c.licence }}</a>
           <span v-else class="text-xs px-1 rounded bg-gray-700 text-gray-300">{{ c.licence }}</span>
-          <span v-if="c.game !== 'both'" class="text-xs text-gray-500">{{ c.game === 'poe1' ? 'PoE1' : 'PoE2' }}</span>
+          <GameTag v-if="c.game !== 'both'" :game="c.game" />
         </div>
         <div class="text-gray-400">{{ c.what }}<span v-if="c.by" class="text-gray-500"> © {{ c.by }}.</span></div>
       </div>
@@ -24,9 +24,12 @@
 <script lang="ts">
 import { defineComponent } from 'vue'
 import { CREDIT_GROUPS, GGG_NOTICE } from './credits'
+import GameTag from '@/web/ui/GameTag.vue'
 
+// UI review 13 Dec 2026: game labels are GameTags (PoE1 orange, PoE2 teal)
 export default defineComponent({
   name: 'Credits and licences',
+  components: { GameTag },
   inheritAttrs: false,
   setup () {
     return { groups: CREDIT_GROUPS, notice: GGG_NOTICE }

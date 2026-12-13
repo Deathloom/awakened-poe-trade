@@ -2,6 +2,23 @@
    which only loaded with a menu, so windows without one (e.g. Profit) showed plain
    text instead of buttons and tabs. Loaded with appearance.ts, so always present. */
 
+/* Deathloom fork (themes overhaul, Dec 2026): every button reads as a button in
+   every theme: a fill plus an edge (g-500 at 80%, 3:1 against the panel; the
+   contrast test in appearance.ts checks the same numbers). Themes with their own
+   button look reuse --btn-edge. Button text is g-300 (4.5:1 on g-700). */
+:root { --btn-edge: inset 0 0 0 1px rgb(var(--g-500) / .8); }
+html .btn {
+  color: rgb(var(--g-300));
+  box-shadow: var(--btn-edge);
+}
+
+/* one focus ring for everything you can press, in every theme: shows when you move
+   with the keyboard (Tab), not on a mouse click. Beats App.vue's "#app :focus" reset */
+#app :is(button, a, summary, [role="button"], [role="tab"], .btn, .ui-btn, .ui-tab, input[type="checkbox"], input[type="radio"], input[type="range"]):focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+}
+
 /* buttons: visible background, so they read as clickable */
 .ui-btn {
   display: inline-flex;
@@ -14,14 +31,15 @@
   color: rgb(var(--g-200));
   font-size: 0.8125rem;
   white-space: nowrap;
+  box-shadow: var(--btn-edge);
 }
 .ui-btn:hover { background: rgb(var(--g-600)); color: rgb(var(--g-100)); }
 .ui-btn:disabled { opacity: 0.4; }
 .ui-btn-on { background: rgb(var(--g-600)); color: rgb(var(--g-100)); }
 .ui-btn-primary { background: rgb(var(--accent) / 0.25); box-shadow: inset 0 0 0 1px rgb(var(--accent) / 0.6); color: rgb(var(--g-100)); }
 .ui-btn-primary:hover { background: rgb(var(--accent) / 0.4); }
-.ui-btn-quiet { background: transparent; color: rgb(var(--g-400)); }
-.ui-btn-quiet:hover { background: rgb(var(--g-700)); color: rgb(var(--g-100)); }
+.ui-btn-quiet { background: transparent; color: rgb(var(--g-400)); box-shadow: none; }
+.ui-btn-quiet:hover { background: rgb(var(--g-700)); color: rgb(var(--g-100)); box-shadow: var(--btn-edge); }
 .ui-btn-danger { background: rgb(185 28 28); color: #fff; }
 .ui-btn-danger:hover { background: rgb(220 38 38); color: #fff; }
 

@@ -30,3 +30,28 @@ test('real settings page: the spoken callouts page finds "voice"', () => {
   const src = readFileSync(join(root, 'renderer/src/web/settings/callouts.vue'), 'utf8')
   assert.notEqual(s.pageMatches('voice', 'Spoken callouts', '', s.pageText(src)), null)
 })
+
+// UI review 13 Dec 2026: every label a page shows can be found
+test('page text: quoted words inside {{ }}, the page\'s own :keys and script labels', () => {
+  const src = `<template><div>{{ poe2 ? 'Item info' : \`Wiki page\` }} {{ t(':language') }} {{ t('app.quit') }} {{ cond ? 'some.key' : '' }}</div></template>
+<script>const { t } = useI18nNs('settings')
+const rows = [{ label: 'Find in stash', help: 'Types the name in the stash search' }]</script>`
+  const seen = []
+  const text = s.pageText(src, k => { seen.push(k); return k === 'settings.language' ? 'Language' : k === 'app.quit' ? 'Quit Orbhoarder' : k })
+  assert.ok(text.includes('item info'))
+  assert.ok(text.includes('wiki page'))
+  assert.ok(seen.includes('settings.language'))
+  assert.ok(text.includes('language'))
+  assert.ok(text.includes('quit orbhoarder'))
+  assert.ok(text.includes('find in stash'))
+  assert.ok(text.includes('types the name in the stash search'))
+  // an i18n key in quotes is not shown text
+  assert.ok(!text.includes('some.key'))
+})
+
+test('real settings page: Hotkeys finds its game-dependent labels', () => {
+  const src = readFileSync(join(root, 'renderer/src/web/settings/hotkeys.vue'), 'utf8')
+  const text = s.pageText(src)
+  assert.notEqual(s.pageMatches('delve', 'Hotkeys', '', text), null)
+  assert.notEqual(s.pageMatches('app keys', 'Hotkeys', '', text), null)
+})

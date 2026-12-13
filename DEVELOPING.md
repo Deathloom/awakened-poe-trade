@@ -40,3 +40,40 @@ npm run build
 # install without errors
 CSC_NAME="Certificate name in Keychain" npm run package
 ```
+
+# Adding a league theme (every league, both games)
+
+Every league gets its own theme, for each game on its own: a PoE1 league theme
+and a PoE2 league theme are separate entries, and "Match the current league"
+(Settings → Appearance, the default) only ever picks a theme made for the game
+being played. Older league themes stay, so anyone who picked one keeps it.
+
+All of it is in `renderer/src/web/themes/leagues.ts`:
+
+1. Add the theme's id to `LeagueThemeId`, for example `'ironbound'` for a
+   made-up league called Ironbound.
+2. Add its record to `LEAGUE_THEME_RECORDS`. Copy the newest record of the same
+   game and change `name`, `gray` (9 shades, light to dark), `accent`,
+   `windowBg`, `tokens` (`line` frames and headings, `alt` second accent,
+   `glint` highlights) and `decor`. Keep `group: 'league'`, set `game` to
+   `'poe1'` or `'poe2'`, and keep the style `'clean relic g1'` (PoE1) or
+   `'clean relic g2'` (PoE2). A league's own CSS class can be added to the style
+   (for example `'clean relic g2 conquerors'`), but is optional.
+3. Add one line to `LEAGUE_THEMES`, newest last for its game:
+   ```ts
+   { game: 'poe1', league: 'Ironbound', version: '3.31', match: /\bironbound\b/i, theme: 'ironbound' }
+   ```
+   `match` is tested against the league id from the trade site, so one word of
+   the league name covers "Hardcore", "SSF" and "HC SSF" too.
+4. Optional: draw its window background in `renderer/src/web/theme-decor.ts`
+   under the same key as `decor` (our own CSS gradients and inline SVG only, no
+   game art). `drift` moves one layer slowly; `ambient` adds a glow that breathes
+   or banners that sway. Without a `decor` entry the theme has a plain ground.
+5. Run `node tests/run.mjs`. `tests/appearance-themes.test.mjs` checks that the
+   theme has every field, is listed in `LEAGUE_THEMES` for the right game, and
+   that its text, muted text, headings, buttons and focus ring meet the contrast
+   minimums (4.5:1 for text, 3:1 for muted text and button edges). Add the new
+   league id to the league resolution test there.
+
+The game sets (PoE1 and PoE2 themes that are not tied to a league) live in
+`renderer/src/web/themes/game-sets.ts` and follow the same rules.

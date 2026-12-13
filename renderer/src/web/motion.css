@@ -2,7 +2,8 @@
    html.lg-motion-full / -subtle / -off is set by appearance.ts. Only opacity and
    the translate / scale properties are animated (GPU, never the element's own
    transform), kept short so the overlay over the game stays snappy. Windows'
-   "reduce motion" turns everything off. */
+   "reduce motion" turns everything off. Moving backgrounds only in the Orbhoarder
+   window (html.desktop), never in the overlay over the game. */
 
 /* ---- smooth state changes (Full and Subtle) ---------------------------- */
 html:is(.lg-motion-full, .lg-motion-subtle) :is(button, .btn, a, input, select, textarea, label, [role="button"]) {
@@ -11,7 +12,14 @@ html:is(.lg-motion-full, .lg-motion-subtle) :is(button, .btn, a, input, select, 
 }
 html:is(.lg-motion-full, .lg-motion-subtle) .btn:not(:disabled):hover {
   translate: 0 -1px;
-  box-shadow: 0 4px 14px rgb(0 0 0 / .35), 0 0 0 1px rgb(var(--accent) / .25);
+  box-shadow: 0 4px 14px rgb(0 0 0 / .35), 0 0 0 1px rgb(var(--accent) / .45), 0 0 12px rgb(var(--accent) / .18);
+}
+/* themes overhaul: menu buttons and tabs get the same soft accent glow on hover */
+html:is(.lg-motion-full, .lg-motion-subtle) .ui-btn:not(:disabled, .ui-btn-quiet):hover {
+  box-shadow: inset 0 0 0 1px rgb(var(--accent) / .55), 0 0 10px rgb(var(--accent) / .18);
+}
+html:is(.lg-motion-full, .lg-motion-subtle) .ui-tab:not(.ui-tab-on):hover {
+  box-shadow: inset 0 0 0 1px rgb(var(--accent) / .5), 0 0 8px rgb(var(--accent) / .15);
 }
 html:is(.lg-motion-full, .lg-motion-subtle) :is(.btn, button):not(:disabled):active {
   translate: 0 0;
@@ -80,8 +88,43 @@ html.desktop.lg-drift body::before {
   animation: lg-drift var(--decor-seconds, 60s) linear infinite;
 }
 html.desktop.lg-drift #app { position: relative; z-index: 1; }
+/* themes overhaul (Dec 2026): the theme's second layer (theme-decor.ts, ambient).
+   Always drawn when the theme has one; it moves only on Full, and only with
+   transform (sway: banners lean from the top edge) or opacity (breathe: a glow
+   rises and falls), so nothing repaints. Under the panels, never under text. */
+@keyframes lg-breathe {
+  from { opacity: .5; }
+  to { opacity: 1; }
+}
+@keyframes lg-sway {
+  from { transform: skewX(-1.4deg); }
+  to { transform: skewX(1.4deg); }
+}
+html.desktop.lg-ambient body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: var(--decor-ambient, none);
+  background-size: var(--decor-ambient-size, cover);
+  background-position: var(--decor-ambient-pos, center);
+  background-repeat: var(--decor-ambient-repeat, no-repeat);
+  pointer-events: none;
+  z-index: 0;
+  transform-origin: 50% 0;
+}
+html.desktop.lg-ambient #app { position: relative; z-index: 1; }
+html.desktop.lg-motion-full.lg-ambient-breathe body::after {
+  will-change: opacity;
+  animation: lg-breathe 9s ease-in-out infinite alternate;
+}
+html.desktop.lg-motion-full.lg-ambient-sway body::after {
+  will-change: transform;
+  animation: lg-sway 6.5s ease-in-out infinite alternate;
+}
+
 /* paused while the game has focus (DesktopApp.vue) */
 html.lg-game-active.lg-drift body::before,
+html.lg-game-active.lg-ambient body::after,
 html.lg-game-active .lg-loading { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
