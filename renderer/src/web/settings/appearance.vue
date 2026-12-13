@@ -10,11 +10,16 @@
     </div>
 
     <div class="mb-4">
-      <div class="mb-1">Theme</div>
-      <div class="flex flex-wrap gap-x-4 mb-1">
-        <ui-radio v-model="a.themeMode" value="fixed">Pick one</ui-radio>
-        <ui-radio v-model="a.themeMode" value="seasonal">Seasonal (changes by itself)</ui-radio>
-        <ui-radio v-model="a.themeMode" value="league">Follow the current league</ui-radio>
+      <div class="mb-1 flex items-center gap-2">Theme <GameTag game="both" /></div>
+      <div class="flex flex-col items-start gap-0.5 mb-1" role="radiogroup" aria-label="How the theme is chosen">
+        <ui-radio v-model="a.themeMode" value="league">Match the current league</ui-radio>
+        <ui-radio v-model="a.themeMode" value="seasonal">Seasonal</ui-radio>
+        <ui-radio v-model="a.themeMode" value="fixed">Pick a theme</ui-radio>
+      </div>
+      <div v-if="a.themeMode === 'league'" class="text-gray-500 text-sm mb-2">
+        Follows the league picked in Settings → General, for the game you play now ({{ gameName }}).
+        <template v-if="currentLeague">The current {{ gameName }} league theme is {{ THEMES[currentLeague.theme].name }}.</template>
+        A league without a theme yet uses your picked theme, {{ THEMES[pickedId].name }}.
       </div>
       <div v-if="a.themeMode === 'seasonal'" class="mb-2 p-2 rounded bg-gray-800">
         <div class="flex flex-wrap gap-x-4">
@@ -23,40 +28,66 @@
         </div>
         <ui-toggle v-model="a.holidays" class="mt-1">Holidays for a few days (Valentine's, Easter, Halloween, festive season, New Year)</ui-toggle>
       </div>
-      <div v-if="a.themeMode === 'league'" class="text-gray-500 text-sm mb-2">
-        Uses the league picked in Settings → General. Leagues without a theme yet use the theme you pick below.
+      <div v-if="a.themeMode === 'fixed'" class="text-gray-500 text-sm mb-2">Uses the theme you pick below, in both games.</div>
+
+      <!-- live preview of the theme in use: its colours, a heading, text and both kinds of button -->
+      <div class="flex items-stretch gap-2 p-2 rounded mb-2 border border-gray-700" :style="{ background: preview.ground }" aria-label="Theme preview">
+        <div class="flex flex-col gap-1 justify-center">
+          <div class="flex rounded overflow-hidden" :style="{ boxShadow: `0 0 0 1px ${preview.edge}` }">
+            <span v-for="sw in preview.swatches" :key="sw.name" class="w-5 h-5" :style="{ background: sw.color }" :title="sw.name" />
+          </div>
+        </div>
+        <div class="flex-1 min-w-0 rounded px-2 py-1" :style="{ background: preview.panel, boxShadow: `inset 0 0 0 1px ${preview.line}` }">
+          <div class="text-sm" :style="{ color: preview.line, fontFamily: preview.heading }">{{ preview.name }}</div>
+          <div :style="{ color: preview.text }">Divine Orb, 182 chaos</div>
+          <div class="text-sm" :style="{ color: preview.muted }">Muted hint text</div>
+          <div class="flex gap-2 mt-1">
+            <span class="px-2 rounded text-sm" :style="{ background: preview.button, color: preview.buttonText, boxShadow: `inset 0 0 0 1px ${preview.edge}` }">Button</span>
+            <span class="px-2 rounded text-sm font-semibold" :style="{ background: preview.accent, color: preview.onAccent }">Main action</span>
+          </div>
+        </div>
       </div>
-      <div class="text-sm mb-2">
+      <div class="text-sm mb-1">
         <span class="text-gray-500">Now:</span> {{ active.why }}
         <template v-if="active.next">
           <br><span class="text-gray-500">Changes to</span> {{ THEMES[active.next.id].name }} <span class="text-gray-500">on</span> {{ fmtDate(active.next.date) }}
         </template>
       </div>
-      <div v-for="g in groups" :key="g.id" class="mb-2">
-        <div class="text-gray-500 text-sm">{{ g.name }}</div>
-        <div class="grid grid-cols-1 gap-1">
-          <button v-for="id in g.themes" :key="id" type="button"
-            class="flex items-center gap-2 px-2 py-1 rounded text-left"
-            :class="[a.theme === id ? 'bg-accent/20 text-gray-100 ring-1 ring-accent/60' : 'bg-gray-800 text-gray-400 hover:bg-gray-700', active.id === id && a.theme !== id ? 'ring-1 ring-accent' : '']"
-            @click="pick(id)">
-            <span class="flex shrink-0 rounded overflow-hidden border border-gray-600">
-              <span v-for="c in [THEMES[id].gray[8], THEMES[id].gray[6], THEMES[id].gray[4], THEMES[id].gray[1]]" :key="c" class="w-3 h-4" :style="{ background: c }" />
-              <span class="w-3 h-4" :style="{ background: THEMES[id].accent }" />
-            </span>
-            <span>{{ THEMES[id].name }}</span>
-            <span v-if="active.id === id" class="ml-auto text-xs text-accent">active</span>
-          </button>
+      <div class="text-gray-500 text-sm mb-2">The themes from before are all still here, unchanged, under Classic themes at the bottom.</div>
+
+      <template v-for="(s, i) in sections" :key="s.id">
+        <div v-if="i === firstClassic" class="mt-3 mb-1 pt-2 border-t border-gray-700 flex items-center gap-2">Classic themes <GameTag game="both" /></div>
+        <div v-if="s.themes.length" class="mb-2">
+          <div class="text-gray-500 text-sm flex items-center gap-2 mb-0.5">{{ s.name }} <GameTag v-if="!s.classic" :game="s.game" /></div>
+          <div class="grid grid-cols-1 gap-1">
+            <button v-for="id in s.themes" :key="id" type="button"
+              class="flex items-center gap-2 px-2 py-1 rounded text-left"
+              :class="[a.theme === id ? 'bg-accent/20 text-gray-100 ring-1 ring-accent/60' : 'bg-gray-800 text-gray-300 hover:bg-gray-700', active.id === id && a.theme !== id ? 'ring-1 ring-accent' : '']"
+              @click="pick(id)">
+              <span class="flex shrink-0 rounded overflow-hidden border border-gray-600">
+                <span v-for="(c, n) in strip(id)" :key="n" class="w-3 h-4" :style="{ background: c }" />
+              </span>
+              <span class="min-w-0">
+                <span class="block">{{ THEMES[id].name }}</span>
+                <span v-if="leagueOf[id]" class="block text-xs text-gray-500">{{ leagueOf[id] }}</span>
+              </span>
+              <span class="ml-auto flex items-center gap-2 shrink-0">
+                <span v-if="active.id === id" class="text-xs text-accent">in use</span>
+                <GameTag :game="themeGame(id)" />
+              </span>
+            </button>
+          </div>
         </div>
-      </div>
-      <div class="text-gray-500 text-sm">{{ a.themeMode === 'seasonal' ? 'Picking a theme here switches to Pick one.' : '' }}
-        Some fun themes bring their own font and corners unless you changed those below.</div>
+      </template>
+      <div class="text-gray-500 text-sm">Picking a theme switches to Pick a theme. Match the current league uses your picked theme for leagues that have no theme yet.
+        Some themes bring their own font and corners unless you changed those below.</div>
       <ui-toggle v-model="a.decorations" class="mt-1">Theme background decorations in the Orbhoarder window</ui-toggle>
       <div v-if="a.decorations" class="mt-1">
         <div>Decoration strength <span class="text-gray-500">{{ a.decorStrength }}%</span></div>
-        <input type="range" min="50" max="300" step="10" v-model.number="a.decorStrength" class="w-full" />
+        <input type="range" min="50" max="300" step="10" v-model.number="a.decorStrength" class="w-full" aria-label="Decoration strength" />
       </div>
       <ui-toggle v-model="a.glass" class="mt-1">Glass panels in the Orbhoarder window (see-through and blurred, so the theme shows)</ui-toggle>
-      <div v-if="THEMES[active.id].flat" class="text-gray-500 text-sm">{{ THEMES[active.id].name }} is flat: no glass panels.</div>
+      <div v-if="THEMES[active.id].flat" class="text-gray-500 text-sm">{{ THEMES[active.id].name }} has solid panels for easy reading, so no glass.</div>
     </div>
 
     <div class="mb-4">
@@ -66,8 +97,8 @@
         <ui-radio v-model="a.motion" value="subtle">Subtle</ui-radio>
         <ui-radio v-model="a.motion" value="off">Off</ui-radio>
       </div>
-      <div class="text-gray-500 text-sm mt-1">{{ a.motion === 'off' ? 'Everything appears instantly.' : a.motion === 'subtle' ? 'Smooth hover and click effects only.' : 'Panels and tabs ease in, new rows slide in, buttons react, and theme backgrounds drift slowly (snow falls, leaves blow, sparkles rise).' }}
-        Windows' "Show animations" setting off turns them off too.</div>
+      <div class="text-gray-500 text-sm mt-1">{{ a.motion === 'off' ? 'Everything appears instantly.' : a.motion === 'subtle' ? 'Smooth hover and click effects only. Theme backgrounds stay still.' : 'Panels and tabs ease in, new rows slide in, buttons glow when you point at them, and theme backgrounds move slowly in the Orbhoarder window (embers rise, mist drifts, banners sway). Moving backgrounds pause while you play.' }}
+        The overlay over the game never has moving backgrounds. Windows' "Show animations" setting off turns all animations off too.</div>
     </div>
 
     <div class="mb-4">
@@ -166,7 +197,12 @@ import UiRadio from '@/web/ui/UiRadio.vue'
 import UiToggle from '@/web/ui/UiToggle.vue'
 import { AppConfig, surfaceAppearance, type Config } from '@/web/Config'
 import { Host } from '@/web/background/IPC'
-import { THEMES, THEME_GROUPS, FONTS, applyAppearance, defaultAppearance, resolveTheme, themeGroup, type ThemeId } from '@/web/appearance'
+import GameTag from '@/web/ui/GameTag.vue'
+import { asGame } from '@ipc/game'
+import {
+  THEMES, FONTS, LEAGUE_THEMES, applyAppearance, defaultAppearance, resolveTheme, themeSections, themeGame,
+  currentLeagueTheme, onAccent, blend, BUTTON_EDGE_ALPHA, FRAMED_EDGE_ALPHA, type ThemeId
+} from '@/web/appearance'
 import { IS_HUD, IS_DESKTOP, IS_DESKTOP2 } from '@/web/hud/is-hud'
 import { configModelValue } from './utils'
 
@@ -177,7 +213,7 @@ const SURFACE = IS_HUD ? 'hud' : IS_DESKTOP ? 'desktop' : 'overlay'
 
 export default defineComponent({
   name: 'Appearance',
-  components: { UiRadio, UiToggle },
+  components: { UiRadio, UiToggle, GameTag },
   props: {
     config: {
       type: Object as PropType<Config>,
@@ -189,17 +225,62 @@ export default defineComponent({
     // second window with its own look: edit that copy instead
     const ownLook = computed(() => IS_DESKTOP2 && props.config.window2Appearance != null)
     const a = computed(() => surfaceAppearance(props.config))
-    watch(a, (v) => { applyAppearance(v, SURFACE, props.config.leagueId) }, { deep: true, immediate: true })
+    const game = computed(() => asGame(props.config.game))
+    watch([a, game], ([v, g]) => { applyAppearance(v, SURFACE, props.config.leagueId, g) }, { deep: true, immediate: true })
     // text size previews live too; the saved size comes back on close
     watch(() => props.config.fontSize, (px) => {
       if (px >= FONT_MIN && px <= FONT_MAX) document.documentElement.style.fontSize = `${px}px`
     })
     onUnmounted(() => {
-      applyAppearance(surfaceAppearance(AppConfig()), SURFACE, AppConfig().leagueId)
+      applyAppearance(surfaceAppearance(AppConfig()), SURFACE, AppConfig().leagueId, asGame(AppConfig().game))
       document.documentElement.style.fontSize = `${AppConfig().fontSize}px`
     })
-    const active = computed(() => resolveTheme(a.value, props.config.leagueId))
-    const groups = THEME_GROUPS.map(g => ({ ...g, themes: (Object.keys(THEMES) as ThemeId[]).filter(id => themeGroup(id) === g.id) }))
+    const active = computed(() => resolveTheme(a.value, props.config.leagueId, game.value))
+    // themes overhaul: the game being played first, then the other game, leagues, Classic
+    const sections = computed(() => themeSections(game.value))
+    const firstClassic = computed(() => sections.value.findIndex(s => s.classic))
+    const currentLeague = computed(() => currentLeagueTheme(game.value))
+    const pickedId = computed<ThemeId>(() => THEMES[a.value.theme] ? a.value.theme : defaultAppearance().theme)
+    // "PoE1 3.30 league: Covens of Umbra" under each league theme
+    const leagueOf = Object.fromEntries(LEAGUE_THEMES.map(l =>
+      [l.theme, `${l.game === 'poe2' ? 'PoE2' : 'PoE1'} ${l.version} league: ${l.league}`])) as Partial<Record<ThemeId, string>>
+    // the preview row: the theme in use with your own accent, if you set one
+    const preview = computed(() => {
+      const t = THEMES[active.value.id]
+      const accent = a.value.accent || t.accent
+      const line = t.tokens?.line ?? accent
+      const g = t.gray
+      // framed themes draw raised buttons with a line-colour edge (theme-decor.css)
+      const framed = (t.style ?? '').split(/\s+/).includes('relic')
+      return {
+        name: t.name,
+        ground: t.windowBg,
+        panel: g[8],
+        button: framed ? g[7] : g[6],
+        buttonText: framed ? g[1] : g[2],
+        text: g[1],
+        muted: g[3],
+        line,
+        accent,
+        onAccent: onAccent(accent, t.windowBg),
+        edge: framed ? blend(line, FRAMED_EDGE_ALPHA, g[7]) : blend(g[4], BUTTON_EDGE_ALPHA, g[6]),
+        heading: FONTS[t.tokens?.heading ?? 'poe-sc'].css,
+        swatches: [
+          { name: 'Window', color: t.windowBg },
+          { name: 'Panel', color: g[8] },
+          { name: 'Raised', color: g[6] },
+          { name: 'Muted text', color: g[3] },
+          { name: 'Text', color: g[1] },
+          { name: 'Accent', color: accent },
+          { name: 'Frame', color: line },
+          { name: 'Second accent', color: t.tokens?.alt ?? accent }
+        ]
+      }
+    })
+    const strip = (id: ThemeId) => {
+      const t = THEMES[id]
+      return [t.windowBg, t.gray[6], t.gray[3], t.gray[1], t.tokens?.line ?? t.accent, t.accent]
+    }
 
     const fileEl = shallowRef<HTMLInputElement | null>(null)
     const error = shallowRef('')
@@ -217,11 +298,19 @@ export default defineComponent({
       FONT_MIN,
       FONT_MAX,
       active,
-      groups,
+      sections,
+      firstClassic,
+      currentLeague,
+      pickedId,
+      leagueOf,
+      preview,
+      strip,
+      themeGame,
+      gameName: computed(() => game.value === 'poe2' ? 'PoE2' : 'PoE1'),
       fmtDate: (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
       pick (id: ThemeId) {
         a.value.theme = id
-        if (a.value.themeMode === 'seasonal') a.value.themeMode = 'fixed'
+        a.value.themeMode = 'fixed'
       },
       error,
       fileEl,
