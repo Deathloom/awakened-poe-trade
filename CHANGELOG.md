@@ -83,7 +83,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Build Planner files in one click (PoE2): a save button next to Build on the Build panel saves the build you have picked as Build Planner files, with no file dialog. The Settings button (now "Build file → Build Planner files…") is for any other build file; its dialog said Open, which read as opening a file. (#558)
 - Path of Building (PoE1 and PoE2) moves to the fork releases that keep Orbhoarder's Discord sign-in apart from the PoB window's own, so Sign in with Discord for build sharing works. Orbhoarder updates PoB by itself. (#559)
 - Build sharing (PoE1 + PoE2): after Orbhoarder updates its Path of Building, the Build sharing panel reads the new version straight away, so **Use Discord instead** shows without restarting Orbhoarder. (#560)
-- Build sharing (PoE2): uses Path of Building (PoE2) instead of PoE1's Path of Building, so **Use Discord instead** shows in PoE2 and the panel no longer warns that Orbhoarder and Path of Building use different builds folders when they don't. (#PR)
+- Build sharing (PoE2): uses Path of Building (PoE2) instead of PoE1's Path of Building, so **Use Discord instead** shows in PoE2 and the panel no longer warns that Orbhoarder and Path of Building use different builds folders when they don't. (#561)
 
 ## [1.0.108] - 2026-12-04
 
