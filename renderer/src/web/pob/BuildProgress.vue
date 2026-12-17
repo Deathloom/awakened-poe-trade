@@ -63,7 +63,9 @@
           <span v-if="itemSet" class="ml-2 text-gray-600 normal-case">item set "{{ itemSet }}"</span>
           <span v-if="gear" class="ml-auto normal-case" :class="gear.have >= gear.total ? 'text-green-400' : 'text-gray-300'">{{ gear.have }} / {{ gear.total }}</span>
         </div>
-        <div v-if="error" class="text-xs text-gray-400">{{ error }}</div>
+        <!-- idea 24: no build = one line and where to get one, not the long error -->
+        <div v-if="error && isNoBuild(error)" class="text-xs" :title="error"><div class="text-gray-300 mb-1">No build yet, so there's nothing to track.</div><GetABuild compact /></div>
+        <div v-else-if="error" class="text-xs text-gray-400">{{ error }}</div>
         <div v-else-if="!gear" class="text-xs text-gray-500">Loading from Path of Building…</div>
         <div v-else-if="!gear.total" class="text-xs text-gray-500">This build has no items.</div>
         <div v-for="r of gear?.items ?? []" v-else :key="r.item.slot" class="flex items-baseline gap-x-2 py-px">
@@ -165,6 +167,7 @@ import BossReadiness from './BossReadiness.vue'
 import JewelFinders from './JewelFinders.vue'
 import RunePlanner from './RunePlanner.vue'
 import BestMods from './BestMods.vue'
+import GetABuild from './GetABuild.vue'
 import { CHAR_LEVELS_KEY, currentChar, loadCharLevels } from '../companion/char-level'
 import { gameKey } from '@/web/game-storage'
 import { AppConfig } from '@/web/Config'
@@ -217,6 +220,7 @@ function toggleGem (name: string) {
 // gear: the active build's item set
 const loading = ref(false)
 const error = ref<string | null>(null)
+const isNoBuild = (e: string) => e.startsWith('No build yet')
 const build = shallowRef<PobBuildInfo | null>(null)
 const items = shallowRef<PobGearItem[] | null>(null)
 const itemSet = ref('')

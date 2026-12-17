@@ -28,6 +28,8 @@ const MODULES = {
   'trade-cache': 'renderer/src/web/price-check/trade/Cache.ts',
   'listing-quality': 'renderer/src/web/price-check/trade/listing-quality.ts',
   'price-headline': 'renderer/src/web/price-check/trade/price-headline.ts',
+  'card-stack': 'renderer/src/web/overlay/card-stack.ts',
+  'new-features': 'renderer/src/web/desktop/new-features.ts',
   'claude-link': 'renderer/src/web/price-check/claude-link/claude-link.ts',
   'respec': 'renderer/src/web/pob/respec.ts',
   'best-mods': 'renderer/src/web/pob/best-mods.ts',

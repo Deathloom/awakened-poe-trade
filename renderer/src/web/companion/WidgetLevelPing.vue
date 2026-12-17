@@ -2,7 +2,7 @@
   <!-- Deathloom fork (backlog #11): a short card over the game when your character levels
        up and there is something to do: points to spend, gems usable from this level,
        a new levelling tree. Read only and click-through; Shift+Space to move or hide it. -->
-  <Widget :config="config" move-handles="corners" readonly :removable="false" :inline-edit="false">
+  <Widget :config="config" move-handles="corners" readonly :removable="false" :inline-edit="false" card>
     <div v-if="ping" class="widget-default-style p-2 text-xs leading-snug overflow-hidden" style="width: 18rem; max-height: 50vh;">
       <div class="text-gray-100 font-semibold mb-1">
         <i class="fas fa-arrow-circle-up mr-1 text-yellow-400" />Level {{ ping.level }}

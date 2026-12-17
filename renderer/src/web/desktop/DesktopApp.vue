@@ -6,9 +6,9 @@
       <span class="text-gray-300 mr-3 flex items-center shrink-0 font-semibold"><img src="/images/orbhoarder.svg" class="w-6 h-6 mr-1.5 lg-logo" alt="" /><span class="hidden 2xl:inline">Orbhoarder</span><span v-if="IS_DESKTOP2" class="text-gray-500" title="Second window: its own tabs, layout and look"> 2</span></span>
       <button v-for="v of shownViews" :key="v.key" class="shrink-0 px-2 py-1 rounded-md text-sm"
         :class="view === v.key ? 'bg-blue-600/25 text-blue-100 lg-tab-active' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
-        :title="`${v.label}: ${titleFor(v, game)}`" :aria-label="v.label" :data-tour="v.key" @click="setView(v.key)">
+        :title="`${v.label}: ${titleFor(v, game)}${nf.newFor(v.key) ? `\nNew in this update: ${nf.newFor(v.key)!.what}` : ''}`" :aria-label="v.label" :data-tour="v.key" @click="setView(v.key)">
         <!-- UI review 13 Dec 2026: names show from medium width (icons alone on a narrow window) -->
-        <img :src="$icon(TAB_ART[v.key] ?? 'glyph')" class="inline-block w-5 h-5 -my-1 align-middle md:mr-1.5" alt="" /><span class="hidden md:inline">{{ v.label }}</span></button>
+        <img :src="$icon(TAB_ART[v.key] ?? 'glyph')" class="inline-block w-5 h-5 -my-1 align-middle md:mr-1.5" alt="" /><span class="hidden md:inline">{{ v.label }}</span><span v-if="nf.newFor(v.key)" class="inline-block w-1.5 h-1.5 ml-1 rounded-full bg-blue-400 align-top" aria-label="new in this update" /></button>
       <select v-if="view === 'overview'" class="shrink-0 ml-auto rounded-md bg-transparent text-xs text-gray-400 hover:text-gray-100 px-1 py-1"
         :title="`Which Dashboard layout shows. Auto: Mapping from your first map, Levelling again when a new character starts (${poe2 ? 'The Riverbank' : 'The Twilight Strand'}). Trader: trades, prices and Market search. Each layout is edited on its own.`"
         data-tour="layout" aria-label="Dashboard layout"
@@ -104,6 +104,7 @@ import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { loadSession, SESSION_KEY } from '../companion/char-level'
 import { gameKey } from '@/web/game-storage'
 import { Host } from '@/web/background/IPC'
+import { useNewFeatures } from './new-features-store'
 import {
   LazyMarketOverview as MarketOverview,
   LazyMarketHistoryBody as MarketHistoryBody,
@@ -277,6 +278,9 @@ if (!IS_DESKTOP2 && autoTourWanted(AppConfig().pob?.setupDone)) {
 const tradeOpened = ref(view.value === 'trade' || tradeTabRequest.value > 0)
 if (tradeTabRequest.value > 0) { setSub('trade', 'site'); view.value = 'trade' }
 watch(view, (v) => { if (v === 'trade') tradeOpened.value = true })
+// idea 26: dots on tabs that gained something in this update, cleared on visit
+const nf = useNewFeatures(() => Host.version.value)
+watch(view, (v) => { nf.markSeen(v) }, { immediate: true })
 watch(tradeTabRequest, () => { setSub('trade', 'site'); setView('trade') })
 // Levelling tab: same, mounted the first time it's shown
 const levellingOpened = ref(view.value === 'levelling')
