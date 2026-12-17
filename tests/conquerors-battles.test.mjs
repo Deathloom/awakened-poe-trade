@@ -58,3 +58,34 @@ test('stored data is checked and capped', () => {
   const many = { battles: Array.from({ length: b.MAX_BATTLES + 5 }, (_, i) => ({ code: 'Conquerors_Docks', level: 65, start: i, ms: 1 })) }
   assert.equal(b.parseBattles(JSON.stringify(many)).battles.length, b.MAX_BATTLES)
 })
+
+// backlog item 3: your own pace per faction
+
+test('battles keep the castle faction they were started with', () => {
+  const s = b.applyBattleLines({ battles: [] }, [area('10:00:00', 'Conquerors_Docks'), area('10:05:00', 'Hideout')], 'en', Date.now(), 2)
+  assert.equal(s.battles[0].faction, 2)
+  const none = b.applyBattleLines({ battles: [] }, [area('10:00:00', 'Conquerors_Docks')], 'en')
+  assert.ok(!('faction' in none.battles[0]))
+  assert.equal(b.parseBattles(JSON.stringify({ battles: [{ code: 'Conquerors_Docks', start: 1, ms: 5, faction: 'x' }] })).battles[0].faction, undefined)
+})
+
+test('faction pace: each run against your average for the same battle', () => {
+  const mk = (code, ms, faction) => ({ code, level: 65, start: 1, ms, faction })
+  const s = { battles: [
+    // Docks: faction 1 at 4 min, faction 2 at 6 min (average 5)
+    mk('Conquerors_Docks', 240000, 1), mk('Conquerors_Docks', 240000, 1), mk('Conquerors_Docks', 240000, 1),
+    mk('Conquerors_Docks', 360000, 2), mk('Conquerors_Docks', 360000, 2), mk('Conquerors_Docks', 360000, 2),
+    // a long battle only faction 2 ran: not counted toward pace
+    mk('Conquerors_EstateSiege', 900000, 2),
+    // too few for faction 3
+    mk('Conquerors_Docks', 300000, 3)
+  ] }
+  const r = b.factionResults(s)
+  assert.equal(r[0].faction, 1)
+  assert.ok(r[0].pace < 1 && r[1].pace > 1)
+  assert.equal(r[1].runs, 4)
+  assert.equal(r.find(x => x.faction === 3).pace, null)
+  assert.equal(b.paceText(0.88), '12% faster than your average')
+  assert.equal(b.paceText(1.05), '5% slower than your average')
+  assert.equal(b.paceText(1), 'about your average time')
+})

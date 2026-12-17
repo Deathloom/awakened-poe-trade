@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Guide links are checked every Monday: a link in the Strategy advisor or the Conquerors guides that no longer loads opens one GitHub issue listing it, so it gets fixed before you click it (#596).
 - PoE2 Conquerors card: press its key again for a second page (what to do and your battles), a third time to hide it. A new optional key marks the next building in your castle plan as built, straight from the card (#597).
 - League recap: "Where you die" lists the zones you died in most this league, with your visits to each (for a boss arena, each visit is a try), from Client.txt (#598).
+- PoE2 Conquerors Advisor: your own results beside the guide picks. Each battle now remembers the faction in your castle plan, and the Advisor shows how fast you clear battles with each faction against your own average for the same battles, once there are 3 comparable runs (#600).
 
 ### Changed
 - Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).
