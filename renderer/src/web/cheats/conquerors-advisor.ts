@@ -8,7 +8,7 @@
 // Undo: git revert the PR that added this file (the Advisor tab goes with it).
 
 import {
-  distinctTroops, counterAdvice, buildOrder, troopElement, hitsPerAttack,
+  distinctTroops, buildOrder, troopElement, hitsPerAttack,
   type CqData, type CqTroop, type CqBuilding, type PlanStep
 } from './conquerors'
 import type { GuideSure } from './conquerors-guides'
@@ -86,9 +86,6 @@ export interface FactionAdvice {
   sure: GuideSure
   sources: string[]
   army: ArmySlot[]
-  // campaign battles where the army's best troop wins one on one, at the same Army Power
-  battlesWon: number
-  battles: number
   build: { steps: PlanStep[], total: number, picked: number[] }
   // the building that makes each army troop, when the data links one
   missing: string[]
@@ -107,8 +104,10 @@ export const START_BUDGET = 10_000
 function pool (d: CqData, faction: number, goal: Goal): CqTroop[] {
   const own = distinctTroops(d).filter(t => t.faction === faction && t.life != null && t.damage != null)
   if (goal === 'start') {
-    const base = own.filter(t => t.from == null && (recruitCost(d, t) ?? 0) <= START_BUDGET)
-    return base.length >= 3 ? base : own.filter(t => t.from == null)
+    const base = own.filter(t => t.from == null).map(t => ({ t, c: recruitCost(d, t) })).filter(x => x.c != null)
+    const cheap = base.filter(x => x.c! <= START_BUDGET).map(x => x.t)
+    // too few cheap troops (a later patch): the cheapest base troops instead
+    return cheap.length >= 3 ? cheap : base.sort((a, b) => a.c! - b.c!).slice(0, 6).map(x => x.t)
   }
   const upgradedFrom = new Set(own.map(t => t.from).filter((x): x is number => x != null).map(i => d.troops[i]?.name))
   const top = own.filter(t => !upgradedFrom.has(t.name))
@@ -166,25 +165,16 @@ function buildingsFor (d: CqData, faction: number, army: CqTroop[], goal: Goal):
   return { picked: [...picked], missing }
 }
 
-function battlesWon (d: CqData, army: CqTroop[]) {
-  let won = 0
-  for (const b of d.battles) {
-    const adv = counterAdvice(d, b.enemies.map(e => e.troop), army)
-    if (adv[0] && adv[0].score > 1) won++
-  }
-  return won
-}
-
 export function adviseFactions (d: CqData, goal: Goal): FactionAdvice[] {
   return RANKING[goal].map(p => {
     const f = d.factions.find(x => x.name === p.faction && x.castle)
-    const base: FactionAdvice = { faction: p.faction, factionIndex: f?.i ?? null, why: p.why, sure: p.sure, sources: p.sources, army: [], battlesWon: 0, battles: d.battles.length, build: { steps: [], total: 0, picked: [] }, missing: [] }
+    const base: FactionAdvice = { faction: p.faction, factionIndex: f?.i ?? null, why: p.why, sure: p.sure, sources: p.sources, army: [], build: { steps: [], total: 0, picked: [] }, missing: [] }
     if (!f) return base
     const army = armyFor(d, f.i, goal)
     const troops = army.map(s => s.troop)
     const { picked, missing } = buildingsFor(d, f.i, troops, goal)
     const order = buildOrder(d, picked)
-    return { ...base, army, battlesWon: battlesWon(d, troops), build: { ...order, picked }, missing }
+    return { ...base, army, build: { ...order, picked }, missing }
   })
 }
 

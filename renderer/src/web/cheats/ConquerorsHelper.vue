@@ -52,7 +52,6 @@
             <ul class="pl-3">
               <li v-for="s of f.army" :key="s.troop.name" class="text-gray-300"><span class="text-gray-500">{{ ROLE_LABEL[s.role] }}:</span> {{ s.troop.name }} <span class="text-gray-500">(power {{ s.troop.power }}) {{ s.why }}</span></li>
             </ul>
-            <div v-if="f.battlesWon" class="text-gray-500" :title="SCORE_HELP">Beats {{ f.battlesWon }} of the {{ f.battles }} campaign line-ups one on one, at the same Army Power.</div>
             <div class="text-gray-400 mt-1">Build order <span class="text-xs text-gray-500">(game data: cheapest first, each building after the one it needs; {{ num(f.build.total) }} Supplies in all)</span></div>
             <div class="text-gray-300 pl-3">{{ f.build.steps.map(s => buildingLine(s.building)).join(' → ') }}</div>
             <div v-if="f.missing.length" class="text-gray-500 pl-3">No building in the data recruits {{ f.missing.join(', ') }}: you get them another way (upgrade or Atlas outpost).</div>
@@ -398,7 +397,7 @@ function usePlan (f: FactionAdvice) {
   const fi = f.factionIndex
   if (fi == null) return
   const was = JSON.parse(JSON.stringify(state.value)) as CqState
-  if (was.plan.length) offerUndo('Castle plan replaced', () => { saveState(was); state.value = was })
+  if (was.plan.length || (was.built.length && fi !== was.faction)) offerUndo('Castle plan replaced', () => { saveState(was); state.value = was })
   update(s => { s.built = fi === was.faction ? s.built : []; s.faction = fi; s.plan = [...f.build.picked] })
   setView('castle')
 }

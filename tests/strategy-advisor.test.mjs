@@ -167,5 +167,8 @@ test('strategy advisor: PoE2 rows link no 0.5 guides', () => {
     }
     for (const g of s.guides ?? []) assert.ok(g.label && g.by && g.site, `${s.id}: guide needs a label and a creator`)
     for (const l of s.trees ?? []) assert.doesNotMatch(l.label, /\(0\.5\)/, `${s.id}: ${l.label}`)
+    // chips are keyed by url
+    const chips = [...(s.trees ?? []), ...(s.guides ?? [])].map(l => l.url)
+    assert.equal(new Set(chips).size, chips.length, `${s.id}: two chips with one link`)
   }
 })

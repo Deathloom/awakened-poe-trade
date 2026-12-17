@@ -298,7 +298,9 @@ const PGG2_ARMY = 'https://pathofexile.gg/conquerors-of-wraeclast-army-troops-gu
 const VAULT2 = 'https://www.poe-vault.com/poe2/guides/conquerors-of-wraeclast'
 const FUB2_10: TreeLink = { label: 'Atlas progression (1.0)', by: 'Fubgun', site: 'youtube.com', url: 'https://www.youtube.com/watch?v=GahO1wpslg8' }
 function planner2 (label: string, by: string): TreeLink {
-  return { label: `${label} (1.0)`, by, site: 'poeatlasplanner.com', url: PLANNER2 }
+  // poeatlasplanner keeps its 1.0 trees on one list page (each tree's own link is a long
+  // hash), so the chip says it opens the list
+  return { label: `${label} (1.0 tree list)`, by, site: 'poeatlasplanner.com', url: PLANNER2 }
 }
 function video2 (label: string, by: string, id: string): TreeLink {
   return { label, by, site: 'youtube.com', url: `https://www.youtube.com/watch?v=${id}` }
@@ -328,7 +330,7 @@ const POE2: StrategyTable = {
       prep: ['Abyss Precursor Tablet (or the unique Unforeseen Consequences for 14–18 extra Abysses)', 'Drag Amanamu rares out of the void before you kill them: a kill inside it drops only Omen of the Liege', '1.0: void omens are no longer a sure drop, so judge it by your own runs'],
       sources: [CC2_ABYSS, CC2_TIERS, IC2_ABYSS, RB2, CC2_ATLAS],
       basis: 'guess',
-      figures: { label: 'early 1.0 estimate', note: 'Weak: the 0.5.5 guides (AOEAH, Sep 2026) gave about one Omen of Light per juiced map; 1.0 made Amanamu\'s void omens a chance drop and no guide has the new rate yet, so we count half an omen per map (our guess, 13 Dec 2026, still the best we have on 17 Dec). conquestcapped prices Omen of Light at about 3.2 div and one creator now rates Abyss B. The omen is priced live from poe.ninja.' },
+      figures: { label: 'early 1.0 estimate', note: 'Weak: the 0.5.5 guides (AOEAH, Sep 2026; no longer linked as it covers 0.5) gave about one Omen of Light per juiced map; 1.0 made Amanamu\'s void omens a chance drop and no guide has the new rate yet, so we count half an omen per map (our guess, 13 Dec 2026, still the best we have on 17 Dec). conquestcapped prices Omen of Light at about 3.2 div and one creator now rates Abyss B. The omen is priced live from poe.ninja.' },
       trees: [FUB2_10, planner2('Abyss omens', 'poe bota')],
       guides: [video2('Abyss league start farm (1.0)', 'DropGrifter', 'I1qG0_UDn-o')]
     },
@@ -351,7 +353,7 @@ const POE2: StrategyTable = {
       prep: ['High pack size waystones: every extra monster is revived for more Tribute', 'Take cheap items, defer the expensive ones so they come back cheaper; keep 1,000–1,500 Tribute after your last reroll', '1.0: Omen of Chaotic Rarity, Quantity, Monsters and Effectiveness are gone'],
       sources: [CC2_RITUAL, CC2_TIERS, RB2, CC2_ATLAS],
       basis: 'guess',
-      figures: { label: 'early 1.0 estimate', note: 'Weak: the 0.5.5 Ritual guide (AOEAH, Sep 2026) gave 1.4 div per map; 1.0 removed the four Chaotic omens, so we lowered it to 1.1 (our guess, 13 Dec 2026). Valued at today\'s poe.ninja divine price.' },
+      figures: { label: 'early 1.0 estimate', note: 'Weak: the 0.5.5 Ritual guide (AOEAH, Sep 2026; no longer linked as it covers 0.5) gave 1.4 div per map; 1.0 removed the four Chaotic omens, so we lowered it to 1.1 (our guess, 13 Dec 2026). Valued at today\'s poe.ninja divine price.' },
       trees: [FUB2_10]
     },
     {
@@ -372,7 +374,7 @@ const POE2: StrategyTable = {
       prep: ['Three Breach Tablets for Hemorrh quantity (other mods don\'t matter); tier 14, then 15-16 when the build can', 'Party play is faster: everyone gets Hemorrh and only the host needs the Atlas and the Breach quest. 1.0 needs about 15-16 maps to cap Hemorrh, twice 0.5', 'Feed the Genesis Tree for catalysts early, amulets (ilvl 75+ Womb Gifts) and belts; sell rings, belts and amulets'],
       sources: [CC2_BREACH, AOEAH2_GENESIS, CC2_TIERS, AOEAH2_10, RB2, CC2_ATLAS],
       basis: 'guess',
-      figures: { label: '0.5 figure, 1.0 unchecked', note: 'The 0.5.5 guide figure (MMOSO and AOEAH, Sep 2026), kept on 17 Dec 2026: AOEAH\'s 1.0 page (14 Dec) gives only item prices (amulets several div on day one, minion belts 5-20 div on days 2-3), and creators rate Breach anywhere from A to C. Valued at today\'s poe.ninja divine price.' },
+      figures: { label: '0.5 figure, 1.0 unchecked', note: 'The 0.5.5 guide figure (MMOSO and AOEAH, Sep 2026; no longer linked as they cover 0.5), kept on 17 Dec 2026: AOEAH\'s 1.0 page (14 Dec) gives only item prices (amulets several div on day one, minion belts 5-20 div on days 2-3), and creators rate Breach anywhere from A to C. Valued at today\'s poe.ninja divine price.' },
       trees: [FUB2_10, planner2('Breach Wombgifts', 'poe bota')],
       guides: [video2('Breach guide (1.0)', 'SaVeQ', '41u9rbDpe4A')]
     },
@@ -395,7 +397,7 @@ const POE2: StrategyTable = {
       sources: [CC2_EXPEDITION, CC2_TIERS, AOEAH2_10, CC2_ATLAS],
       basis: 'source',
       figures: { label: '1.0 creator estimate', note: 'Fubgun\'s day-two estimate of 20+ divines in 3-4 hours (reported by conquestcapped and AOEAH, 14-16 Dec 2026), spread over 10 maps an hour (our guess at the pace). Not a tracked session. Valued at today\'s poe.ninja divine price.' },
-      trees: [FUB2_10, planner2('Grand Expedition', 'Fubgun'), planner2('Expedition logbooks', 'poe bota')],
+      trees: [FUB2_10, planner2('Grand Expedition and logbooks', 'Fubgun, poe bota')],
       guides: [video2('Expedition currency farm (1.0)', 'DEADRABB1T', 'XgC_zWCdiWc'), video2('Grand Expedition, a Mageblood in 24 hours (1.0)', 'BawLoch', 'dZs5KQBRPo4'), video2('First 50 divines, Expedition (1.0)', 'Moxsy', 'rhr1NCbrztQ')]
     },
     {
@@ -455,7 +457,7 @@ const POE2: StrategyTable = {
       prep: ['Splinters need level 75+ maps; push the fog bank to 200% before your best Waystones', 'Rush the Delirium fog on travel maps', 'Sell Simulacrum Splinters in bulk or run Simulacrum (300 splinters)', 'Heavy farming pushes emotion prices down'],
       sources: [CC2_DELIRIUM, CC2_TIERS, RB2, CC2_ATLAS],
       basis: 'guess',
-      figures: { label: '0.5 figure, 1.0 unchecked', note: 'The 0.5.5 guide figure (AOEAH, Sep 2026), kept as is on 13 Dec 2026: 1.0 only changed when Simulacrum Splinters drop. Valued at today\'s poe.ninja divine price.' },
+      figures: { label: '0.5 figure, 1.0 unchecked', note: 'The 0.5.5 guide figure (AOEAH, Sep 2026; no longer linked as it covers 0.5), kept as is on 13 Dec 2026: 1.0 only changed when Simulacrum Splinters drop. Valued at today\'s poe.ninja divine price.' },
       trees: [FUB2_10]
     }
   ]
