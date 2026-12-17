@@ -638,7 +638,7 @@ function upgradeConfig (_config: Config): Config {
   if (config.pob.stash) config.pob.stash.enabled = false
   // live character data off (character-window endpoints are outside GGG's official API)
   config.pob.liveGear = false
-  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'level-ping', 'essence-scan', 'tree-overlay', ...PANEL_WIDGET_TYPES]) {
+  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'level-ping', 'essence-scan', 'tree-overlay', 'conquerors-card', ...PANEL_WIDGET_TYPES]) {
     if (!config.widgets.some(w => w.wmType === type)) {
       config.widgets.push({
         ...defaultConfig().widgets.find(w => w.wmType === type)!,
@@ -750,6 +750,14 @@ export function getConfigForHost (): HostConfig {
     actions.push({
       shortcut: config.pob.treeOverlayKey,
       action: { type: 'trigger-event', target: 'tree-overlay' },
+      keepModKeys: true
+    })
+  }
+  // Deathloom fork (17 Dec 2026): PoE2 Conquerors card over the game; the game keeps focus
+  if (config.game === 'poe2' && config.pob?.conquerorsCardKey) {
+    actions.push({
+      shortcut: config.pob.conquerorsCardKey,
+      action: { type: 'trigger-event', target: 'conquerors-card' },
       keepModKeys: true
     })
   }

@@ -38,7 +38,9 @@
         <div class="flex flex-wrap items-center gap-1">
           <span class="text-gray-300 mr-1">My goal</span>
           <button v-for="g of GOALS" :key="g.id" class="ui-tab" :class="{ 'ui-tab-on': goal === g.id }" :title="g.help" @click="setGoal(g.id)">{{ g.label }}</button>
+          <button class="ui-btn ml-auto" title="Shows a short version of this (faction, army, next buildings, what to do) over the game, where it stays click-through" @click="showCard"><i class="fas fa-chess-rook" />Show over the game</button>
         </div>
+        <div class="text-gray-500">Card over the game, for when you open your stronghold: {{ cardKey ? `press ${cardKey}` : 'set its key in Settings → Hotkeys' }}. The game logs nothing when the stronghold opens, so the key shows it.</div>
         <div v-for="(f, k) of factionAdvice" :key="f.faction" class="border-t border-gray-700 pt-1">
           <div class="flex items-baseline gap-2">
             <span class="font-semibold" :class="k === 0 ? 'text-green-300' : 'text-gray-200'">{{ k + 1 }}. {{ f.faction }}</span>
@@ -241,13 +243,14 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { offerUndo } from '../undo/undo'
+import { AppConfig } from '@/web/Config'
 import {
   DATA_PATH, isCqData, distinctTroops, variantsOf, counterAdvice, matchup, factionRows, buildOrder, currenciesFor, itemClassList,
   troopElement, hitsPerAttack, fmtRatio, loadState, saveState, staleNotes, STATE_KEY,
   type CqData, type CqTroop, type CqBuilding, type CqCurrency, type CqState
 } from './conquerors'
 import { GUIDES, GUIDES_UPDATED, GUIDES_PATCH, SURE_LABEL, guideHost } from './conquerors-guides'
-import { GOALS, GOAL_KEY, parseGoal, adviseFactions, buildingLine, FARMING, RANKING_CAVEAT, ROLE_LABEL, type Goal, type FactionAdvice } from './conquerors-advisor'
+import { GOALS, GOAL_KEY, parseGoal, adviseFactions, buildingLine, FARMING, RANKING_CAVEAT, ROLE_LABEL, CARD_SHOW_KEY, CARD_SHOW_EVENT, type Goal, type FactionAdvice } from './conquerors-advisor'
 
 const VIEWS = [
   { id: 'advisor', label: 'Advisor' },
@@ -393,6 +396,13 @@ function setGoal (g: Goal) { goal.value = g; advOpen.value = ''; try { localStor
 const goalLabel = computed(() => GOALS.find(g => g.id === goal.value)?.label.toLowerCase() ?? '')
 const factionAdvice = computed(() => data.value ? adviseFactions(data.value, goal.value) : [])
 const advOpen = ref('')
+// the card over the game (WidgetConquerorsCard.vue); the overlay hears these through storage
+function showCard () {
+  try { localStorage.setItem(CARD_SHOW_KEY, String(Date.now())) } catch {}
+  // same window (the Conquerors tab open in the overlay): storage events don't fire there
+  window.dispatchEvent(new CustomEvent(CARD_SHOW_EVENT))
+}
+const cardKey = computed(() => AppConfig().pob?.conquerorsCardKey ?? null)
 function usePlan (f: FactionAdvice) {
   const fi = f.factionIndex
   if (fi == null) return

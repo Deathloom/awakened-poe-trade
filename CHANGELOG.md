@@ -15,6 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - PoE2 Conquerors: a new **Advisor** tab, opened first. Pick a goal (league start, profit or hard battles) to see the factions in order with reasons and sources, the army to build, the castle build order and what to farm; "Use this build order" fills the Castle planner. (#589)
 - Strategy advisor (PoE2) and Conquerors guides: every 0.5-era link replaced with 1.0 guides, and each strategy now lists named creator guides and videos (DropGrifter, SaVeQ, DEADRABB1T, BawLoch, Moxsy, ronarray, Duleblade; Fubgun kept for atlas progression and Grand Expedition). (#589)
 - PoE2 Conquerors: "Use this build order", "Show army and build order", "Plan this castle" and the other Conquerors buttons now look like the app's other buttons, so they read as clickable. (#590)
+- PoE2 Conquerors card over the game: press its key (Settings → Hotkeys, none by default) when you open your stronghold to see your faction, army, the next three buildings and what to do; "Show over the game" in the Advisor tab does the same. It never opens on its own, because the game logs nothing when the stronghold opens. (#591)
 
 ## [1.0.110] - 2026-12-13
 

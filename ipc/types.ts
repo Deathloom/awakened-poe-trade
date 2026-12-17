@@ -119,6 +119,8 @@ export interface PobConfig {
   valueBagKey?: string | null
   // Deathloom fork (2 Dec 2026): shows / hides the passive tree over the game's tree (none by default)
   treeOverlayKey?: string | null
+  // 17 Dec 2026: shows / hides the PoE2 Conquerors card over the game (none by default)
+  conquerorsCardKey?: string | null
   // Old "Essence scan only" / "Map scan only" keys: only read once, to move them to scanKey (audit 3 Dec 2026)
   essenceScanKey?: string | null
   mapScanKey?: string | null

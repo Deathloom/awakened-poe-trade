@@ -205,3 +205,47 @@ export const FARMING: Record<Goal, AdvicePoint[]> = {
 }
 
 export const ROLE_LABEL: Record<Role, string> = { front: 'Front line', damage: 'Damage', support: 'Support' }
+
+// ---- Conquerors card over the game (17 Dec 2026) ----
+// Gerhard: "a compact overlay panel ... when you open the conquerors stronghold".
+// The stronghold is an Atlas map node and writes nothing to Client.txt when opened
+// (checked on his PC), so only a hotkey shows the card; he asked for no auto-show.
+
+export interface CardSummary {
+  goal: Goal
+  faction: string
+  // true = the faction and plan come from the Castle planner, false = the Advisor's top pick
+  fromPlanner: boolean
+  army: ArmySlot[]
+  // the next buildings not ticked off yet (at most 3) and how many are left in all
+  next: CqBuilding[]
+  left: number
+  todo: string[]
+}
+
+export interface CardPlan { faction: number | null, plan: number[], built: number[] }
+
+export function cardSummary (d: CqData, goal: Goal, s: CardPlan): CardSummary | null {
+  const advice = adviseFactions(d, goal)
+  const planned = s.faction != null && s.plan.length ? advice.find(f => f.factionIndex === s.faction) : undefined
+  const fromPlanner = s.faction != null && s.plan.length > 0
+  const pick = planned ?? (fromPlanner ? null : advice.find(f => f.factionIndex != null) ?? null)
+  const factionName = fromPlanner ? (d.factions[s.faction!]?.name ?? '') : (pick?.faction ?? '')
+  if (!factionName) return null
+  const steps = fromPlanner ? buildOrder(d, s.plan).steps : (pick?.build.steps ?? [])
+  const built = new Set(fromPlanner ? s.built : [])
+  const open = steps.filter(st => !built.has(st.building.i)).map(st => st.building)
+  return {
+    goal,
+    faction: factionName,
+    fromPlanner,
+    army: pick?.army ?? (fromPlanner ? armyFor(d, s.faction!, goal) : []),
+    next: open.slice(0, 3),
+    left: open.length,
+    todo: FARMING[goal].slice(0, 2).map(p => p.text)
+  }
+}
+
+// "Show over the game" in the Orbhoarder window: the overlay hears it through storage
+export const CARD_SHOW_KEY = 'deathloom.conquerors.cardShow'
+export const CARD_SHOW_EVENT = 'deathloom-conquerors-card-show'
