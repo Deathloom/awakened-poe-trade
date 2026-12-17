@@ -26,7 +26,7 @@ export const MODULES: readonly ModuleDef[] = [
   // 12 Dec 2026 (review item 11): split from Build so the Mapper preset can drop the
   // guide but keep Build and the tree map, which its Mapping layout opens
   { id: 'levelling', label: P.guide, off: `the ${P.guide} key` },
-  { id: 'mapping', label: 'Mapping', off: `${P.atlas}, ${P.session} and Delve grid keys`, offPoe2: `the ${P.session} key` },
+  { id: 'mapping', label: 'Mapping', off: `${P.atlas}, ${P.session} and Delve grid keys`, offPoe2: `the ${P.session} and Conquerors card keys` },
   { id: 'trade', label: 'Trading', off: `${P.trades}, ${P.market}, ${P.search}, ${P.money} and ${P.cheats} keys` },
   { id: 'friends', label: 'Friends', off: `${P.board} keys, its check for new matches and group sharing every few minutes` },
   { id: 'filter', label: 'Loot filter', off: 'the loot filter rule key' },
@@ -134,7 +134,8 @@ const EVENT_MODULE: Record<string, ModuleId> = {
   'trade-companion': 'trade',
   'market-search': 'trade',
   'trade-board': 'friends',
-  'delve-grid': 'mapping'
+  'delve-grid': 'mapping',
+  'conquerors-card': 'mapping'
 }
 
 const COPY_MODULE: Record<string, ModuleId> = {

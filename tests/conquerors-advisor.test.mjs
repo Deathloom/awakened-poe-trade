@@ -69,3 +69,31 @@ test('conquerors advisor: farming points are well formed', () => {
     }
   }
 })
+
+// Conquerors card over the game (17 Dec 2026), shown by its hotkey
+test('conquerors card: no plan shows the top pick for the goal and its first buildings', () => {
+  const c = a.cardSummary(real, 'profit', { faction: null, plan: [], built: [] })
+  assert.equal(c.faction, 'Maraketh')
+  assert.equal(c.fromPlanner, false)
+  assert.ok(c.army.length >= 3)
+  assert.ok(c.next.length > 0 && c.next.length <= 3)
+  const top = a.adviseFactions(real, 'profit')[0]
+  assert.equal(c.left, top.build.steps.length)
+  assert.deepEqual(c.next.map(b => b.i), top.build.steps.slice(0, 3).map(s => s.building.i))
+  assert.equal(c.todo.length, 2)
+})
+
+test('conquerors card: a castle plan wins and built buildings drop off', () => {
+  const ezo = a.adviseFactions(real, 'start').find(f => f.faction === 'Ezomyte')
+  const plan = { faction: ezo.factionIndex, plan: ezo.build.picked, built: [] }
+  const before = a.cardSummary(real, 'profit', plan)
+  assert.equal(before.faction, 'Ezomyte')
+  assert.equal(before.fromPlanner, true)
+  const first = before.next[0].i
+  const after = a.cardSummary(real, 'profit', { ...plan, built: [first] })
+  assert.equal(after.left, before.left - 1)
+  assert.ok(!after.next.some(b => b.i === first))
+  const done = a.cardSummary(real, 'profit', { ...plan, built: ezo.build.steps.map(s => s.building.i) })
+  assert.equal(done.left, 0)
+  assert.deepEqual(done.next, [])
+})

@@ -368,6 +368,21 @@ export const ZONE_SHEET_SPEC = {
   })
 } satisfies WidgetSpec
 
+// cheats/WidgetConquerorsCard.vue (17 Dec 2026): the Conquerors Advisor in short, PoE2
+export const CONQUERORS_CARD_SPEC = {
+  type: 'conquerors-card',
+  instances: 'single',
+  initInstance: (): WidgetT & { anchor: Anchor } => ({
+    wmId: 0,
+    wmType: 'conquerors-card',
+    wmTitle: '{icon=fa-chess-rook}',
+    wmWants: 'hide',
+    wmZorder: null,
+    wmFlags: ['menu::skip'],
+    anchor: { pos: 'tr', x: 98, y: 18 }
+  })
+} satisfies WidgetSpec
+
 // companion/WidgetDeathRecap.vue
 export const DEATH_RECAP_SPEC = {
   type: 'death-recap',
@@ -471,6 +486,7 @@ export const WIDGET_SPECS: readonly WidgetSpec[] = [
   LEVEL_PING_SPEC,
   TREE_OVERLAY_SPEC,
   ESSENCE_SCAN_SPEC,
+  CONQUERORS_CARD_SPEC,
   ...panelWidgetSpecs()
 ]
 
