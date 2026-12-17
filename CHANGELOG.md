@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 - PoE2 Conquerors: the Advisor now lists your own battles, read from Client.txt, with how many times you ran each one and your average time in it (#595).
+- Guide links are checked every Monday: a link in the Strategy advisor or the Conquerors guides that no longer loads opens one GitHub issue listing it, so it gets fixed before you click it (#596).
 
 ### Changed
 - Smaller app: only the icons the app uses are shipped, and the icon fonts no longer ship a second .ttf copy (about 700 kB less in the installer, and less CSS for every window to load) (#594).
