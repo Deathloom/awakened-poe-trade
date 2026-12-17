@@ -123,4 +123,17 @@ export function loadSearchTexts (translate: (key: string) => string): Promise<Ma
   return texts
 }
 
+// idea 31: each page's raw .vue source, to find which page a changed setting is on
+let raw: Promise<Map<string, string>> | null = null
+export function loadPageSources (): Promise<Map<string, string>> {
+  raw ??= Promise.all(SETTINGS_PAGES.map(async (p) => {
+    const files = Array.isArray(p.src) ? p.src : [p.src]
+    const text = await Promise.all(files.map(async (f) => {
+      try { return await SOURCES[f]?.() ?? '' } catch { return '' }
+    }))
+    return [p.id, text.join('\n')] as const
+  })).then(list => new Map(list))
+  return raw
+}
+
 export { pageMatches }
