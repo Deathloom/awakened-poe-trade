@@ -116,6 +116,9 @@ jobs:
         PATCH: ${{ needs.extract.outputs.patch }}
       run: |
         node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(d.v!==1||!Array.isArray(d.troops)||!d.troops.length) process.exit(1)' "$RUNNER_TEMP/in/conquerors.json"
+        # idea 4: note what changed since the committed file (kept in the data for the app, and put in the PR)
+        node tools/conquerors-diff.mjs renderer/public/data/poe2/conquerors.json "$RUNNER_TEMP/in/conquerors.json" --write > "$RUNNER_TEMP/changes.md"
+        cat "$RUNNER_TEMP/changes.md"
         cp "$RUNNER_TEMP/in/conquerors.json" renderer/public/data/poe2/conquerors.json
         # idea 44: shape check of every data file before anything is committed
         node tools/check-data.mjs
@@ -123,7 +126,7 @@ jobs:
         if git diff --cached --quiet; then echo "Conquerors data is current (patch $PATCH)."; exit 0; fi
         git config user.name "github-actions[bot]"
         git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-        git commit -m "Conquerors data: PoE2 patch $PATCH"
+        git commit -m "Conquerors data: PoE2 patch $PATCH" -m "$(cat "$RUNNER_TEMP/changes.md")"
         # a hand run on a work branch commits there; master and dev only ever get a PR
         if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF_NAME" != "dev" ] && [ "$GITHUB_REF_NAME" != "master" ]; then
           git push origin "HEAD:$GITHUB_REF_NAME"; exit 0
@@ -133,4 +136,6 @@ jobs:
         git push -f origin "$BRANCH"
         gh pr list --head "$BRANCH" --json number --jq '.[0].number' | grep -q . ||
           gh pr create --base dev --head "$BRANCH" --title "Conquerors data: PoE2 patch $PATCH" \
-            --body "Weekly Conquerors data refresh found changes. Run Tests and Security on this branch by hand (a bot PR doesn't start them), check the diff (troops, buildings, battles), open Reference → League → Conquerors in PoE2, then merge."
+            --body "Weekly Conquerors data refresh found changes. Run Tests and Security on this branch by hand (a bot PR doesn't start them), check the diff (troops, buildings, battles), open Reference → League → Conquerors in PoE2, then merge.
+
+        $(cat "$RUNNER_TEMP/changes.md")"

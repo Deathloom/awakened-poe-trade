@@ -9,6 +9,16 @@
     </div>
 
     <div v-if="stale.length" class="pb-1 text-yellow-500 shrink-0" :title="`Our game data is from patch ${data?.patch}; GGG's 1.0.0c patch notes (16 Dec) say otherwise. Orbhoarder picks up newer data on its own once it is out.`"><i class="fas fa-exclamation-triangle mr-1" />Since patch 1.0.0c: {{ stale.join('; ') }}.</div>
+    <!-- idea 4: what the last game patch changed in troop and building numbers -->
+    <div v-if="changes" class="pb-1 shrink-0 text-xs">
+      <button class="ui-btn ui-btn-quiet" :aria-expanded="changesOpen" @click="changesOpen = !changesOpen">
+        <i class="fas mr-1" :class="changesOpen ? 'fa-chevron-down' : 'fa-chevron-right'" />Changed in patch {{ changes.to }}: {{ changes.total }} {{ changes.total === 1 ? 'change' : 'changes' }}</button>
+      <ul v-if="changesOpen" class="pl-5 mt-0.5 text-gray-300 list-disc">
+        <li v-for="(c, i) of changes.list" :key="i">{{ changeLine(c) }}</li>
+        <li v-if="changes.total > changes.list.length" class="text-gray-500">and {{ changes.total - changes.list.length }} more</li>
+        <li class="text-gray-500 list-none -ml-4 mt-0.5">Compared with patch {{ changes.from }}. The Advisor already uses the new numbers.</li>
+      </ul>
+    </div>
     <!-- 7 guides (17 Dec 2026): our notes from public guides, each with its sources -->
     <div v-if="view === 'guides'" class="flex-1 min-h-0 overflow-y-auto space-y-2">
         <div class="text-gray-300">Short notes from this league's guides and patch notes, in our words, with links to the sources. Checked {{ GUIDES_UPDATED }} (patch {{ GUIDES_PATCH }}).</div>
@@ -259,7 +269,7 @@ import { offerUndo } from '../undo/undo'
 import { AppConfig } from '@/web/Config'
 import {
   DATA_PATH, isCqData, distinctTroops, variantsOf, counterAdvice, matchup, factionRows, buildOrder, currenciesFor, itemClassList,
-  troopElement, hitsPerAttack, fmtRatio, loadState, saveState, staleNotes, STATE_KEY,
+  troopElement, hitsPerAttack, fmtRatio, loadState, saveState, staleNotes, changesOf, changeLine, STATE_KEY,
   type CqData, type CqTroop, type CqBuilding, type CqCurrency, type CqState
 } from './conquerors'
 import { GUIDES, GUIDES_UPDATED, GUIDES_PATCH, SURE_LABEL, guideHost } from './conquerors-guides'
@@ -305,6 +315,8 @@ loadData().then(d => { if (d) data.value = d; else failed.value = true }).catch(
 
 const troops = computed(() => data.value ? distinctTroops(data.value) : [])
 const stale = computed(() => data.value ? staleNotes(data.value) : [])
+const changes = computed(() => data.value ? changesOf(data.value) : null)
+const changesOpen = ref(false)
 const castleFactions = computed(() => data.value?.factions.filter(f => f.castle) ?? [])
 function factionName (i: number) { return i ? (data.value?.factions[i]?.name ?? '') : '' }
 function troopName (i: number) { return data.value?.troops[i]?.name ?? `troop ${i}` }
