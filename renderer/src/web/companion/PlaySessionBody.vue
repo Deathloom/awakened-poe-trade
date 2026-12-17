@@ -27,6 +27,28 @@
           Profit: {{ money(profit.perHour) }}/h</span>
       </div>
 
+      <!-- Deathloom fork (idea 15): a goal for this session, with progress -->
+      <div v-if="goalProg" class="flex items-center gap-2" :title="goal?.kind === 'divines' ? 'Profit is the loot you add minus map costs' : 'Finished maps this session'">
+        <span class="lg-sub">Goal:</span>
+        <div class="flex-1 max-w-40 h-1.5 rounded bg-gray-900 overflow-hidden" role="progressbar" :aria-valuenow="goalProg.pct" aria-valuemin="0" aria-valuemax="100">
+          <div class="h-full" :class="goalProg.reached ? 'bg-green-500' : 'bg-yellow-500'" :style="{ width: goalProg.pct + '%' }" />
+        </div>
+        <span :class="goalProg.reached ? 'text-green-400' : 'text-gray-300'">{{ goalProg.text }}</span>
+      </div>
+      <div v-else-if="goal?.kind === 'divines'" class="text-gray-500">Goal: {{ goal.target }} divines profit (waiting for the divine price)</div>
+      <div v-if="goalEdit" class="flex flex-wrap items-center gap-1">
+        <span class="lg-sub mr-1">Session goal:</span>
+        <input v-model.number="goalTarget" type="number" min="1" step="1" class="w-14 bg-gray-900 rounded px-1" aria-label="Goal amount"
+          @keydown.enter="saveGoal">
+        <select v-model="goalKind" class="bg-gray-900 rounded px-1" aria-label="Goal kind">
+          <option value="maps">maps</option>
+          <option value="divines">divines profit</option>
+        </select>
+        <button class="ui-btn ui-btn-primary" :disabled="!(goalTarget > 0)" @click="saveGoal">Save goal</button>
+        <button v-if="goal" class="ui-btn" @click="clearGoal">Remove goal</button>
+        <button class="ui-btn ui-btn-quiet" @click="goalEdit = false">Cancel</button>
+      </div>
+
       <!-- Map profit: loot value per map, typed in (nothing is read from the game but the log) -->
       <div v-if="lootTarget" class="flex flex-wrap items-center gap-1">
         <span class="lg-sub mr-1" :title="'Add what this map dropped (your estimate). ' + (current ? 'Current map.' : 'Last map.')">
@@ -135,6 +157,7 @@ import {
 } from './play-session'
 import { keepStorage, offerUndo } from '../undo/undo'
 import { sessionShareText } from './session-share'
+import { SESSION_GOAL_KEY, parseGoal, goalProgress, type GoalKind, type SessionGoal } from './session-goal'
 import { Host } from '@/web/background/IPC'
 import { usePoeninja } from '@/web/background/Prices'
 import { useMarket } from '@/web/market-history/use-market'
@@ -201,6 +224,7 @@ function resetWatch () {
 }
 const onStorage = (e: StorageEvent) => {
   if (e.key === gameKey(PLAY_SESSION_KEY)) s.value = loadPlaySession()
+  if (e.key === gameKey(SESSION_GOAL_KEY)) goal.value = parseGoal(e.newValue)
   if (e.key === gameKey(CHAR_LEVELS_KEY)) me.value = currentChar(loadCharLevels())?.name ?? ''
   if (isMapCostKey(e.key)) cost.value = loadMapCost()
   if (e.key === gameKey(LAST_SESSION_KEY)) last.value = loadLastSession()
@@ -218,10 +242,37 @@ onUnmounted(() => {
 const menuItems = computed<UiMenuItem[]>(() => [
   { label: 'Copy for Discord', icon: 'fas fa-copy', hint: 'Maps, profit, deaths, levels and drops as text to paste', action: copyNow },
   { divider: true },
+  { label: goal.value ? 'Change the session goal' : 'Set a session goal', icon: 'fas fa-flag-checkered', hint: 'Like 10 maps or 5 divines profit', action: openGoal },
   { label: 'Reset the stopwatch', icon: 'fas fa-undo', disabled: !watchMs.value, action: resetWatch },
   { divider: true },
   { label: 'Start a new session', icon: 'fas fa-redo', hint: 'A new one also starts after 2 hours without playing', action: reset }
 ])
+
+// idea 15: session goal (kept per game until you remove it)
+const goal = ref<SessionGoal | null>(parseGoal(localStorage.getItem(gameKey(SESSION_GOAL_KEY))))
+const goalEdit = ref(false)
+const goalKind = ref<GoalKind>('maps')
+const goalTarget = ref<number>(10)
+function openGoal () {
+  goalKind.value = goal.value?.kind ?? 'maps'
+  goalTarget.value = goal.value?.target ?? 10
+  goalEdit.value = true
+}
+function saveGoal () {
+  const g = parseGoal(JSON.stringify({ kind: goalKind.value, target: goalTarget.value }))
+  if (!g) return
+  goal.value = g
+  try { localStorage.setItem(gameKey(SESSION_GOAL_KEY), JSON.stringify(g)) } catch {}
+  goalEdit.value = false
+}
+function clearGoal () {
+  goal.value = null
+  try { localStorage.removeItem(gameKey(SESSION_GOAL_KEY)) } catch {}
+  goalEdit.value = false
+}
+const goalProg = computed(() => goal.value
+  ? goalProgress(goal.value, maps.value.filter(m => m.ms > 0).length, profit.value.loot - profit.value.cost, divine.value ?? null)
+  : null)
 
 // backlog #42: the session as text for Discord
 const copied = ref(false)

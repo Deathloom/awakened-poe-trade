@@ -76,6 +76,8 @@ const MODULES = {
   modules: 'renderer/src/web/settings/modules.ts',
   'friends-feed': 'renderer/src/web/trade-board/friends-feed.ts',
   'sold-history': 'renderer/src/web/companion/sold-history.ts',
+  'offer-value': 'renderer/src/web/companion/offer-value.ts',
+  'session-goal': 'renderer/src/web/companion/session-goal.ts',
   'group-share': 'renderer/src/web/trade-board/group-share.ts',
   'goal-board': 'renderer/src/web/trade-board/goal-board.ts',
   'build-sites': 'renderer/src/web/help/build-sites.ts',

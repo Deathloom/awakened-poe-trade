@@ -9,6 +9,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Whispers and offers: incoming offers show how they compare with poe.ninja (about, above or below) and what you sold the same item for before (#606)
+- Whispers and offers: a "Worth most first" button sorts open trades by what the offer is worth (#606)
+- Bulk sell: "Paste a list" adds many stacks at once, like "20x Chaos Orb" or "Divine Orb x3", and says which names poe.ninja doesn't know (#606)
+- This session: set a goal (maps, or divines of profit) from the ⋯ menu and see progress with a bar (#606)
 - Releases try GitHub again up to 3 times when a step fails on a passing server error, as 1.0.111's first publish did (#605)
 - The data jobs check every bundled data file before they commit, so a broken or half-built file can't reach dev; Tests checks them too (#605)
 - Pull requests into dev must add a line here under Unreleased; bots and the label "no changelog" skip the check (#605)

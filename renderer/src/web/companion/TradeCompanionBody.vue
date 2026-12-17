@@ -9,6 +9,9 @@
           :class="{ 'ui-tab-on': tab === t.key }"
           @click="tab = t.key">{{ t.label }}<span v-if="t.key === 'trades' && openTrades.length" class="text-yellow-400"> {{ openTrades.length }}</span></button>
       </div>
+      <button v-if="tab === 'trades' && openTrades.length > 1" class="ui-btn ui-btn-quiet text-xs shrink-0" :aria-pressed="byValue"
+        :title="byValue ? 'Offers to buy from you, worth most first (poe.ninja rates). Click for newest first.' : 'Newest first. Click to put the offers worth most first.'"
+        @click="toggleByValue">{{ byValue ? 'Worth most first' : 'Newest first' }}</button>
       <span class="ml-auto text-xs text-gray-500" :title="modeHelp">{{ mode === 'send' ? 'buttons send to chat' : 'buttons copy' }}</span>
     </div>
 
@@ -17,7 +20,7 @@
       <div v-if="!openTrades.length" class="p-1 text-gray-500">
         No trade whispers yet. They show up here as they arrive (read from Client.txt).
       </div>
-      <div v-for="t of openTrades" :key="t.id" class="rounded mb-1 p-1"
+      <div v-for="t of shownTrades" :key="t.id" class="rounded mb-1 p-1"
         :class="t.direction === 'from' ? 'bg-gray-900' : 'bg-gray-800'">
         <div class="flex items-baseline gap-x-2">
           <i class="fas shrink-0" :class="t.direction === 'from' ? 'fa-arrow-down text-green-500' : 'fa-arrow-up text-blue-400'"
@@ -34,6 +37,12 @@
         <div class="flex items-center gap-x-2 text-xs text-gray-400">
           <span class="text-yellow-300 inline-flex items-center gap-x-0.5"><item-icon :name="currencyItemName(parsePrice(t.price)?.currency)" ns="ITEM" size="w-4 h-4" />{{ t.price }}</span>
           <span v-if="t.tab">tab "{{ t.tab.name }}" · left {{ t.tab.left }}, top {{ t.tab.top }}</span>
+        </div>
+        <div v-if="t.direction === 'from' && (checks.get(t.id)?.market || checks.get(t.id)?.sold)" class="flex flex-wrap items-center gap-x-2 text-xs">
+          <span v-if="checks.get(t.id)?.market" class="rounded px-1"
+            :class="{ 'bg-green-900 text-green-300': checks.get(t.id)!.market!.fairness === 'above', 'bg-gray-700 text-gray-200': checks.get(t.id)!.market!.fairness === 'fair', 'bg-red-900 text-red-200': checks.get(t.id)!.market!.fairness === 'below' }"
+            title="The offer against poe.ninja's price for this item, at today's currency rates">{{ fairnessText(checks.get(t.id)!.market) }}</span>
+          <span v-if="checks.get(t.id)?.sold" class="text-gray-400" title="From your ledger">{{ checks.get(t.id)!.sold }}</span>
         </div>
         <div v-if="t.message" class="text-xs text-gray-500 truncate" :title="t.message">"{{ t.message }}"</div>
         <div class="flex flex-wrap gap-1 pt-1">
@@ -115,6 +124,8 @@ import { runChat, chatMode } from './chat'
 import { cleanQuick, fillQuick, QUICK_EXAMPLES, MAX_QUICK, MAX_TEXT, type QuickWhisper } from './quick-whispers'
 import { IS_HUD } from '@/web/hud/is-hud'
 import { addPrice, type TradeEntry, loadLedger, saveLedger, appendToLedger, onLedgerChange } from './ledger'
+import { usePoeninja } from '@/web/background/Prices'
+import { offerValue, sortOffers, checkOffer, fairnessText, nameCandidates, type OfferCheck } from './offer-value'
 
 // fill: take the whole space (desktop window)
 defineProps<{ compact?: boolean, fill?: boolean }>()
@@ -173,6 +184,43 @@ const modeHelp = computed(() => mode.value === 'send'
   : 'Each click copies the command: press Enter in game, Ctrl+V, Enter. To send directly, change Chat buttons in Settings → Chat commands.')
 
 const openTrades = computed(() => trades.value.filter(t => !t.done))
+
+// Deathloom fork (ideas 11 and 12): offers by value, with a fairness chip
+const ninja = usePoeninja()
+onUnmounted(ninja.keepPricesFresh())
+const BY_VALUE_KEY = 'deathloom.trades-by-value'
+const byValue = ref(localStorage.getItem(BY_VALUE_KEY) !== '0')
+function toggleByValue () {
+  byValue.value = !byValue.value
+  try { localStorage.setItem(BY_VALUE_KEY, byValue.value ? '1' : '0') } catch {}
+}
+function rateOf (name: string): number | undefined {
+  return ninja.findPriceByQuery({ ns: 'ITEM', name, variant: undefined })?.chaos
+}
+function marketEach (item: string): number | undefined {
+  for (const name of nameCandidates(item)) {
+    for (const ns of ['ITEM', 'UNIQUE']) {
+      const hit = ninja.findPriceByQuery({ ns, name, variant: undefined })
+      if (hit?.chaos) return hit.chaos
+    }
+  }
+  return undefined
+}
+const values = computed(() => {
+  if (ninja.dbVersion.value < 0) return new Map<string, number | undefined>()
+  const base = AppConfig().game === 'poe2' ? 'Exalted Orb' : 'Chaos Orb'
+  const m = new Map<string, number | undefined>()
+  for (const t of openTrades.value) m.set(t.id, offerValue(t.price, base, rateOf))
+  return m
+})
+const checks = computed(() => {
+  const m = new Map<string, OfferCheck>()
+  for (const t of openTrades.value) {
+    if (t.direction === 'from') m.set(t.id, checkOffer(t, values.value.get(t.id), marketEach(t.item), ledger.value))
+  }
+  return m
+})
+const shownTrades = computed(() => byValue.value ? sortOffers(openTrades.value, t => values.value.get(t.id)) : openTrades.value)
 // the last open trade was dealt with (Sold, dismissed, or the trade went through)
 watch(() => openTrades.value.length, (n, prev) => { if (n === 0 && prev > 0) emit('empty') })
 
