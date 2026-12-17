@@ -43,6 +43,15 @@
         <div class="text-gray-300">{{ recap.sales }} sold · {{ recap.purchases }} bought</div>
         <div v-if="recap.sold.length" class="text-gray-400">Sold for {{ recap.sold.slice(0, 4).map(s => `${fmtAmount(s.amount)} ${s.currency}`).join(', ') }}</div>
       </div>
+      <!-- backlog items 16 and 20: deaths and visits per zone this league -->
+      <div v-if="deadly.length">
+        <div class="text-gray-100 font-semibold mb-0.5">Where you die</div>
+        <div v-for="z of deadly" :key="z.name" class="flex items-baseline gap-x-2 text-gray-300">
+          <span class="truncate">{{ z.name }}</span>
+          <span class="ml-auto text-gray-400 whitespace-nowrap">{{ z.deaths }} death{{ z.deaths === 1 ? '' : 's' }}</span>
+          <span class="w-24 text-right text-gray-500 whitespace-nowrap" title="Times you entered the zone. For a boss arena each visit is one try.">{{ z.visits }} visit{{ z.visits === 1 ? '' : 's' }}</span>
+        </div>
+      </div>
       <div v-if="recap.pinnacles.length || recap.voidstones">
         <div class="text-gray-100 font-semibold mb-0.5">Endgame</div>
         <div v-if="recap.pinnacles.length" class="text-gray-300">Bosses: {{ recap.pinnacles.join(', ') }}</div>
@@ -64,6 +73,7 @@ import { loadPaceStore } from '../companion/pace-log'
 import { PROGRESS, loadProgress } from './progress'
 import { CHALLENGES, CHALLENGE_TOTAL, challengeLeague, doneCount, loadChallengeTicks } from './challenges'
 import { leagueRecap, recapText, fmtHours } from './league-recap'
+import { loadZoneDeaths, deadliestZones } from '../companion/zone-deaths'
 
 const leagues = useLeagues()
 const current = computed(() => challengeLeague(leagues.selectedId.value, (AppConfig() as Config | null)?.leagueId))
@@ -106,6 +116,9 @@ const recap = computed(() => {
     challengesTotal: league && !poe2.value ? CHALLENGE_TOTAL : 0
   })
 })
+
+// where you die (zone-deaths.ts): read when the league changes
+const deadly = computed(() => deadliestZones(loadZoneDeaths(), picked.value))
 
 const fmt = (n: number) => Math.abs(n) >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(Math.round(n))
 const fmtAmount = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(1)

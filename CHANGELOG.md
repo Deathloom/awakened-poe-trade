@@ -12,6 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - PoE2 Conquerors: the Advisor now lists your own battles, read from Client.txt, with how many times you ran each one and your average time in it (#595).
 - Guide links are checked every Monday: a link in the Strategy advisor or the Conquerors guides that no longer loads opens one GitHub issue listing it, so it gets fixed before you click it (#596).
 - PoE2 Conquerors card: press its key again for a second page (what to do and your battles), a third time to hide it. A new optional key marks the next building in your castle plan as built, straight from the card (#597).
+- League recap: "Where you die" lists the zones you died in most this league, with your visits to each (for a boss arena, each visit is a try), from Client.txt (#598).
 
 ### Changed
 - Smaller app: only the icons the app uses are shipped, and the icon fonts no longer ship a second .ttf copy (about 700 kB less in the installer, and less CSS for every window to load) (#594).
