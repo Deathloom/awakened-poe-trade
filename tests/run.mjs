@@ -98,6 +98,7 @@ const MODULES = {
   'game-key-use': 'renderer/src/web/settings/game-key-use.ts',
   'craft-sim': 'renderer/src/web/craft/craft-sim.ts',
   changelog: 'renderer/src/web/whats-new/changelog.ts',
+  'startup-timing': 'renderer/src/web/startup/startup-timing.ts',
   'campaign-route': 'renderer/src/web/companion/campaign-route.ts',
   'bench-recipes': 'renderer/src/web/companion/bench-recipes.ts',
   'taken-paths': 'renderer/src/web/pob/taken-paths.ts',

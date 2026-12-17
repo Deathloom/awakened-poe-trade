@@ -37,6 +37,13 @@
         </tbody>
       </table>
 
+      <div class="mt-3 mb-1 font-semibold">Start-up</div>
+      <div v-if="!startup" class="text-gray-400">Not measured yet. It's recorded each time Orbhoarder starts.</div>
+      <template v-else>
+        <div :class="{ 'text-yellow-300': startup.slow }">Ready for a price check {{ secs(startup.last) }} after opening last time. Middle of the last {{ startup.count }} starts: {{ secs(startup.median) }}, slowest {{ secs(startup.slowest) }}.</div>
+        <div v-if="startup.slow" class="text-gray-400">Start-up is slow. Closing other programs that load at Windows start, or moving Orbhoarder to an SSD, usually helps.</div>
+      </template>
+
       <template v-if="report.recent.length">
         <div class="mt-3 mb-1 font-semibold">Recent problems</div>
         <div v-for="r of report.recent" :key="r.at + r.k" class="text-gray-400">
@@ -59,6 +66,7 @@ import UiToggle from '@/web/ui/UiToggle.vue'
 import { healthKindName, secs, type HealthKind } from '@ipc/health-watch'
 import type { IpcEventPayload } from '@ipc/types'
 import { IS_OTHER_DEVICE } from '../market-history/price-alerts-store'
+import { readStartups, summariseStartups } from '../startup/startup-timing'
 
 export default defineComponent({
   name: 'SpeedWatch',
@@ -77,7 +85,9 @@ export default defineComponent({
     const when = (at: number) => new Date(at).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
     const name = (k: HealthKind) => healthKindName(k)
 
-    return { otherDevice: IS_OTHER_DEVICE, report, send, secs, when, name }
+    const startup = summariseStartups(readStartups())
+
+    return { otherDevice: IS_OTHER_DEVICE, report, send, secs, when, name, startup }
   }
 })
 </script>

@@ -9,6 +9,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Settings → Tools → Speed and crashes: how long Orbhoarder took to be ready for a price check, last time and over the last 20 starts, with a hint when it's slow (#604)
+- Faster opening: the PoE2 price trend chart loads only when you open it, the app's What's new keeps the newest 10 versions (older ones are counted, not shown), and the Usage page stops refreshing while it's hidden (#604)
 - Settings → Panels → Cards over the game: a slider per card for how see-through it is, from 30% to solid (#603)
 - PoE2 Conquerors: league terms such as Supplies, Forgemark and Trading Post have a dotted underline; hover one for what it means (#603)
 - Numbers look the same in every panel: in full with commas up to 9,999, then 12k, 1.2M, the same on every PC (#603)
