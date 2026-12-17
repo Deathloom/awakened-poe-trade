@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Strategy advisor (PoE2): rows refreshed for patch 1.0.0c. Grand Expedition is now chest runs on tier 15 maps with the first 1.0 creator figure; Breach and Boss rush have the 1.0 setups; a new **Castle maps + commanders** row (placeholder figure until your own runs). (#588)
 - PoE2 Conquerors: a new **Advisor** tab, opened first. Pick a goal (league start, profit or hard battles) to see the factions in order with reasons and sources, the army to build, the castle build order and what to farm; "Use this build order" fills the Castle planner. (#589)
 - Strategy advisor (PoE2) and Conquerors guides: every 0.5-era link replaced with 1.0 guides, and each strategy now lists named creator guides and videos (DropGrifter, SaVeQ, DEADRABB1T, BawLoch, Moxsy, ronarray, Duleblade; Fubgun kept for atlas progression and Grand Expedition). (#589)
+- PoE2 Conquerors: "Use this build order", "Show army and build order", "Plan this castle" and the other Conquerors buttons now look like the app's other buttons, so they read as clickable. (#590)
 
 ## [1.0.110] - 2026-12-13
 
