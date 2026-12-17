@@ -99,7 +99,13 @@ export function useBulkApi() {
                 ? result.value?.xchgExalted?.listed.value
                 : result.value?.xchgStable?.listed.value;
             // fix best guess we did while making optimistic search
-            otherHave!.total -= _result.value.total;
+            // Deathloom fork: never below zero (three currencies made this show -2)
+            if (otherHave) {
+              otherHave.total = Math.max(
+                0,
+                otherHave.total - _result.value.total,
+              );
+            }
           } catch (err) {
             error.value = (err as Error).message;
           }

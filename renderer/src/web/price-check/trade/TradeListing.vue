@@ -3,6 +3,8 @@
     <div v-if="item.info.exchangeable" :class="$style.legacyMessage">
       {{ t(':legacy_bulk_xchg_msg') }}
     </div>
+    <price-headline :headline="headline" :game="1" :waiting="!list || !ready"
+      :empty-text="canValue ? 'Too few priced listings to say what it is worth.' : 'No poe.ninja rate yet, so the listings below are not added up.'" />
     <div class="mb-2 flex pl-2">
       <div class="flex items-baseline text-gray-500 mr-2">
         <span class="mr-1">{{ t(':matched') }}</span>
@@ -123,6 +125,8 @@ import TradeLinks from './TradeLinks.vue'
 import { usePoeninja } from '@/web/background/Prices'
 import { ITEMS_ITERATOR } from '@/assets/data'
 import { ageTone, liquidity, sortByValue, findBait, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
+import PriceHeadline from './PriceHeadline.vue'
+import { listingHeadline } from './price-headline'
 
 const slowdown = artificialSlowdown(900)
 
@@ -228,7 +232,7 @@ function useTradeApi () {
 }
 
 export default defineComponent({
-  components: { OnlineFilter, TradeLinks, UiErrorBox },
+  components: { OnlineFilter, TradeLinks, UiErrorBox, PriceHeadline },
   emits: ['reset'],
   props: {
     filters: {
@@ -301,9 +305,11 @@ export default defineComponent({
       if (byValue.value && canValue.value) rows = sortByValue(rows, r => valueOf(asQuality(r)))
       return rows
     })
+    const rawSpread = computed(() => canValue.value ? priceSpread(listed.value, valueOf, bait.value) : null)
+    // Deathloom fork (17 Dec 2026): what it is worth, in one plain line
+    const headline = computed(() => slowdown.isReady.value ? listingHeadline(rawSpread.value, xchgRate.value, 'chaos') : null)
     const spread = computed(() => {
-      if (!canValue.value) return null
-      const s = priceSpread(listed.value, valueOf, bait.value)
+      const s = rawSpread.value
       if (!s) return null
       const f = (v: number) => formatValue(v, xchgRate.value, 'c')
       return { low: f(s.low), mid: f(s.mid), high: f(s.high), count: s.count }
@@ -333,6 +339,8 @@ export default defineComponent({
         : 'No poe.ninja divine rate yet, so the trade site\'s order is kept'),
       bait,
       spread,
+      headline,
+      ready: computed(() => slowdown.isReady.value),
       // Deathloom fork (backlog #28): liquidity chip from the search total and loaded listings
       liquid: computed(() => searchResult.value && slowdown.isReady.value
         ? liquidity({ total: searchResult.value.total, inexact: searchResult.value.inexact, offline: props.filters.trade.offline, items: listed.value, now: now.value })
