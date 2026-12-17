@@ -53,7 +53,7 @@ if (!IS_HUD && !IS_DESKTOP) {
 </script>
 
 <style lang="postcss">
-@import url('@fortawesome/fontawesome-free/css/all.min.css');
+@import url('../assets/fa-subset.css');
 @import url('../assets/animate-lite.css');
 @import url('../assets/font.css');
 @tailwind base;
