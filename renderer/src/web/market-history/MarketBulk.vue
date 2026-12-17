@@ -4,6 +4,19 @@
     <div class="px-2 py-1 shrink-0">
       <input v-model="query" class="w-full bg-gray-900 rounded px-1 py-0.5" placeholder="Add a stack: type its name (currency, fragment, essence, card…)" spellcheck="false"
         @keydown.enter="suggestions[0] && add(suggestions[0])">
+      <div class="flex justify-end mt-1">
+        <button class="ui-btn ui-btn-quiet" :aria-expanded="pasteOpen" @click="pasteOpen = !pasteOpen">
+          <i class="fas fa-paste mr-1" />{{ pasteOpen ? 'Hide the list box' : 'Paste a list' }}</button>
+      </div>
+      <div v-if="pasteOpen" class="mt-1 flex flex-col gap-1">
+        <textarea v-model="pasteText" rows="5" class="w-full bg-gray-900 rounded px-1 py-0.5" spellcheck="false"
+          placeholder="One stack per line, like: 20x Chaos Orb, Divine Orb x3, Exalted Orb: 40" />
+        <div class="flex items-center gap-2">
+          <span class="text-gray-500 flex-1 truncate" :title="pasteNote">{{ pasteNote }}</span>
+          <button class="ui-btn ui-btn-primary" :disabled="!pastePreview.found.length" @click="addPasted">
+            Add {{ pastePreview.found.length || '' }} {{ pastePreview.found.length === 1 ? 'stack' : 'stacks' }}</button>
+        </div>
+      </div>
       <div v-if="suggestions.length" class="mt-1 rounded bg-gray-900">
         <button v-for="s of suggestions" :key="s.category + s.name + (s.variant ?? '')" class="w-full flex items-center gap-2 px-2 py-0.5 text-left hover:bg-gray-700" @click="add(s)">
           <item-icon :name="s.name" :ns="asIconNs(s.ns)" size="w-4 h-4" />
@@ -67,7 +80,7 @@ import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { useMarket } from './use-market'
 import { useCopyFeedback } from '../pob/market'
 import { offerUndo } from '../undo/undo'
-import { loadBulk, saveBulk, parseExchange, bulkRatio, bulkTotal, compareExchange, askEach, wtsLine, BULK_KEY, type BulkEntry } from './bulk-sell'
+import { loadBulk, saveBulk, parseExchange, bulkRatio, bulkTotal, compareExchange, askEach, wtsLine, parsePastedList, matchPasted, BULK_KEY, type BulkEntry } from './bulk-sell'
 
 const { all, divine, money, open, ninja, unit } = useMarket()
 const { copiedKey, copy } = useCopyFeedback()
@@ -95,6 +108,29 @@ function add (it: NinjaListing) {
   const e: BulkEntry = { ns: it.ns, name: it.name, variant: it.variant, label: [it.name, it.variant].filter(Boolean).join(' · '), qty: 10 }
   if (!list.value.some(x => keyOf(x) === keyOf(e))) setList([...list.value, e])
   query.value = ''
+}
+// idea 19: paste a list of stacks and price them all at once
+const pasteOpen = ref(false)
+const pasteText = ref('')
+const pastePreview = computed(() => matchPasted(parsePastedList(pasteText.value), all.value.filter(it => BULK_NS.has(it.ns))))
+const pasteNote = computed(() => {
+  const { found, missed } = pastePreview.value
+  if (!found.length && !missed.length) return 'Paste from a stash note, a spreadsheet or trade chat.'
+  const parts = [`${found.length} found on poe.ninja`]
+  if (missed.length) parts.push(`not found: ${missed.slice(0, 4).join(', ')}${missed.length > 4 ? ` and ${missed.length - 4} more` : ''}`)
+  return parts.join('; ')
+})
+function addPasted () {
+  const next = [...list.value]
+  for (const { line, listing } of pastePreview.value.found) {
+    const e: BulkEntry = { ns: listing.ns, name: listing.name, variant: listing.variant, label: [listing.name, listing.variant].filter(Boolean).join(' · '), qty: line.qty }
+    const at = next.findIndex(x => keyOf(x) === keyOf(e))
+    if (at >= 0) next[at] = { ...next[at], qty: line.qty }
+    else next.push(e)
+  }
+  setList(next)
+  pasteText.value = ''
+  pasteOpen.value = false
 }
 function edit (key: string, patch: Partial<BulkEntry>) {
   setList(list.value.map(e => {

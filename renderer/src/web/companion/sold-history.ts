@@ -31,7 +31,7 @@ export function parsePrice (price: string): { amount: number, currency: string }
 }
 
 // "10 Chaos Orb" in a bulk whisper: 10 of them (else 1)
-function itemQty (item: string): number {
+export function itemQty (item: string): number {
   const m = item.trim().match(/^(\d+)\s+\D/)
   const n = m ? Number(m[1]) : 1
   return n > 0 && n < 100000 ? n : 1
