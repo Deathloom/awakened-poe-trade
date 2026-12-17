@@ -89,6 +89,10 @@
           <span class="flex-1">Tree over the game: your build's passives over the game's passive tree <span class="text-gray-500 text-sm">(optional)</span></span>
           <hotkey-input :game="config.game" :modelValue="pob.treeOverlayKey ?? null" class="w-48" @update:modelValue="v => { pob.treeOverlayKey = v }" />
         </div>
+        <div v-if="poe2" class="flex items-center gap-x-2">
+          <span class="flex-1 flex items-center gap-1">Conquerors card over the game: your faction, army, next buildings and what to do <span class="text-gray-500 text-sm">(optional; press it when you open your stronghold)</span> <GameTag game="poe2" /></span>
+          <hotkey-input :game="config.game" :modelValue="pob.conquerorsCardKey ?? null" class="w-48" @update:modelValue="v => { pob.conquerorsCardKey = v }" />
+        </div>
         <div v-if="!poe2" class="flex items-center gap-x-2">
           <span class="flex-1 flex items-center gap-1">{{ t('settings.delve_grid') }} <span class="text-gray-500 text-sm">(optional)</span> <GameTag game="poe1" /></span>
           <hotkey-input :game="config.game" v-model="delveGrid.toggleKey" class="w-48" />

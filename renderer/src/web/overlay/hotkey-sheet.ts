@@ -22,6 +22,7 @@ const TARGETS: Record<string, string> = {
   'campaign-guide': 'Levelling guide',
   'open-pob': 'Open Path of Building',
   'tree-overlay': 'Your build\'s tree over the game',
+  'conquerors-card': 'Conquerors card',
   'market-search': 'Market search',
   'trade-board': 'Trade board',
   'trade-companion': 'Whispers and ledger',

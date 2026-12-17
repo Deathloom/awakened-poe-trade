@@ -36,6 +36,7 @@ Orbhoarder's own code is MIT, same as upstream; see [LICENSE](./LICENSE).
 | Name | Used for | Licence |
 |---|---|---|
 | [RePoE (repoe-fork)](https://github.com/repoe-fork) | Mod tiers and spawn weights, refreshed by the app after a patch (`tools/gen-mod-tiers.mjs`). © 2016 brather1ng; notice in `renderer/public/data/LICENSE-RePoE.md`. | MIT |
+| [pathofexile-dat and dat-schema](https://github.com/poe-tool-dev/dat-schema) ([pathofexile-dat](https://www.npmjs.com/package/pathofexile-dat)) | Read the PoE2 Conquerors of Wraeclast tables from the game files for the Conquerors helper, offline in GitHub Actions (`tools/gen-conquerors.mjs`, `.github/workflows/conquerors-data.yml`); the app ships the result as `renderer/public/data/poe2/conquerors.json`. © SnosMe and the poe-tool-dev contributors. | MIT |
 | [NeverSink's Indepth Loot Filter](https://github.com/NeverSinkDev/NeverSink-Filter) and its [PoE2 version](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) | Item value tiers ("worth picking up?"), read at most once a day per game (`tools/gen-neversink-tiers.mjs`). © NeverSink; notice in `renderer/public/data/NEVERSINK-LICENSE.txt`. | MIT |
 | [PoE Wiki](https://www.poewiki.net/) | Drop levels and drop sources, Harvest craft costs, Expedition and Betrayal rewards, via the Cargo API; text shortened (markup removed). Orbhoarder is free and non-commercial; `renderer/public/data/wiki-drops.json` and `wiki-content.json` stay under this licence. | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) |
 | [PoE2 Wiki](https://www.poe2wiki.net/) | The same for PoE2 (`renderer/public/data/poe2/wiki-drops.json`). | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) |
@@ -48,7 +49,7 @@ Orbhoarder's own code is MIT, same as upstream; see [LICENSE](./LICENSE).
 |---|---|---|
 | [Atlas tree and strategy authors](https://poeatlasplanner.com/) | Advisor links to their trees and guides, never copied: Fubgun, bLut, Sanavixx, Path of Chigurh, rhino9192, POEGuy, Kassadus, HurricaneGaming94, FGKorbyn21 and others on poeatlasplanner.com, Maxroll and Mobalytics (incl. Fubgun's PoE2 trees). | Linked only |
 | [poelab.com](https://www.poelab.com/) | Today's labyrinth layouts, shown as-is in the Lab page. | Linked only |
-| [Build and guide sites](https://maxroll.gg/poe) | Opened or imported from on request: Maxroll, Mobalytics, pobb.in, pob.codes, pastebin, Craft of Exile, timesaver.gg and the other sites in Help → Get a build. | Linked only |
+| [Build and guide sites](https://maxroll.gg/poe) | Opened or imported from on request: Maxroll, Mobalytics, pobb.in, pob.codes, pastebin, Craft of Exile, timesaver.gg and the other sites in Help → Get a build; the PoE2 Conquerors Guides and Strategy advisor link the guides they summarise (conquestcapped, metaroad, AOEAH, pathofexile.gg, poe-vault, outputlag, EGamersWorld, Dving, Destructoid, Instant Carry, RankedBoost, poeatlasplanner, and YouTube guides by Fubgun, DropGrifter, SaVeQ, DEADRABB1T, BawLoch, Moxsy, ronarray and Duleblade). | Linked only |
 
 ## Open-source libraries
 

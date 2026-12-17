@@ -143,6 +143,15 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         game: 'both'
       },
       {
+        name: 'pathofexile-dat and dat-schema',
+        what: 'Read the PoE2 Conquerors of Wraeclast tables from the game files for the Conquerors helper (troops, battles, castle buildings). Done offline on GitHub, not in the app.',
+        licence: 'MIT',
+        licenceUrl: MIT,
+        url: 'https://github.com/poe-tool-dev/dat-schema',
+        by: 'SnosMe and the poe-tool-dev contributors',
+        game: 'poe2'
+      },
+      {
         name: 'NeverSink\'s Indepth Loot Filter',
         what: 'Item value tiers ("worth picking up?") for PoE1 and PoE2, read once a day. Notice in data/NEVERSINK-LICENSE.txt.',
         licence: 'MIT',
@@ -204,7 +213,7 @@ export const CREDIT_GROUPS: CreditGroup[] = [
       },
       {
         name: 'Build and guide sites',
-        what: 'Opened or imported from on request: Maxroll, Mobalytics, pobb.in, pob.codes, pastebin, Craft of Exile, timesaver.gg and the other sites in Help → Get a build.',
+        what: 'Opened or imported from on request: Maxroll, Mobalytics, pobb.in, pob.codes, pastebin, Craft of Exile, timesaver.gg and the other sites in Help → Get a build; the PoE2 Conquerors Guides and Strategy advisor link the guides they summarise (conquestcapped, metaroad, AOEAH, pathofexile.gg, poe-vault, outputlag, EGamersWorld, Dving, Destructoid, Instant Carry, RankedBoost, poeatlasplanner, and YouTube guides by Fubgun, DropGrifter, SaVeQ, DEADRABB1T, BawLoch, Moxsy, ronarray and Duleblade).',
         licence: 'Linked only',
         url: 'https://maxroll.gg/poe',
         game: 'both'

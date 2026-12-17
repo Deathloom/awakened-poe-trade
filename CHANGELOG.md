@@ -8,6 +8,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.111] - 2026-12-17
+
+### Added
+- PoE2 Conquerors of Wraeclast: new Reference → League → Conquerors tab with a counter advisor, troop compare, faction overview, castle planner, commander log and Forgemark helper, from the game's own data. Numbers the game doesn't label are marked as inferred or unknown. The data refreshes itself once a day after a game patch. (#585)
+- PoE2 Conquerors: a **Guides** view with short notes from this league's guides and patch notes (factions, castle building, battles, commanders, Forgemarks, Atlas farming, Sevira), each linked to its sources and marked by how sure it is. While the game data is older than patch 1.0.0c, the helper says what that patch changed (half-price endgame troops, stronger Veteran and Elite troops, renamed Sanguar currencies). The bundled game data is now patch 1.0.0c (1.0.0.5): troop gold on the Atlas and in castles is half what it was. (#588)
+- Strategy advisor (PoE2): rows refreshed for patch 1.0.0c. Grand Expedition is now chest runs on tier 15 maps with the first 1.0 creator figure; Breach and Boss rush have the 1.0 setups; a new **Castle maps + commanders** row (placeholder figure until your own runs). (#588)
+- PoE2 Conquerors: a new **Advisor** tab, opened first. Pick a goal (league start, profit or hard battles) to see the factions in order with reasons and sources, the army to build, the castle build order and what to farm; "Use this build order" fills the Castle planner. (#589)
+- Strategy advisor (PoE2) and Conquerors guides: every 0.5-era link replaced with 1.0 guides, and each strategy now lists named creator guides and videos (DropGrifter, SaVeQ, DEADRABB1T, BawLoch, Moxsy, ronarray, Duleblade; Fubgun kept for atlas progression and Grand Expedition). (#589)
+- PoE2 Conquerors: "Use this build order", "Show army and build order", "Plan this castle" and the other Conquerors buttons now look like the app's other buttons, so they read as clickable. (#590)
+- PoE2 Conquerors card over the game: press its key (Settings → Hotkeys, none by default) when you open your stronghold to see your faction, army, the next three buildings and what to do; "Show over the game" in the Advisor tab does the same. It never opens on its own, because the game logs nothing when the stronghold opens. (#591)
+
 ## [1.0.110] - 2026-12-13
 
 ### Changed

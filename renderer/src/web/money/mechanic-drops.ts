@@ -405,6 +405,22 @@ const POE2: MechanicDef[] = [
       { type: 'LineageSupportGems', top: 3, how: 'pinnacle bosses, anomaly maps and global drops' }
     ]
   },
+  // Deathloom fork (17 Dec 2026): for the Advisor's PoE2 Castle maps + commanders row.
+  // Names from the game's Conquerors tables and the 1.0.0c renames; priced by name when
+  // poe.ninja lists them, shown unpriced otherwise
+  {
+    id: 'conquerors',
+    name: 'Conquerors',
+    howTo: 'Castle treasuries and Conquerors battles drop gold, rare items and the league\'s crafting currency; held castles add item rarity for your faction and open Hunting Grounds maps. More in Reference → League → Conquerors → Guides.',
+    drops: [
+      { name: 'Perfect Forgemark', how: 'castle treasuries and battles' },
+      { name: 'Greater Forgemark', how: 'castle treasuries and battles' },
+      { name: 'Forgemark', how: 'castle treasuries and battles' },
+      { name: 'Sanguar Resin', how: 'castle treasuries (was Crimson Copper)' },
+      { name: 'Sanguar Thread', how: 'castle treasuries (was Crimson Leather)' },
+      { name: 'Sanguar Oil', how: 'castle treasuries (was Crimson Silver)' }
+    ]
+  },
   {
     id: 'sekhemas',
     name: 'Trial of the Sekhemas',

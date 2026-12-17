@@ -19,6 +19,7 @@ import WidgetMarketSearch from '../market-search/WidgetMarketSearch.vue'
 import WidgetTradeBoard from '../trade-board/WidgetTradeBoard.vue'
 import WidgetPanel from './WidgetPanel.vue'
 import WidgetZoneSheet from '../cheats/WidgetZoneSheet.vue'
+import WidgetConquerorsCard from '../cheats/WidgetConquerorsCard.vue'
 import WidgetDeathRecap from '../companion/WidgetDeathRecap.vue'
 import WidgetLevelPing from '../companion/WidgetLevelPing.vue'
 import WidgetTreeOverlay from '../pob/WidgetTreeOverlay.vue'
@@ -70,6 +71,8 @@ const COMPONENTS: Record<string, unknown> = {
   [WidgetTradeBoard.widget.type]: WidgetTradeBoard,
   // N2: matching cheat sheet on zone entry
   [WidgetZoneSheet.widget.type]: WidgetZoneSheet,
+  // 17 Dec 2026: Conquerors Advisor in short (PoE2, hotkey or a Conquerors area)
+  [WidgetConquerorsCard.widget.type]: WidgetConquerorsCard,
   [WidgetDeathRecap.widget.type]: WidgetDeathRecap,
   // backlog #11: level-up card
   [WidgetLevelPing.widget.type]: WidgetLevelPing,
