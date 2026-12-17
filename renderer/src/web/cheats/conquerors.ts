@@ -347,9 +347,9 @@ export function fmtRatio (r: number) {
 }
 
 // Deathloom fork (17 Dec 2026): patch 1.0.0c (16 Dec) changed things our older game data
-// can't show. Until the data job reads a newer patch, the helper says so. '1.0.0.5' is the
-// data patch RePoE moved to on 16-17 Dec, which we take to be 1.0.0c (inferred: check
-// it against the first extraction and drop the notes the new tables already carry).
+// can't show, so the helper says so for data older than '1.0.0.5'. Checked on 17 Dec:
+// the 1.0.0.5 tables halve troop gold, so 1.0.0.5 is 1.0.0c. Its troop table still gives
+// Veteran and Elite rows the Regular troop's Army Power, and it holds no currency names.
 export const PATCH_C_DATA = '1.0.0.5'
 export function patchCompare (a: string, b: string): number {
   const pa = a.split('.').map(Number)

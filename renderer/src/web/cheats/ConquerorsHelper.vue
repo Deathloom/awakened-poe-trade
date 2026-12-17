@@ -292,7 +292,7 @@ const compareRows = computed<CompareRow[]>(() => {
   const names = (ids: number[], list: string[]) => ids.map(i => list[i]).join(', ') || '–'
   return [
     { label: 'Faction', values: ts.map(t => factionName(t.faction) || 'none') },
-    { label: 'Ranks', values: ts.map(t => variantsOf(d, t).map(v => v.veterancy).join(', ')), sure: 'inferred', help: stale.value.length ? 'Regular / Veteran / Elite rows the game has for this troop. Their stats are the same in this data; patch 1.0.0c gives Veterans 50% and Elites 100% more Army Power' : 'Regular / Veteran / Elite rows the game has for this troop' },
+    { label: 'Ranks', values: ts.map(t => variantsOf(d, t).map(v => v.veterancy).join(', ')), sure: 'inferred', help: 'Regular / Veteran / Elite rows the game has for this troop. The game data gives all three the same stats; the 1.0.0c patch notes say Veterans have 50% and Elites 100% more Army Power' },
     { label: 'Army Power', values: ts.map(t => n(t.power)), best: bestOf(ts.map(t => t.power), false) },
     { label: 'Life', values: ts.map(t => n(t.life)), best: bestOf(ts.map(t => t.life)) },
     { label: 'Damage', values: ts.map(t => `${n(t.damage)}${hitsPerAttack(d, t) > 1 ? ' ×2' : ''}`), best: bestOf(ts.map(t => t.damage == null ? null : t.damage * hitsPerAttack(d, t))) },

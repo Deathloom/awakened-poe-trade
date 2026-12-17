@@ -125,9 +125,10 @@ test('conquerors: the bundled data file', () => {
     assert.ok(t, n)
     assert.deepEqual([t.power, t.life, t.damage], [power, life, damage], n)
   }
-  assert.equal(byName('Ezomyte Soldier').bastionGold, 75)
-  assert.equal(byName('Ezomyte Soldier').atlasGold, 200)
-  assert.equal(byName('Chained Chimera').atlasGold, 1550)
+  // gold as of patch 1.0.0c (data 1.0.0.5): half the 13 Dec figures (75, 200, 1550)
+  assert.equal(byName('Ezomyte Soldier').bastionGold, 38)
+  assert.equal(byName('Ezomyte Soldier').atlasGold, 100)
+  assert.equal(byName('Chained Chimera').atlasGold, 775)
   assert.equal(real.buildings.find(b => b.name === 'Red Guard Barracks II').cost, 9600)
   assert.equal(real.buildings.find(b => b.name === 'Jade Carver').cost, 16600)
   assert.deepEqual(real.factions.filter(f => f.castle).map(f => f.name).sort(), ['Ezomyte', 'Karui', 'Maraketh'])
@@ -226,14 +227,14 @@ test('conquerors: guide notes are well formed', async () => {
 test('conquerors: notes for game data older than patch 1.0.0c', () => {
   assert.ok(cq.patchCompare('1.0.0.3.3', cq.PATCH_C_DATA) < 0)
   assert.equal(cq.patchCompare('1.0.0.5', '1.0.0.5.0'), 0)
-  const old = cq.staleNotes(real)
-  assert.equal(real.patch, '1.0.0.3.3')
+  assert.deepEqual(cq.staleNotes(real), [], 'bundled data is 1.0.0c or newer')
+  const old = cq.staleNotes({ ...real, patch: '1.0.0.3.3' })
   assert.equal(old.length, 3)
   assert.ok(/half/.test(old[0]) && /Veteran/.test(old[1]) && /Sanguar/.test(old[2]))
   // newer data: nothing to say; an odd patch string: nothing either
   assert.deepEqual(cq.staleNotes({ ...real, patch: '1.0.0.5' }), [])
   assert.deepEqual(cq.staleNotes({ ...real, patch: 'x' }), [])
   // old data whose Veteran rows already differ: no Army Power note
-  const fixed = { ...real, troops: real.troops.map(t => t.veterancy === 'Veteran' ? { ...t, power: t.power * 1.5 } : t) }
+  const fixed = { ...real, patch: '1.0.0.3.3', troops: real.troops.map(t => t.veterancy === 'Veteran' ? { ...t, power: t.power * 1.5 } : t) }
   assert.equal(cq.staleNotes(fixed).length, 2)
 })

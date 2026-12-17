@@ -40,9 +40,9 @@ export const GUIDES: GuideSection[] = [
     id: 'patch',
     title: 'What changed in 1.0.0c (16 Dec)',
     points: [
-      { text: 'Recruiting and upgrading troops in endgame maps costs half the gold it did. Game data older than this patch still shows the old Atlas cost in Compare troops; the yellow line at the top says when that is the case.', sure: 'two', sources: [OL_C, PGG_C] },
+      { text: 'Recruiting and upgrading troops in endgame maps costs half the gold it did. The patch 1.0.0c game data halves castle recruit gold too, and Compare troops shows the new costs.', sure: 'two', sources: [OL_C, PGG_C] },
       { text: 'Every endgame Conquerors mission now ends with a gold cache for the player who opened the map (not the rest of the party), to pay for troops lost in battle.', sure: 'two', sources: [OL_C, PGG_C] },
-      { text: 'Recruitment Outposts on the Atlas now offer Veteran troops (50% more Army Power) and Elite troops (100% more). Game data from before this patch shows the same power for all three ranks.', sure: 'two', sources: [OL_C, PGG_C] },
+      { text: 'Recruitment Outposts on the Atlas now offer Veteran troops (50% more Army Power) and Elite troops (100% more). The game data lists all three ranks at the same power, so add the bonus yourself.', sure: 'two', sources: [OL_C, PGG_C] },
       { text: 'Crimson Copper, Crimson Leather and Crimson Silver are now Sanguar Resin, Sanguar Thread and Sanguar Oil. Update your loot filter if it names the old ones.', sure: 'two', sources: [OL_C, PGG_C] },
       { text: 'Missions that need a siege weapon now say so before you start, and commanders can bring back Verisium Alloys when you give them Expedition tablets.', sure: 'one', sources: [PGG_C] },
       { text: 'Sevira kills now count for The Reaper challenge. If you killed her before the patch, talk to Doryani or type /recheck_achievements.', sure: 'two', sources: [PGG_C, META] }
