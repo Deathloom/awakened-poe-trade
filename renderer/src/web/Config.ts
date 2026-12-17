@@ -761,6 +761,13 @@ export function getConfigForHost (): HostConfig {
       keepModKeys: true
     })
   }
+  if (config.game === 'poe2' && config.pob?.conquerorsBuiltKey) {
+    actions.push({
+      shortcut: config.pob.conquerorsBuiltKey,
+      action: { type: 'trigger-event', target: 'conquerors-built' },
+      keepModKeys: true
+    })
+  }
   // Deathloom fork: market search / friends' board in the overlay
   if (config.pob?.marketSearchKey) {
     actions.push({

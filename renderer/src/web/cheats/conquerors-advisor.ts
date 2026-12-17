@@ -246,6 +246,24 @@ export function cardSummary (d: CqData, goal: Goal, s: CardPlan): CardSummary | 
   }
 }
 
+// Backlog item 5 (17 Dec 2026): tick the next building off from the card's own
+// hotkey. With no castle plan yet, the card's faction pick and its build order
+// become the plan first (as "Use this build order" does). Returns the new plan
+// and the building ticked, or null when there is nothing left to tick.
+export function tickNextBuilding<S extends CardPlan> (d: CqData, goal: Goal, s: S): { state: S, building: CqBuilding } | null {
+  let next: S = { ...s, plan: [...s.plan], built: [...s.built] }
+  if (next.faction == null || !next.plan.length) {
+    const pick = adviseFactions(d, goal).find(f => f.factionIndex != null && f.build.steps.length)
+    if (!pick) return null
+    next = { ...next, faction: pick.factionIndex!, plan: [...pick.build.picked], built: next.faction === pick.factionIndex ? next.built : [] }
+  }
+  const built = new Set(next.built)
+  const step = buildOrder(d, next.plan).steps.find(st => !built.has(st.building.i))
+  if (!step) return null
+  next.built.push(step.building.i)
+  return { state: next, building: step.building }
+}
+
 // "Show over the game" in the Orbhoarder window: the overlay hears it through storage
 export const CARD_SHOW_KEY = 'deathloom.conquerors.cardShow'
 export const CARD_SHOW_EVENT = 'deathloom-conquerors-card-show'

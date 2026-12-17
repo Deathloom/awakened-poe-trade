@@ -40,7 +40,7 @@
           <button v-for="g of GOALS" :key="g.id" class="ui-tab" :class="{ 'ui-tab-on': goal === g.id }" :title="g.help" @click="setGoal(g.id)">{{ g.label }}</button>
           <button class="ui-btn ml-auto" title="Shows a short version of this (faction, army, next buildings, what to do) over the game, where it stays click-through" @click="showCard"><i class="fas fa-chess-rook" />Show over the game</button>
         </div>
-        <div class="text-gray-500">Card over the game, for when you open your stronghold: {{ cardKey ? `press ${cardKey}` : 'set its key in Settings → Hotkeys' }}. The game logs nothing when the stronghold opens, so the key shows it.</div>
+        <div class="text-gray-500">Card over the game, for when you open your stronghold: {{ cardKey ? `press ${cardKey}` : 'set its key in Settings → Hotkeys' }}. The game logs nothing when the stronghold opens, so the key shows it. Press it again for the second page (what to do, your battles), a third time to hide it.</div>
         <div v-for="(f, k) of factionAdvice" :key="f.faction" class="border-t border-gray-700 pt-1">
           <div class="flex items-baseline gap-2">
             <span class="font-semibold" :class="k === 0 ? 'text-green-300' : 'text-gray-200'">{{ k + 1 }}. {{ f.faction }}</span>

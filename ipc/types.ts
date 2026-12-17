@@ -121,6 +121,8 @@ export interface PobConfig {
   treeOverlayKey?: string | null
   // 17 Dec 2026: shows / hides the PoE2 Conquerors card over the game (none by default)
   conquerorsCardKey?: string | null
+  // backlog item 5: ticks the next building in the castle plan off, from the card (none by default)
+  conquerorsBuiltKey?: string | null
   // Old "Essence scan only" / "Map scan only" keys: only read once, to move them to scanKey (audit 3 Dec 2026)
   essenceScanKey?: string | null
   mapScanKey?: string | null
