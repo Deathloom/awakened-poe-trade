@@ -133,6 +133,8 @@ export interface BulkSearch {
   queryId: string;
   haveTag: string;
   total: number;
+  /** Deathloom fork: total is a guess (several currencies, more than one page of sellers) */
+  approx?: boolean;
   listed: PricingResult[];
 }
 
@@ -221,7 +223,9 @@ export async function execBulkSearch(
       // this is a best guess when making request with multiple `have` currencies
       total: chaosIsLoaded
         ? resultsTag.length
-        : query.total - (results.length - resultsTag.length),
+        : Math.max(0, query.total - (results.length - resultsTag.length)),
+      approx:
+        !chaosIsLoaded && have.length > 1 && query.total > API_FETCH_LIMIT,
       listed,
     };
   });

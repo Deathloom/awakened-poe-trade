@@ -27,6 +27,7 @@ const MODULES = {
   'ninja-poe2-lists': 'renderer/src/poe2/web/background/ninja-poe2-lists.ts',
   'trade-cache': 'renderer/src/web/price-check/trade/Cache.ts',
   'listing-quality': 'renderer/src/web/price-check/trade/listing-quality.ts',
+  'price-headline': 'renderer/src/web/price-check/trade/price-headline.ts',
   'claude-link': 'renderer/src/web/price-check/claude-link/claude-link.ts',
   'respec': 'renderer/src/web/pob/respec.ts',
   'best-mods': 'renderer/src/web/pob/best-mods.ts',
