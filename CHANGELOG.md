@@ -10,7 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 - PoE2 Conquerors of Wraeclast: new Reference → League → Conquerors tab with a counter advisor, troop compare, faction overview, castle planner, commander log and Forgemark helper, from the game's own data. Numbers the game doesn't label are marked as inferred or unknown. The data refreshes itself once a day after a game patch. (#585)
-- CI: CodeQL upload-sarif pinned to v4.39.7 (#PR)
+- CI: CodeQL upload-sarif pinned to v4.39.7 (#587)
 
 ## [1.0.110] - 2026-12-13
 
