@@ -30,6 +30,16 @@ jobs:
       run: |
         (cd main && npm audit --omit=dev --audit-level=high)
         (cd renderer && npm audit --omit=dev --audit-level=high)
+    # idea 47: every PR into dev adds a CHANGELOG line (bots and the label "no changelog" skip it)
+    - name: Changelog line
+      if: github.event_name == 'pull_request' && github.base_ref == 'dev' && github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'github-actions[bot]' && !contains(github.event.pull_request.labels.*.name, 'no changelog')
+      env:
+        BASE: ${{ github.base_ref }}
+      run: |
+        git fetch -q --depth 1 origin "$BASE"
+        node tools/check-changelog.mjs FETCH_HEAD
+    - name: Data files
+      run: node tools/check-data.mjs
     - name: Unit tests
       run: node tests/run.mjs
     - name: Type check (main)

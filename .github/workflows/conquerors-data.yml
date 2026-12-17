@@ -117,6 +117,8 @@ jobs:
       run: |
         node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(d.v!==1||!Array.isArray(d.troops)||!d.troops.length) process.exit(1)' "$RUNNER_TEMP/in/conquerors.json"
         cp "$RUNNER_TEMP/in/conquerors.json" renderer/public/data/poe2/conquerors.json
+        # idea 44: shape check of every data file before anything is committed
+        node tools/check-data.mjs
         git add renderer/public/data/poe2/conquerors.json
         if git diff --cached --quiet; then echo "Conquerors data is current (patch $PATCH)."; exit 0; fi
         git config user.name "github-actions[bot]"

@@ -9,6 +9,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Releases try GitHub again up to 3 times when a step fails on a passing server error, as 1.0.111's first publish did (#605)
+- The data jobs check every bundled data file before they commit, so a broken or half-built file can't reach dev; Tests checks them too (#605)
+- Pull requests into dev must add a line here under Unreleased; bots and the label "no changelog" skip the check (#605)
+- Security: semver 7.8.6 for the app's updater and installer tools, which also lets Dependabot's security updates run again (#605)
+- DEVELOPING.md lists the TODO notes in the code and which ones wait on an outside service (#605)
 - Settings → Tools → Speed and crashes: how long Orbhoarder took to be ready for a price check, last time and over the last 20 starts, with a hint when it's slow (#604)
 - Faster opening: the PoE2 price trend chart loads only when you open it, the app's What's new keeps the newest 10 versions (older ones are counted, not shown), and the Usage page stops refreshing while it's hidden (#604)
 - Settings → Panels → Cards over the game: a slider per card for how see-through it is, from 30% to solid (#603)
