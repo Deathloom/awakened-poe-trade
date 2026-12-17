@@ -14,13 +14,16 @@ export interface MapCheckNote {
   name: string
   // mods marked dangerous for the active build (or on its "can't run" list)
   risky: Array<{ text: string, reason: string }>
+  // every explicit mod of the map, as a template ("#% increased ..."), for the
+  // deadly mods memory
+  mods?: string[]
 }
 
 const NOTE_KEY = 'deathloom.last-map-check.v1'
 const RECAP_ON_KEY = 'deathloom.death-recap.on.v1'
 
 export function saveMapCheckNote (note: MapCheckNote) {
-  try { localStorage.setItem(gameKey(NOTE_KEY), JSON.stringify({ ...note, risky: note.risky.slice(0, 8) })) } catch {}
+  try { localStorage.setItem(gameKey(NOTE_KEY), JSON.stringify({ ...note, risky: note.risky.slice(0, 8), mods: note.mods?.slice(0, 20) })) } catch {}
 }
 
 export function loadMapCheckNote (): MapCheckNote | null {
@@ -32,7 +35,8 @@ export function loadMapCheckNote (): MapCheckNote | null {
       name: v.name,
       risky: (v.risky as Array<{ text?: unknown, reason?: unknown } | null>)
         .filter((r): r is { text: string, reason?: unknown } => !!r && typeof r.text === 'string')
-        .map(r => ({ text: r.text, reason: String(r.reason ?? '') }))
+        .map(r => ({ text: r.text, reason: String(r.reason ?? '') })),
+      mods: Array.isArray(v.mods) ? (v.mods as unknown[]).filter((m): m is string => typeof m === 'string') : undefined
     }
   } catch { return null }
 }
@@ -58,6 +62,8 @@ export interface DeathRecap {
   mapMs: number | null
   // the map you checked just before entering this one
   checked: MapCheckNote | null
+  // when this map run started (the deadly mods memory counts each map once)
+  runStart: number | null
   tips: string[]
 }
 
@@ -85,6 +91,7 @@ export function deathRecap (s: PlaySession, note: MapCheckNote | null, now = Dat
     sessionDeaths: s.deaths,
     mapMs: inMap ? currentMapMs(s, now) : null,
     checked,
+    runStart: inMap ? run.start : null,
     tips
   }
 }

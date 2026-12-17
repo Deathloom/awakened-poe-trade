@@ -9,6 +9,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Conquerors: after a patch, the tab lists the troop and building numbers that changed (first list: patch 1.0.0.5 halved troop gold costs), and the data job puts the same list in its PR (#607)
+- Map check: mods you died with in earlier maps get a warning with the death count, and "Forget these mods" clears them (#607)
+- Bulk sell: "Swap loop" checks a three-way swap on the Currency Exchange against poe.ninja, leg by leg (#607)
+- Strategy advisor (PoE1): each strategy now lists two or three current 3.30 creator guides (#607)
 - Whispers and offers: incoming offers show how they compare with poe.ninja (about, above or below) and what you sold the same item for before (#606)
 - Whispers and offers: a "Worth most first" button sorts open trades by what the offer is worth (#606)
 - Bulk sell: "Paste a list" adds many stacks at once, like "20x Chaos Orb" or "Divine Orb x3", and says which names poe.ninja doesn't know (#606)

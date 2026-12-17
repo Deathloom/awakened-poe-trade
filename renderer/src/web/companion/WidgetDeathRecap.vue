@@ -52,6 +52,7 @@ import { AppConfig } from '@/web/Config'
 import { parseLogLine } from './game-log'
 import { currentChar, loadCharLevels } from './char-level'
 import { isMapArea, loadPlaySession } from './play-session'
+import { loadDeadly, saveDeadly, recordDeath } from './deadly-mods'
 import { deathRecap, deathRecapOn, loadMapCheckNote, fmtMinutes, DEATH_RECAP_ON_KEY, type DeathRecap } from './death-recap'
 import { deathFixes } from './death-fixes'
 import { buildLabel, fetchBuildProfile } from '../pob/build-notes'
@@ -89,7 +90,12 @@ function hide () {
 }
 
 function showRecap () {
-  if (!deathRecapOn()) return
+  // Deathloom fork (idea 17): the deadly mods memory counts every death in a
+  // checked map, whether or not the card is on
+  if (!deathRecapOn()) {
+    setTimeout(() => { remember(deathRecap(loadPlaySession(), loadMapCheckNote())) }, 400)
+    return
+  }
   // the active build's saved stats, for the fix list (asked each time: the build may have changed)
   profile.value = null
   const ask = ++profileAsk
@@ -98,10 +104,16 @@ function showRecap () {
   clearTimeout(buildTimer)
   buildTimer = setTimeout(() => {
     recap.value = deathRecap(loadPlaySession(), loadMapCheckNote())
+    remember(recap.value)
     set('show')
     clearTimeout(hideTimer)
     hideTimer = setTimeout(hide, SHOW_MS)
   }, 400)
+}
+
+function remember (r: DeathRecap) {
+  if (!r.checked?.mods?.length || r.runStart == null) return
+  saveDeadly(recordDeath(loadDeadly(), r.checked.mods, r.runStart))
 }
 
 const game = () => AppConfig().game === 'poe2' ? 'poe2' : 'poe1'

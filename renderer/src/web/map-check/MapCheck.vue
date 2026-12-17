@@ -30,6 +30,12 @@
         <div><i class="fas fa-skull-crossbones mr-1" />{{ buildName }} can't run:</div>
         <div v-for="w of buildWarnings" :key="w.mod" class="text-sm">· {{ w.mod }}</div>
       </div>
+      <!-- Deathloom fork (idea 17): mods you died with before -->
+      <div v-if="deadly.length" class="mx-2 px-2 py-1 rounded bg-orange-900 text-orange-100">
+        <div><i class="fas fa-skull mr-1" />You died in maps with {{ deadly.length === 1 ? 'this mod' : 'these mods' }} before:</div>
+        <div v-for="h of deadly" :key="h.mod" class="text-sm">· {{ h.mod }} ({{ hitLine(h) }})</div>
+        <button class="ui-btn ui-btn-quiet text-xs mt-1" @click="forgetDeadly">Forget {{ deadly.length === 1 ? 'this mod' : 'these mods' }}</button>
+      </div>
       <!-- Deathloom fork (W7): value for your farming goal + poe.ninja price -->
       <MapValue v-if="item.category === ItemCategory.Map" :raw-text="item.rawText" game="poe1" :item="item" :danger="danger" />
       <div v-if="item.mapArea && MEMORY_MAPS.includes(item.mapArea.refName)"
@@ -61,6 +67,7 @@ import { ItemCategory, ItemRarity, ParsedItem } from '@/parser'
 import { ModifierType } from '@/parser/modifiers'
 import { prepareMapStat, type PreparedStat } from './prepare-map-stats'
 import { saveMapCheckNote } from '../companion/death-recap'
+import { loadDeadly, saveDeadly, deadlyHits, hitLine, forgetMods } from '../companion/deadly-mods'
 import { buildTraits as toTraits, checkMapMod, describeTraits, type BuildModFlag } from './build-map-rules'
 import { type MapCheckConfig, isOutdated } from './common.js'
 import type { MapDanger } from './map-value'
@@ -146,6 +153,17 @@ const mapStats = computed(() => props.item.statsByType
   .filter(calc => calc.type === ModifierType.Explicit)
   .map(calc => prepareMapStat(calc)))
 
+// Deathloom fork (idea 17): deadly mods memory (filled by the death recap)
+const deadlyTick = ref(0)
+const deadly = computed(() => {
+  if (deadlyTick.value < 0) return []
+  return deadlyHits(loadDeadly(), mapStats.value.map(st => st.matcher)).slice(0, 5)
+})
+function forgetDeadly () {
+  saveDeadly(forgetMods(loadDeadly(), deadly.value.map(h => h.mod)))
+  deadlyTick.value++
+}
+
 // Deathloom fork (Q28): spoken callout when the map has mods bad for this build
 watch(() => props.item, () => {
   const flagged = mapStats.value.filter(st => buildFlagOf(st)?.danger === true).length
@@ -156,6 +174,7 @@ watch(() => props.item, () => {
   saveMapCheckNote({
     at: Date.now(),
     name: mapName.value,
+    mods: mapStats.value.map(st => st.matcher),
     risky: [
       ...buildWarnings.value.map(w => ({ text: w.mod, reason: 'On your build\'s "can\'t run" list' })),
       ...mapStats.value.flatMap(st => {

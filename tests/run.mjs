@@ -205,6 +205,8 @@ const MODULES = {
   'font-gems': 'renderer/src/web/price-check/related-items/font-gems.ts',
   'essence-scan': 'renderer/src/web/essence-scan/essence-scan.ts',
   'death-recap': 'renderer/src/web/companion/death-recap.ts',
+  'deadly-mods': 'renderer/src/web/companion/deadly-mods.ts',
+  'swap-loop': 'renderer/src/web/market-history/swap-loop.ts',
   'death-fixes': 'renderer/src/web/companion/death-fixes.ts',
   'level-ping': 'renderer/src/web/companion/level-ping.ts',
   'act-gaps': 'renderer/src/web/companion/act-gaps.ts',
