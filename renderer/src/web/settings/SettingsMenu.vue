@@ -10,6 +10,10 @@
         class="w-full bg-gray-800 rounded pl-6 pr-1 py-0.5 text-sm text-gray-200 placeholder:text-gray-600"
         @keydown.enter="pickFirst" @keydown.esc="query = ''">
     </div>
+    <!-- idea 31: only the pages where you changed something -->
+    <label class="mx-2 mb-1 flex items-center gap-1.5 text-xs text-gray-400 cursor-pointer select-none">
+      <input v-model="changedOnly" type="checkbox">Changed from default
+    </label>
     <template v-for="g of shown" :key="g.title">
       <div class="px-2 pt-2 pb-0.5 text-[0.65rem] uppercase tracking-wide text-gray-600">{{ g.title }}</div>
       <button v-for="p of g.pages" :key="p.id" class="text-left px-2 py-1.5 leading-none rounded-l"
@@ -19,6 +23,8 @@
         <div v-if="p.snippet" class="mt-0.5 text-[0.65rem] leading-tight text-gray-500 line-clamp-2">{{ p.snippet }}</div>
       </button>
     </template>
+    <div v-if="changedOnly && changes && !changes.size" class="px-2 py-1 text-xs text-gray-500">Nothing is changed from the defaults.</div>
+    <div v-else-if="changedOnly && unplaced.length" class="px-2 py-1 text-xs text-gray-500">Also changed, not on one page: {{ unplaced.join(', ') }}.</div>
     <div v-if="query.trim() && !shown.length" class="px-2 py-1 text-xs text-gray-500">{{ loading ? 'Searching…' : 'Nothing found. Try another word.' }}</div>
     <div v-if="otherGame.length" class="px-2 py-1 text-xs text-gray-500">
       Also found, for {{ otherGameName }} only: {{ otherGame.join(', ') }}. Switch game in General to see it.
@@ -30,8 +36,9 @@
 import { computed, ref, shallowRef, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GameTag from '@/web/ui/GameTag.vue'
-import { AppConfig, type Config } from '@/web/Config'
-import { SETTINGS_GROUPS, loadSearchTexts, pageMatches, settingsPageLabel, settingsPageShown, type SettingsPage } from './settings-groups'
+import { AppConfig, defaultConfig, type Config } from '@/web/Config'
+import { changedSettings, changesByPage, settingName, type SettingChange } from './settings-changed'
+import { SETTINGS_GROUPS, loadPageSources, loadSearchTexts, pageMatches, settingsPageLabel, settingsPageShown, type SettingsPage } from './settings-groups'
 
 // only: show just these pages (overlay Settings opened for one widget)
 const props = defineProps<{ selected: Component | null, only?: Component[] }>()
@@ -46,6 +53,25 @@ watch(query, (q) => {
   loading.value = true
   loadSearchTexts(k => t(k)).then(m => { texts.value = m }).finally(() => { loading.value = false })
 })
+
+// idea 31: "Changed from default" (your saved settings against a fresh install)
+const changedOnly = ref(false)
+const changes = shallowRef<Map<string, SettingChange[]> | null>(null)
+watch(changedOnly, async (on) => {
+  if (!on) return
+  const cfg = AppConfig() as unknown as Record<string, unknown> | null
+  if (!cfg) { changes.value = new Map(); return }
+  const list = changedSettings(cfg, defaultConfig() as unknown as Record<string, unknown>)
+  changes.value = changesByPage(list, await loadPageSources())
+})
+const names = (list: SettingChange[]) => [...new Set(list.map(c => settingName(c.key)))]
+function changedSnippet (id: string): string | null {
+  const list = changes.value?.get(id)
+  if (!list?.length) return null
+  const n = names(list)
+  return `Changed: ${n.slice(0, 4).join(', ')}${n.length > 4 ? ` and ${n.length - 4} more` : ''}`
+}
+const unplaced = computed(() => names(changes.value?.get('') ?? []))
 
 const game = computed(() => (AppConfig() as Config | null)?.game === 'poe2' ? 'poe2' : 'poe1')
 const otherGameName = computed(() => game.value === 'poe2' ? 'PoE1' : 'PoE2')
@@ -65,7 +91,12 @@ const shown = computed(() => {
     for (const p of g.pages) {
       if (props.only && !props.only.includes(p.component)) continue
       if (!settingsPageShown(p, game.value)) continue
-      const snippet = matches(p, q)
+      let snippet = matches(p, q)
+      if (changedOnly.value) {
+        const ch = changedSnippet(p.id)
+        if (ch == null) continue
+        if (snippet != null && !snippet) snippet = ch
+      }
       if (snippet != null) pages.push({ ...p, snippet, label: label(p) })
     }
     if (pages.length) out.push({ title: g.title, pages })
