@@ -1,7 +1,9 @@
 import path from 'path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { readFileSync } from 'fs'
 import { makeIndexFilesPlugin } from './src/assets/vite-plugin-make-indexes'
+import { trimChangelog } from './build/changelog-trim.mjs'
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -17,7 +19,16 @@ export default defineConfig({
         }
       }
     }),
-    makeIndexFilesPlugin()
+    makeIndexFilesPlugin(),
+    // Deathloom fork (idea 38): What's new gets only the newest versions of CHANGELOG.md
+    {
+      name: 'recent-changelog',
+      enforce: 'pre',
+      load (id: string) {
+        if (!/CHANGELOG\.md\?raw$/.test(id)) return null
+        return `export default ${JSON.stringify(trimChangelog(readFileSync(id.split('?')[0], 'utf8'), 10))}`
+      }
+    }
   ],
   resolve: {
     alias: [

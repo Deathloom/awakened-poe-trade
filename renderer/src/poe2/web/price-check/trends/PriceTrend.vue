@@ -145,7 +145,8 @@ import {
 } from "@/poe2/web/background/Prices";
 import { isValuableBasetype, getDetailsId } from "./getDetailsId";
 import ItemQuickPrice from "@/poe2/web/ui/ItemQuickPrice.vue";
-import VueApexcharts from "vue3-apexcharts";
+// Deathloom fork (idea 37): the chart library loads only when a chart is shown
+import VueApexcharts from "@/web/ui/LazyChart";
 import { ParsedItem } from "@/poe2/parser";
 import { artificialSlowdown } from "../trade/artificial-slowdown";
 import { ItemFilters } from "../filters/interfaces";

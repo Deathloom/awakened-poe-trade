@@ -82,7 +82,8 @@ export default defineComponent({
     const onStorage = (e: StorageEvent) => { if (e.key === USAGE_KEY || e.key == null) stats.value = loadUsage() }
     window.addEventListener('storage', onStorage)
     // this window's own counts (storage events only come from other windows)
-    const timer = setInterval(() => { stats.value = loadUsage() }, 5000)
+    // idea 39: not while the window is hidden
+    const timer = setInterval(() => { if (!document.hidden) stats.value = loadUsage() }, 5000)
     onUnmounted(() => { window.removeEventListener('storage', onStorage); clearInterval(timer) })
 
     const tabs = computed(() => VIEWS

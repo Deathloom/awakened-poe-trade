@@ -71,6 +71,13 @@ export function changesSince (seen: string, current: string): ChangelogVersion[]
   return parseChangelog(CHANGELOG, current).filter(v => compareVersions(v.version, seen) > 0 && compareVersions(v.version, current) <= 0)
 }
 
+// idea 38: the app build keeps only the newest versions; the rest are named at the end
+export function leftOutSince (seen: string, current: string, text: string = CHANGELOG): number {
+  const m = /<!-- left-out: ([^>]*) -->/.exec(text)
+  if (!m) return 0
+  return m[1].split(/\s+/).filter(v => v && compareVersions(v, seen) > 0 && compareVersions(v, current) <= 0).length
+}
+
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 // UI review 13 Dec 2026: the changelog keeps its PR and backlog numbers for us; What's
