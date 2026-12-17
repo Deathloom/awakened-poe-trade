@@ -13,7 +13,7 @@
     <div v-if="view === 'guides'" class="flex-1 min-h-0 overflow-y-auto space-y-2">
         <div class="text-gray-300">Short notes from this league's guides and patch notes, in our words, with links to the sources. Checked {{ GUIDES_UPDATED }} (patch {{ GUIDES_PATCH }}).</div>
         <div class="flex flex-wrap gap-1">
-          <button v-for="g of GUIDES" :key="g.id" class="ui-btn" :class="{ 'text-gray-100': guideOpen === g.id }" @click="guideOpen = guideOpen === g.id ? '' : g.id">{{ g.title }}</button>
+          <button v-for="g of GUIDES" :key="g.id" class="ui-btn" :class="{ 'ui-btn-on': guideOpen === g.id }" :aria-pressed="guideOpen === g.id" @click="guideOpen = guideOpen === g.id ? '' : g.id">{{ g.title }}</button>
         </div>
         <div v-for="g of shownGuides" :key="g.id">
           <div class="text-gray-200 font-semibold">{{ g.title }}</div>
@@ -43,10 +43,11 @@
           <div class="flex items-baseline gap-2">
             <span class="font-semibold" :class="k === 0 ? 'text-green-300' : 'text-gray-200'">{{ k + 1 }}. {{ f.faction }}</span>
             <span v-if="k === 0" class="text-gray-400">best pick for {{ goalLabel }}</span>
-            <button v-if="f.factionIndex != null && f.build.steps.length" class="ui-btn ui-btn-quiet ml-auto" title="Puts this build order into the Castle planner, where you can tick buildings off as you build them" @click="usePlan(f)">Use this build order</button>
+            <button v-if="f.factionIndex != null && f.build.steps.length" class="ui-btn ml-auto shrink-0" :class="{ 'ui-btn-primary': k === 0 }" title="Puts this build order into the Castle planner, where you can tick buildings off as you build them" @click="usePlan(f)"><i class="fas fa-clipboard-list" />Use this build order</button>
           </div>
           <div class="text-gray-300">{{ f.why }} <span class="text-xs whitespace-nowrap" :class="f.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[f.sure].help">({{ SURE_LABEL[f.sure].label }}</span><span class="text-xs text-gray-500">:
             <a v-for="(u, i) of f.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < f.sources.length - 1 ? ', ' : '' }}</a>)</span></div>
+          <button v-if="k !== 0" class="ui-btn mt-1" :class="{ 'ui-btn-on': advOpen === f.faction }" :aria-expanded="advOpen === f.faction" @click="advOpen = advOpen === f.faction ? '' : f.faction"><i class="fas" :class="advOpen === f.faction ? 'fa-chevron-up' : 'fa-chevron-down'" />{{ advOpen === f.faction ? 'Hide army and build order' : 'Show army and build order' }}</button>
           <template v-if="k === 0 || advOpen === f.faction">
             <div class="text-gray-400 mt-1">Army to build <span class="text-xs text-gray-500" :title="ARMY_HELP">(game data {{ data.patch }})</span></div>
             <ul class="pl-3">
@@ -56,7 +57,6 @@
             <div class="text-gray-300 pl-3">{{ f.build.steps.map(s => buildingLine(s.building)).join(' → ') }}</div>
             <div v-if="f.missing.length" class="text-gray-500 pl-3">No building in the data recruits {{ f.missing.join(', ') }}: you get them another way (upgrade or Atlas outpost).</div>
           </template>
-          <button v-else class="ui-btn ui-btn-quiet mt-1" @click="advOpen = f.faction">Show army and build order</button>
         </div>
         <div class="text-gray-500">{{ RANKING_CAVEAT.text }} <a v-for="(u, i) of RANKING_CAVEAT.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < RANKING_CAVEAT.sources.length - 1 ? ', ' : '' }}</a></div>
         <div class="text-gray-200 font-semibold border-t border-gray-700 pt-1">What to do for {{ goalLabel }}</div>
@@ -97,8 +97,8 @@
         </div>
         <div v-else class="flex flex-wrap gap-1">
           <input v-model="enemyFilter" class="cq-select w-40" placeholder="Find a troop">
-          <button v-for="t of enemyChoices" :key="t.i" class="px-1 rounded border border-gray-600"
-            :class="manualEnemies.includes(t.i) ? 'bg-gray-600 text-gray-100' : 'text-gray-400 hover:bg-gray-700'" @click="toggleEnemy(t.i)">{{ t.name }}</button>
+          <button v-for="t of enemyChoices" :key="t.i" class="ui-btn"
+            :class="{ 'ui-btn-on': manualEnemies.includes(t.i) }" :aria-pressed="manualEnemies.includes(t.i)" @click="toggleEnemy(t.i)">{{ t.name }}</button>
         </div>
         <div v-if="!advice.length" class="text-gray-500">Pick a battle or at least one enemy troop.</div>
         <table v-else class="w-full">
@@ -148,7 +148,7 @@
             <span class="text-gray-100 font-semibold">{{ r.faction.name }}</span>
             <span v-if="r.faction.town" class="text-gray-500">{{ r.faction.town }}</span>
             <span v-if="!r.faction.castle" class="text-gray-500">no castle of its own in the data</span>
-            <button v-if="r.faction.castle" class="ui-btn ui-btn-quiet ml-auto" @click="planFor(r.faction.i)">Plan this castle</button>
+            <button v-if="r.faction.castle" class="ui-btn ml-auto shrink-0" title="Opens the Castle planner with this faction's buildings" @click="planFor(r.faction.i)"><i class="fas fa-chess-rook" />Plan this castle</button>
           </div>
           <div v-if="r.faction.description" class="text-gray-400">{{ r.faction.description }}</div>
           <div class="text-gray-300">{{ r.troops }} troops; damage types {{ r.elements.join(', ') }}<span v-if="r.effectiveAgainst.length">; extra damage against {{ r.effectiveAgainst.join(', ') }}</span>.</div>
@@ -201,9 +201,9 @@
             <div v-if="c.army" class="text-gray-500">{{ c.army }}</div>
           </div>
           <div class="ml-auto flex items-center gap-1 whitespace-nowrap">
-            <button class="ui-btn ui-btn-quiet px-1" title="One win fewer" @click="beat(c.name, -1)">−</button>
+            <button class="ui-btn px-1.5" title="One win fewer" aria-label="One win fewer" @click="beat(c.name, -1)"><i class="fas fa-minus" /></button>
             <span class="font-mono text-gray-200 w-8 text-center">{{ commander(c.name).beaten }}</span>
-            <button class="ui-btn ui-btn-quiet px-1" title="One more win" @click="beat(c.name, 1)">+</button>
+            <button class="ui-btn px-1.5" title="One more win" aria-label="One more win" @click="beat(c.name, 1)"><i class="fas fa-plus" /></button>
           </div>
           <input :value="commander(c.name).note" class="cq-select w-56" maxlength="300" placeholder="Note (what worked)" @change="noteFor(c.name, ($event.target as HTMLInputElement).value)">
         </div>
