@@ -74,6 +74,8 @@ jobs:
           exit 0
         fi
         git diff --stat
+        # idea 44: shape check of every data file before anything is committed
+        node tools/check-data.mjs
         BRANCH="trade-data/$(date -u +%Y-%m-%d)"
         git config user.name "github-actions[bot]"
         git config user.email "41898299+github-actions[bot]@users.noreply.github.com"

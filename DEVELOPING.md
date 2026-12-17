@@ -77,3 +77,28 @@ All of it is in `renderer/src/web/themes/leagues.ts`:
 
 The game sets (PoE1 and PoE2 themes that are not tied to a league) live in
 `renderer/src/web/themes/game-sets.ts` and follow the same rules.
+
+# TODO notes in the code (swept 17 Dec 2026)
+
+There are about 40 `TODO`, `FIXME` and `HACK` notes in `main/src` and `renderer/src`.
+None of them is Orbhoarder's own: they come from Awakened PoE Trade and the PoE2
+port it took code from. Each was read once and sorted into one of two groups.
+
+**Waiting on an outside service.** Leave them until that service changes, then
+look again:
+- `renderer/src/poe2/parser/Parser.ts` (near line 765) and
+  `renderer/src/poe2/web/price-check/filters/create-item-filters.ts` (near line 176):
+  wait on GGG fixes reported on the official forum.
+- `getDetailsId.ts` in `renderer/src/web/price-check/trends/` and
+  `renderer/src/poe2/web/price-check/trends/`: wait on poe.ninja listing an item kind.
+- `poeprices.ts` in both price-prediction folders: wait on poeprices.info
+  (advanced item text, PoE2 support).
+
+**Upstream design notes.** Everything else ("refactor this", "limit level by item
+type", "currently ignoring variants" and the like). They are kept word for word so
+that merging a new Awakened PoE Trade release stays clean
+(`.github/workflows/upstream-sync.yml`). Fix one only when the change it describes
+is needed for an Orbhoarder feature, and then remove the note in the same PR.
+
+New code in this fork doesn't add TODO notes: put the idea in the Orbhoarder
+backlog in Notion instead.
