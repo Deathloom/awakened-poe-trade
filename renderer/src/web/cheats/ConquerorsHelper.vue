@@ -1,5 +1,5 @@
 <template>
-  <!-- Deathloom fork (13 Dec 2026): PoE2 Conquerors of Wraeclast helper. Seven views (the seventh, Guides, 17 Dec 2026) over
+  <!-- Deathloom fork (13 Dec 2026): PoE2 Conquerors of Wraeclast helper. Eight views (Guides and the Advisor added 17 Dec 2026) over
        the game's own Conquerors tables (public/data/poe2/conquerors.json). Numbers whose
        meaning we inferred, or couldn't tie to anything, say so next to them. -->
   <div class="flex flex-col min-h-0 h-full">
@@ -32,8 +32,46 @@
     <div v-else-if="!data" class="text-gray-500">Loading the Conquerors data…</div>
 
     <div v-else class="flex-1 min-h-0 overflow-y-auto space-y-2">
+      <!-- 0 advisor (17 Dec 2026, Gerhard: "an advisor of what is the best factions and strats"):
+           pick a goal, get the faction order, the army, the build order and what to farm -->
+      <template v-if="view === 'advisor'">
+        <div class="flex flex-wrap items-center gap-1">
+          <span class="text-gray-300 mr-1">My goal</span>
+          <button v-for="g of GOALS" :key="g.id" class="ui-tab" :class="{ 'ui-tab-on': goal === g.id }" :title="g.help" @click="setGoal(g.id)">{{ g.label }}</button>
+        </div>
+        <div v-for="(f, k) of factionAdvice" :key="f.faction" class="border-t border-gray-700 pt-1">
+          <div class="flex items-baseline gap-2">
+            <span class="font-semibold" :class="k === 0 ? 'text-green-300' : 'text-gray-200'">{{ k + 1 }}. {{ f.faction }}</span>
+            <span v-if="k === 0" class="text-gray-400">best pick for {{ goalLabel }}</span>
+            <button v-if="f.factionIndex != null && f.build.steps.length" class="ui-btn ui-btn-quiet ml-auto" title="Puts this build order into the Castle planner, where you can tick buildings off as you build them" @click="usePlan(f)">Use this build order</button>
+          </div>
+          <div class="text-gray-300">{{ f.why }} <span class="text-xs whitespace-nowrap" :class="f.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[f.sure].help">({{ SURE_LABEL[f.sure].label }}</span><span class="text-xs text-gray-500">:
+            <a v-for="(u, i) of f.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < f.sources.length - 1 ? ', ' : '' }}</a>)</span></div>
+          <template v-if="k === 0 || advOpen === f.faction">
+            <div class="text-gray-400 mt-1">Army to build <span class="text-xs text-gray-500" :title="ARMY_HELP">(game data {{ data.patch }})</span></div>
+            <ul class="pl-3">
+              <li v-for="s of f.army" :key="s.troop.name" class="text-gray-300"><span class="text-gray-500">{{ ROLE_LABEL[s.role] }}:</span> {{ s.troop.name }} <span class="text-gray-500">(power {{ s.troop.power }}) {{ s.why }}</span></li>
+            </ul>
+            <div class="text-gray-400 mt-1">Build order <span class="text-xs text-gray-500">(game data: cheapest first, each building after the one it needs; {{ num(f.build.total) }} Supplies in all)</span></div>
+            <div class="text-gray-300 pl-3">{{ f.build.steps.map(s => buildingLine(s.building)).join(' → ') }}</div>
+            <div v-if="f.missing.length" class="text-gray-500 pl-3">No building in the data recruits {{ f.missing.join(', ') }}: you get them another way (upgrade or Atlas outpost).</div>
+          </template>
+          <button v-else class="ui-btn ui-btn-quiet mt-1" @click="advOpen = f.faction">Show army and build order</button>
+        </div>
+        <div class="text-gray-500">{{ RANKING_CAVEAT.text }} <a v-for="(u, i) of RANKING_CAVEAT.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < RANKING_CAVEAT.sources.length - 1 ? ', ' : '' }}</a></div>
+        <div class="text-gray-200 font-semibold border-t border-gray-700 pt-1">What to do for {{ goalLabel }}</div>
+        <ul class="space-y-1">
+          <li v-for="(p, k) of FARMING[goal]" :key="k" class="text-gray-300">
+            {{ p.text }}
+            <span class="text-xs whitespace-nowrap" :class="p.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[p.sure].help">({{ SURE_LABEL[p.sure].label }}</span><span class="text-xs text-gray-500">:
+              <a v-for="(u, i) of p.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < p.sources.length - 1 ? ', ' : '' }}</a>)</span>
+          </li>
+        </ul>
+        <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />The faction order comes from this league's guides; the army and build order are worked out from the game's own tables, so they follow the data after each patch. The other tabs are the reference behind it.</div>
+      </template>
+
       <!-- 1 counter advisor -->
-      <template v-if="view === 'counter'">
+      <template v-else-if="view === 'counter'">
         <div class="text-gray-300">Pick a battle or the enemy troops you see; get the troops that beat them, for the same Army Power on both sides.</div>
         <div class="flex flex-wrap items-center gap-2">
           <select v-model.number="battleIdx" class="cq-select">
@@ -209,8 +247,10 @@ import {
   type CqData, type CqTroop, type CqBuilding, type CqCurrency, type CqState
 } from './conquerors'
 import { GUIDES, GUIDES_UPDATED, GUIDES_PATCH, SURE_LABEL, guideHost } from './conquerors-guides'
+import { GOALS, GOAL_KEY, parseGoal, adviseFactions, buildingLine, FARMING, RANKING_CAVEAT, ROLE_LABEL, type Goal, type FactionAdvice } from './conquerors-advisor'
 
 const VIEWS = [
+  { id: 'advisor', label: 'Advisor' },
   { id: 'counter', label: 'Counter advisor' },
   { id: 'compare', label: 'Compare troops' },
   { id: 'factions', label: 'Factions' },
@@ -220,8 +260,9 @@ const VIEWS = [
   { id: 'guides', label: 'Guides' }
 ] as const
 type View = typeof VIEWS[number]['id']
-const VIEW_KEY = 'deathloom.conquerors.view.v1'
-const view = ref<View>((() => { try { const v = localStorage.getItem(VIEW_KEY); return VIEWS.some(x => x.id === v) ? v as View : 'counter' } catch { return 'counter' } })())
+// v2 (17 Dec 2026): the new Advisor opens first once, then the last tab is kept again
+const VIEW_KEY = 'deathloom.conquerors.view.v2'
+const view = ref<View>((() => { try { const v = localStorage.getItem(VIEW_KEY); return VIEWS.some(x => x.id === v) ? v as View : 'advisor' } catch { return 'advisor' } })())
 function setView (v: View) { view.value = v; try { localStorage.setItem(VIEW_KEY, v) } catch {} }
 
 const SCORE_HELP = 'How much faster your troop kills the enemy than the enemy kills it (damage × hits × the game\'s damage rules ÷ life), averaged over the enemy rows. With "same Army Power" on, scaled by enemy power ÷ your power. Above 1 = you win. Orbhoarder\'s estimate, not GGG\'s.'
@@ -343,6 +384,22 @@ function update (f: (s: CqState) => void) {
   f(s)
   saveState(s)
   state.value = s
+}
+
+// 0 advisor
+const ARMY_HELP = 'Picked from the game data for this goal: front line = most Life per Army Power (shield troops first), damage = most damage per Army Power, support = a troop that buffs allies. League start keeps to base troops from buildings up to 10,000 Supplies. Veteran and Elite troops add 50% and 100% Army Power on top.'
+const goal = ref<Goal>((() => { try { return parseGoal(localStorage.getItem(GOAL_KEY)) } catch { return 'start' as Goal } })())
+function setGoal (g: Goal) { goal.value = g; advOpen.value = ''; try { localStorage.setItem(GOAL_KEY, g) } catch {} }
+const goalLabel = computed(() => GOALS.find(g => g.id === goal.value)?.label.toLowerCase() ?? '')
+const factionAdvice = computed(() => data.value ? adviseFactions(data.value, goal.value) : [])
+const advOpen = ref('')
+function usePlan (f: FactionAdvice) {
+  const fi = f.factionIndex
+  if (fi == null) return
+  const was = JSON.parse(JSON.stringify(state.value)) as CqState
+  if (was.plan.length || (was.built.length && fi !== was.faction)) offerUndo('Castle plan replaced', () => { saveState(was); state.value = was })
+  update(s => { s.built = fi === was.faction ? s.built : []; s.faction = fi; s.plan = [...f.build.picked] })
+  setView('castle')
 }
 
 // 4 castle planner
