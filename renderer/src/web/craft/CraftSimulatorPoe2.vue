@@ -112,11 +112,11 @@
                 <span class="truncate">{{ wantLabel(w) }}</span><span class="text-gray-300">{{ fmtChance(r.each[i]) }}</span>
               </li>
             </ul>
-            <p v-if="!r.hits" class="text-xs text-yellow-300 mt-2">No hit in {{ r.trials.toLocaleString('en-ZA') }} bases: very unlikely this way.</p>
+            <p v-if="!r.hits" class="text-xs text-yellow-300 mt-2">No hit in {{ wholeNumber(r.trials) }} bases: very unlikely this way.</p>
           </template>
         </div>
         <p class="text-xs text-gray-500">
-          {{ TRIALS.toLocaleString('en-ZA') }} bases per route. PoE2 doesn't publish spawn weights, so every mod tier that can roll counts as
+          {{ wholeNumber(TRIALS) }} bases per route. PoE2 doesn't publish spawn weights, so every mod tier that can roll counts as
           equally likely: good for comparing routes, hopeful for top tiers. Costs are poe.ninja prices in exalted for the selected league.
           Not covered yet: fracturing, Annulment, Homogenising and Whittling omens, corrupted essences.
         </p>
@@ -127,6 +127,7 @@
 </template>
 
 <script setup lang="ts">
+import { wholeNumber } from '@/web/format/numbers'
 import { computed, defineComponent, h, onUnmounted, reactive, ref, shallowRef, watch, type PropType } from 'vue'
 import type { CraftBase, CraftPool, CraftMod } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
@@ -290,7 +291,7 @@ function worthOf (r: Sim2Result) {
   const c = costOf(r).cost
   return c == null ? null : craftWorth(c, r.chance, sellFor.value, 0)
 }
-function fmtNum (n: number) { return Math.round(n).toLocaleString('en-ZA') }
+function fmtNum (n: number) { return wholeNumber(n) }
 function fmtUse (n: number) { return n >= 10 ? Math.round(n).toString() : n.toFixed(1) }
 
 function poolFor () {

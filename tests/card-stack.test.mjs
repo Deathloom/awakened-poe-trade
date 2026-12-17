@@ -33,3 +33,11 @@ test('card text size: same as the app when unset or out of range', () => {
   assert.equal(c.cardScale(20, 16), 1.25)
   assert.equal(c.cardScale(12, 16), 0.75)
 })
+
+test('idea 30: card see-through is 30–100 %, solid when unset', () => {
+  assert.equal(c.cardOpacity(undefined), 1)
+  assert.equal(c.cardOpacity(NaN), 1)
+  assert.equal(c.cardOpacity(75), 0.75)
+  assert.equal(c.cardOpacity(10), 0.3)
+  assert.equal(c.cardOpacity(140), 1)
+})

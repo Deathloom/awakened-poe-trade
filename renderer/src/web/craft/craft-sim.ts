@@ -3,6 +3,7 @@
 // can still take: one per mod group, at most 3 prefixes and 3 suffixes, 2 and
 // 2 on jewels) and counts how often the wanted mods show up.
 // Pure logic, no Vue: unit tested in tests/logic.test.mjs.
+import { wholeNumber } from '../format/numbers'
 
 export interface SimMod {
   id: string
@@ -266,7 +267,7 @@ export function fmtChance (chance: number): string {
   if (chance <= 0) return '0%'
   if (chance >= 0.1) return `${(chance * 100).toFixed(0)}%`
   if (chance >= 0.001) return `${(chance * 100).toFixed(2)}%`
-  return `1 in ${Math.round(1 / chance).toLocaleString('en-ZA')}`
+  return `1 in ${wholeNumber(1 / chance)}`
 }
 
 // Deathloom fork (N5): is the craft worth it? `costHit` = average cost until a hit,

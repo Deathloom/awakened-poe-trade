@@ -3,6 +3,7 @@
 // the tree layout the Tree tab already has. Own drawing only: no GGG art, nothing
 // uploaded; the card goes to the clipboard or a file the player picks.
 // PoE1 and PoE2 (PoB-PoE2 builds use the same summary). Data prep here is pure.
+import { wholeNumber } from '../format/numbers'
 
 import type { PobBuildSummary, PobTreeMapLayout } from '@ipc/types'
 
@@ -34,7 +35,7 @@ export function formatStat (value: number, pct = false): string {
   if (abs >= 1e9) return `${(value / 1e9).toFixed(2)}B`
   if (abs >= 1e6) return `${(value / 1e6).toFixed(2)}M`
   if (abs >= 1e4) return `${(value / 1e3).toFixed(1)}k`
-  return Math.round(value).toLocaleString('en-US')
+  return wholeNumber(value)
 }
 
 // non-zero stats only (block 0, no ES…), at most `max`

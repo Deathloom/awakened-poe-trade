@@ -69,6 +69,8 @@ const MODULES = {
   'profit-tabs': 'renderer/src/web/money/profit-tabs.ts',
   'settings-search': 'renderer/src/web/settings/settings-search.ts',
   'settings-changed': 'renderer/src/web/settings/settings-changed.ts',
+  numbers: 'renderer/src/web/format/numbers.ts',
+  glossary: 'renderer/src/web/glossary/glossary.ts',
   credits: 'renderer/src/web/settings/credits.ts',
   'layout-presets': 'renderer/src/web/settings/layout-presets.ts',
   modules: 'renderer/src/web/settings/modules.ts',

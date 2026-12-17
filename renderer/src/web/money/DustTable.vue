@@ -30,7 +30,7 @@
         <tr v-for="r of shown" :key="r.refName" class="hover:bg-gray-700">
           <td class="max-w-0 w-full truncate" :title="`${r.name} (${r.base})`">
             <item-icon :name="r.refName" ns="UNIQUE" game="poe1" size="w-5 h-5 mr-1" /><span class="text-orange-300">{{ r.name }}</span> <span class="text-gray-500">{{ r.base }}</span></td>
-          <td class="text-right pr-2 font-mono" :title="r.dust.toLocaleString()">{{ compactNumber(r.dust) }}</td>
+          <td class="text-right pr-2 font-mono" :title="wholeNumber(r.dust)">{{ compactNumber(r.dust) }}</td>
           <td class="text-right pr-2 font-mono whitespace-nowrap">
             <a v-if="r.url && r.chaos != null" href="#" class="hover:underline" @click.prevent="open(r.url)">{{ money(r.chaos) }}</a>
             <span v-else class="text-gray-500">–</span></td>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import { wholeNumber } from '@/web/format/numbers'
 import ItemIcon from '@/web/ui/ItemIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { ITEMS_ITERATOR } from '@/assets/data'

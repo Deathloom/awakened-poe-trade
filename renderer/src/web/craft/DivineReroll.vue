@@ -84,6 +84,7 @@
 </template>
 
 <script setup lang="ts">
+import { wholeNumber } from '@/web/format/numbers'
 import { computed, ref, watch } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { usePoeninja } from '@/web/background/Prices'
@@ -176,12 +177,12 @@ const rate = computed(() => ninja.xchgRate.value)
 
 function fmtTries (n: number): string {
   if (!Number.isFinite(n)) return '—'
-  return n >= 100 ? Math.round(n).toLocaleString() : String(Number(n.toFixed(1)))
+  return n >= 100 ? wholeNumber(n) : String(Number(n.toFixed(1)))
 }
 function cost (n: number): string {
   if (!rate.value || !Number.isFinite(n)) return ''
   const v = n * rate.value
-  return `≈ ${v >= 100 ? Math.round(v).toLocaleString() : Number(v.toFixed(1))} ${unit.value.short}`
+  return `≈ ${v >= 100 ? wholeNumber(v) : Number(v.toFixed(1))} ${unit.value.short}`
 }
 
 function modLabel (mod: RerollMod): string {

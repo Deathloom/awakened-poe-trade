@@ -6,6 +6,7 @@
 // faction); the army and the build order are worked out from the game's own tables, so they
 // follow the data when a patch changes it. Every line says which of the two it rests on.
 // Undo: git revert the PR that added this file (the Advisor tab goes with it).
+import { wholeNumber } from '../format/numbers'
 
 import {
   distinctTroops, buildOrder, troopElement, hitsPerAttack,
@@ -179,7 +180,7 @@ export function adviseFactions (d: CqData, goal: Goal): FactionAdvice[] {
 }
 
 export function buildingLine (b: CqBuilding) {
-  return b.cost ? `${b.name} (${b.cost.toLocaleString('en-ZA')} Supplies)` : `${b.name} (free)`
+  return b.cost ? `${b.name} (${wholeNumber(b.cost)} Supplies)` : `${b.name} (free)`
 }
 
 // what to do with the faction once it's picked, per goal

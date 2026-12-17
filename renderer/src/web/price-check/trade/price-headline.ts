@@ -1,6 +1,7 @@
 // Deathloom fork (17 Dec 2026): one plain line at the top of every price check
 // that says what the item is worth, PoE1 and PoE2, bulk and normal listings.
 // Pure functions, no Vue, no imports, so tests/run.mjs can check them alone.
+import { wholeNumber } from '../../format/numbers'
 
 export interface Headline {
   /** "About 1 chaos each" */
@@ -29,7 +30,7 @@ export function currencyWord (id: string): string {
 /** 1240 -> "1,240", 12.4 -> "12", 1.25 -> "1.3", 0.0417 -> "0.042". */
 export function fmtAmount (n: number): string {
   if (!(n > 0)) return '0'
-  if (n >= 10) return Math.round(n).toLocaleString('en-US')
+  if (n >= 10) return wholeNumber(n)
   if (n >= 1) return String(Math.round(n * 10) / 10)
   return String(Number(n.toPrecision(2)))
 }

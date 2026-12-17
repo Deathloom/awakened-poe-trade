@@ -44,7 +44,7 @@ import { defineComponent, PropType, computed, inject, ref, watch, onMounted, onU
 import { Widget, Anchor, WidgetManager } from './interfaces'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
-import { anchorKey, stackSign, cardScale } from './card-stack'
+import { anchorKey, stackSign, cardScale, cardOpacity } from './card-stack'
 import { putCard, dropCard, cardOffsets } from './card-stack-store'
 
 function useRemovable (remove: () => void) {
@@ -188,7 +188,9 @@ export default defineComponent({
         'max-width': `${max.w}%`,
         'max-height': `${max.h}%`,
         'transform': stackOff.value ? `${translate ?? ''} translateY(${stackOff.value}px)`.trim() : translate,
-        'z-index': (typeof wmZorder === 'number') ? wmZorder : undefined
+        'z-index': (typeof wmZorder === 'number') ? wmZorder : undefined,
+        // idea 30: Settings → Panels → Cards over the game → how see-through
+        'opacity': (props.card && !isMoving.value) ? cardOpacity(AppConfig().cardOpacity?.[props.config.wmType]) : undefined
       }
     })
 
