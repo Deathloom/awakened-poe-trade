@@ -345,3 +345,26 @@ export function fmtRatio (r: number) {
   if (!Number.isFinite(r)) return '∞'
   return r >= 10 ? r.toFixed(0) : r.toFixed(1)
 }
+
+// Deathloom fork (17 Dec 2026): patch 1.0.0c (16 Dec) changed things our older game data
+// can't show. Until the data job reads a newer patch, the helper says so. '1.0.0.5' is the
+// data patch RePoE moved to on 16-17 Dec, which we take to be 1.0.0c (inferred: check
+// it against the first extraction and drop the notes the new tables already carry).
+export const PATCH_C_DATA = '1.0.0.5'
+export function patchCompare (a: string, b: string): number {
+  const pa = a.split('.').map(Number)
+  const pb = b.split('.').map(Number)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = (pa[i] || 0) - (pb[i] || 0)
+    if (x) return x
+  }
+  return 0
+}
+export function staleNotes (d: CqData): string[] {
+  if (!/^\d+(\.\d+)*$/.test(d.patch) || patchCompare(d.patch, PATCH_C_DATA) >= 0) return []
+  const notes = ['Endgame troop gold is now half the Atlas cost shown', 'the Sanguar crafting currencies were renamed (Sanguar Resin, Thread and Oil)']
+  // Veteran and Elite rows still carry the Regular troop's Army Power in the old tables
+  const same = d.troops.some(t => t.veterancy === 'Veteran' && d.troops.some(r => r.veterancy === 'Regular' && r.name === t.name && r.power === t.power))
+  if (same) notes.splice(1, 0, 'Veteran troops have 50% and Elite troops 100% more Army Power than shown')
+  return notes
+}

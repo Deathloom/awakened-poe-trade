@@ -200,3 +200,40 @@ test('conquerors: daily refresh helpers', async () => {
   assert.equal(r.keepRemote('1.0.0.3.2', '1.0.0.3.3'), false)
   assert.ok(r.keepRemote('1.0.0.3.2', undefined))
 })
+
+// Deathloom fork (17 Dec 2026): guide notes and the 1.0.0c stale-data notes
+test('conquerors: guide notes are well formed', async () => {
+  const g = await import('./.build/conquerors-guides.mjs')
+  assert.ok(/^\d{4}-\d\d-\d\d$/.test(g.GUIDES_UPDATED))
+  const ids = new Set()
+  for (const s of g.GUIDES) {
+    assert.ok(!ids.has(s.id), s.id)
+    ids.add(s.id)
+    assert.ok(s.title && s.points.length > 0, s.id)
+    for (const p of s.points) {
+      assert.ok(p.text.length > 20 && p.text.length < 400, `${s.id}: ${p.text}`)
+      assert.ok(p.sure in g.SURE_LABEL, `${s.id}: ${p.sure}`)
+      assert.ok(p.sources.length > 0 && p.sources.every(u => /^https:\/\/[^/]+\//.test(u)), `${s.id}: sources`)
+      // two or more sources behind every "2+ sources" point
+      if (p.sure === 'two') assert.ok(new Set(p.sources).size >= 2, `${s.id}: ${p.text}`)
+      // poe2db is read by hand only and never cited as a guide here
+      assert.ok(!p.sources.some(u => u.includes('poe2db')), `${s.id}: poe2db`)
+    }
+  }
+  assert.equal(g.guideHost('https://www.aoeah.com/x'), 'aoeah.com')
+})
+
+test('conquerors: notes for game data older than patch 1.0.0c', () => {
+  assert.ok(cq.patchCompare('1.0.0.3.3', cq.PATCH_C_DATA) < 0)
+  assert.equal(cq.patchCompare('1.0.0.5', '1.0.0.5.0'), 0)
+  const old = cq.staleNotes(real)
+  assert.equal(real.patch, '1.0.0.3.3')
+  assert.equal(old.length, 3)
+  assert.ok(/half/.test(old[0]) && /Veteran/.test(old[1]) && /Sanguar/.test(old[2]))
+  // newer data: nothing to say; an odd patch string: nothing either
+  assert.deepEqual(cq.staleNotes({ ...real, patch: '1.0.0.5' }), [])
+  assert.deepEqual(cq.staleNotes({ ...real, patch: 'x' }), [])
+  // old data whose Veteran rows already differ: no Army Power note
+  const fixed = { ...real, troops: real.troops.map(t => t.veterancy === 'Veteran' ? { ...t, power: t.power * 1.5 } : t) }
+  assert.equal(cq.staleNotes(fixed).length, 2)
+})

@@ -1,5 +1,5 @@
 <template>
-  <!-- Deathloom fork (13 Dec 2026): PoE2 Conquerors of Wraeclast helper. Six views over
+  <!-- Deathloom fork (13 Dec 2026): PoE2 Conquerors of Wraeclast helper. Seven views (the seventh, Guides, 17 Dec 2026) over
        the game's own Conquerors tables (public/data/poe2/conquerors.json). Numbers whose
        meaning we inferred, or couldn't tie to anything, say so next to them. -->
   <div class="flex flex-col min-h-0 h-full">
@@ -8,6 +8,7 @@
       <span v-if="data" class="ml-auto text-xs text-gray-500" :title="`Read from the game's data tables, patch ${data.patch}. Power, life, damage and gold costs were checked by hand against poe2db for a sample of troops.`">game data {{ data.patch }}</span>
     </div>
 
+    <div v-if="stale.length" class="pb-1 text-yellow-500 shrink-0" :title="`Our game data is from patch ${data?.patch}; GGG's 1.0.0c patch notes (16 Dec) say otherwise. Orbhoarder picks up newer data on its own once it is out.`"><i class="fas fa-exclamation-triangle mr-1" />Since patch 1.0.0c: {{ stale.join('; ') }}.</div>
     <div v-if="failed" class="text-gray-400">The Conquerors data file didn't load. Restart Orbhoarder; if it stays, the file in this version is damaged.</div>
     <div v-else-if="!data" class="text-gray-500">Loading the Conquerors data…</div>
 
@@ -152,6 +153,25 @@
         <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />The game data names the commanders and their armies only. What each one fields and any bonuses aren't in it, so this is a log you keep.</div>
       </template>
 
+      <!-- 7 guides (17 Dec 2026): our notes from public guides, each with its sources -->
+      <template v-else-if="view === 'guides'">
+        <div class="text-gray-300">Short notes from this league's guides and patch notes, in our words, with links to the sources. Checked {{ GUIDES_UPDATED }} (patch {{ GUIDES_PATCH }}).</div>
+        <div class="flex flex-wrap gap-1">
+          <button v-for="g of GUIDES" :key="g.id" class="ui-btn" :class="{ 'text-gray-100': guideOpen === g.id }" @click="guideOpen = guideOpen === g.id ? '' : g.id">{{ g.title }}</button>
+        </div>
+        <div v-for="g of shownGuides" :key="g.id">
+          <div class="text-gray-200 font-semibold">{{ g.title }}</div>
+          <ul class="space-y-1">
+            <li v-for="(p, k) of g.points" :key="k" class="text-gray-300">
+              {{ p.text }}
+              <span class="text-xs whitespace-nowrap" :class="p.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[p.sure].help">({{ SURE_LABEL[p.sure].label }}</span><span class="text-xs text-gray-500">:
+                <a v-for="(u, i) of p.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < p.sources.length - 1 ? ', ' : '' }}</a>)</span>
+            </li>
+          </ul>
+        </div>
+        <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />Guides change fast in a new league; a point marked "not sure" is an early report. Links open the guide in your browser.</div>
+      </template>
+
       <!-- 6 Forgemark helper -->
       <template v-else-if="view === 'forgemarks'">
         <div class="text-gray-300">Which Forgemarks and Bloodmarks work on an item class, and how many you hold.</div>
@@ -185,9 +205,10 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { offerUndo } from '../undo/undo'
 import {
   DATA_PATH, isCqData, distinctTroops, variantsOf, counterAdvice, matchup, factionRows, buildOrder, currenciesFor, itemClassList,
-  troopElement, hitsPerAttack, fmtRatio, loadState, saveState, STATE_KEY,
+  troopElement, hitsPerAttack, fmtRatio, loadState, saveState, staleNotes, STATE_KEY,
   type CqData, type CqTroop, type CqBuilding, type CqCurrency, type CqState
 } from './conquerors'
+import { GUIDES, GUIDES_UPDATED, GUIDES_PATCH, SURE_LABEL, guideHost } from './conquerors-guides'
 
 const VIEWS = [
   { id: 'counter', label: 'Counter advisor' },
@@ -195,7 +216,8 @@ const VIEWS = [
   { id: 'factions', label: 'Factions' },
   { id: 'castle', label: 'Castle planner' },
   { id: 'commanders', label: 'Commanders' },
-  { id: 'forgemarks', label: 'Forgemarks' }
+  { id: 'forgemarks', label: 'Forgemarks' },
+  { id: 'guides', label: 'Guides' }
 ] as const
 type View = typeof VIEWS[number]['id']
 const VIEW_KEY = 'deathloom.conquerors.view.v1'
@@ -224,6 +246,7 @@ async function loadData (): Promise<CqData | null> {
 loadData().then(d => { if (d) data.value = d; else failed.value = true }).catch(() => { failed.value = true })
 
 const troops = computed(() => data.value ? distinctTroops(data.value) : [])
+const stale = computed(() => data.value ? staleNotes(data.value) : [])
 const castleFactions = computed(() => data.value?.factions.filter(f => f.castle) ?? [])
 function factionName (i: number) { return i ? (data.value?.factions[i]?.name ?? '') : '' }
 function troopName (i: number) { return data.value?.troops[i]?.name ?? `troop ${i}` }
@@ -269,7 +292,7 @@ const compareRows = computed<CompareRow[]>(() => {
   const names = (ids: number[], list: string[]) => ids.map(i => list[i]).join(', ') || '–'
   return [
     { label: 'Faction', values: ts.map(t => factionName(t.faction) || 'none') },
-    { label: 'Ranks', values: ts.map(t => variantsOf(d, t).map(v => v.veterancy).join(', ')), sure: 'inferred', help: 'Regular / Veteran / Elite rows the game has for this troop; their stats are the same in the data' },
+    { label: 'Ranks', values: ts.map(t => variantsOf(d, t).map(v => v.veterancy).join(', ')), sure: 'inferred', help: 'Regular / Veteran / Elite rows the game has for this troop. Their stats are the same in this data; patch 1.0.0c gives Veterans 50% and Elites 100% more Army Power' },
     { label: 'Army Power', values: ts.map(t => n(t.power)), best: bestOf(ts.map(t => t.power), false) },
     { label: 'Life', values: ts.map(t => n(t.life)), best: bestOf(ts.map(t => t.life)) },
     { label: 'Damage', values: ts.map(t => `${n(t.damage)}${hitsPerAttack(d, t) > 1 ? ' ×2' : ''}`), best: bestOf(ts.map(t => t.damage == null ? null : t.damage * hitsPerAttack(d, t))) },
@@ -281,7 +304,7 @@ const compareRows = computed<CompareRow[]>(() => {
     { label: 'Weak to', values: ts.map(t => names(t.vuln, d.resistances)) },
     { label: 'Traits', values: ts.map(t => t.props.map(p => d.properties[p]?.name).filter(Boolean).join(', ') || '–'), sure: 'inferred', help: 'Linked from an unnamed column; matches the troop descriptions for most troops' },
     { label: 'Castle cost', values: ts.map(t => t.bastionGold == null ? '–' : `${num(t.bastionGold)} gold`), best: bestOf(ts.map(t => t.bastionGold), false) },
-    { label: 'Atlas cost', values: ts.map(t => t.atlasGold == null ? '–' : `${num(t.atlasGold)} gold`), best: bestOf(ts.map(t => t.atlasGold), false) },
+    { label: 'Atlas cost', values: ts.map(t => t.atlasGold == null ? '–' : `${num(t.atlasGold)} gold`), best: bestOf(ts.map(t => t.atlasGold), false), help: 'Gold to recruit on the Atlas, from the game data. Patch 1.0.0c halved endgame recruit and upgrade gold, so if this data is older, expect about half' },
     { label: 'Jade', values: ts.map(t => t.jade == null ? '–' : num(t.jade)), sure: 'inferred', help: 'A cost the Karui spirit troops have instead of gold; we think it is Jade' },
     { label: 'Upgrades from', values: ts.map(t => t.from == null ? '–' : troopName(t.from)), sure: 'inferred' },
     { label: 'Game text', values: ts.map(t => t.description ?? '–') }
@@ -352,6 +375,11 @@ function noteFor (name: string, note: string) { update(s => { const c = s.comman
 
 // 6 Forgemarks
 const itemClass = ref('')
+
+// 7 guides
+const guideOpen = ref('')
+const shownGuides = computed(() => guideOpen.value ? GUIDES.filter(g => g.id === guideOpen.value) : GUIDES)
+function openUrl (url: string) { window.open(url) }
 const itemClasses = computed(() => data.value ? itemClassList(data.value) : [])
 const forItemClass = computed(() => data.value && itemClass.value ? currenciesFor(data.value, itemClass.value) : [])
 function stashKey (c: CqCurrency) { return c.group ? `${c.name} (${c.group})` : c.name }
