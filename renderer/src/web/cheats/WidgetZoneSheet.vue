@@ -2,7 +2,7 @@
   <!-- Deathloom fork (N2): the matching cheat sheet as a card over the game while you're
        in Delve, Heist, the Temple, the Lab or the Sanctum (PoE2: the ascendancy trials).
        Read only and click-through while you play; Shift+Space to move or hide it. -->
-  <Widget :config="config" move-handles="corners" readonly :removable="false" :inline-edit="false">
+  <Widget :config="config" move-handles="corners" readonly :removable="false" :inline-edit="false" card>
     <div v-if="sheet" class="widget-default-style p-2 text-xs leading-snug overflow-hidden" style="width: 20rem; max-height: 70vh;">
       <div class="text-gray-100 font-semibold mb-1"><i class="fas fa-book mr-1 text-gray-500" />{{ sheet.label }}</div>
       <div v-for="sec of sheet.sections" :key="sec.title" class="mb-1">

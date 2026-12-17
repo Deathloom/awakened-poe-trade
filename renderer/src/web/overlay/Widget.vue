@@ -1,6 +1,6 @@
 <template>
   <div @mousedown="handleMouseDown">
-    <div :class="[$style.widget, { 'opacity-75': isMoving }]" :style="widgetPosition">
+    <div ref="boxRef" :class="[$style.widget, { 'opacity-75': isMoving }]" :style="widgetPosition">
       <!-- Deathloom fork: drag bar on top (same as the pinned panels); offset kept, no jump -->
       <div v-if="grip" class="flex flex-col min-h-0">
         <div :class="$style.grip" title="Drag to move" @mousedown.left.prevent="startGripDrag">
@@ -8,6 +8,8 @@
         </div>
         <slot :isEditing="isEditing" :isMoving="isMoving" />
       </div>
+      <!-- Deathloom fork (idea 33): cards over the game can have their own text size -->
+      <div v-else-if="card && scale !== 1" :style="{ zoom: scale }"><slot :isEditing="isEditing" :isMoving="isMoving" /></div>
       <slot v-else :isEditing="isEditing" :isMoving="isMoving" />
       <div class="absolute px-1" :style="actionsPosition" style="background: rgba(0,0,0,0.01);">
         <div :class="$style.actionsPanel">
@@ -38,9 +40,12 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType, computed, inject, ref } from 'vue'
+import { defineComponent, PropType, computed, inject, ref, watch, onMounted, onUnmounted } from 'vue'
 import { Widget, Anchor, WidgetManager } from './interfaces'
 import { useI18n } from 'vue-i18n'
+import { AppConfig } from '@/web/Config'
+import { anchorKey, stackSign, cardScale } from './card-stack'
+import { putCard, dropCard, cardOffsets } from './card-stack-store'
 
 function useRemovable (remove: () => void) {
   const isRemoving = ref(false)
@@ -94,6 +99,12 @@ export default defineComponent({
     gripLabel: {
       type: String,
       default: ''
+    },
+    // Deathloom fork (ideas 29, 33): a card over the game. Cards in one corner line
+    // up instead of overlapping, and follow Settings → Appearance → Card text size.
+    card: {
+      type: Boolean,
+      default: false
     }
   },
   setup (props) {
@@ -107,6 +118,34 @@ export default defineComponent({
         'z-index': (typeof wmZorder === 'number') ? wmZorder : undefined
       }
     })
+
+    const isMoving = ref(false)
+    const boxRef = ref<HTMLElement | null>(null)
+    const scale = computed(() => props.card ? cardScale(AppConfig().cardFontSize ?? 0, AppConfig().fontSize) : 1)
+    const stackOff = computed(() => {
+      if (!props.card || isMoving.value) return 0
+      return (cardOffsets.value[props.config.wmId] ?? 0) * stackSign(props.config.anchor.pos)
+    })
+    let ro: ResizeObserver | null = null
+    let openedAt = 0
+    function syncCard () {
+      if (!props.card) return
+      const shown = props.config.wmWants === 'show' && !isMoving.value
+      if (!shown || !boxRef.value) { dropCard(props.config.wmId); openedAt = 0; return }
+      if (!openedAt) openedAt = Date.now()
+      putCard({ id: props.config.wmId, key: anchorKey(props.config.anchor), openedAt, height: boxRef.value.getBoundingClientRect().height })
+    }
+    onMounted(() => {
+      if (!props.card || !boxRef.value) return
+      ro = new ResizeObserver(() => { syncCard() })
+      ro.observe(boxRef.value)
+      syncCard()
+    })
+    watch(() => [props.config.wmWants, props.config.anchor.pos, props.config.anchor.x, props.config.anchor.y, isMoving.value, scale.value], () => {
+      // after Vue has drawn it, so the height is the real one
+      requestAnimationFrame(syncCard)
+    })
+    onUnmounted(() => { ro?.disconnect(); if (props.card) dropCard(props.config.wmId) })
 
     const widgetPosition = computed(() => {
       const { anchor, wmZorder } = props.config
@@ -148,7 +187,7 @@ export default defineComponent({
         'left': `${anchor.x}%`,
         'max-width': `${max.w}%`,
         'max-height': `${max.h}%`,
-        'transform': translate,
+        'transform': stackOff.value ? `${translate ?? ''} translateY(${stackOff.value}px)`.trim() : translate,
         'z-index': (typeof wmZorder === 'number') ? wmZorder : undefined
       }
     })
@@ -223,7 +262,6 @@ export default defineComponent({
     }
 
     const isEditing = ref(false)
-    const isMoving = ref(false)
 
     function startGripDrag (e: MouseEvent) {
       const start = { cx: e.clientX, cy: e.clientY, x: props.config.anchor.x, y: props.config.anchor.y }
@@ -247,6 +285,8 @@ export default defineComponent({
       moverPosition,
       widgetPosition,
       actionsPosition,
+      boxRef,
+      scale,
       handleMouseDown () {
         // @TODO: why null check?
         if (props.config.wmId != null) {

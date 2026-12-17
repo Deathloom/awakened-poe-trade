@@ -53,7 +53,9 @@
         :disabled="loading" @click="request(true)"><i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }" /></button>
     </div>
     <!-- the fixed "live character is turned off" notice only where it explains a missing view (not over the levelling / switch maps) -->
-    <div v-if="error" class="px-2 text-gray-400">{{ error }}</div>
+    <!-- idea 24: no build = one line and where to get one, not the long error -->
+    <div v-if="error && error.startsWith('No build yet')" class="px-2 pb-1 text-xs" :title="error"><div class="text-gray-300 mb-1">No build yet: the tree shows your passives once you have one.</div><GetABuild compact /></div>
+    <div v-else-if="error" class="px-2 text-gray-400">{{ error }}</div>
     <div v-else-if="liveError && !levelPlan && !fromOn" class="px-2 pb-1 text-xs text-gray-500">{{ liveError }}</div>
     <div v-if="!compact && alloc && otherBuilds.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-1 text-xs shrink-0">
       <span class="text-gray-400" title="Moving on from another build? Pick it: passives only in that one turn red (refund them), the ones in both stay green. Fills in by itself when you switch your active build.">Switching from</span>
@@ -123,6 +125,7 @@ import { groupDiscs, paintBackdrop, paintGroupDiscs } from '../ui/tree-paint'
 import { currentPlan as plan, planStep, stepPlan as stepPlanStore, jumpPlanToLevel, treeLayout } from './plan-store'
 import TreeStepper from '../ui/TreeStepper.vue'
 import BuildCardButton from './BuildCardButton.vue'
+import GetABuild from './GetABuild.vue'
 import { AppConfig } from '@/web/Config'
 import { usePoeninja } from '@/web/background/Prices'
 import { respecCost } from './respec'

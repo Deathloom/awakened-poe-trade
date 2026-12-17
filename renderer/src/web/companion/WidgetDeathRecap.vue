@@ -2,7 +2,7 @@
   <!-- Deathloom fork (W11): a short recap card over the game when your character dies.
        Read only and click-through while you play; Shift+Space to move or hide it.
        Goes away by itself after a while or when you go back into a map. -->
-  <Widget :config="config" move-handles="corners" readonly :removable="false" :inline-edit="false">
+  <Widget :config="config" move-handles="corners" readonly :removable="false" :inline-edit="false" card>
     <div v-if="recap" class="widget-default-style p-2 text-xs leading-snug overflow-hidden" style="width: 20rem; max-height: 60vh;">
       <div class="text-gray-100 font-semibold mb-1">
         <i class="fas fa-skull mr-1 text-red-400" />Died in {{ recap.where }}<template v-if="recap.level"> (level {{ recap.level }})</template>

@@ -14,6 +14,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - PoE2 Conquerors card: press its key again for a second page (what to do and your battles), a third time to hide it. A new optional key marks the next building in your castle plan as built, straight from the card (#597).
 - League recap: "Where you die" lists the zones you died in most this league, with your visits to each (for a boss arena, each visit is a try), from Client.txt (#598).
 - PoE2 Conquerors Advisor: your own results beside the guide picks. Each battle now remembers the faction in your castle plan, and the Advisor shows how fast you clear battles with each faction against your own average for the same battles, once there are 3 comparable runs (#600).
+- Settings → Appearance → Spacing: Compact puts less space between rows and around panels, for 1080p screens. Text keeps the size you set (#601).
+- Settings → Appearance → Card text size: the cards over the game (Conquerors card, zone sheet, death recap, level-up ping) can have their own text size (#601).
+- Cards over the game that open in the same corner now line up one under the other instead of covering each other (#601).
+- A small dot on the window tabs and sub-tabs that gained something in this update; it goes once you open the tab (#601).
+- Build progress and the passive tree panel say "No build yet" in one line with where to get one, in place of the long Path of Building message (#601).
 
 ### Changed
 - Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).

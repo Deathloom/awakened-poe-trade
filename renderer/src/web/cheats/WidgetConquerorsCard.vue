@@ -4,7 +4,7 @@
        the stronghold is an Atlas node and logs nothing, so a hotkey (Settings → Hotkeys)
        shows and hides it, or "Show over the game" in the Advisor tab. Read only and
        click-through: the game keeps focus. PoE2 only. -->
-  <Widget :config="config" move-handles="corners" readonly :removable="false" :inline-edit="false">
+  <Widget :config="config" move-handles="corners" readonly :removable="false" :inline-edit="false" card>
     <div v-if="card" class="widget-default-style p-2 text-xs leading-snug overflow-hidden" style="width: 21rem; max-height: 70vh;">
       <div class="flex items-baseline gap-1 mb-1">
         <span class="text-gray-100 font-semibold"><i class="fas fa-chess-rook mr-1 text-gray-500" />{{ card.faction }}</span>

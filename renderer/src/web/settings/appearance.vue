@@ -137,6 +137,27 @@
     </div>
 
     <div class="mb-4">
+      <div class="mb-1">Spacing</div>
+      <div class="flex gap-x-4">
+        <ui-radio v-model="density" value="normal">Normal</ui-radio>
+        <ui-radio v-model="density" value="compact">Compact</ui-radio>
+      </div>
+      <div class="text-gray-500 text-sm mt-1">Compact puts less space between rows and around panels, so more fits on a 1080p screen. Text stays the size you set above.</div>
+    </div>
+
+    <div class="mb-4">
+      <div class="mb-1">Card text size <span class="text-gray-500">{{ cardFontSize ? `${cardFontSize} px` : 'same as the app' }}</span></div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-gray-500">A</span>
+        <input type="range" :min="FONT_MIN - 1" :max="FONT_MAX" step="1" :value="cardFontSize || FONT_MIN - 1" class="flex-1" aria-label="Card text size"
+          @input="setCardSize(Number(($event.target as HTMLInputElement).value))" />
+        <span class="text-lg text-gray-500">A</span>
+        <button v-if="cardFontSize" type="button" class="ui-btn ui-btn-quiet px-1 text-sm" @click="setCardSize(0)">Same as the app</button>
+      </div>
+      <div class="text-gray-500 text-sm mt-1">Only the cards over the game (Conquerors card, zone sheet, death recap, level-up ping). Slide fully left for the same size as the app.</div>
+    </div>
+
+    <div class="mb-4">
       <ui-toggle v-model="a.colorBlind">Colour-blind-safe colours</ui-toggle>
       <div class="flex items-center gap-3 text-sm mt-1">
         <span class="text-gray-500">Good / up:</span><span class="w-4 h-3 rounded-sm bg-green-500" /><span class="text-green-400">+12%</span>
@@ -318,6 +339,13 @@ export default defineComponent({
       error,
       fileEl,
       fontSize: configModelValue(() => props.config, 'fontSize'),
+      density: computed({
+        get: () => a.value.density === 'compact' ? 'compact' : 'normal',
+        set: (v: 'normal' | 'compact') => { a.value.density = v }
+      }),
+      cardFontSize: computed(() => props.config.cardFontSize ?? 0),
+      // fully left (one below the smallest size) = same as the app
+      setCardSize (px: number) { props.config.cardFontSize = px < FONT_MIN ? 0 : Math.min(FONT_MAX, px) },
       pickImage () { fileEl.value?.click() },
       async onFile (e: Event) {
         const file = (e.target as HTMLInputElement).files?.[0]
@@ -346,6 +374,7 @@ export default defineComponent({
         }
         props.config.appearance = defaultAppearance()
         props.config.fontSize = 16
+        props.config.cardFontSize = 0
       }
     }
   }

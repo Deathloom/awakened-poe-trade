@@ -39,6 +39,8 @@ export interface AppearanceConfig {
   decorations: boolean
   // Deathloom fork (16 Nov 2026): small print a bit bigger, brighter and in a plain font
   readableText: boolean
+  // Deathloom fork (17 Dec 2026, idea 23): compact = tighter spacing (1080p screens)
+  density?: 'normal' | 'compact'
   // Deathloom fork (27 Nov 2026, Q25): red/green (bad/good, down/up) become
   // orange/blue everywhere, so red-green colour blindness can tell them apart
   colorBlind: boolean
@@ -80,6 +82,7 @@ export const defaultAppearance = (): AppearanceConfig => ({
   holidays: true,
   decorations: true,
   readableText: true,
+  density: 'normal',
   colorBlind: false,
   motion: 'full',
   glass: true,
@@ -621,6 +624,7 @@ export function applyAppearance (cfg: Partial<AppearanceConfig> | undefined, sur
   const motion = a.motion === 'off' || a.motion === 'subtle' ? a.motion : 'full'
   cls.add(`lg-motion-${motion}`)
   cls.toggle('lg-readable', a.readableText !== false)
+  cls.toggle('lg-compact', a.density === 'compact')
 
   const pct = (v: number) => String(Math.max(40, Math.min(100, v)) / 100)
   root.setProperty('--panel-alpha', surface === 'desktop' ? pct(a.windowOpacity) : surface === 'overlay' ? pct(a.overlayOpacity) : '1')

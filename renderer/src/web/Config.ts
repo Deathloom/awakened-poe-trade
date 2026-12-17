@@ -161,6 +161,8 @@ export interface Config {
   useIntlSite: boolean
   widgets: widget.Widget[]
   fontSize: number
+  // Deathloom fork (idea 33): text size of the cards over the game, px; 0 = same as fontSize
+  cardFontSize?: number
   showAttachNotification: boolean
   // Deathloom fork: Path of Building build impact
   pob: PobConfig
