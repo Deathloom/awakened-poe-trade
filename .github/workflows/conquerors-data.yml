@@ -54,6 +54,18 @@ jobs:
         PATCH="$PATCH_IN"
         [ -n "$PATCH" ] || PATCH=$(curl -sfL https://raw.githubusercontent.com/repoe-fork/poe2/master/version.txt | tr -d '[:space:]')
         echo "$PATCH" | grep -Eq '^[0-9]+(\.[0-9]+){3,4}$' || { echo "Bad patch version '$PATCH'"; exit 1; }
+        # RePoE can list a 4-part version (1.0.0.5) while GGG's CDN folder has a
+        # fifth part (1.0.0.5.N). Use the first folder that has the bundle index.
+        cdn() { curl -sfI -o /dev/null "https://patch-poe2.poecdn.com/$1/Bundles2/_.index.bin"; }
+        if ! cdn "$PATCH"; then
+          FOUND=""
+          if echo "$PATCH" | grep -Eq '^[0-9]+(\.[0-9]+){3}$'; then
+            for n in 9 8 7 6 5 4 3 2 1 0; do cdn "$PATCH.$n" && { FOUND="$PATCH.$n"; break; }; done
+          fi
+          [ -n "$FOUND" ] || { echo "No CDN folder for patch $PATCH"; exit 1; }
+          echo "CDN has $FOUND (RePoE says $PATCH)"
+          PATCH="$FOUND"
+        fi
         echo "PATCH=$PATCH" >> "$GITHUB_ENV"
         echo "patch=$PATCH" >> "$GITHUB_OUTPUT"
     - name: Dump and build
