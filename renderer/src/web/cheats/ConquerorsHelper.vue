@@ -9,7 +9,26 @@
     </div>
 
     <div v-if="stale.length" class="pb-1 text-yellow-500 shrink-0" :title="`Our game data is from patch ${data?.patch}; GGG's 1.0.0c patch notes (16 Dec) say otherwise. Orbhoarder picks up newer data on its own once it is out.`"><i class="fas fa-exclamation-triangle mr-1" />Since patch 1.0.0c: {{ stale.join('; ') }}.</div>
-    <div v-if="failed" class="text-gray-400">The Conquerors data file didn't load. Restart Orbhoarder; if it stays, the file in this version is damaged.</div>
+    <!-- 7 guides (17 Dec 2026): our notes from public guides, each with its sources -->
+    <div v-if="view === 'guides'" class="flex-1 min-h-0 overflow-y-auto space-y-2">
+        <div class="text-gray-300">Short notes from this league's guides and patch notes, in our words, with links to the sources. Checked {{ GUIDES_UPDATED }} (patch {{ GUIDES_PATCH }}).</div>
+        <div class="flex flex-wrap gap-1">
+          <button v-for="g of GUIDES" :key="g.id" class="ui-btn" :class="{ 'text-gray-100': guideOpen === g.id }" @click="guideOpen = guideOpen === g.id ? '' : g.id">{{ g.title }}</button>
+        </div>
+        <div v-for="g of shownGuides" :key="g.id">
+          <div class="text-gray-200 font-semibold">{{ g.title }}</div>
+          <ul class="space-y-1">
+            <li v-for="(p, k) of g.points" :key="k" class="text-gray-300">
+              {{ p.text }}
+              <span class="text-xs whitespace-nowrap" :class="p.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[p.sure].help">({{ SURE_LABEL[p.sure].label }}</span><span class="text-xs text-gray-500">:
+                <a v-for="(u, i) of p.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < p.sources.length - 1 ? ', ' : '' }}</a>)</span>
+            </li>
+          </ul>
+        </div>
+        <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />Guides change fast in a new league; a point marked "not sure" is an early report. Links open the guide in your browser.</div>
+    </div>
+
+    <div v-else-if="failed" class="text-gray-400">The Conquerors data file didn't load. Restart Orbhoarder; if it stays, the file in this version is damaged.</div>
     <div v-else-if="!data" class="text-gray-500">Loading the Conquerors data…</div>
 
     <div v-else class="flex-1 min-h-0 overflow-y-auto space-y-2">
@@ -153,25 +172,6 @@
         <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />The game data names the commanders and their armies only. What each one fields and any bonuses aren't in it, so this is a log you keep.</div>
       </template>
 
-      <!-- 7 guides (17 Dec 2026): our notes from public guides, each with its sources -->
-      <template v-else-if="view === 'guides'">
-        <div class="text-gray-300">Short notes from this league's guides and patch notes, in our words, with links to the sources. Checked {{ GUIDES_UPDATED }} (patch {{ GUIDES_PATCH }}).</div>
-        <div class="flex flex-wrap gap-1">
-          <button v-for="g of GUIDES" :key="g.id" class="ui-btn" :class="{ 'text-gray-100': guideOpen === g.id }" @click="guideOpen = guideOpen === g.id ? '' : g.id">{{ g.title }}</button>
-        </div>
-        <div v-for="g of shownGuides" :key="g.id">
-          <div class="text-gray-200 font-semibold">{{ g.title }}</div>
-          <ul class="space-y-1">
-            <li v-for="(p, k) of g.points" :key="k" class="text-gray-300">
-              {{ p.text }}
-              <span class="text-xs whitespace-nowrap" :class="p.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[p.sure].help">({{ SURE_LABEL[p.sure].label }}</span><span class="text-xs text-gray-500">:
-                <a v-for="(u, i) of p.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < p.sources.length - 1 ? ', ' : '' }}</a>)</span>
-            </li>
-          </ul>
-        </div>
-        <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />Guides change fast in a new league; a point marked "not sure" is an early report. Links open the guide in your browser.</div>
-      </template>
-
       <!-- 6 Forgemark helper -->
       <template v-else-if="view === 'forgemarks'">
         <div class="text-gray-300">Which Forgemarks and Bloodmarks work on an item class, and how many you hold.</div>
@@ -292,7 +292,7 @@ const compareRows = computed<CompareRow[]>(() => {
   const names = (ids: number[], list: string[]) => ids.map(i => list[i]).join(', ') || '–'
   return [
     { label: 'Faction', values: ts.map(t => factionName(t.faction) || 'none') },
-    { label: 'Ranks', values: ts.map(t => variantsOf(d, t).map(v => v.veterancy).join(', ')), sure: 'inferred', help: 'Regular / Veteran / Elite rows the game has for this troop. Their stats are the same in this data; patch 1.0.0c gives Veterans 50% and Elites 100% more Army Power' },
+    { label: 'Ranks', values: ts.map(t => variantsOf(d, t).map(v => v.veterancy).join(', ')), sure: 'inferred', help: stale.value.length ? 'Regular / Veteran / Elite rows the game has for this troop. Their stats are the same in this data; patch 1.0.0c gives Veterans 50% and Elites 100% more Army Power' : 'Regular / Veteran / Elite rows the game has for this troop' },
     { label: 'Army Power', values: ts.map(t => n(t.power)), best: bestOf(ts.map(t => t.power), false) },
     { label: 'Life', values: ts.map(t => n(t.life)), best: bestOf(ts.map(t => t.life)) },
     { label: 'Damage', values: ts.map(t => `${n(t.damage)}${hitsPerAttack(d, t) > 1 ? ' ×2' : ''}`), best: bestOf(ts.map(t => t.damage == null ? null : t.damage * hitsPerAttack(d, t))) },
