@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Hideout card: when you go back to your hideout, a small card lists Watch-list items that dropped 15% or more and Shopping items that got cheaper since last time; off by default, turn it on in Settings → Cards (#608)
+- Content value (PoE2): a Conquerors row prices Forgemarks and Bloodmarks from poe.ninja (#608)
+- Overlay bar: right-click a panel button to pin it to the front; pinned panels come first, kept per game (#608)
 - Conquerors: after a patch, the tab lists the troop and building numbers that changed (first list: patch 1.0.0.5 halved troop gold costs), and the data job puts the same list in its PR (#607)
 - Map check: mods you died with in earlier maps get a warning with the death count, and "Forget these mods" clears them (#607)
 - Bulk sell: "Swap loop" checks a three-way swap on the Currency Exchange against poe.ninja, leg by leg (#607)

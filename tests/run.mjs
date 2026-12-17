@@ -207,6 +207,8 @@ const MODULES = {
   'death-recap': 'renderer/src/web/companion/death-recap.ts',
   'deadly-mods': 'renderer/src/web/companion/deadly-mods.ts',
   'swap-loop': 'renderer/src/web/market-history/swap-loop.ts',
+  'hideout-news': 'renderer/src/web/companion/hideout-news.ts',
+  'menu-pins': 'renderer/src/web/overlay/menu-pins.ts',
   'death-fixes': 'renderer/src/web/companion/death-fixes.ts',
   'level-ping': 'renderer/src/web/companion/level-ping.ts',
   'act-gaps': 'renderer/src/web/companion/act-gaps.ts',

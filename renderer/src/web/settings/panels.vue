@@ -89,6 +89,8 @@
       <div>
         <ui-toggle :modelValue="cards.death" @update:modelValue="v => setCard('death', v)">Death recap card</ui-toggle>
         <div class="setting-help">When your character dies: where, deaths this map and session, and the mods of the map you checked that were marked dangerous. Also on This session.</div>
+        <ui-toggle :modelValue="cards.hideout" @update:modelValue="v => setCard('hideout', v)">Hideout card</ui-toggle>
+        <div class="setting-help">When you enter your hideout: Sell list items whose poe.ninja price dropped 15% or more, and Shopping list items that got 15% cheaper. At most once every 30 minutes, only when something moved. Off unless you turn it on.</div>
       </div>
       <div>
         <ui-toggle :modelValue="cards.level" @update:modelValue="v => setCard('level', v)">Level-up card</ui-toggle>
@@ -148,6 +150,7 @@ import { POE1_ONLY_PANELS } from '@ipc/game'
 import { settingsPageRequest } from '../help/help-nav'
 import { zoneCardOn, setZoneCardOn } from '../cheats/zone-sheet'
 import { deathRecapOn, setDeathRecapOn } from '../companion/death-recap'
+import { hideoutCardOn, setHideoutCardOn } from '../companion/hideout-news'
 import { levelPingOn, setLevelPingOn } from '../companion/level-ping'
 import { defaultHudConfig } from '@/web/Config'
 import { PANELS } from '@/web/desktop/panels'
@@ -173,10 +176,11 @@ export default defineComponent({
     const hidden = computed(() => PANELS.filter(p => POE1_ONLY_PANELS.has(p.key)).map(p => p.label))
     const pinned = computed(() => HUD_PANELS.filter(p => pob.value.hud[p.key] && !(poe2.value && POE1_ONLY_PANELS.has(p.key))))
     // the cards over the game: their own switches (this PC's storage, saved straight away)
-    const cards = ref({ zone: zoneCardOn(), death: deathRecapOn(), level: levelPingOn() })
-    function setCard (k: 'zone' | 'death' | 'level', on: boolean) {
+    const cards = ref({ zone: zoneCardOn(), death: deathRecapOn(), level: levelPingOn(), hideout: hideoutCardOn() })
+    function setCard (k: 'zone' | 'death' | 'level' | 'hideout', on: boolean) {
       if (k === 'zone') setZoneCardOn(on)
       else if (k === 'death') setDeathRecapOn(on)
+      else if (k === 'hideout') setHideoutCardOn(on)
       else setLevelPingOn(on)
       cards.value = { ...cards.value, [k]: on }
     }
@@ -185,6 +189,7 @@ export default defineComponent({
       { type: 'conquerors-card', label: 'Conquerors card' },
       { type: 'zone-sheet', label: 'Cheat sheet card' },
       { type: 'death-recap', label: 'Death recap card' },
+      { type: 'hideout-news', label: 'Hideout card' },
       { type: 'level-ping', label: 'Level-up card' }
     ]
     const opacityOf = (type: string) => Math.round(cardOpacity(props.config.cardOpacity?.[type]) * 100)
