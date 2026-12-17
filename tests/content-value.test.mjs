@@ -538,3 +538,15 @@ test('poe2 wave 4: socketables, unique tablets and relics come from poe.ninja li
   const relics = cv.valueRows(cv.CONTENT_TABLES.poe2.find(d => d.id === 'sekhemas'), [{ ns: 'UNIQUE', name: 'The Last Flame', chaos: 90, type: 'UniqueSanctumRelics' }])
   assert.equal(relics[0].profit, 90)
 })
+
+test('Conquerors: Forgemarks list priced from poe.ninja (idea 8)', () => {
+  const all = cv.CONTENT_TABLES.poe2.find(d => d.id === 'conquerors')
+  assert.ok(all, 'Conquerors entry in the PoE2 list')
+  const items = [
+    { name: 'Perfect Forgemark', chaos: 40, type: 'Forgemarks' },
+    { name: 'Sanguar Resin', chaos: 2, type: 'Forgemarks' },
+    { name: 'Divine Orb', chaos: 200, type: 'Currency' }
+  ]
+  const rows = cv.valueRows(all, items)
+  assert.deepEqual(rows.map(r => r.reward[0].name), ['Perfect Forgemark', 'Sanguar Resin'])
+})

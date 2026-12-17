@@ -12,7 +12,7 @@ const CORE_ORDER = [
   'menu', 'settings', 'item-search', 'stash-search', 'price-check', 'item-check',
   'image-strip', 'delve-grid', 'pob-gear', 'trade-companion', 'campaign-guide',
   'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet',
-  'death-recap', 'level-ping', 'tree-overlay', 'essence-scan', 'conquerors-card'
+  'death-recap', 'level-ping', 'tree-overlay', 'essence-scan', 'conquerors-card', 'hideout-news'
 ]
 const PANEL_TYPES = defs.EXTRA_PANELS.filter(p => p.widget).map(p => p.widget)
 

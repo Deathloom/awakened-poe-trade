@@ -2,8 +2,12 @@
   <widget :config="config" :hideable="false" :removable="false" move-handles="corners" v-slot="{ isEditing }">
     <div class="widget-default-style">
       <div class="p-1 flex gap-1 items-center text-base">
-        <template v-for="widget in widgets" :key="widget.wmId">
-          <button @click="toggle(widget)" :title="widget.hint"
+        <!-- backlog idea 32: right-click a button to pin it to the front (quick bar) -->
+        <template v-for="(widget, wi) in widgets" :key="widget.wmId">
+          <span v-if="wi > 0 && !widget.pinned && widgets[wi - 1].pinned" class="self-stretch w-px bg-gray-600 mx-0.5" aria-hidden="true" />
+          <button @click="toggle(widget)" @contextmenu.prevent="pin(widget)"
+            :title="`${widget.hint ?? ''}${widget.hint ? '. ' : ''}${widget.pinned ? 'Pinned to the front; right-click to unpin' : 'Right-click to pin to the front'}`"
+            :aria-label="widget.hint ?? widget.title"
             :class="widget.wmWants === 'show' ? 'border-gray-500 wm-btn-on' : 'border-gray-800'"
             class="wm-btn bg-gray-800 rounded text-gray-100 p-2 leading-none whitespace-nowrap border"
           >
@@ -66,7 +70,7 @@
 
 <script lang="ts">
 import { MENU_SPEC } from './widget-specs'
-import { defineComponent, PropType, computed, inject, ref } from 'vue'
+import { defineComponent, PropType, computed, inject, ref, watch } from 'vue'
 import UiToggle from '@/web/ui/UiToggle.vue'
 import UiPopover from '@/web/ui/Popover.vue'
 import { Widget as IWidget, WidgetManager, WidgetMenu } from './interfaces'
@@ -81,6 +85,7 @@ import { AppConfig } from '@/web/Config'
 import { POE1_ONLY_WIDGETS } from '@ipc/game'
 import type { PriceCheckWidget } from './widgets'
 import { PANEL_NAMES, WIDGET_PANEL, panelHint, widgetOrder, type NamedPanel } from '@/web/desktop/panel-names'
+import { loadPins, savePins, sortPinned, togglePin } from './menu-pins'
 
 // Deathloom fork: names for the icon-only buttons (shown on hover)
 function hintFor (type: string): string | undefined {
@@ -120,9 +125,14 @@ export default defineComponent({
   setup (props) {
     const wm = inject<WidgetManager>('wm')!
 
+    // backlog idea 32: pinned panels first (per game; re-read on a game switch)
+    const pins = ref(loadPins())
+    watch(() => AppConfig().game, () => { pins.value = loadPins() })
+    const pinsNow = computed(() => pins.value)
+
     const widgets = computed(() => {
       // app review S3: panels in the order of the window's tabs, then the rest
-      return wm.widgets.value.filter(widget =>
+      const list = wm.widgets.value.filter(widget =>
         !widget.wmFlags.includes('menu::skip') &&
         // review 12 Dec 2026: PoE1 tools aren't offered while PoE2 is played
         !(AppConfig().game === 'poe2' && POE1_ONLY_WIDGETS.has(widget.wmType)) &&
@@ -136,9 +146,12 @@ export default defineComponent({
           hint: hintFor(widget.wmType) ?? (regexMatch?.groups!.title || undefined),
           title: regexMatch?.groups!.title ||
             ((!regexMatch?.groups!.icon) ? `#${widget.wmId}` : undefined),
-          icon: regexMatch?.groups!.icon
+          icon: regexMatch?.groups!.icon,
+          wmType: widget.wmType,
+          pinned: pinsNow.value.includes(widget.wmType)
         }
       })
+      return sortPinned(list, w => w.wmType, pinsNow.value)
     })
 
     const { t } = useI18nNs('widget_menu')
@@ -200,6 +213,10 @@ export default defineComponent({
       openSetup () {
         const w = wm.widgets.value.find(w => w.wmType === 'setup-guide')
         if (w) wm.show(w.wmId)
+      },
+      pin (widget: { wmType: string }) {
+        pins.value = togglePin(loadPins(), widget.wmType)
+        savePins(pins.value)
       },
       createOfType (type: string) {
         wm.create(type)

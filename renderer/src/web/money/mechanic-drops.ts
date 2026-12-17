@@ -411,6 +411,7 @@ const POE2: MechanicDef[] = [
   {
     id: 'conquerors',
     name: 'Conquerors',
+    contentId: 'conquerors',
     howTo: 'Castle treasuries and Conquerors battles drop gold, rare items and the league\'s crafting currency; held castles add item rarity for your faction and open Hunting Grounds maps. More in Reference → League → Conquerors → Guides.',
     drops: [
       { name: 'Perfect Forgemark', how: 'castle treasuries and battles' },
@@ -419,7 +420,8 @@ const POE2: MechanicDef[] = [
       { name: 'Sanguar Resin', how: 'castle treasuries (was Crimson Copper)' },
       { name: 'Sanguar Thread', how: 'castle treasuries (was Crimson Leather)' },
       { name: 'Sanguar Oil', how: 'castle treasuries (was Crimson Silver)' }
-    ]
+    ],
+    ninja: [{ type: 'Forgemarks', top: 6, how: 'castle treasuries and Conquerors battles' }]
   },
   {
     id: 'sekhemas',

@@ -39,6 +39,8 @@ export const NINJA_CATEGORIES: NinjaCategory[] = [
   { type: 'Delirium', cx: true, ns: 'ITEM', url: 'liquid-emotions' },
   { type: 'Breach', cx: true, ns: 'ITEM', url: 'breach-catalyst' },
   { type: 'Verisium', cx: true, ns: 'ITEM', url: 'verisium' },
+  // Conquerors of Wraeclast (1.0): Forgemarks and Bloodmarks, per poe.ninja's API docs (17 Dec 2026); page slug unchecked
+  { type: 'Forgemarks', cx: true, ns: 'ITEM', url: 'forgemarks' },
   { type: 'UniqueWeapons', cx: false, ns: 'UNIQUE', url: 'unique-weapons', variant: 'base' },
   { type: 'UniqueArmours', cx: false, ns: 'UNIQUE', url: 'unique-armours', variant: 'base' },
   { type: 'UniqueAccessories', cx: false, ns: 'UNIQUE', url: 'unique-accessories', variant: 'base' },
