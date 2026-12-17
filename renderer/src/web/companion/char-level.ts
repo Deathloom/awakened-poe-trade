@@ -13,6 +13,7 @@ import { afterReady } from './lazy-data'
 import { loadPaceStore, savePaceStore, syncRuns } from './pace-log'
 import { labOnArea, labOnIzaro, labOnTrialDone, isIzaroDefeat, type LabProgress } from './lab-helper'
 import { applyBattleLines, loadBattles, saveBattles } from '../cheats/conquerors-battles'
+import { loadState } from '../cheats/conquerors'
 import { applyZoneLines, loadZoneDeaths, saveZoneDeaths } from './zone-deaths'
 import { STEPS, loadRoute, loadCampaignStep, actFromAreaCode, findStep, onlyActive, isEndgameArea } from './campaign-route'
 
@@ -379,7 +380,7 @@ export function startLevelRecorder () {
     const zones = applyZoneLines(loadZoneDeaths(), e.lines, AppConfig().language, currentChar(levels)?.name ?? '', AppConfig().leagueId ?? '')
     if (zones) saveZoneDeaths(zones)
     // PoE2 Conquerors battles (backlog item 1)
-    const battles = applyBattleLines(loadBattles(), e.lines, AppConfig().language)
+    const battles = applyBattleLines(loadBattles(), e.lines, AppConfig().language, Date.now(), loadState().faction)
     if (battles) saveBattles(battles)
   }
   const record = afterReady(loadRoute(), recordNow)

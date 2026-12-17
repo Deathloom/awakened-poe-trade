@@ -49,6 +49,7 @@
           </div>
           <div class="text-gray-300">{{ f.why }} <span class="text-xs whitespace-nowrap" :class="f.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[f.sure].help">({{ SURE_LABEL[f.sure].label }}</span><span class="text-xs text-gray-500">:
             <a v-for="(u, i) of f.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < f.sources.length - 1 ? ', ' : '' }}</a>)</span></div>
+          <div v-if="f.factionIndex != null && ownPace.get(f.factionIndex)" class="text-blue-300" :title="PACE_HELP">Your own battles: {{ ownPace.get(f.factionIndex) }}</div>
           <button v-if="k !== 0" class="ui-btn mt-1" :class="{ 'ui-btn-on': advOpen === f.faction }" :aria-expanded="advOpen === f.faction" @click="advOpen = advOpen === f.faction ? '' : f.faction"><i class="fas" :class="advOpen === f.faction ? 'fa-chevron-up' : 'fa-chevron-down'" />{{ advOpen === f.faction ? 'Hide army and build order' : 'Show army and build order' }}</button>
           <template v-if="k === 0 || advOpen === f.faction">
             <div class="text-gray-400 mt-1">Army to build <span class="text-xs text-gray-500" :title="ARMY_HELP">(game data {{ data.patch }})</span></div>
@@ -74,6 +75,7 @@
           <span class="text-xs text-gray-500">from your Client.txt, on this PC only</span>
           <button v-if="battles.length" class="ui-btn ml-auto shrink-0" title="Forgets the battles kept so far (you can undo it)" @click="forgetBattles"><i class="fas fa-trash-alt" />Forget battles</button>
         </div>
+        <div v-if="factionPace.length" class="text-gray-300" :title="PACE_HELP">By faction: <span v-for="(r, i) of factionPace" :key="r.faction">{{ r.name }} {{ r.text }}{{ i < factionPace.length - 1 ? '; ' : '' }}</span></div>
         <div v-if="!battles.length" class="text-gray-500">No Conquerors battles seen yet. Each battle you start is noted here with how long you spent in it.</div>
         <ul v-else class="pl-3">
           <li v-for="b of battles" :key="b.code" class="text-gray-300">{{ b.name }} <span class="text-gray-500">({{ b.runs }} {{ b.runs === 1 ? 'run' : 'runs' }}, average {{ battleTime(b.avgMs) }}, last {{ new Date(b.last).toLocaleString() }})</span></li>
@@ -259,7 +261,7 @@ import {
   type CqData, type CqTroop, type CqBuilding, type CqCurrency, type CqState
 } from './conquerors'
 import { GUIDES, GUIDES_UPDATED, GUIDES_PATCH, SURE_LABEL, guideHost } from './conquerors-guides'
-import { BATTLES_KEY, BATTLES_EVENT, loadBattles, saveBattles, summariseBattles, battleTime, type BattleStore } from './conquerors-battles'
+import { BATTLES_KEY, BATTLES_EVENT, loadBattles, saveBattles, summariseBattles, battleTime, factionResults, paceText, PACE_MIN_RUNS, type BattleStore } from './conquerors-battles'
 import { GOALS, GOAL_KEY, parseGoal, adviseFactions, buildingLine, FARMING, RANKING_CAVEAT, ROLE_LABEL, CARD_SHOW_KEY, CARD_SHOW_EVENT, type Goal, type FactionAdvice } from './conquerors-advisor'
 
 const VIEWS = [
@@ -402,6 +404,21 @@ function update (f: (s: CqState) => void) {
 // 0 advisor: your battles (backlog item 1), recorded by the overlay (char-level.ts)
 const battleStore = ref<BattleStore>(loadBattles())
 const battles = computed(() => summariseBattles(battleStore.value))
+// backlog item 3: your own pace per faction, beside the guide picks
+const PACE_HELP = `Each battle you ran is set against your average for that same battle, counting only battles you ran with two or more factions. Shown after ${PACE_MIN_RUNS} such runs. The faction is the one picked in your castle plan when the battle started.`
+const factionPace = computed(() => {
+  const d = data.value
+  return factionResults(battleStore.value).map(r => ({
+    faction: r.faction,
+    name: d?.factions.find(f => f.i === r.faction)?.name ?? `Faction ${r.faction}`,
+    text: r.pace != null
+      ? `${paceText(r.pace)} (${r.runs} ${r.runs === 1 ? 'run' : 'runs'})`
+      : `${r.runs} ${r.runs === 1 ? 'run' : 'runs'}, too few to compare yet`
+  }))
+})
+const ownPace = computed(() => new Map(factionResults(battleStore.value)
+  .filter(r => r.pace != null)
+  .map(r => [r.faction, `${paceText(r.pace!)}, over ${r.timed} comparable ${r.timed === 1 ? 'run' : 'runs'}`])))
 const reloadBattles = () => { battleStore.value = loadBattles() }
 const onBattleStorage = (e: StorageEvent) => { if (e.key === BATTLES_KEY) reloadBattles() }
 window.addEventListener('storage', onBattleStorage)

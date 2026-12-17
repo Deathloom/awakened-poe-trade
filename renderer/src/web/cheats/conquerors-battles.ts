@@ -15,6 +15,9 @@ export interface Battle {
   // time inside it (ms); null while it is the current area, 0 when it was
   // left open too long to count (AFK, game closed)
   ms: number | null
+  // faction of your castle plan when the battle started (backlog item 3);
+  // missing for battles from before this was kept or with no faction picked
+  faction?: number
 }
 
 export interface BattleStore { battles: Battle[] }
@@ -56,7 +59,9 @@ function cleanBattle (b: any): Battle | null {
   if (!b || typeof b !== 'object' || typeof b.code !== 'string' || !isBattleArea(b.code) || b.code.length > 80) return null
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0) ? v : 0
   const ms = (typeof b.ms === 'number' && Number.isFinite(b.ms) && b.ms >= 0 && b.ms <= MAX_MS) ? b.ms : null
-  return { code: b.code, level: n(b.level), start: n(b.start), ms }
+  const out: Battle = { code: b.code, level: n(b.level), start: n(b.start), ms }
+  if (Number.isInteger(b.faction) && b.faction >= 0 && b.faction < 1000) out.faction = b.faction
+  return out
 }
 
 export function parseBattles (raw: string | null): BattleStore {
@@ -80,7 +85,7 @@ export function saveBattles (s: BattleStore) {
 }
 
 // Client.txt lines -> updated store (null: nothing changed)
-export function applyBattleLines (start: BattleStore, lines: string[], lang: string, now = Date.now()): BattleStore | null {
+export function applyBattleLines (start: BattleStore, lines: string[], lang: string, now = Date.now(), faction: number | null = null): BattleStore | null {
   let list: Battle[] | null = null
   for (const line of lines) {
     const ev = parseLogLine(line, lang, 'poe2')
@@ -97,7 +102,9 @@ export function applyBattleLines (start: BattleStore, lines: string[], lang: str
     }
     if (isBattleArea(ev.code)) {
       list ??= [...cur]
-      list.push({ code: ev.code, level: ev.level, start: ts, ms: null })
+      const b: Battle = { code: ev.code, level: ev.level, start: ts, ms: null }
+      if (faction != null) b.faction = faction
+      list.push(b)
     }
   }
   if (!list) return null
@@ -117,6 +124,55 @@ export function summariseBattles (s: BattleStore): BattleSummary[] {
       last: Math.max(...list.map(b => b.start))
     }
   }).sort((a, b) => b.last - a.last)
+}
+
+export interface FactionResult {
+  faction: number
+  runs: number
+  // timed runs that count toward the score
+  timed: number
+  // mean of (your time / your average for that battle): 0.9 = 10% faster
+  pace: number | null
+}
+
+/** Fewest timed runs of a faction before its pace is shown. */
+export const PACE_MIN_RUNS = 3
+
+/**
+ * Backlog item 3: how each faction you played does in your own battles.
+ * Battles take different times, so each run is set against your average for
+ * that same battle, and a faction's pace is the mean of those ratios. Only
+ * battles you ran with two or more factions count toward pace, so a faction
+ * isn't praised for only doing the short battles. Best pace first.
+ */
+export function factionResults (s: BattleStore): FactionResult[] {
+  const withF = s.battles.filter((b): b is Battle & { faction: number } => b.faction != null)
+  const timed = withF.filter(b => b.ms != null && b.ms > 0)
+  const byCode = new Map<string, typeof timed>()
+  for (const b of timed) byCode.set(b.code, [...(byCode.get(b.code) ?? []), b])
+  const ratios = new Map<number, number[]>()
+  for (const list of byCode.values()) {
+    if (new Set(list.map(b => b.faction)).size < 2) continue
+    const avg = list.reduce((a, b) => a + b.ms!, 0) / list.length
+    for (const b of list) ratios.set(b.faction, [...(ratios.get(b.faction) ?? []), b.ms! / avg])
+  }
+  const factions = [...new Set(withF.map(b => b.faction))]
+  return factions.map(f => {
+    const r = ratios.get(f) ?? []
+    return {
+      faction: f,
+      runs: withF.filter(b => b.faction === f).length,
+      timed: r.length,
+      pace: r.length >= PACE_MIN_RUNS ? r.reduce((a, b) => a + b, 0) / r.length : null
+    }
+  }).sort((a, b) => (a.pace ?? Infinity) - (b.pace ?? Infinity) || b.runs - a.runs)
+}
+
+/** 0.88 -> "12% faster than your average", 1.05 -> "5% slower ..." */
+export function paceText (pace: number): string {
+  const pct = Math.round((1 - pace) * 100)
+  if (pct === 0) return 'about your average time'
+  return pct > 0 ? `${pct}% faster than your average` : `${-pct}% slower than your average`
 }
 
 // "4 min 05 s", "1 h 02 min"
