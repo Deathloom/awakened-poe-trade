@@ -209,6 +209,8 @@ const MODULES = {
   'swap-loop': 'renderer/src/web/market-history/swap-loop.ts',
   'hideout-news': 'renderer/src/web/companion/hideout-news.ts',
   'menu-pins': 'renderer/src/web/overlay/menu-pins.ts',
+  'storage-usage': 'renderer/src/web/settings/storage-usage.ts',
+  'filter-preview': 'renderer/src/web/item-check/filter-preview.ts',
   'death-fixes': 'renderer/src/web/companion/death-fixes.ts',
   'level-ping': 'renderer/src/web/companion/level-ping.ts',
   'act-gaps': 'renderer/src/web/companion/act-gaps.ts',
@@ -268,6 +270,67 @@ for (const [name, file] of Object.entries(MODULES)) {
     plugins: [stubs],
     tsconfigRaw: { compilerOptions: { paths: { '@ipc/*': ['../ipc/*'] } } },
     alias: { '@ipc': join(root, 'ipc') }
+  })
+}
+
+// Deathloom fork (backlog idea 46): panel render tests. .vue files are compiled with
+// the renderer's own @vue/compiler-sfc; '@/...' resolves into renderer/src, and the
+// app config and IPC are stubbed as for the parser below.
+{
+  const { createRequire } = await import('node:module')
+  const { readFileSync } = await import('node:fs')
+  const sfc = createRequire(join(root, 'renderer/package.json'))('@vue/compiler-sfc')
+  const rdir = join(root, 'renderer')
+  let n = 0
+  await build({
+    entryPoints: [join(here, 'fixtures/panels/entry.ts')],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    outfile: join(out, 'panels.mjs'),
+    logLevel: 'error',
+    nodePaths: [join(rdir, 'node_modules')],
+    define: { 'import.meta.env.BASE_URL': '"/"', 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true', __VUE_OPTIONS_API__: 'true', __VUE_PROD_DEVTOOLS__: 'false', __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false' },
+    alias: { '@ipc': join(root, 'ipc') },
+    plugins: [{
+      name: 'panels',
+      setup (b) {
+        b.onResolve({ filter: /^@\/web\/Config$/ }, () => ({ path: 'config', namespace: 'panel-stub' }))
+        b.onResolve({ filter: /^@\/web\/background\/IPC$/ }, () => ({ path: 'ipc', namespace: 'panel-stub' }))
+        b.onResolve({ filter: /^@\/web\/i18n$/ }, () => ({ path: 'i18n', namespace: 'panel-stub' }))
+        b.onLoad({ filter: /.*/, namespace: 'panel-stub' }, (a) => ({
+          contents: {
+            config: 'const cfg = { game: "poe2", language: "en", widgets: [] }\nexport const AppConfig = (type) => type ? cfg.widgets.find(w => w.wmType === type) : cfg\nexport const pushHostConfig = () => {}\nexport const poeWebApi = () => "www.pathofexile.com"',
+            ipc: 'export const Host = { onEvent: () => ({ abort () {} }), sendEvent () {} }; export const MainProcess = Host',
+            i18n: 'export const useI18n = () => ({ t: (k) => k }); export const useI18nNs = () => ({ t: (k) => k })'
+          }[a.path],
+          loader: 'js',
+          resolveDir: join(rdir, 'src')
+        }))
+        b.onResolve({ filter: /^@\// }, (a) => b.resolve('./' + a.path.slice(2), { kind: a.kind, resolveDir: join(rdir, 'src') }))
+        b.onLoad({ filter: /\.vue$/ }, (a) => {
+          const { descriptor, errors } = sfc.parse(readFileSync(a.path, 'utf8'), { filename: a.path })
+          if (errors.length) throw errors[0]
+          const id = `p${n++}`
+          let code
+          if (descriptor.scriptSetup || descriptor.script) {
+            const s = sfc.compileScript(descriptor, { id, inlineTemplate: Boolean(descriptor.scriptSetup), isProd: true })
+            code = s.content
+            if (!descriptor.scriptSetup && descriptor.template) {
+              code = code.replace(/export default/, 'const __sfc =') +
+                '\n' + sfc.compileTemplate({ id, source: descriptor.template.content, filename: a.path }).code.replace('export function render', 'function render') +
+                '\n__sfc.render = render\nexport default __sfc'
+            }
+          } else {
+            code = sfc.compileTemplate({ id, source: descriptor.template.content, filename: a.path }).code.replace('export function render', 'function render') +
+              '\nexport default { render }'
+          }
+          return { contents: code, loader: 'ts', resolveDir: dirname(a.path) }
+        })
+        b.onResolve({ filter: /\.(css|postcss|png|svg|webp)(\?.*)?$/ }, (a) => ({ path: a.path, namespace: 'panel-asset' }))
+        b.onLoad({ filter: /.*/, namespace: 'panel-asset' }, () => ({ contents: 'export default ""', loader: 'js' }))
+      }
+    }]
   })
 }
 

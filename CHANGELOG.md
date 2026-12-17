@@ -9,6 +9,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- PoE2 in Korean, Russian and Traditional Chinese: item names, mods and the translated app text now load for those languages; the English PoE2 data is refreshed from Exiled Exchange 2 (17 Dec) (#609)
+- Loot filter card: before you press Hide or Save rule, it says which of your recent items the change would also hide or show (the last 30 items you looked at, kept on this PC) (#609)
+- Settings → Tools: "Saved data" shows how much panel data this PC holds, the biggest items, and warns near the limit (#609)
+- Tests: price headline, saved data and Conquerors panels are rendered from their real .vue files, so a panel that breaks fails Tests (#609)
 - Hideout card: when you go back to your hideout, a small card lists Watch-list items that dropped 15% or more and Shopping items that got cheaper since last time; off by default, turn it on in Settings → Cards (#608)
 - Content value (PoE2): a Conquerors row prices Forgemarks and Bloodmarks from poe.ninja (#608)
 - Overlay bar: right-click a panel button to pin it to the front; pinned panels come first, kept per game (#608)

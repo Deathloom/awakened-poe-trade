@@ -17,6 +17,9 @@
     <SettingsCard title="Speed and crashes" game="both" icon="fa-tachometer-alt">
       <speed-watch />
     </SettingsCard>
+    <SettingsCard title="Saved data" game="both" icon="fa-database">
+      <saved-data-use />
+    </SettingsCard>
 
     <SettingsCard title="Settings backup" game="both" icon="fa-save">
       <div class="setting-help mt-0">One file with all settings, hotkeys, panel layouts, notes, ticks and session data, to move to a new PC or share your setup with a friend. Your builds stay in their folder (build sync shares those). Sign-ins and keys are never in the file. On restore you pick what to take, and this PC's folders are kept unless you say otherwise.</div>
@@ -74,12 +77,13 @@ import { configProp } from './utils'
 import { hotkeyClashes, makeBackup, readBackup, backupSummary, type BackupSummary } from './tools'
 import UiCheckbox from '@/web/ui/UiCheckbox.vue'
 import SpeedWatch from './SpeedWatch.vue'
+import SavedDataUse from './SavedDataUse.vue'
 import SettingsCard from './SettingsCard.vue'
 import { settingsPageRequest } from '../help/help-nav'
 
 export default defineComponent({
   name: 'Backup and troubleshooting',
-  components: { UiCheckbox, SpeedWatch, SettingsCard },
+  components: { UiCheckbox, SpeedWatch, SettingsCard, SavedDataUse },
   props: configProp(),
   setup (props) {
     const busy = ref<'health' | 'backup' | 'diagnostics' | null>(null)

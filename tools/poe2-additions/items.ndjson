@@ -33,9 +33,9 @@
 {"name": "Sand Scour", "refName": "Sand Scour", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
 {"name": "Shroud", "refName": "Shroud", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
 {"name": "Viper Strike", "refName": "Viper Strike", "namespace": "GEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Active Skill Gem"}, "w": 1, "h": 1, "gem": {"awakened": false, "transfigured": false}}
-{"name": "Basket Trap", "refName": "Basket Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Trap"}, "w": 1, "h": 3}
-{"name": "Clay Trap", "refName": "Clay Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Trap"}, "w": 1, "h": 3}
-{"name": "Clamping Trap", "refName": "Clamping Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Trap"}, "w": 1, "h": 3}
+{"name": "Basket Trap", "refName": "Basket Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "TrapTool"}, "w": 1, "h": 3}
+{"name": "Clay Trap", "refName": "Clay Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "TrapTool"}, "w": 1, "h": 3}
+{"name": "Clamping Trap", "refName": "Clamping Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "TrapTool"}, "w": 1, "h": 3}
 {"name": "Agnar", "refName": "Agnar", "namespace": "UNIQUE", "unique": {"base": "Vampiric Longsword"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 4}
 {"name": "Greentusk", "refName": "Greentusk", "namespace": "UNIQUE", "unique": {"base": "Sanctuary Sword"}, "icon": "%NOT_FOUND%", "tags": [], "w": 2, "h": 3}
 {"name": "Seske's Spoon", "refName": "Seske's Spoon", "namespace": "UNIQUE", "unique": {"base": "Crone Knife"}, "icon": "%NOT_FOUND%", "tags": [], "w": 1, "h": 3}

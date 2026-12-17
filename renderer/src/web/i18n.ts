@@ -54,12 +54,12 @@ export function useI18nNs (name: string) {
 
 // Deathloom fork: PoE2 price check (from Exiled Exchange 2) uses some texts our
 // list doesn't have. Add only the missing ones, so PoE1 wording never changes.
-export async function addMissingMessages (url: string): Promise<void> {
+export async function addMissingMessages (url: string, locale = 'en'): Promise<void> {
   const extra = await (await fetch(url)).json() as Record<string, unknown>
   // read the current messages only (they may hold compiled functions / proxies that
   // can't be cloned), then merge in just what is missing
-  const have = _global.getLocaleMessage('en') as Record<string, unknown>
-  _global.mergeLocaleMessage('en', missingMessages(have, extra) as never)
+  const have = _global.getLocaleMessage(locale) as Record<string, unknown>
+  _global.mergeLocaleMessage(locale, missingMessages(have, extra) as never)
 }
 
 export function missingMessages (have: Record<string, unknown>, extra: Record<string, unknown>) {

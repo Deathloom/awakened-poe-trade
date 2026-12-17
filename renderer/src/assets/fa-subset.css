@@ -1041,6 +1041,10 @@
   --fa: "\f071";
   --fa--fa: "\f071\f071"; }
 
+.fa-database {
+  --fa: "\f1c0";
+  --fa--fa: "\f1c0\f1c0"; }
+
 .fa-share {
   --fa: "\f064";
   --fa--fa: "\f064\f064"; }

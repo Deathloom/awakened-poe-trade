@@ -73,7 +73,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     pages: [
       { id: 'switchboard', component: SettingsSwitchboard, src: './switchboard.vue', keywords: 'switchboard modules turn off disable tools presets mapper levelling leveling trader price check only clicks stuck mouse safety give clicks back patch notes check screen scans' },
       { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken callouts voice text to speech tts sound alert chime bell beep mute volume' },
-      { id: 'tools', component: SettingsTools, src: './tools.vue', keywords: 'health check backup restore diagnostics error log speed crashes before update troubleshooting problem' },
+      { id: 'tools', component: SettingsTools, src: './tools.vue', keywords: 'health check backup restore diagnostics error log speed crashes before update troubleshooting problem saved data storage space full' },
       { id: 'phone', component: SettingsPhone, src: './phone.vue', keywords: 'phone qr code wifi remote second screen other pc lan link key browser tablet' },
       { id: 'usage', component: SettingsUsage, src: './usage.vue', keywords: 'usage stats statistics tab use most used counts privacy local' }
     ]

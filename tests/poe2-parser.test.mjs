@@ -175,7 +175,7 @@ test('PoE2 gear trade (N1): similar keeps the price check defaults (no forced mi
 test('PoE2 data: 1.0 classes, renamed uniques and stat groups', () => {
   assert.equal(poe2.ITEM_BY_REF('ITEM', 'Hardwood Targe')?.[0].craftable.category, 'Targe')
   assert.equal(poe2.ITEM_BY_REF('ITEM', 'Blacksteel Crest Shield')?.[0].craftable.category, 'CrestShield')
-  assert.equal(poe2.ITEM_BY_REF('ITEM', 'Clay Trap')?.[0].craftable.category, 'Trap')
+  assert.equal(poe2.ITEM_BY_REF('ITEM', 'Clay Trap')?.[0].craftable.category, 'TrapTool')
   for (const u of ['The Biting Gale', 'Molten Tenet', 'Vow of Naoma', 'Pledge of Absolution']) {
     assert.ok(poe2.ITEM_BY_REF('UNIQUE', u)?.length, u)
   }
