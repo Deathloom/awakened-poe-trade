@@ -69,6 +69,15 @@
               <a v-for="(u, i) of p.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < p.sources.length - 1 ? ', ' : '' }}</a>)</span>
           </li>
         </ul>
+        <div class="flex items-baseline gap-2 border-t border-gray-700 pt-1">
+          <span class="text-gray-200 font-semibold">Your battles</span>
+          <span class="text-xs text-gray-500">from your Client.txt, on this PC only</span>
+          <button v-if="battles.length" class="ui-btn ml-auto shrink-0" title="Forgets the battles kept so far (you can undo it)" @click="forgetBattles"><i class="fas fa-trash-alt" />Forget battles</button>
+        </div>
+        <div v-if="!battles.length" class="text-gray-500">No Conquerors battles seen yet. Each battle you start is noted here with how long you spent in it.</div>
+        <ul v-else class="pl-3">
+          <li v-for="b of battles" :key="b.code" class="text-gray-300">{{ b.name }} <span class="text-gray-500">({{ b.runs }} {{ b.runs === 1 ? 'run' : 'runs' }}, average {{ battleTime(b.avgMs) }}, last {{ new Date(b.last).toLocaleString() }})</span></li>
+        </ul>
         <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />The faction order comes from this league's guides; the army and build order are worked out from the game's own tables, so they follow the data after each patch. The other tabs are the reference behind it.</div>
       </template>
 
@@ -250,6 +259,7 @@ import {
   type CqData, type CqTroop, type CqBuilding, type CqCurrency, type CqState
 } from './conquerors'
 import { GUIDES, GUIDES_UPDATED, GUIDES_PATCH, SURE_LABEL, guideHost } from './conquerors-guides'
+import { BATTLES_KEY, BATTLES_EVENT, loadBattles, saveBattles, summariseBattles, battleTime, type BattleStore } from './conquerors-battles'
 import { GOALS, GOAL_KEY, parseGoal, adviseFactions, buildingLine, FARMING, RANKING_CAVEAT, ROLE_LABEL, CARD_SHOW_KEY, CARD_SHOW_EVENT, type Goal, type FactionAdvice } from './conquerors-advisor'
 
 const VIEWS = [
@@ -387,6 +397,21 @@ function update (f: (s: CqState) => void) {
   f(s)
   saveState(s)
   state.value = s
+}
+
+// 0 advisor: your battles (backlog item 1), recorded by the overlay (char-level.ts)
+const battleStore = ref<BattleStore>(loadBattles())
+const battles = computed(() => summariseBattles(battleStore.value))
+const reloadBattles = () => { battleStore.value = loadBattles() }
+const onBattleStorage = (e: StorageEvent) => { if (e.key === BATTLES_KEY) reloadBattles() }
+window.addEventListener('storage', onBattleStorage)
+window.addEventListener(BATTLES_EVENT, reloadBattles)
+onUnmounted(() => { window.removeEventListener('storage', onBattleStorage); window.removeEventListener(BATTLES_EVENT, reloadBattles) })
+function forgetBattles () {
+  const was = battleStore.value
+  saveBattles({ battles: [] })
+  battleStore.value = { battles: [] }
+  offerUndo('Battles forgotten', () => { saveBattles(was); battleStore.value = was })
 }
 
 // 0 advisor
