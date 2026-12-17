@@ -154,3 +154,18 @@ test('strategy table: atlas trees are valid and the generator builds one', async
   }
   assert.ok(t.strategyTable('poe1').strategies.every(s => s.atlasTree && s.trees?.length), 'every PoE1 strategy has a tree')
 })
+
+// 17 Dec 2026 link review (Gerhard: "the strategy advisor still has 0.5 links in it"):
+// the PoE2 rows link only 1.0 guides, and named guides carry a creator
+test('strategy advisor: PoE2 rows link no 0.5 guides', () => {
+  const p2 = t.strategyTable('poe2')
+  for (const s of p2.strategies) {
+    const links = [...s.sources, ...(s.trees ?? []).map(l => l.url), ...(s.guides ?? []).map(l => l.url)]
+    for (const u of links) {
+      assert.match(u, /^https:\/\/[^/]+\//, `${s.id}: ${u}`)
+      assert.doesNotMatch(u, /055|mmoso|fubgun-atlas-tree-strats|0-5/, `${s.id}: old link ${u}`)
+    }
+    for (const g of s.guides ?? []) assert.ok(g.label && g.by && g.site, `${s.id}: guide needs a label and a creator`)
+    for (const l of s.trees ?? []) assert.doesNotMatch(l.label, /\(0\.5\)/, `${s.id}: ${l.label}`)
+  }
+})

@@ -23,14 +23,20 @@ export const SURE_LABEL: Record<GuideSure, { label: string, help: string }> = {
   unsure: { label: 'not sure', help: 'Early reports, untested, or the guides disagree' }
 }
 
-const MOBA = 'https://mobalytics.gg/poe-2/guides/conquerors-of-wraeclast-league-mechanic'
 const PGG = 'https://pathofexile.gg/conquerors-of-wraeclast-league-guide/'
 const PGG_C = 'https://pathofexile.gg/1-0-0c-patch-notes/'
 const META = 'https://metaroad.gg/poe2/walkthroughs/poe2-conquerors-of-wraeclast-league-guide'
 const CC_FACTION = 'https://conquestcapped.com/guides/path-of-exile-2/best-faction/'
 const CC_TIERS = 'https://conquestcapped.com/guides/path-of-exile-2/farming-tier-list/'
 const EGW = 'https://egamersworld.com/blog/poe-2-best-faction-in-conquerors-of-wraeclast-ezom-5mPawG3vVF'
-const EXPC = 'https://expcarry.com/poe-2-commanders-maps-rewards'
+// 17 Dec link review (Gerhard: "review all the links"): dropped Mobalytics' pre-launch
+// preview (4 Dec) and expcarry's pre-launch commander page (13 Nov); added the 1.0 army and
+// faction pages below (12-16 Dec, read by hand)
+const PGG_ARMY = 'https://pathofexile.gg/conquerors-of-wraeclast-army-troops-guide/'
+const PGG_FACTIONS = 'https://pathofexile.gg/conquerors-of-wraeclast-stronghold-factions-guide/'
+const VAULT = 'https://www.poe-vault.com/poe2/guides/conquerors-of-wraeclast'
+const DVING = 'https://dving.net/guides/poe-2-best-faction-guide'
+const DESTRUCTOID = 'https://www.destructoid.com/best-faction-to-pick-in-path-of-exile-2-conquerors-of-wraeclast-league/'
 const OL_FIXES = 'https://outputlag.com/guides/path-of-exile-2-1-0-patch-notes-changes/'
 const OL_C = 'https://outputlag.com/news/path-of-exile-2-1-0-0c-patch-troop-gold-halved-veteran-elite-troops/'
 const AOEAH_ATLAS = 'https://www.aoeah.com/news/4955--poe-2-10-atlas-tree--map-farming-strategies-conquerors-of-wraeclast'
@@ -52,7 +58,7 @@ export const GUIDES: GuideSection[] = [
     id: 'start',
     title: 'Getting started',
     points: [
-      { text: 'The war starts in Act 1: free the prisoners near Clearfell, then Varric runs the battles from your camp. Clearing war caches and overrun camps gives Supplies, which pay for buildings.', sure: 'two', sources: [MOBA, PGG] },
+      { text: 'The war starts in Act 1: free the prisoners near Clearfell, then Varric runs the battles from your camp. Clearing war caches and overrun camps gives Supplies, which pay for buildings.', sure: 'two', sources: [PGG, META] },
       { text: 'Gold is the real limit this league. Hold on to it instead of spending it at early vendors.', sure: 'one', sources: [META] },
       { text: 'If a battle is going badly, respawn at a checkpoint or log out before your army is wiped and you keep the troops. Since 1.0.0b you can also retry an endgame battle by respawning.', sure: 'two', sources: [META, OL_FIXES] }
     ]
@@ -61,10 +67,12 @@ export const GUIDES: GuideSection[] = [
     id: 'faction',
     title: 'Picking a faction',
     points: [
-      { text: 'Ezomyte is the usual league-start pick: the cheapest full castle (233,175 Supplies for all 23 buildings), the most troop types, and knights that deal double damage to Undead, which the Sanguar story is full of.', sure: 'game', sources: [CC_FACTION, EGW] },
-      { text: 'Maraketh suits commander farming: five Trading Posts add 70% troop production between them. Its army leans on dazing, so it struggles against troops that cannot be dazed.', sure: 'two', sources: [CC_FACTION, EGW] },
-      { text: 'Karui has the toughest front line and a spirit line that cannot be dazed, which makes it the Hardcore pick. It is the dearest castle (258,000 Supplies) and its elite upgrades need Jade, so build the Jade Quarry early.', sure: 'game', sources: [CC_FACTION, EGW] },
-      { text: 'For the castle war, a smaller faction gets more out of each castle it holds. If you play with friends, join their faction: castle bonuses are shared.', sure: 'two', sources: [CC_FACTION, META] },
+      { text: 'Ezomyte is the usual league-start pick: the cheapest full castle (233,175 Supplies for all 23 buildings), the most troop types, and knights that deal double damage to Undead, which the Sanguar story is full of.', sure: 'game', sources: [CC_FACTION, DVING, EGW] },
+      { text: 'Maraketh suits commander farming: five Trading Posts add 70% troop production between them. Its army leans on dazing, so it struggles against troops that cannot be dazed.', sure: 'two', sources: [CC_FACTION, DVING, PGG_FACTIONS] },
+      { text: 'Karui has the toughest front line and a spirit line that cannot be dazed, which makes it the Hardcore pick. It is the dearest castle (258,000 Supplies) and its elite upgrades need Jade, so build the Jade Quarry early.', sure: 'game', sources: [CC_FACTION, DVING, PGG_FACTIONS] },
+      { text: 'The guides do not all agree. Destructoid suggests Maraketh for new players, and poe-vault and metaroad say the gap is small because GGG has not published the faction bonuses. Treat any ranking as a starting point.', sure: 'unsure', sources: [DESTRUCTOID, VAULT, META] },
+      { text: 'If you play with friends, join their faction: castle bonuses are shared.', sure: 'two', sources: [CC_FACTION, META] },
+      { text: 'Most guides say a smaller faction gets more out of each castle it holds; poe-vault says bigger factions get the stronger item rarity bonus. Nobody has measured it yet.', sure: 'unsure', sources: [CC_FACTION, VAULT] },
       { text: 'The choice covers every character in the league. You can switch after the endgame story; players report a cooldown of about 8 hours.', sure: 'unsure', sources: [META, CC_FACTION] }
     ]
   },
@@ -74,7 +82,7 @@ export const GUIDES: GuideSection[] = [
     points: [
       { text: 'Build the free first building, then whatever your army is missing. Production upgrades pay back over the whole league, so take them early.', sure: 'one', sources: [CC_FACTION] },
       { text: 'Keep a stock of base troops before you pay for elite upgrades: losing a battle with no reserve stalls everything.', sure: 'one', sources: [CC_FACTION] },
-      { text: 'Karui: Jade Carver cuts the Jade that upgrades need by 40%. Maraketh: Trading Posts I to V are the production upgrades.', sure: 'one', sources: [CC_FACTION] },
+      { text: 'Karui: Jade Carver cuts the Jade that upgrades need by 40%. Maraketh: Trading Posts I to V are the production upgrades.', sure: 'two', sources: [CC_FACTION, PGG_FACTIONS] },
       { text: 'The Castle planner tab adds up the Supplies for the buildings you pick, in the order the game requires.', sure: 'game', sources: [CC_FACTION] }
     ]
   },
@@ -83,11 +91,11 @@ export const GUIDES: GuideSection[] = [
     title: 'Winning battles',
     points: [
       { text: 'Adjacent means the squares in front, behind and to each side; Aligned means any straight line from the troop. Put Inspiring and Invigorating troops in line with your hardest hitters.', sure: 'game', sources: [META] },
-      { text: 'Fire, cold and lightning deal double damage to troops vulnerable to them and half to troops resistant to them. Beasts are weak to lightning. The Counter advisor applies these rules for you.', sure: 'game', sources: [META] },
-      { text: 'Shield troops take 75% less damage from ranged attacks: put them in front against archer-heavy armies.', sure: 'game', sources: [CC_FACTION] },
+      { text: 'Fire, cold and lightning deal double damage to troops vulnerable to them and half to troops resistant to them. Beasts are weak to lightning. The Counter advisor applies these rules for you.', sure: 'game', sources: [META, PGG_ARMY] },
+      { text: 'Shield troops take 75% less damage from ranged attacks: put them in front against archer-heavy armies.', sure: 'game', sources: [PGG_ARMY, CC_FACTION] },
       { text: 'Against Undead armies, Ezomyte Royal Knights deal double damage and take nothing from Unholy Magic.', sure: 'game', sources: [CC_FACTION, EGW] },
       { text: 'Once the fight starts, push into the back line, kill their strongest troops, then the enemy commander. Use the commander\'s key on the treasury before you leave.', sure: 'one', sources: [META] },
-      { text: 'Sieges need a siege weapon to break the walls, and you have to protect it while it works.', sure: 'two', sources: [MOBA, PGG_C] },
+      { text: 'Sieges need a siege weapon to break the walls, and you have to protect it while it works.', sure: 'one', sources: [PGG_C] },
       { text: 'Vampiric troops grow stronger with each other Vampiric troop, but since 1.0.0b only counting your own army.', sure: 'two', sources: [OL_FIXES, META] }
     ]
   },
@@ -95,10 +103,9 @@ export const GUIDES: GuideSection[] = [
     id: 'commanders',
     title: 'Commanders',
     points: [
-      { text: 'You can have up to three. Give one reserve troops, Waystones and a direction and it clears maps in real time, also while you are offline. Further and harder maps take longer.', sure: 'two', sources: [META, MOBA] },
-      { text: 'Every run uses troops, so keep the castle producing. Tablets in the loadout steer the loot, and commanders can take Towers for Atlas vision.', sure: 'two', sources: [META, MOBA] },
-      { text: 'Their loot comes back without the gold.', sure: 'one', sources: [META] },
-      { text: 'Start with cheap Waystones and write down what each run brings back against what it cost in Waystones, tablets and troops before you queue good maps. The Commanders tab keeps that log.', sure: 'one', sources: [EXPC] }
+      { text: 'You can have up to three. Give one reserve troops, Waystones and a direction and it clears maps in real time, also while you are offline. Further and harder maps take longer.', sure: 'two', sources: [META, VAULT] },
+      { text: 'Every run uses troops, so keep the castle producing. Tablets in the loadout steer the loot, and commanders can take Towers for Atlas vision.', sure: 'one', sources: [META] },
+      { text: 'Their loot comes back without the gold, so start with cheap Waystones and compare what each run brings back with what it cost before you queue good maps. The Commanders tab keeps that log.', sure: 'two', sources: [META, VAULT] }
     ]
   },
   {
@@ -115,7 +122,7 @@ export const GUIDES: GuideSection[] = [
     id: 'atlas',
     title: 'Atlas farming with the league',
     points: [
-      { text: 'Every castle your faction holds raises item rarity for the whole faction, more for the holder, and opens its Hunting Grounds maps. Held castles are also launch points on the Atlas.', sure: 'two', sources: [CC_FACTION, MOBA, META] },
+      { text: 'Every castle your faction holds raises item rarity for the whole faction, more for the holder, and opens its Hunting Grounds maps. Held castles are also launch points on the Atlas.', sure: 'two', sources: [CC_FACTION, VAULT, META] },
       { text: 'When your faction loses a castle and takes it back, its Hunting Grounds reset and can be run again.', sure: 'two', sources: [META, CC_FACTION] },
       { text: 'Before attacking an enemy castle, use a Mark of Silas on it: the Bloodmoon drains its garrison over time.', sure: 'one', sources: [META] },
       { text: 'With 1.0.0c\'s cheaper troops and the gold cache after each mission, running endgame missions no longer drains gold the way it did in the first week.', sure: 'unsure', sources: [OL_C] },

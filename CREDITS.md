@@ -49,7 +49,7 @@ Orbhoarder's own code is MIT, same as upstream; see [LICENSE](./LICENSE).
 |---|---|---|
 | [Atlas tree and strategy authors](https://poeatlasplanner.com/) | Advisor links to their trees and guides, never copied: Fubgun, bLut, Sanavixx, Path of Chigurh, rhino9192, POEGuy, Kassadus, HurricaneGaming94, FGKorbyn21 and others on poeatlasplanner.com, Maxroll and Mobalytics (incl. Fubgun's PoE2 trees). | Linked only |
 | [poelab.com](https://www.poelab.com/) | Today's labyrinth layouts, shown as-is in the Lab page. | Linked only |
-| [Build and guide sites](https://maxroll.gg/poe) | Opened or imported from on request: Maxroll, Mobalytics, pobb.in, pob.codes, pastebin, Craft of Exile, timesaver.gg and the other sites in Help → Get a build; the PoE2 Conquerors Guides and Strategy advisor link the guides they summarise (conquestcapped, metaroad, AOEAH, pathofexile.gg, outputlag, expcarry, EGamersWorld, Mobalytics). | Linked only |
+| [Build and guide sites](https://maxroll.gg/poe) | Opened or imported from on request: Maxroll, Mobalytics, pobb.in, pob.codes, pastebin, Craft of Exile, timesaver.gg and the other sites in Help → Get a build; the PoE2 Conquerors Guides and Strategy advisor link the guides they summarise (conquestcapped, metaroad, AOEAH, pathofexile.gg, poe-vault, outputlag, EGamersWorld, Dving, Destructoid, Instant Carry, RankedBoost, poeatlasplanner, and YouTube guides by Fubgun, DropGrifter, SaVeQ, DEADRABB1T, BawLoch, Moxsy, ronarray and Duleblade). | Linked only |
 
 ## Open-source libraries
 

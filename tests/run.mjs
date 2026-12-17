@@ -143,6 +143,7 @@ const MODULES = {
   'conquerors': 'renderer/src/web/cheats/conquerors.ts',
   'conquerors-refresh': 'main/src/conquerors-refresh.ts',
   'conquerors-guides': 'renderer/src/web/cheats/conquerors-guides.ts',
+  'conquerors-advisor': 'renderer/src/web/cheats/conquerors-advisor.ts',
   'game-log': 'renderer/src/web/companion/game-log.ts',
   'trade-links': 'renderer/src/web/desktop/trade-links.ts',
   'trade-saved': 'renderer/src/web/desktop/trade-saved.ts',

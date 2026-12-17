@@ -118,6 +118,9 @@
           <div v-if="r.def.drops.length"><span class="text-gray-500">Drops/map (estimate):</span> {{ itemsText(r.def.drops) }}</div>
           <ul class="list-disc pl-4"><li v-for="(p, i) of r.def.prep" :key="i">{{ p }}</li></ul>
           <div v-if="mechOf(r)"><button class="adv-btn" :title="`What ${mechName(r)} drops (key items and divination cards), how to get it and what it's worth`" @click="showMechanicOf(r)"><i class="fas fa-gem mr-1" />{{ mechName(r) }} drops{{ game === 'poe1' ? ' & cards' : '' }}</button></div>
+          <div v-if="r.def.guides?.length" class="flex flex-wrap items-center gap-1"><span class="text-gray-500 mr-1">Guides:</span>
+            <button v-for="g of r.def.guides" :key="g.url" class="rounded-full border border-gray-600 bg-gray-800 hover:bg-gray-700 hover:border-gray-400 px-2 py-0.5 text-gray-200" :title="`${g.label} by ${g.by}, on ${g.site}. Opens in your browser.`" @click="openUrl(g.url)"><i class="fas fa-external-link-alt mr-1 text-gray-500" />{{ g.label }} <span class="text-gray-400">· {{ g.by }}</span></button>
+          </div>
           <div class="text-gray-500">Sources:
             <a v-for="(s, i) of r.def.sources" :key="s" href="#" class="hover:underline mr-2" @click.prevent="openUrl(s)">{{ hostOf(s) }}{{ i < r.def.sources.length - 1 ? ',' : '' }}</a>
           </div>
