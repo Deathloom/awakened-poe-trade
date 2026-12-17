@@ -31,7 +31,9 @@ export const RULES = [
   { file: 'ru/items.ndjson', lines: 3000 },
   { file: 'cmn-Hant/items.ndjson', lines: 3000 },
   { file: 'poe2/en/items.ndjson', lines: 2500 },
-  { file: 'poe2/en/stats.ndjson', lines: 1000 }
+  { file: 'poe2/en/stats.ndjson', lines: 1000 },
+  // backlog idea 7: the other PoE2 languages
+  ...['ru', 'cmn-Hant', 'ko'].flatMap(l => [{ file: `poe2/${l}/items.ndjson`, lines: 2500 }, { file: `poe2/${l}/stats.ndjson`, lines: 1000 }])
 ]
 
 const kindOf = (v) => Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v

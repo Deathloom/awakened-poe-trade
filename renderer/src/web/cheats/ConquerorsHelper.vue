@@ -124,7 +124,7 @@
             :class="{ 'ui-btn-on': manualEnemies.includes(t.i) }" :aria-pressed="manualEnemies.includes(t.i)" @click="toggleEnemy(t.i)">{{ t.name }}</button>
         </div>
         <div v-if="!advice.length" class="text-gray-500">Pick a battle or at least one enemy troop.</div>
-        <table v-else class="w-full">
+        <table v-else class="w-full"><tbody>
           <tr class="text-gray-500 text-xs"><td>Troop</td><td class="text-right" :title="SCORE_HELP">Score</td><td class="text-right">Wins</td><td class="text-right">Power</td><td>Why</td></tr>
           <tr v-for="a of advice.slice(0, 12)" :key="a.troop.i" class="hover:bg-gray-700">
             <td class="pr-2 whitespace-nowrap"><span class="text-gray-200">{{ a.troop.name }}</span> <span class="text-gray-500">{{ factionName(a.troop.faction) }}</span></td>
@@ -133,7 +133,7 @@
             <td class="text-right text-gray-400">{{ a.troop.power }}</td>
             <td class="pl-2 text-gray-500 truncate max-w-0 w-full" :title="a.notes.join('\n')">{{ a.notes.join(', ') }}<span v-if="a.listed" class="text-yellow-300" title="On the game's own advantage list (which side has the advantage is our reading)"> · on the game's list</span></td>
           </tr>
-        </table>
+        </tbody></table>
         <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />Uses only the rules the game writes on troops (effective against, element vs resistant or vulnerable, blocks ranged, sturdy, intangible, hits twice). Placement buffs (adjacent, aligned, in front), commanders and limits on how many of a troop you may field aren't counted.</div>
       </template>
 
@@ -148,7 +148,7 @@
             </optgroup>
           </select>
         </div>
-        <table v-if="compared.length" class="w-full">
+        <table v-if="compared.length" class="w-full"><tbody>
           <tr><td class="text-gray-500 w-32" /><td v-for="t of compared" :key="t.i" class="text-gray-100 font-semibold pr-2">{{ t.name }}</td></tr>
           <tr v-for="r of compareRows" :key="r.label" class="hover:bg-gray-700 align-top">
             <td class="text-gray-500 pr-2 whitespace-nowrap" :title="r.help">{{ r.label }}<span v-if="r.sure" class="text-gray-600"> ({{ r.sure }})</span></td>
@@ -160,7 +160,7 @@
               <div v-for="m of compareMatchups" :key="m.key">{{ m.text }}</div>
             </td>
           </tr>
-        </table>
+        </tbody></table>
       </template>
 
       <!-- 3 faction picker -->
@@ -240,7 +240,7 @@
           <option value="">Pick an item class</option>
           <option v-for="c of itemClasses" :key="c" :value="c">{{ c }}</option>
         </select>
-        <table v-if="itemClass" class="w-full">
+        <table v-if="itemClass" class="w-full"><tbody>
           <tr v-for="c of forItemClass" :key="c.i" class="hover:bg-gray-700">
             <td class="pr-2 text-gray-200 whitespace-nowrap">{{ c.name }}</td>
             <td class="pr-2 text-gray-500">{{ c.kind === 'bloodmark' ? 'Bloodmark' : c.kind === 'upgrading' ? 'upgrades a Forgemark' : c.group }}</td>
@@ -249,7 +249,7 @@
               <input type="number" min="0" class="cq-select w-16 text-right" :value="state.stash[stashKey(c)] ?? 0" title="How many you hold" @change="setStash(stashKey(c), ($event.target as HTMLInputElement).value)">
             </td>
           </tr>
-        </table>
+        </tbody></table>
         <div class="flex items-center gap-2 border-t border-gray-700 pt-1">
           <span class="text-gray-200">Infused Blood</span>
           <span class="text-gray-500">not in the game data we read; a count you keep</span>

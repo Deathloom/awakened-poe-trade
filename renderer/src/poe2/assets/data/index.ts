@@ -352,9 +352,16 @@ export function stat(text: string) {
   return text;
 }
 
-// Deathloom fork: only English PoE2 data is shipped for now (A1).
-export async function init(_lang: string) {
-  const lang = "en";
+// Deathloom fork: PoE2 data ships in the same four languages as PoE1 (backlog
+// idea 7, 17 Dec 2026: Exiled Exchange 2's ko/ru/cmn-Hant files); anything else
+// falls back to English.
+export const POE2_LANGUAGES: readonly string[] = ["en", "ru", "cmn-Hant", "ko"];
+export function poe2DataLang(lang: string): string {
+  return POE2_LANGUAGES.includes(lang) ? lang : "en";
+}
+
+export async function init(appLang: string) {
+  const lang = poe2DataLang(appLang);
   CLIENT_STRINGS_REF = await loadClientStrings("en");
   ITEM_DROP = await (
     await fetch(`${import.meta.env.BASE_URL}data/poe2/item-drop.json`)

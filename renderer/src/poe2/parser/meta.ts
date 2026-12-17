@@ -65,7 +65,7 @@ export enum ItemCategory {
   Talisman = "Talisman",
   Augment = "Augment",
   Wombgift = "BrequelFruit",
-  Trap = "Trap",
+  Trap = "TrapTool", // EE2 data since Dec 2026 (was "Trap")
   Targe = "Targe",
   CrestShield = "CrestShield", // same spelling as the data files (EE2 enum says "Crest Shield", which never matches)
 }
