@@ -77,6 +77,7 @@
 </template>
 
 <script setup lang="ts">
+import { wholeNumber } from '@/web/format/numbers'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { myCharacterHint } from '@/web/pob/use-my-character'
 import type { PobBuildInfo, PobImpactResult, PobImpactCompare } from '@ipc/types'
@@ -242,7 +243,7 @@ function formatDiff (diff: number, stat: string) {
   let text: string
   if (abs >= 1e6) text = `${(abs / 1e6).toFixed(2)}M`
   else if (abs >= 1e4) text = `${(abs / 1e3).toFixed(1)}k`
-  else if (abs >= 100 || Number.isInteger(abs)) text = Math.round(abs).toLocaleString()
+  else if (abs >= 100 || Number.isInteger(abs)) text = wholeNumber(abs)
   else text = abs.toFixed(1)
   return `${sign}${text}${isRes ? '%' : ''}`
 }

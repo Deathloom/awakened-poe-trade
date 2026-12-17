@@ -163,6 +163,8 @@ export interface Config {
   fontSize: number
   // Deathloom fork (idea 33): text size of the cards over the game, px; 0 = same as fontSize
   cardFontSize?: number
+  // idea 30: how see-through each card over the game is, by panel type, in % (100 = solid)
+  cardOpacity?: Record<string, number>
   showAttachNotification: boolean
   // Deathloom fork: Path of Building build impact
   pob: PobConfig

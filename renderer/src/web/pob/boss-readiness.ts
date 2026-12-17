@@ -8,6 +8,7 @@
 // The bars are community rules of thumb (a guess, not GGG data): enough to kill
 // in a reasonable time and survive one big hit you didn't dodge. Mechanics text
 // is short and general; it doesn't replace learning the fight.
+import { shortNumber } from '../format/numbers'
 
 export type HitType = 'Physical' | 'Fire' | 'Cold' | 'Lightning' | 'Chaos'
 
@@ -128,11 +129,8 @@ export interface Readiness { boss: Boss, checks: ReadinessCheck[], verdict: Verd
 const num = (v: unknown): number | undefined => typeof v === 'number' && Number.isFinite(v) ? v : undefined
 
 export function fmtNum (n: number): string {
-  const a = Math.abs(n)
-  if (a >= 1e9) return `${+(n / 1e9).toFixed(1)}B`
-  if (a >= 1e6) return `${+(n / 1e6).toFixed(1)}M`
-  if (a >= 1e3) return `${+(n / 1e3).toFixed(1)}k`
-  return String(Math.round(n))
+  // idea 27: the app's one number format
+  return shortNumber(n)
 }
 
 // the build's total DPS as PoB shows it (minion builds: minion DPS)

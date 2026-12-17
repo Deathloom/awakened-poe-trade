@@ -54,7 +54,7 @@ test('boss readiness: uber bars are higher; list split by tier; ids unique', () 
   const ids = br.BOSSES.map(b => b.id)
   assert.equal(new Set(ids).size, ids.length)
   assert.equal(br.fmtNum(2_500_000), '2.5M')
-  assert.equal(br.fmtNum(7000), '7k')
+  assert.equal(br.fmtNum(7000), '7,000') // idea 27: in full up to 9,999)
 })
 
 test('boss readiness (PoE2 P4): own boss list, PoE1 list unchanged', () => {

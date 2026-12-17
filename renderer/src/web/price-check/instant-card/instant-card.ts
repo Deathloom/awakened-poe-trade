@@ -1,6 +1,7 @@
 // Deathloom fork (W1): instant poe.ninja card. Pure logic only (no Vue, no
 // imports) so tests/run.mjs can check it. Idea credit: guybnd/woke-poe-trade
 // (MIT), rewritten for Orbhoarder; no code copied.
+import { wholeNumber } from '../../format/numbers'
 
 // "small" = the game's small trade unit: chaos in PoE1, exalted (or chaos,
 // the player's pick) in PoE2. divRate = small units per Divine Orb.
@@ -39,7 +40,7 @@ export function unitAbbr (unit: SmallUnit): string {
 export function round (value: number): string {
   if (!Number.isFinite(value)) return '?'
   const abs = Math.abs(value)
-  if (abs >= 100) return Math.round(value).toLocaleString('en-US')
+  if (abs >= 100) return wholeNumber(value)
   if (abs >= 10) return String(Math.round(value))
   if (abs >= 1) return String(Number(value.toFixed(1)))
   return String(Number(value.toFixed(2)))

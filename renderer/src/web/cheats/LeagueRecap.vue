@@ -63,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import { shortNumber } from '@/web/format/numbers'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig, type Config } from '@/web/Config'
@@ -120,7 +121,8 @@ const recap = computed(() => {
 // where you die (zone-deaths.ts): read when the league changes
 const deadly = computed(() => deadliestZones(loadZoneDeaths(), picked.value))
 
-const fmt = (n: number) => Math.abs(n) >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(Math.round(n))
+// idea 27: the app's one number format
+const fmt = (n: number) => shortNumber(n)
 const fmtAmount = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(1)
 const fmtDate = (ms: number) => new Date(ms).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })
 

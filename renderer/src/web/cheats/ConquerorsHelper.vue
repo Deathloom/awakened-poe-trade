@@ -19,7 +19,7 @@
           <div class="text-gray-200 font-semibold">{{ g.title }}</div>
           <ul class="space-y-1">
             <li v-for="(p, k) of g.points" :key="k" class="text-gray-300">
-              {{ p.text }}
+              <GlossaryText :text="p.text" />
               <span class="text-xs whitespace-nowrap" :class="p.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[p.sure].help">({{ SURE_LABEL[p.sure].label }}</span><span class="text-xs text-gray-500">:
                 <a v-for="(u, i) of p.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < p.sources.length - 1 ? ', ' : '' }}</a>)</span>
             </li>
@@ -47,7 +47,7 @@
             <span v-if="k === 0" class="text-gray-400">best pick for {{ goalLabel }}</span>
             <button v-if="f.factionIndex != null && f.build.steps.length" class="ui-btn ml-auto shrink-0" :class="{ 'ui-btn-primary': k === 0 }" title="Puts this build order into the Castle planner, where you can tick buildings off as you build them" @click="usePlan(f)"><i class="fas fa-clipboard-list" />Use this build order</button>
           </div>
-          <div class="text-gray-300">{{ f.why }} <span class="text-xs whitespace-nowrap" :class="f.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[f.sure].help">({{ SURE_LABEL[f.sure].label }}</span><span class="text-xs text-gray-500">:
+          <div class="text-gray-300"><GlossaryText :text="f.why" /> <span class="text-xs whitespace-nowrap" :class="f.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[f.sure].help">({{ SURE_LABEL[f.sure].label }}</span><span class="text-xs text-gray-500">:
             <a v-for="(u, i) of f.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < f.sources.length - 1 ? ', ' : '' }}</a>)</span></div>
           <div v-if="f.factionIndex != null && ownPace.get(f.factionIndex)" class="text-blue-300" :title="PACE_HELP">Your own battles: {{ ownPace.get(f.factionIndex) }}</div>
           <button v-if="k !== 0" class="ui-btn mt-1" :class="{ 'ui-btn-on': advOpen === f.faction }" :aria-expanded="advOpen === f.faction" @click="advOpen = advOpen === f.faction ? '' : f.faction"><i class="fas" :class="advOpen === f.faction ? 'fa-chevron-up' : 'fa-chevron-down'" />{{ advOpen === f.faction ? 'Hide army and build order' : 'Show army and build order' }}</button>
@@ -65,7 +65,7 @@
         <div class="text-gray-200 font-semibold border-t border-gray-700 pt-1">What to do for {{ goalLabel }}</div>
         <ul class="space-y-1">
           <li v-for="(p, k) of FARMING[goal]" :key="k" class="text-gray-300">
-            {{ p.text }}
+            <GlossaryText :text="p.text" />
             <span class="text-xs whitespace-nowrap" :class="p.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[p.sure].help">({{ SURE_LABEL[p.sure].label }}</span><span class="text-xs text-gray-500">:
               <a v-for="(u, i) of p.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < p.sources.length - 1 ? ', ' : '' }}</a>)</span>
           </li>
@@ -252,7 +252,9 @@
 </template>
 
 <script setup lang="ts">
+import { wholeNumber } from '@/web/format/numbers'
 import { computed, onUnmounted, ref, watch } from 'vue'
+import GlossaryText from '../glossary/GlossaryText.vue'
 import { offerUndo } from '../undo/undo'
 import { AppConfig } from '@/web/Config'
 import {
@@ -306,7 +308,7 @@ const stale = computed(() => data.value ? staleNotes(data.value) : [])
 const castleFactions = computed(() => data.value?.factions.filter(f => f.castle) ?? [])
 function factionName (i: number) { return i ? (data.value?.factions[i]?.name ?? '') : '' }
 function troopName (i: number) { return data.value?.troops[i]?.name ?? `troop ${i}` }
-function num (n: number) { return n.toLocaleString('en-ZA') }
+function num (n: number) { return wholeNumber(n) }
 
 // 1 counter advisor
 const battleIdx = ref(data.value?.battles[0]?.i ?? -1)

@@ -94,6 +94,17 @@
         <ui-toggle :modelValue="cards.level" @update:modelValue="v => setCard('level', v)">Level-up card</ui-toggle>
         <div class="setting-help">When you level up and there is something to do (passive points left, a gem you can use now, a new levelling tree), for 15 seconds. Also on the Levelling tab.</div>
       </div>
+      <!-- idea 30: how see-through each card is (saved with Save, like the rest of Settings) -->
+      <div>
+        <div class="mb-1">How see-through each card is</div>
+        <div v-for="c of CARD_TYPES" :key="c.type" class="flex items-center gap-2 text-sm">
+          <span class="w-40 text-gray-400">{{ c.label }}</span>
+          <input type="range" :min="CARD_OPACITY_MIN" max="100" step="5" :value="opacityOf(c.type)" class="flex-1" :aria-label="`${c.label}: how solid`"
+            @input="e => setOpacity(c.type, Number((e.target as HTMLInputElement).value))">
+          <span class="w-10 text-right">{{ opacityOf(c.type) }}%</span>
+        </div>
+        <div class="setting-help">100% is solid. Lower lets you see the game through the card. Press Save to keep it.</div>
+      </div>
       <div class="setting-help mt-0">
         Other cards open with a key: the essence card with Scan, Tree over the game with its key (both in
         <button class="text-blue-400 hover:underline" @click="openPage('hotkeys')">Hotkeys</button>). Hide any card: Shift+Space, then Hide.
@@ -129,6 +140,7 @@ import { capturePreset, applyPreset, readPresets, savePreset, sortForScreen, scr
 import UiToggle from '@/web/ui/UiToggle.vue'
 import GameTag from '@/web/ui/GameTag.vue'
 import SettingsCard from './SettingsCard.vue'
+import { CARD_OPACITY_MIN, cardOpacity } from '../overlay/card-stack'
 import SavedNow from './SavedNow.vue'
 import TestChip from './TestChip.vue'
 import { configProp } from './utils'
@@ -168,7 +180,22 @@ export default defineComponent({
       else setLevelPingOn(on)
       cards.value = { ...cards.value, [k]: on }
     }
+    // idea 30: per-card see-through
+    const CARD_TYPES = [
+      { type: 'conquerors-card', label: 'Conquerors card' },
+      { type: 'zone-sheet', label: 'Cheat sheet card' },
+      { type: 'death-recap', label: 'Death recap card' },
+      { type: 'level-ping', label: 'Level-up card' }
+    ]
+    const opacityOf = (type: string) => Math.round(cardOpacity(props.config.cardOpacity?.[type]) * 100)
+    function setOpacity (type: string, pct: number) {
+      props.config.cardOpacity = { ...(props.config.cardOpacity ?? {}), [type]: Math.round(cardOpacity(pct) * 100) }
+    }
     return {
+      CARD_TYPES,
+      CARD_OPACITY_MIN,
+      opacityOf,
+      setOpacity,
       pob,
       poe2,
       panels,

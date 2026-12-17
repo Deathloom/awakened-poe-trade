@@ -40,6 +40,13 @@ export function stackSign (pos: string): 1 | -1 {
   return pos.startsWith('b') ? -1 : 1
 }
 
+// idea 30: how see-through a card is, 30–100 % (missing or out of range = solid)
+export const CARD_OPACITY_MIN = 30
+export function cardOpacity (pct: number | undefined): number {
+  if (typeof pct !== 'number' || !Number.isFinite(pct)) return 1
+  return Math.min(100, Math.max(CARD_OPACITY_MIN, Math.round(pct))) / 100
+}
+
 // card text size: a scale for the card only (0 = same as the app's text)
 export function cardScale (cardPx: number, appPx: number): number {
   if (!cardPx || !appPx || cardPx < 10 || cardPx > 32) return 1

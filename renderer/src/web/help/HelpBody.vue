@@ -156,6 +156,9 @@ import { POE1_ONLY_PANELS } from '@ipc/game'
 import { AppConfig } from '@/web/Config'
 import type { PriceCheckWidget } from '@/web/overlay/widgets'
 import { Host } from '@/web/background/IPC'
+
+// idea 34: Windows "reduce motion" or Animations: Off also stops smooth scrolling
+const lessMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lg-motion-off')
 import { buildSitesFor, ATLAS_SITES } from './build-sites'
 import { VIEWS, allSubTabs, subTabsFor } from '@/web/desktop/tabs'
 import { ALL_PANELS, panelForGame } from '@/web/desktop/all-panels'
@@ -241,7 +244,7 @@ watch(helpFocus, async (key) => {
   hit.value = key
   helpFocus.value = null
   await nextTick()
-  document.getElementById(`help-${key}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  document.getElementById(`help-${key}`)?.scrollIntoView({ block: 'start', behavior: lessMotion() ? 'auto' : 'smooth' })
   setTimeout(() => { if (hit.value === key) hit.value = null }, 2500)
 }, { immediate: true })
 const buildSites = computed(() => buildSitesFor(AppConfig().game))

@@ -46,7 +46,7 @@ test('dust: rows ranked by dust per chaos, cheapest variant', () => {
 
 test('dust: compact numbers', () => {
   assert.equal(m.compactNumber(950), '950')
-  assert.equal(m.compactNumber(1500), '1.5k')
+  assert.equal(m.compactNumber(1500), '1,500') // idea 27: in full up to 9,999)
   assert.equal(m.compactNumber(34000), '34k')
   assert.equal(m.compactNumber(1250000), '1.3M')
 })
