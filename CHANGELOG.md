@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 - PoE2 Conquerors of Wraeclast: new Reference → League → Conquerors tab with a counter advisor, troop compare, faction overview, castle planner, commander log and Forgemark helper, from the game's own data. Numbers the game doesn't label are marked as inferred or unknown. The data refreshes itself once a day after a game patch. (#585)
+- PoE2 Conquerors: a **Guides** view with short notes from this league's guides and patch notes (factions, castle building, battles, commanders, Forgemarks, Atlas farming, Sevira), each linked to its sources and marked by how sure it is. While the game data is older than patch 1.0.0c, the helper says what that patch changed (half-price endgame troops, stronger Veteran and Elite troops, renamed Sanguar currencies). The bundled game data is now patch 1.0.0c (1.0.0.5): troop gold on the Atlas and in castles is half what it was. (#588)
+- Strategy advisor (PoE2): rows refreshed for patch 1.0.0c. Grand Expedition is now chest runs on tier 15 maps with the first 1.0 creator figure; Breach and Boss rush have the 1.0 setups; a new **Castle maps + commanders** row (placeholder figure until your own runs). (#588)
 
 ## [1.0.110] - 2026-12-13
 

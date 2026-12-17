@@ -54,12 +54,35 @@ jobs:
         PATCH="$PATCH_IN"
         [ -n "$PATCH" ] || PATCH=$(curl -sfL https://raw.githubusercontent.com/repoe-fork/poe2/master/version.txt | tr -d '[:space:]')
         echo "$PATCH" | grep -Eq '^[0-9]+(\.[0-9]+){3,4}$' || { echo "Bad patch version '$PATCH'"; exit 1; }
+        # RePoE can list a 4-part version (1.0.0.5) while GGG's CDN folder has a
+        # fifth part (1.0.0.5.N). Use the first folder that has the bundle index.
+        cdn() { curl -sfI -o /dev/null "https://patch-poe2.poecdn.com/$1/Bundles2/_.index.bin"; }
+        if ! cdn "$PATCH"; then
+          FOUND=""
+          if echo "$PATCH" | grep -Eq '^[0-9]+(\.[0-9]+){3}$'; then
+            for n in 9 8 7 6 5 4 3 2 1 0; do cdn "$PATCH.$n" && { FOUND="$PATCH.$n"; break; }; done
+          fi
+          [ -n "$FOUND" ] || { echo "No CDN folder for patch $PATCH"; exit 1; }
+          echo "CDN has $FOUND (RePoE says $PATCH)"
+          PATCH="$FOUND"
+        fi
         echo "PATCH=$PATCH" >> "$GITHUB_ENV"
         echo "patch=$PATCH" >> "$GITHUB_OUTPUT"
     - name: Dump and build
       run: |
         node tools/gen-conquerors.mjs dump "$RUNNER_TEMP/pdat" "$PATCH" "$RUNNER_TEMP/out"
         node tools/gen-conquerors.mjs build "$RUNNER_TEMP/out/raw.json" "$RUNNER_TEMP/out/conquerors.json"
+    - name: CDN check after a failed download
+      if: failure()
+      run: |
+        # Prints which patch folders hold the index and the first bundles, to
+        # find the folder GGG really serves. Read only; changes nothing.
+        B=1.0.0.5
+        for v in "$PATCH" $B $(for n in 0 1 2 3 4 5 6 7 8 9; do echo "$B.$n"; done) 1.0.0.4 1.0.0.3.3; do
+          for f in _.index.bin Tiny.V1.bundle.bin; do
+            printf '%-12s %-22s %s\n' "$v" "$f" "$(curl -s -o /dev/null -w '%{http_code}' -I "https://patch-poe2.poecdn.com/$v/Bundles2/$f")"
+          done
+        done
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
       with:
