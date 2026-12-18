@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.112] - 2026-12-18
+
 ### Security
 - Electron 45.3.2 → 45.8.2, the newest 45.x release, with the Chromium and Node security fixes from five Electron updates; semver 7.8.6 in the lock files (ReDoS advisory); the Scorecard workflow's CodeQL upload pinned to v4.39.7 (#612)
 
