@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+- Report a bug, Suggest a feature and the tray's Report a problem now open a new issue on Deathloom/awakened-poe-trade, because POE-Builds/poe-builds is archived and takes no new issues (#610)
+
 ### Added
 - PoE2 in Korean, Russian and Traditional Chinese: item names, mods and the translated app text now load for those languages; the English PoE2 data is refreshed from Exiled Exchange 2 (17 Dec) (#609)
 - Loot filter card: before you press Hide or Save rule, it says which of your recent items the change would also hide or show (the last 30 items you looked at, kept on this PC) (#609)

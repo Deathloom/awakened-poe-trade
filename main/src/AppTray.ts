@@ -130,7 +130,7 @@ export class AppTray {
     this.tray.setContextMenu(contextMenu)
   }
 
-  // Deathloom fork: new issue in POE-Builds/poe-builds with the version filled in
+  // Deathloom fork: new issue in Deathloom/awakened-poe-trade with the version filled in
   private reportProblem () {
     void shell.openExternal(issueUrl('bug', '', ''))
   }
