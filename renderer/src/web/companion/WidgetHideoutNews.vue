@@ -4,7 +4,12 @@
        click-through; Shift+Space to move or hide it. -->
   <Widget :config="config" move-handles="corners" readonly :removable="false" :inline-edit="false" card>
     <div v-if="news" class="widget-default-style p-2 text-xs leading-snug overflow-hidden" style="width: 19rem;">
-      <div class="text-gray-100 font-semibold mb-1"><i class="fas fa-home mr-1 text-gray-400" />Since you last looked</div>
+      <template v-if="news.intro">
+        <div class="text-gray-100 font-semibold mb-1"><i class="fas fa-home mr-1 text-gray-400" />Hideout card is on</div>
+        <div v-if="news.intro.watched" class="text-gray-300">Watching {{ news.intro.watched }} {{ news.intro.watched === 1 ? 'item' : 'items' }} on your Sell and Shopping lists. This card comes back here when one of them drops 15% or more on poe.ninja.</div>
+        <div v-else class="text-gray-300">Your Sell and Shopping lists are empty, so there's nothing to watch yet. Add items under Market → Sell or Shopping.</div>
+      </template>
+      <div v-else class="text-gray-100 font-semibold mb-1"><i class="fas fa-home mr-1 text-gray-400" />Since you last looked</div>
       <div v-if="news.drops.length">
         <div class="text-gray-300">Sell list: price dropped</div>
         <div v-for="m of news.drops" :key="m.key" class="flex gap-2">
@@ -43,7 +48,7 @@ import { useMarket } from '../market-history/use-market'
 import { loadSellList, SELL_KEY, BUY_KEY, type SellEntry } from '../market-history/market-tools'
 import {
   hideoutNews, hasNews, nextSnap, dueToShow, isHideoutArea, hideoutCardOn, loadSnap, saveSnap, lastShown, markShown,
-  HIDEOUT_CARD_ON_KEY, type HideoutNews, type PricedEntry
+  introNews, introSeen, markIntroSeen, HIDEOUT_CARD_ON_KEY, type HideoutNews, type PricedEntry
 } from './hideout-news'
 import Widget from '../overlay/Widget.vue'
 import type { WidgetManager } from '../overlay/interfaces'
@@ -84,31 +89,58 @@ function priced (list: SellEntry[]): PricedEntry[] {
   })
 }
 
-function check () {
-  if (!hideoutCardOn() || !dueToShow(lastShown())) return
-  ninja.queuePricesFetch()
-  if (!all.value.length) return
-  const sell = priced(loadSellList(SELL_KEY))
-  const buy = priced(loadSellList(BUY_KEY))
-  if (!sell.length && !buy.length) return
-  const snap = loadSnap()
-  const n = hideoutNews(sell, buy, snap)
-  saveSnap(nextSnap([sell, buy], snap))
-  if (!hasNews(n)) return
-  markShown()
+function show (n: HideoutNews) {
   news.value = n
   set('show')
   clearTimeout(hideTimer)
   hideTimer = setTimeout(hide, SHOW_MS)
 }
 
+// set when you entered your hideout before poe.ninja prices had loaded; the check
+// runs again as soon as they arrive (while you're still in the hideout)
+let pending = false
+let inHideout = false
+
+function check () {
+  pending = false
+  if (!hideoutCardOn()) return
+  const intro = !introSeen()
+  if (!intro && !dueToShow(lastShown())) return
+  ninja.queuePricesFetch()
+  if (!all.value.length) { pending = true; return }
+  const sell = priced(loadSellList(SELL_KEY))
+  const buy = priced(loadSellList(BUY_KEY))
+  const snap = loadSnap()
+  if (intro) {
+    markIntroSeen()
+    saveSnap(nextSnap([sell, buy], snap))
+    show(introNews(sell.length + buy.length))
+    return
+  }
+  if (!sell.length && !buy.length) return
+  const n = hideoutNews(sell, buy, snap)
+  const shown = hasNews(n)
+  saveSnap(nextSnap([sell, buy], snap, Date.now(), shown))
+  if (!shown) return
+  markShown()
+  show(n)
+}
+
+watch(() => all.value.length, (n) => {
+  if (n && pending && inHideout) check()
+})
+
 const game = () => AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
 const sub = Host.onEvent('MAIN->CLIENT::game-log', (e) => {
   for (const line of e.lines) {
     const ev = parseLogLine(line, AppConfig().language, game())
     if (ev?.type !== 'area') continue
-    if (isHideoutArea(ev.code)) check()
-    else if (isMapArea(ev.code) && applied === 'show') hide()
+    inHideout = isHideoutArea(ev.code)
+    if (inHideout) check()
+    else {
+      pending = false
+      if (isMapArea(ev.code) && applied === 'show') hide()
+    }
   }
 })
 

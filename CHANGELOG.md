@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Fixed
+- Hideout card never showed: the first hideout visit after turning it on now shows a short card that says how many Sell and Shopping list items it watches (or that both lists are empty); it waits for poe.ninja prices if you arrive before they load; and the price it compares with stays put until a card shows, so a slow slide over several visits still counts (it resets after a week) (#611)
 - Report a bug, Suggest a feature and the tray's Report a problem now open a new issue on Deathloom/awakened-poe-trade, because POE-Builds/poe-builds is archived and takes no new issues (#610)
 
 ### Added
