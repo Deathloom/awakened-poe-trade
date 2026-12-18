@@ -30,7 +30,7 @@
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
-import { changesSince, compareVersions, isTestVersion, parseChangelog, renderMarkdown, type ChangelogVersion } from './changelog'
+import { changesSince, compareVersions, isTestVersion, leftOutSince, parseChangelog, renderMarkdown, type ChangelogVersion } from './changelog'
 import { whatsNewOpen, whatsNewRequested } from './whats-new-state'
 import PatchNotesLink from '../patch-notes/PatchNotesLink.vue'
 
@@ -66,7 +66,7 @@ function check () {
   const list = changesSince(seen, current.value)
   if (!list.length) { markSeen(); return }
   versions.value = list.slice(0, MAX)
-  hidden.value = Math.max(0, list.length - MAX)
+  hidden.value = Math.max(0, list.length - MAX) + leftOutSince(seen, current.value)
   shown.value = true
 }
 watch([() => props.active, current], check, { immediate: true })

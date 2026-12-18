@@ -89,10 +89,23 @@
       <div>
         <ui-toggle :modelValue="cards.death" @update:modelValue="v => setCard('death', v)">Death recap card</ui-toggle>
         <div class="setting-help">When your character dies: where, deaths this map and session, and the mods of the map you checked that were marked dangerous. Also on This session.</div>
+        <ui-toggle :modelValue="cards.hideout" @update:modelValue="v => setCard('hideout', v)">Hideout card</ui-toggle>
+        <div class="setting-help">When you enter your hideout: Sell list items whose poe.ninja price dropped 15% or more, and Shopping list items that got 15% cheaper. At most once every 30 minutes, only when something moved. Off unless you turn it on.</div>
       </div>
       <div>
         <ui-toggle :modelValue="cards.level" @update:modelValue="v => setCard('level', v)">Level-up card</ui-toggle>
         <div class="setting-help">When you level up and there is something to do (passive points left, a gem you can use now, a new levelling tree), for 15 seconds. Also on the Levelling tab.</div>
+      </div>
+      <!-- idea 30: how see-through each card is (saved with Save, like the rest of Settings) -->
+      <div>
+        <div class="mb-1">How see-through each card is</div>
+        <div v-for="c of CARD_TYPES" :key="c.type" class="flex items-center gap-2 text-sm">
+          <span class="w-40 text-gray-400">{{ c.label }}</span>
+          <input type="range" :min="CARD_OPACITY_MIN" max="100" step="5" :value="opacityOf(c.type)" class="flex-1" :aria-label="`${c.label}: how solid`"
+            @input="e => setOpacity(c.type, Number((e.target as HTMLInputElement).value))">
+          <span class="w-10 text-right">{{ opacityOf(c.type) }}%</span>
+        </div>
+        <div class="setting-help">100% is solid. Lower lets you see the game through the card. Press Save to keep it.</div>
       </div>
       <div class="setting-help mt-0">
         Other cards open with a key: the essence card with Scan, Tree over the game with its key (both in
@@ -129,6 +142,7 @@ import { capturePreset, applyPreset, readPresets, savePreset, sortForScreen, scr
 import UiToggle from '@/web/ui/UiToggle.vue'
 import GameTag from '@/web/ui/GameTag.vue'
 import SettingsCard from './SettingsCard.vue'
+import { CARD_OPACITY_MIN, cardOpacity } from '../overlay/card-stack'
 import SavedNow from './SavedNow.vue'
 import TestChip from './TestChip.vue'
 import { configProp } from './utils'
@@ -136,6 +150,7 @@ import { POE1_ONLY_PANELS } from '@ipc/game'
 import { settingsPageRequest } from '../help/help-nav'
 import { zoneCardOn, setZoneCardOn } from '../cheats/zone-sheet'
 import { deathRecapOn, setDeathRecapOn } from '../companion/death-recap'
+import { hideoutCardOn, setHideoutCardOn } from '../companion/hideout-news'
 import { levelPingOn, setLevelPingOn } from '../companion/level-ping'
 import { defaultHudConfig } from '@/web/Config'
 import { PANELS } from '@/web/desktop/panels'
@@ -161,14 +176,31 @@ export default defineComponent({
     const hidden = computed(() => PANELS.filter(p => POE1_ONLY_PANELS.has(p.key)).map(p => p.label))
     const pinned = computed(() => HUD_PANELS.filter(p => pob.value.hud[p.key] && !(poe2.value && POE1_ONLY_PANELS.has(p.key))))
     // the cards over the game: their own switches (this PC's storage, saved straight away)
-    const cards = ref({ zone: zoneCardOn(), death: deathRecapOn(), level: levelPingOn() })
-    function setCard (k: 'zone' | 'death' | 'level', on: boolean) {
+    const cards = ref({ zone: zoneCardOn(), death: deathRecapOn(), level: levelPingOn(), hideout: hideoutCardOn() })
+    function setCard (k: 'zone' | 'death' | 'level' | 'hideout', on: boolean) {
       if (k === 'zone') setZoneCardOn(on)
       else if (k === 'death') setDeathRecapOn(on)
+      else if (k === 'hideout') setHideoutCardOn(on)
       else setLevelPingOn(on)
       cards.value = { ...cards.value, [k]: on }
     }
+    // idea 30: per-card see-through
+    const CARD_TYPES = [
+      { type: 'conquerors-card', label: 'Conquerors card' },
+      { type: 'zone-sheet', label: 'Cheat sheet card' },
+      { type: 'death-recap', label: 'Death recap card' },
+      { type: 'hideout-news', label: 'Hideout card' },
+      { type: 'level-ping', label: 'Level-up card' }
+    ]
+    const opacityOf = (type: string) => Math.round(cardOpacity(props.config.cardOpacity?.[type]) * 100)
+    function setOpacity (type: string, pct: number) {
+      props.config.cardOpacity = { ...(props.config.cardOpacity ?? {}), [type]: Math.round(cardOpacity(pct) * 100) }
+    }
     return {
+      CARD_TYPES,
+      CARD_OPACITY_MIN,
+      opacityOf,
+      setOpacity,
       pob,
       poe2,
       panels,

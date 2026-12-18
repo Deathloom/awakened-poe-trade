@@ -3,21 +3,22 @@
     <div :class="$style.legacyMessage">
       {{ t(':legacy_bulk_xchg_msg') }}
     </div>
+    <price-headline :headline="headline" :game="1" :waiting="!result || !ready" />
     <!-- @TODO: fix "Matched" text jumping (min-height: 22px) -->
     <div class="mb-2 flex pl-2 justify-between items-baseline" style="min-height: 1.375rem;">
       <div class="flex items-center text-gray-500">
-        <span class="mr-1">{{ t(':matched') }}</span>
+        <span class="mr-1" title="How many sellers take each currency for this item. Click one to list those sellers.">Sellers who take</span>
         <span v-if="!result" class="text-gray-600">...</span>
         <div v-else class="flex items-center">
           <button class="btn flex items-center mr-1" :style="{ background: selectedCurr !== 'xchgChaos' ? 'transparent' : undefined }"
-            @click="selectedCurr = 'xchgChaos'">
+            @click="selectedCurr = 'xchgChaos'" :title="sellerTitle('xchgChaos')">
             <img :src="$cur('chaos')" :class="$style.currencyIcon">
-            <span>{{ result.xchgChaos.listed.value?.total ?? '?' }}</span>
+            <span>{{ sellerCount('xchgChaos') }}</span>
           </button>
           <button class="btn flex items-center mr-1" :style="{ background: selectedCurr !== 'xchgStable' ? 'transparent' : undefined }"
-            @click="selectedCurr = 'xchgStable'">
+            @click="selectedCurr = 'xchgStable'" :title="sellerTitle('xchgStable')">
             <img :src="$cur('divine')" :class="$style.currencyIcon">
-            <span>{{ result.xchgStable.listed.value?.total ?? '?' }}</span>
+            <span>{{ sellerCount('xchgStable') }}</span>
           </button>
           <span class="ml-1"><online-filter :filters="filters" api="bulk" /></span>
         </div>
@@ -30,16 +31,16 @@
         <thead>
           <tr class="text-left">
             <th :class="$style.tableHeading">
-              <div class="px-2">{{ t(':price') }}</div>
+              <div class="px-2" :title="`Price of one item, in ${currWord}`">{{ currWord }} each</div>
             </th>
             <th :class="$style.tableHeading">
-              <div class="pl-1 pr-2 flex text-xs" style="line-height: 1.3125rem;"><span class="w-8 inline-block text-right -ml-px mr-px">{{ (selectedCurr === 'xchgChaos') ? 'chaos' : 'div' }}</span><span>{{ '\u2009' }}/{{ '\u2009' }}</span><span class="w-8 inline-block">{{ t(':bulk') }}</span></div>
+              <div class="pl-1 pr-2 flex text-xs" style="line-height: 1.3125rem;" :title="`The seller's trade: you pay this much ${currWord} for this many items`"><span class="w-8 inline-block text-right -ml-px mr-px">{{ currWord }}</span><span>{{ '\u2009' }}/{{ '\u2009' }}</span><span class="w-8 inline-block">items</span></div>
             </th>
             <th :class="$style.tableHeading">
               <div class="px-1">{{ t(':stock') }}</div>
             </th>
             <th :class="$style.tableHeading">
-              <div class="px-1">{{ t(':fulfill') }}</div>
+              <div class="px-1" title="How many times you can make this trade with the seller's stock">Can buy</div>
             </th>
             <th :class="[$style.tableHeading, { 'w-full': !showSeller }]">
               <div class="pr-2 pl-4">
@@ -111,6 +112,11 @@ import { PriceCheckWidget } from '@/web/overlay/interfaces'
 import { artificialSlowdown } from './artificial-slowdown'
 import OnlineFilter from './OnlineFilter.vue'
 import TradeLinks from './TradeLinks.vue'
+import PriceHeadline from './PriceHeadline.vue'
+import { bulkHeadline, currencyWord } from './price-headline'
+
+type Curr = 'xchgChaos' | 'xchgStable'
+const CURR_ID: Record<Curr, string> = { xchgChaos: 'chaos', xchgStable: 'divine' }
 
 const slowdown = artificialSlowdown(900)
 
@@ -178,7 +184,8 @@ function useBulkApi () {
               ? result.value!.xchgChaos.listed.value!
               : result.value!.xchgStable.listed.value!
             // fix best guess we did while making optimistic search
-            otherHave.total -= _result.value.total
+            // Deathloom fork: never below zero
+            otherHave.total = Math.max(0, otherHave.total - _result.value.total)
           } catch (err) {
             error.value = (err as Error).message
           }
@@ -263,7 +270,7 @@ function useMarketRatioFinder () {
 }
 
 export default defineComponent({
-  components: { OnlineFilter, TradeLinks, UiErrorBox },
+  components: { OnlineFilter, TradeLinks, UiErrorBox, PriceHeadline },
   emits: ['reset'],
   props: {
     filters: {
@@ -282,7 +289,7 @@ export default defineComponent({
 
     const showBrowser = inject<(url: string) => void>('builtin-browser')!
 
-    const selectedCurr = shallowRef<'xchgChaos' | 'xchgStable'>('xchgChaos')
+    const selectedCurr = shallowRef<Curr>('xchgChaos')
 
     watch(() => props.item, (item) => {
       slowdown.reset(item)
@@ -322,12 +329,36 @@ export default defineComponent({
 
     const { t } = useI18nNs('trade_result')
 
+    // Deathloom fork (17 Dec 2026): plain price line and clear labels
+    const currWord = computed(() => currencyWord(CURR_ID[selectedCurr.value]))
+    const headline = computed(() => (result.value && slowdown.isReady.value)
+      ? bulkHeadline(result.value[selectedCurr.value].listedLazy.value, CURR_ID[selectedCurr.value])
+      : null)
+    function sellerCount (c: Curr): string {
+      const r = result.value?.[c].listed.value
+      if (!r) return '?'
+      const n = Math.max(0, r.total)
+      return r.approx ? `~${n}` : String(n)
+    }
+    function sellerTitle (c: Curr): string {
+      const r = result.value?.[c].listed.value
+      const word = currencyWord(CURR_ID[c])
+      if (!r) return `Sellers who take ${word}: click to load them`
+      const n = Math.max(0, r.total)
+      return `${n} seller${n === 1 ? '' : 's'} take ${word} for this item${r.approx ? ' (a rough count: the trade site only sends the first 100)' : ''}. Click to list them.`
+    }
+
     return {
       t,
       error,
       result,
       selectedResults,
       selectedCurr,
+      currWord,
+      headline,
+      ready: computed(() => slowdown.isReady.value),
+      sellerCount,
+      sellerTitle,
       execSearch: () => {
         search(props.item, props.filters)
         findMarketRatio(props.item, props.filters)

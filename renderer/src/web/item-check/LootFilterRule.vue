@@ -59,6 +59,8 @@
             <button class="btn" title="Hide it (Alt still shows it)" @click="hide"><i class="fas fa-eye-slash mr-1" />Hide</button>
             <button v-if="hit?.vis === 'Hide'" class="btn" title="Show it with the plain look" @click="showPlain"><i class="fas fa-eye mr-1" />Show</button>
           </div>
+          <!-- backlog idea 18: what Hide would also do to your recent items -->
+          <div v-if="hidePreview" class="px-2 pb-1 text-yellow-300 text-xs">Hide: {{ hidePreview }}</div>
           <div class="px-2 pb-1">
             <div class="text-gray-400 mb-0.5">{{ tiers.length ? `Move to another ${hit?.type} tier` : 'Give it a look' }}</div>
             <div class="flex flex-wrap gap-1">
@@ -91,6 +93,7 @@
             placeholder="SetFontSize 40&#10;SetTextColor 255 255 255 255&#10;MinimapIcon 1 Yellow Circle" />
           <div v-if="ruleLines.bad.length" class="text-red-400 text-xs">Not a style line (left out): {{ ruleLines.bad.slice(0, 3).join(' · ') }}</div>
           <div class="text-gray-500 text-xs">One style line each: SetFontSize, SetTextColor / SetBorderColor / SetBackgroundColor (r g b a), PlayEffect, MinimapIcon, PlayAlertSound, CustomAlertSound, drop sound on/off. Conditions stay as they are.</div>
+          <div class="text-xs mt-1" :class="rulePreview ? 'text-yellow-300' : 'text-gray-500'">{{ rulePreview || (recentItems.length ? `None of your ${recentItems.length} recent items would change from Show to Hide or back.` : 'Items you look at with this key are kept here, so the next change can say which of them it affects.') }}</div>
           <button class="btn mt-1" :disabled="ruleLines.good.length > 14" @click="saveRule"><i class="fas fa-check mr-1" />Save rule</button>
         </details>
         <div v-if="missing.length" class="px-2 py-1 text-yellow-300 text-xs">
@@ -125,12 +128,13 @@ import { AppConfig } from '@/web/Config'
 import { addonBlocks } from '@ipc/loot-filter'
 import {
   applyRuleEditsToBlocks, editBlocks, editTarget, isSafeActionLine, lookOf, matchItem, missingRuleEdits, parseFilter, sameTypeTiers, PRESET_LOOKS,
-  type FilterBlock, type FilterCond, type FilterLook
+  type FilterBlock, type FilterCond, type FilterLook, type LfEdit
 } from '@ipc/loot-filter-edit'
 import { lfCheap, lfEdits, lfLastWants, lfSettings, lfStatus, addLfEdit, removeLfEdit, undoLfEdit, forgetCheap } from '../market-history/loot-filter-store'
 import { priceText } from '../price-check/instant-card/instant-card'
 import { IS_OTHER_DEVICE } from '../market-history/price-alerts-store'
 import { filterBase, filterRarity, filterState, itemFacts, lastAreaLevel, loadFilter, rarityMatters } from './loot-filter-facts'
+import { loadRecent, previewChange, previewText, rememberItem, saveRecent, type RecentItem } from './filter-preview'
 
 const props = defineProps<{ item: ParsedItem }>()
 
@@ -151,13 +155,30 @@ watch(source, (s) => { if (s && !otherDevice) loadFilter(s) })
 const fileBlocks = computed(() => applyRuleEditsToBlocks(state.value.blocks, edits.value))
 const missing = computed(() => state.value.blocks.length ? missingRuleEdits(state.value.blocks, edits.value) : [])
 // Orbhoarder's blocks at the top of the add-on (edits, Shopping list), then his filter
-const blocks = computed<FilterBlock[]>(() => {
+function blocksFor (list: LfEdit[]): FilterBlock[] {
   const game = AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
   const head = addonBlocks(lfLastWants.value?.wants ?? { bases: [], uniqueBases: [], gems: [] },
-    { source: source.value, game, edits: editBlocks(edits.value) })
-  return [...parseFilter(head, 'orbhoarder'), ...fileBlocks.value]
-})
+    { source: source.value, game, edits: editBlocks(list) })
+  return [...parseFilter(head, 'orbhoarder'), ...applyRuleEditsToBlocks(state.value.blocks, list)]
+}
+const blocks = computed<FilterBlock[]>(() => blocksFor(edits.value))
 const facts = computed(() => itemFacts(props.item, typeof areaLevel.value === 'number' ? areaLevel.value : null))
+
+// backlog idea 18: items looked at with this key (newest 30, per game), and what a
+// change would do to them before it's made
+const recentItems = ref<RecentItem[]>(loadRecent())
+const thisItem = computed<RecentItem>(() => ({ label: `${props.item.info.name}${facts.value.rarity ? ` (${facts.value.rarity})` : ''}`.slice(0, 80), facts: facts.value, at: Date.now() }))
+watch(() => props.item, () => {
+  recentItems.value = rememberItem(loadRecent(), thisItem.value)
+  saveRecent(recentItems.value)
+}, { immediate: true })
+function withEdit (e: Omit<LfEdit, 'id' | 'at'>): LfEdit[] {
+  return [...edits.value, { ...e, id: 'preview', at: '' }]
+}
+function previewOf (e: Omit<LfEdit, 'id' | 'at'>): string {
+  if (!state.value.blocks.length && !recentItems.value.length) return ''
+  return previewText(previewChange(blocks.value, blocksFor(withEdit(e)), recentItems.value, thisItem.value))
+}
 const match = computed(() => matchItem(blocks.value, facts.value))
 const hit = computed(() => match.value.hit === null ? null : blocks.value[match.value.hit])
 const look = computed<FilterLook>(() => lookOf([...match.value.styled.flatMap(i => blocks.value[i].actions), ...(hit.value?.actions ?? [])]))
@@ -191,6 +212,12 @@ function startRuleEdit (e: Event) {
   ruleText.value = hit.value.actions.join('\n')
 }
 watch(hit, (h) => { if (h) { ruleShow.value = h.vis !== 'Hide'; ruleText.value = h.actions.join('\n') } })
+const hidePreview = computed(() => editable.value ? previewOf({ ...target.value, show: false, style: ['DisableDropSound'], label: 'Hide' }) : '')
+const rulePreview = computed(() => {
+  const h = hit.value
+  if (!h || h.origin !== 'filter') return ''
+  return previewOf({ base: '', rule: { line: h.line, hash: h.hash }, show: ruleShow.value, style: ruleLines.value.good.slice(0, 14), label: 'preview' })
+})
 function saveRule () {
   const h = hit.value
   if (!h || h.origin !== 'filter') return

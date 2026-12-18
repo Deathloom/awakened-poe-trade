@@ -383,6 +383,21 @@ export const CONQUERORS_CARD_SPEC = {
   })
 } satisfies WidgetSpec
 
+// companion/WidgetHideoutNews.vue (idea 14)
+export const HIDEOUT_NEWS_SPEC = {
+  type: 'hideout-news',
+  instances: 'single',
+  initInstance: (): WidgetT & { anchor: Anchor } => ({
+    wmId: 0,
+    wmType: 'hideout-news',
+    wmTitle: '{icon=fa-home}',
+    wmWants: 'hide',
+    wmZorder: null,
+    wmFlags: ['menu::skip'],
+    anchor: { pos: 'tc', x: 50, y: 22 }
+  })
+} satisfies WidgetSpec
+
 // companion/WidgetDeathRecap.vue
 export const DEATH_RECAP_SPEC = {
   type: 'death-recap',
@@ -487,6 +502,7 @@ export const WIDGET_SPECS: readonly WidgetSpec[] = [
   TREE_OVERLAY_SPEC,
   ESSENCE_SCAN_SPEC,
   CONQUERORS_CARD_SPEC,
+  HIDEOUT_NEWS_SPEC,
   ...panelWidgetSpecs()
 ]
 

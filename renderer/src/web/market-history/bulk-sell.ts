@@ -105,3 +105,44 @@ export function wtsLine (rows: Array<{ label: string, qty: number, each: number 
     .map(r => `${r.qty}x ${r.label} at ${bulkRatio(r.each!, divine, core)}, ${bulkTotal(r.each! * r.qty, divine, core)} for all`)
   return parts.length ? `WTS ${parts.join(' | ')}` : ''
 }
+
+// Deathloom fork (idea 19, 17 Dec 2026): paste a list of stacks, one per line,
+// like "20x Chaos Orb", "Divine Orb x3", "Exalted Orb: 40", "Orb of Alchemy 15"
+// or just a name (counts as 1). Returns names with counts, merged when a name
+// repeats. Matching names to poe.ninja listings is matchPasted below.
+export interface PastedLine { name: string, qty: number }
+export function parsePastedList (text: string, max = MAX_BULK): PastedLine[] {
+  const out = new Map<string, PastedLine>()
+  for (const raw of text.split(/\r?\n/)) {
+    let line = raw.replace(/^[\s\-*•]+/, '').trim()
+    if (!line) continue
+    let qty = 1
+    const lead = /^(\d[\d,. ]*)\s*[x×]?\s+(.+)$/i.exec(line)
+    const trail = /^(.+?)\s*(?:[x×:=\t]\s*|\s)(\d[\d,]*)\s*[x×]?$/i.exec(line)
+    if (lead) { qty = Number(lead[1].replace(/[^\d]/g, '')); line = lead[2] } else if (trail) { qty = Number(trail[2].replace(/[^\d]/g, '')); line = trail[1] }
+    const name = line.replace(/[:=\t]+$/, '').trim()
+    if (!name || !Number.isFinite(qty) || qty < 1) continue
+    const key = name.toLowerCase()
+    const had = out.get(key)
+    if (had) had.qty += qty
+    else out.set(key, { name, qty: Math.round(qty) })
+    if (out.size >= max) break
+  }
+  return [...out.values()]
+}
+
+// Finds each pasted name among the listings: exact name first (any case), then
+// a listing whose name starts with it. Unmatched names come back in `missed`.
+export function matchPasted<T extends { name: string }> (lines: PastedLine[], listings: T[]): { found: Array<{ line: PastedLine, listing: T }>, missed: string[] } {
+  const byName = new Map<string, T>()
+  for (const l of listings) { const k = l.name.toLowerCase(); if (!byName.has(k)) byName.set(k, l) }
+  const found: Array<{ line: PastedLine, listing: T }> = []
+  const missed: string[] = []
+  for (const line of lines) {
+    const q = line.name.toLowerCase()
+    const listing = byName.get(q) ?? (q.length >= 4 ? listings.find(l => l.name.toLowerCase().startsWith(q)) : undefined)
+    if (listing) found.push({ line, listing })
+    else missed.push(line.name)
+  }
+  return { found, missed }
+}

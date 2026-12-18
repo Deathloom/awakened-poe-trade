@@ -27,6 +27,9 @@ const MODULES = {
   'ninja-poe2-lists': 'renderer/src/poe2/web/background/ninja-poe2-lists.ts',
   'trade-cache': 'renderer/src/web/price-check/trade/Cache.ts',
   'listing-quality': 'renderer/src/web/price-check/trade/listing-quality.ts',
+  'price-headline': 'renderer/src/web/price-check/trade/price-headline.ts',
+  'card-stack': 'renderer/src/web/overlay/card-stack.ts',
+  'new-features': 'renderer/src/web/desktop/new-features.ts',
   'claude-link': 'renderer/src/web/price-check/claude-link/claude-link.ts',
   'respec': 'renderer/src/web/pob/respec.ts',
   'best-mods': 'renderer/src/web/pob/best-mods.ts',
@@ -65,11 +68,16 @@ const MODULES = {
   'game-storage': 'renderer/src/web/game-storage.ts',
   'profit-tabs': 'renderer/src/web/money/profit-tabs.ts',
   'settings-search': 'renderer/src/web/settings/settings-search.ts',
+  'settings-changed': 'renderer/src/web/settings/settings-changed.ts',
+  numbers: 'renderer/src/web/format/numbers.ts',
+  glossary: 'renderer/src/web/glossary/glossary.ts',
   credits: 'renderer/src/web/settings/credits.ts',
   'layout-presets': 'renderer/src/web/settings/layout-presets.ts',
   modules: 'renderer/src/web/settings/modules.ts',
   'friends-feed': 'renderer/src/web/trade-board/friends-feed.ts',
   'sold-history': 'renderer/src/web/companion/sold-history.ts',
+  'offer-value': 'renderer/src/web/companion/offer-value.ts',
+  'session-goal': 'renderer/src/web/companion/session-goal.ts',
   'group-share': 'renderer/src/web/trade-board/group-share.ts',
   'goal-board': 'renderer/src/web/trade-board/goal-board.ts',
   'build-sites': 'renderer/src/web/help/build-sites.ts',
@@ -92,6 +100,7 @@ const MODULES = {
   'game-key-use': 'renderer/src/web/settings/game-key-use.ts',
   'craft-sim': 'renderer/src/web/craft/craft-sim.ts',
   changelog: 'renderer/src/web/whats-new/changelog.ts',
+  'startup-timing': 'renderer/src/web/startup/startup-timing.ts',
   'campaign-route': 'renderer/src/web/companion/campaign-route.ts',
   'bench-recipes': 'renderer/src/web/companion/bench-recipes.ts',
   'taken-paths': 'renderer/src/web/pob/taken-paths.ts',
@@ -144,6 +153,8 @@ const MODULES = {
   'conquerors-refresh': 'main/src/conquerors-refresh.ts',
   'conquerors-guides': 'renderer/src/web/cheats/conquerors-guides.ts',
   'conquerors-advisor': 'renderer/src/web/cheats/conquerors-advisor.ts',
+  'conquerors-battles': 'renderer/src/web/cheats/conquerors-battles.ts',
+  'zone-deaths': 'renderer/src/web/companion/zone-deaths.ts',
   'game-log': 'renderer/src/web/companion/game-log.ts',
   'trade-links': 'renderer/src/web/desktop/trade-links.ts',
   'trade-saved': 'renderer/src/web/desktop/trade-saved.ts',
@@ -194,6 +205,12 @@ const MODULES = {
   'font-gems': 'renderer/src/web/price-check/related-items/font-gems.ts',
   'essence-scan': 'renderer/src/web/essence-scan/essence-scan.ts',
   'death-recap': 'renderer/src/web/companion/death-recap.ts',
+  'deadly-mods': 'renderer/src/web/companion/deadly-mods.ts',
+  'swap-loop': 'renderer/src/web/market-history/swap-loop.ts',
+  'hideout-news': 'renderer/src/web/companion/hideout-news.ts',
+  'menu-pins': 'renderer/src/web/overlay/menu-pins.ts',
+  'storage-usage': 'renderer/src/web/settings/storage-usage.ts',
+  'filter-preview': 'renderer/src/web/item-check/filter-preview.ts',
   'death-fixes': 'renderer/src/web/companion/death-fixes.ts',
   'level-ping': 'renderer/src/web/companion/level-ping.ts',
   'act-gaps': 'renderer/src/web/companion/act-gaps.ts',
@@ -253,6 +270,67 @@ for (const [name, file] of Object.entries(MODULES)) {
     plugins: [stubs],
     tsconfigRaw: { compilerOptions: { paths: { '@ipc/*': ['../ipc/*'] } } },
     alias: { '@ipc': join(root, 'ipc') }
+  })
+}
+
+// Deathloom fork (backlog idea 46): panel render tests. .vue files are compiled with
+// the renderer's own @vue/compiler-sfc; '@/...' resolves into renderer/src, and the
+// app config and IPC are stubbed as for the parser below.
+{
+  const { createRequire } = await import('node:module')
+  const { readFileSync } = await import('node:fs')
+  const sfc = createRequire(join(root, 'renderer/package.json'))('@vue/compiler-sfc')
+  const rdir = join(root, 'renderer')
+  let n = 0
+  await build({
+    entryPoints: [join(here, 'fixtures/panels/entry.ts')],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    outfile: join(out, 'panels.mjs'),
+    logLevel: 'error',
+    nodePaths: [join(rdir, 'node_modules')],
+    define: { 'import.meta.env.BASE_URL': '"/"', 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true', __VUE_OPTIONS_API__: 'true', __VUE_PROD_DEVTOOLS__: 'false', __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false' },
+    alias: { '@ipc': join(root, 'ipc') },
+    plugins: [{
+      name: 'panels',
+      setup (b) {
+        b.onResolve({ filter: /^@\/web\/Config$/ }, () => ({ path: 'config', namespace: 'panel-stub' }))
+        b.onResolve({ filter: /^@\/web\/background\/IPC$/ }, () => ({ path: 'ipc', namespace: 'panel-stub' }))
+        b.onResolve({ filter: /^@\/web\/i18n$/ }, () => ({ path: 'i18n', namespace: 'panel-stub' }))
+        b.onLoad({ filter: /.*/, namespace: 'panel-stub' }, (a) => ({
+          contents: {
+            config: 'const cfg = { game: "poe2", language: "en", widgets: [] }\nexport const AppConfig = (type) => type ? cfg.widgets.find(w => w.wmType === type) : cfg\nexport const pushHostConfig = () => {}\nexport const poeWebApi = () => "www.pathofexile.com"',
+            ipc: 'export const Host = { onEvent: () => ({ abort () {} }), sendEvent () {} }; export const MainProcess = Host',
+            i18n: 'export const useI18n = () => ({ t: (k) => k }); export const useI18nNs = () => ({ t: (k) => k })'
+          }[a.path],
+          loader: 'js',
+          resolveDir: join(rdir, 'src')
+        }))
+        b.onResolve({ filter: /^@\// }, (a) => b.resolve('./' + a.path.slice(2), { kind: a.kind, resolveDir: join(rdir, 'src') }))
+        b.onLoad({ filter: /\.vue$/ }, (a) => {
+          const { descriptor, errors } = sfc.parse(readFileSync(a.path, 'utf8'), { filename: a.path })
+          if (errors.length) throw errors[0]
+          const id = `p${n++}`
+          let code
+          if (descriptor.scriptSetup || descriptor.script) {
+            const s = sfc.compileScript(descriptor, { id, inlineTemplate: Boolean(descriptor.scriptSetup), isProd: true })
+            code = s.content
+            if (!descriptor.scriptSetup && descriptor.template) {
+              code = code.replace(/export default/, 'const __sfc =') +
+                '\n' + sfc.compileTemplate({ id, source: descriptor.template.content, filename: a.path }).code.replace('export function render', 'function render') +
+                '\n__sfc.render = render\nexport default __sfc'
+            }
+          } else {
+            code = sfc.compileTemplate({ id, source: descriptor.template.content, filename: a.path }).code.replace('export function render', 'function render') +
+              '\nexport default { render }'
+          }
+          return { contents: code, loader: 'ts', resolveDir: dirname(a.path) }
+        })
+        b.onResolve({ filter: /\.(css|postcss|png|svg|webp)(\?.*)?$/ }, (a) => ({ path: a.path, namespace: 'panel-asset' }))
+        b.onLoad({ filter: /.*/, namespace: 'panel-asset' }, () => ({ contents: 'export default ""', loader: 'js' }))
+      }
+    }]
   })
 }
 

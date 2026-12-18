@@ -12,6 +12,9 @@ import { applySessionLines, loadPlaySession, savePlaySession } from './play-sess
 import { afterReady } from './lazy-data'
 import { loadPaceStore, savePaceStore, syncRuns } from './pace-log'
 import { labOnArea, labOnIzaro, labOnTrialDone, isIzaroDefeat, type LabProgress } from './lab-helper'
+import { applyBattleLines, loadBattles, saveBattles } from '../cheats/conquerors-battles'
+import { loadState } from '../cheats/conquerors'
+import { applyZoneLines, loadZoneDeaths, saveZoneDeaths } from './zone-deaths'
 import { STEPS, loadRoute, loadCampaignStep, actFromAreaCode, findStep, onlyActive, isEndgameArea } from './campaign-route'
 
 export interface CharLevel { name: string, cls: string, level: number, at: number }
@@ -373,6 +376,12 @@ export function startLevelRecorder () {
     const levels = v ?? loadCharLevels()
     const play = applySessionLines(loadPlaySession(), e.lines, AppConfig().language, currentChar(levels)?.name ?? '')
     if (play) savePlaySession(play)
+    // where you die, per league (backlog items 16 and 20)
+    const zones = applyZoneLines(loadZoneDeaths(), e.lines, AppConfig().language, currentChar(levels)?.name ?? '', AppConfig().leagueId ?? '')
+    if (zones) saveZoneDeaths(zones)
+    // PoE2 Conquerors battles (backlog item 1)
+    const battles = applyBattleLines(loadBattles(), e.lines, AppConfig().language, Date.now(), loadState().faction)
+    if (battles) saveBattles(battles)
   }
   const record = afterReady(loadRoute(), recordNow)
   Host.onEvent('MAIN->CLIENT::game-log', record)

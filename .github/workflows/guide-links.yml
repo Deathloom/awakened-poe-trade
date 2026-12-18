@@ -1,0 +1,57 @@
+# Deathloom fork (17 Dec 2026, backlog item 45): weekly check that every guide
+# link in the Strategy advisor and the Conquerors guides and Advisor still loads
+# (tools/check-guide-links.mjs). A broken link doesn't fail the run (no failure
+# emails): it opens one issue, "Guide links that no longer load", and keeps it up
+# to date; the issue is closed by the next run that finds none. Sites that turn
+# scripts away are listed in the run summary only. No third-party code runs.
+name: Guide links
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'   # Mondays 06:17 SAST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guide-links
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        ref: dev
+        persist-credentials: false
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      with:
+        node-version: 22
+    - name: Check the links
+      id: check
+      run: |
+        node tools/check-guide-links.mjs --out "$RUNNER_TEMP/links.md"
+        cat "$RUNNER_TEMP/links.md" >> "$GITHUB_STEP_SUMMARY"
+    - name: Open, update or close the issue
+      env:
+        GH_TOKEN: ${{ github.token }}
+        BROKEN: ${{ steps.check.outputs.broken }}
+        REPO: ${{ github.repository }}
+      run: |
+        TITLE='Guide links that no longer load'
+        NUM=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$TITLE\" and .pull_request == null) | .number" | head -1)
+        if [ "${BROKEN:-0}" -gt 0 ]; then
+          printf '%s\n\nFound by the weekly Guide links run: %s/%s/actions/runs/%s\n' "$(cat "$RUNNER_TEMP/links.md")" "$GITHUB_SERVER_URL" "$REPO" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/body.md"
+          if [ -n "$NUM" ]; then
+            gh api -X PATCH "repos/$REPO/issues/$NUM" -F "body=@$RUNNER_TEMP/body.md" > /dev/null
+          else
+            gh api "repos/$REPO/issues" -f "title=$TITLE" -F "body=@$RUNNER_TEMP/body.md" > /dev/null
+          fi
+        elif [ -n "$NUM" ]; then
+          gh api -X PATCH "repos/$REPO/issues/$NUM" -f state=closed -f state_reason=completed > /dev/null
+        fi

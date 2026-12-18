@@ -9,7 +9,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export function makeIndexFiles () {
   // Deathloom fork: PoE2 data (from Exiled Exchange 2) lives in data/poe2/<lang>
-  const LANGUAGES = ['en', 'ru', 'cmn-Hant', 'ko', 'poe2/en']
+  // backlog idea 7 (17 Dec 2026): PoE2 in Korean, Russian and Chinese too
+  const LANGUAGES = ['en', 'ru', 'cmn-Hant', 'ko', 'poe2/en', 'poe2/ru', 'poe2/cmn-Hant', 'poe2/ko']
 
   for (const lang of LANGUAGES) {
     const lineStarts = {

@@ -119,11 +119,12 @@ jobs:
         SHA: ${{ steps.v.outputs.sha }}
         CHANNEL: ${{ inputs.channel }}
       run: |
+        source .github/scripts/retry.sh 2>/dev/null || retry () { "$@"; } # older commits have no retry helper
         if [[ "$CHANNEL" == "testing" ]]; then
           notes="Orbhoarder $V: test release (built from ${SHA::7}). Only copies with Updates = Testing install it."
-          gh release create "v$V" --draft --prerelease --title "$V (test)" --target "$SHA" --notes "$notes"
+          retry gh release create "v$V" --draft --prerelease --title "$V (test)" --target "$SHA" --notes "$notes"
         else
-          gh release create "v$V" --draft --title "$V" --target "$SHA" --notes "Orbhoarder $V (built from ${SHA::7})"
+          retry gh release create "v$V" --draft --title "$V" --target "$SHA" --notes "Orbhoarder $V (built from ${SHA::7})"
         fi
     - run: npm ci
       working-directory: ./renderer
@@ -153,7 +154,8 @@ jobs:
       run: |
         test -f main/dist/latest.yml || { echo "latest.yml not built"; exit 1; }
         if [[ ! -f main/dist/beta.yml ]]; then cp main/dist/latest.yml main/dist/beta.yml; fi
-        gh release upload "v$V" main/dist/beta.yml --clobber
+        source .github/scripts/retry.sh 2>/dev/null || retry () { "$@"; } # older commits have no retry helper
+        retry gh release upload "v$V" main/dist/beta.yml --clobber
     # Deathloom fork (hardening 13 Dec 2026): the app installs an update only with this
     # signature once its public key is set (main/src/update-signature.ts). The key is the
     # environment secret UPDATE_SIGNING_KEY (Ed25519 PEM) of the "release" environment.
@@ -174,7 +176,8 @@ jobs:
           echo "UPDATE_SIGNING_KEY not set, but the app checks signatures: not publishing"; exit 1
         fi
         node tools/sign-update.mjs "$exe" "$V"
-        gh release upload "v$V" "$exe.sig" --clobber
+        source .github/scripts/retry.sh 2>/dev/null || retry () { "$@"; } # older commits have no retry helper
+        retry gh release upload "v$V" "$exe.sig" --clobber
     - name: Publish release
       if: ${{ !inputs.test_build }}
       shell: bash
@@ -183,7 +186,8 @@ jobs:
         V: ${{ steps.v.outputs.full }}
         CHANNEL: ${{ inputs.channel }}
       run: |
-        gh release view "v$V" --json assets --jq '.assets[].name' | tee assets.txt
+        source .github/scripts/retry.sh 2>/dev/null || retry () { "$@"; } # older commits have no retry helper
+        retry gh release view "v$V" --json assets --jq '.assets[].name' | tee assets.txt
         grep -q '^beta.yml$' assets.txt || { echo "beta.yml missing - not publishing"; exit 1; }
         grep -q 'Setup.*\.exe$' assets.txt || { echo "installer missing - not publishing"; exit 1; }
         if ! grep -q "UPDATE_PUBLIC_KEY = ''" main/src/update-signature.ts; then
@@ -191,10 +195,10 @@ jobs:
         fi
         if [[ "$CHANNEL" == "testing" ]]; then
           # a pre-release, never "Latest": stable copies don't see it
-          gh release edit "v$V" --draft=false --prerelease --latest=false
+          retry gh release edit "v$V" --draft=false --prerelease --latest=false
         else
           grep -q '^latest.yml$' assets.txt || { echo "latest.yml missing - not publishing"; exit 1; }
-          gh release edit "v$V" --draft=false --latest
+          retry gh release edit "v$V" --draft=false --latest
         fi
     # Signed record (Sigstore) that this installer was built by this workflow from
     # this repo and commit. Check a download with:

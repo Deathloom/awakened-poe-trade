@@ -12,6 +12,7 @@ import { startBoardPing } from './web/trade-board/board'
 import { startGroupSharePublisher } from './web/trade-board/group-share-store'
 import { urlWithoutKey } from './web/strip-key'
 import { iconUrl, currencyIcon, installIconFallback } from './web/ui/icons'
+import { recordStartup } from './web/startup/startup-timing'
 
 ;(async function () {
   // the phone link's ?key=… was turned into a cookie by the server: drop it from the address
@@ -49,6 +50,8 @@ import { iconUrl, currencyIcon, installIconFallback } from './web/ui/icons'
   // Deathloom fork: the overlay window runs as long as Orbhoarder does; it
   // records character levels from Client.txt for the levelling planner
   if (where === 'overlay') {
+    // idea 42: time from the window opening to ready for a price check
+    recordStartup(performance.now())
     startLevelRecorder()
     // and checks GGG's forum for new patch notes (one window only)
     startPatchNotesWatch()

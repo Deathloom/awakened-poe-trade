@@ -20,7 +20,7 @@
         </template>
         <template v-if="item.dustEquivalent && !poe2">
           <div>{{ t('item.disenchanting') }}</div>
-          <div class="flex gap-1 items-center">{{ item.dustEquivalent.toLocaleString() }} <img src="/icons/dust.svg" class="w-5" /></div>
+          <div class="flex gap-1 items-center">{{ wholeNumber(item.dustEquivalent) }} <img src="/icons/dust.svg" class="w-5" /></div>
         </template>
       </div>
     </div>
@@ -28,6 +28,7 @@
 </template>
 
 <script setup lang="ts">
+import { wholeNumber } from '@/web/format/numbers'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ParsedItem } from '@/parser'

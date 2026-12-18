@@ -74,6 +74,8 @@ jobs:
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
+        # idea 44: shape check of every data file before anything is committed
+        node tools/check-data.mjs
         git add -A renderer/public/data
         if git diff --cached --quiet; then
           echo "Data is current (atlas $ATLAS_TAG, Exile Leveling $EL_SHA)."

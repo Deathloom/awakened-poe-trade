@@ -1,0 +1,103 @@
+// Deathloom fork (17 Dec 2026): one plain line at the top of every price check
+// that says what the item is worth, PoE1 and PoE2, bulk and normal listings.
+// Pure functions, no Vue, no imports, so tests/run.mjs can check them alone.
+import { wholeNumber } from '../../format/numbers'
+
+export interface Headline {
+  /** "About 1 chaos each" */
+  text: string
+  /** How the figure was worked out, for the line under it and its tooltip. */
+  detail: string
+  /** Currency id for the icon: chaos, exalted or divine. */
+  currency: string
+}
+
+const WORDS: Record<string, string> = {
+  chaos: 'chaos',
+  c: 'chaos',
+  exalted: 'exalted',
+  ex: 'exalted',
+  exalt: 'exalted',
+  divine: 'divine',
+  div: 'divine'
+}
+
+/** Currency named in words: "chaos", "exalted", "divine". */
+export function currencyWord (id: string): string {
+  return WORDS[id] ?? id
+}
+
+/** 1240 -> "1,240", 12.4 -> "12", 1.25 -> "1.3", 0.0417 -> "0.042". */
+export function fmtAmount (n: number): string {
+  if (!(n > 0)) return '0'
+  if (n >= 10) return wholeNumber(n)
+  if (n >= 1) return String(Math.round(n * 10) / 10)
+  return String(Number(n.toPrecision(2)))
+}
+
+function median (values: number[]): number {
+  const s = [...values].sort((a, b) => a - b)
+  const m = Math.floor(s.length / 2)
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+}
+
+export interface BulkOffer {
+  exchangeAmount: number
+  itemAmount: number
+  isMine?: boolean
+}
+
+/** How many of the cheapest sellers the bulk figure is taken from. */
+export const BULK_TAKE = 5
+
+/**
+ * Bulk exchange: the middle price of the cheapest few sellers (your own
+ * listings left out), in the currency the table shows.
+ */
+export function bulkHeadline (offers: ReadonlyArray<BulkOffer | undefined>, currency: string): Headline | null {
+  const each = offers
+    .filter((o): o is BulkOffer => o != null && !o.isMine && o.exchangeAmount > 0 && o.itemAmount > 0)
+    .map(o => o.exchangeAmount / o.itemAmount)
+    .sort((a, b) => a - b)
+    .slice(0, BULK_TAKE)
+  if (!each.length) return null
+  const word = currencyWord(currency)
+  const mid = median(each)
+  let text = `About ${fmtAmount(mid)} ${word} each`
+  if (mid < 1) text += ` (about ${fmtAmount(1 / mid)} for 1 ${word})`
+  const who = each.length === 1
+    ? `Price of the only seller who takes ${word}.`
+    : `Middle price of the ${each.length} cheapest sellers who take ${word}.`
+  const range = each.length > 1 && each[0] !== each[each.length - 1]
+    ? ` They ask ${fmtAmount(each[0])} to ${fmtAmount(each[each.length - 1])} ${word} each.`
+    : ''
+  return { text, detail: `${who}${range}`, currency }
+}
+
+export interface SpreadValues {
+  low: number
+  mid: number
+  high: number
+  count: number
+}
+
+/**
+ * Normal listings: the middle of the cheapest listings at poe.ninja's rate
+ * (the spread that the table already works out), named in words. Shown in
+ * divine once it reaches about one divine, as the table does.
+ */
+export function listingHeadline (s: SpreadValues | null, divineRate: number | undefined, base: string): Headline | null {
+  if (!s || !(s.mid > 0)) return null
+  const inDiv = divineRate != null && divineRate > 0 && s.mid >= divineRate * 0.95
+  const conv = (v: number) => inDiv ? v / divineRate! : v
+  const currency = inDiv ? 'divine' : (WORDS[base] ?? base)
+  const word = currencyWord(currency)
+  const low = fmtAmount(conv(s.low))
+  const high = fmtAmount(conv(s.high))
+  const range = low === high ? `all ask about ${low} ${word}` : `they ask ${low} to ${high} ${word}`
+  return {
+    text: `About ${fmtAmount(conv(s.mid))} ${word}`,
+    detail: `Middle price of the ${s.count} cheapest listings, likely bait left out; ${range}.`,
+    currency
+  }
+}

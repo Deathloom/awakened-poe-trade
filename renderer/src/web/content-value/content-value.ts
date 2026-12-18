@@ -21,7 +21,7 @@ import { ABYSS_CONTENT_POE1, ABYSS_CONTENT_POE2 } from './abyss'
 import { DELVE_CONTENT } from './delve'
 import { INCURSION_CONTENT } from './incursion'
 import { STRONGBOX_CONTENT } from './strongbox'
-import { SOCKETABLES_CONTENT_POE2, TABLETS_CONTENT_POE2, TRIALS_CONTENT_POE2 } from './poe2-extras'
+import { SOCKETABLES_CONTENT_POE2, TABLETS_CONTENT_POE2, TRIALS_CONTENT_POE2, CONQUERORS_CONTENT_POE2 } from './poe2-extras'
 import { ITEM_KINDS, itemKindByName, itemKindOf, type ItemKind } from './item-kind'
 import { wikiSourceOf, type WikiSources } from '../price-check/drop-info/wiki-content'
 
@@ -88,7 +88,7 @@ export const CONTENT_TABLES: Record<Game, ContentDef[]> = {
   // trade), so Ultimatum has no PoE2 list.
   // PoE2 has no Legion (its Timeless splinters are "Not in game").
   // Wave 4 (12 Dec 2026): socketables, unique tablets and Sekhemas relics, from poe.ninja's lists.
-  poe2: [BREACH_CONTENT_POE2, ESSENCE_CONTENT_POE2, DELIRIUM_POE2, RITUAL_CONTENT_POE2, EXPEDITION_CONTENT_POE2, ABYSS_CONTENT_POE2, SOCKETABLES_CONTENT_POE2, TABLETS_CONTENT_POE2, TRIALS_CONTENT_POE2]
+  poe2: [BREACH_CONTENT_POE2, ESSENCE_CONTENT_POE2, DELIRIUM_POE2, RITUAL_CONTENT_POE2, EXPEDITION_CONTENT_POE2, ABYSS_CONTENT_POE2, SOCKETABLES_CONTENT_POE2, TABLETS_CONTENT_POE2, TRIALS_CONTENT_POE2, CONQUERORS_CONTENT_POE2]
 }
 
 export const POE2_NOTE = "Inscribed Ultimatum rewards are PoE1 only: in PoE2 an Inscribed Ultimatum is the key to the Trial of Chaos, with no sacrifice or set reward to price. PoE2 content lists come here once they're added."

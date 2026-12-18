@@ -49,6 +49,24 @@ export interface CqData {
   buildings: CqBuilding[]
   commanders: CqCommander[]
   currencies: CqCurrency[]
+  // idea 4 (17 Dec 2026): what changed at the last patch, written by tools/conquerors-diff.mjs
+  changes?: CqChanges
+}
+
+export interface CqChange { kind: 'troop' | 'building' | 'summary', name: string, what: string, from?: number | null, to?: number | null, ratio?: number }
+export interface CqChanges { from: string | null, to: string | null, total: number, list: CqChange[] }
+
+// one line per change, in the same words as the data job's pull request
+export function changeLine (c: CqChange): string {
+  if (c.kind === 'summary') return `${c.what}: ${c.ratio === 0.5 ? 'halved' : c.ratio === 2 ? 'doubled' : `× ${c.ratio ?? '?'}`} for ${c.name}`
+  if (c.from === undefined) return `${c.name}: ${c.what}`
+  const fmt = (v: number | null | undefined) => v == null ? 'none' : String(v)
+  return `${c.name}: ${c.what} ${fmt(c.from)} → ${fmt(c.to)}`
+}
+export function changesOf (d: CqData): CqChanges | null {
+  const c = d.changes
+  if (!c || !Array.isArray(c.list) || !c.list.length || c.to !== d.patch) return null
+  return { ...c, list: c.list.filter(x => x && typeof x.name === 'string' && typeof x.what === 'string') }
 }
 
 export const DATA_PATH = 'data/poe2/conquerors.json'

@@ -6,6 +6,7 @@
 // keeping to disenchant.
 // Idea credit: the Codex "Dust" tab of Vlad-Linnik/awakened-poe-trade-loot-filter (MIT);
 // our own rewrite with poe.ninja prices. Pure logic, tested in tests/dust.test.mjs.
+import { shortNumber } from '../format/numbers'
 
 export interface DustSettings {
   itemLevel: number
@@ -95,7 +96,6 @@ export function sortDust (rows: DustRow[], by: DustSort): DustRow[] {
 
 /** "1.2M", "34k", "950" */
 export function compactNumber (n: number): string {
-  if (n >= 1e6) return `${Number((n / 1e6).toFixed(n >= 1e7 ? 0 : 1))}M`
-  if (n >= 1e3) return `${Number((n / 1e3).toFixed(n >= 1e4 ? 0 : 1))}k`
-  return String(Math.round(n))
+  // idea 27: the app's one number format
+  return shortNumber(n)
 }

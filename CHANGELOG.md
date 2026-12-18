@@ -8,6 +8,58 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.112] - 2026-12-18
+
+### Security
+- Electron 45.3.2 → 45.8.2, the newest 45.x release, with the Chromium and Node security fixes from five Electron updates; semver 7.8.6 in the lock files (ReDoS advisory); the Scorecard workflow's CodeQL upload pinned to v4.39.7 (#612)
+
+### Fixed
+- Hideout card never showed: the first hideout visit after turning it on now shows a short card that says how many Sell and Shopping list items it watches (or that both lists are empty); it waits for poe.ninja prices if you arrive before they load; and the price it compares with stays put until a card shows, so a slow slide over several visits still counts (it resets after a week) (#611)
+- Report a bug, Suggest a feature and the tray's Report a problem now open a new issue on Deathloom/awakened-poe-trade, because POE-Builds/poe-builds is archived and takes no new issues (#610)
+
+### Added
+- PoE2 in Korean, Russian and Traditional Chinese: item names, mods and the translated app text now load for those languages; the English PoE2 data is refreshed from Exiled Exchange 2 (17 Dec) (#609)
+- Loot filter card: before you press Hide or Save rule, it says which of your recent items the change would also hide or show (the last 30 items you looked at, kept on this PC) (#609)
+- Settings → Tools: "Saved data" shows how much panel data this PC holds, the biggest items, and warns near the limit (#609)
+- Tests: price headline, saved data and Conquerors panels are rendered from their real .vue files, so a panel that breaks fails Tests (#609)
+- Hideout card: when you go back to your hideout, a small card lists Watch-list items that dropped 15% or more and Shopping items that got cheaper since last time; off by default, turn it on in Settings → Cards (#608)
+- Content value (PoE2): a Conquerors row prices Forgemarks and Bloodmarks from poe.ninja (#608)
+- Overlay bar: right-click a panel button to pin it to the front; pinned panels come first, kept per game (#608)
+- Conquerors: after a patch, the tab lists the troop and building numbers that changed (first list: patch 1.0.0.5 halved troop gold costs), and the data job puts the same list in its PR (#607)
+- Map check: mods you died with in earlier maps get a warning with the death count, and "Forget these mods" clears them (#607)
+- Bulk sell: "Swap loop" checks a three-way swap on the Currency Exchange against poe.ninja, leg by leg (#607)
+- Strategy advisor (PoE1): each strategy now lists two or three current 3.30 creator guides (#607)
+- Whispers and offers: incoming offers show how they compare with poe.ninja (about, above or below) and what you sold the same item for before (#606)
+- Whispers and offers: a "Worth most first" button sorts open trades by what the offer is worth (#606)
+- Bulk sell: "Paste a list" adds many stacks at once, like "20x Chaos Orb" or "Divine Orb x3", and says which names poe.ninja doesn't know (#606)
+- This session: set a goal (maps, or divines of profit) from the ⋯ menu and see progress with a bar (#606)
+- Releases try GitHub again up to 3 times when a step fails on a passing server error, as 1.0.111's first publish did (#605)
+- The data jobs check every bundled data file before they commit, so a broken or half-built file can't reach dev; Tests checks them too (#605)
+- Pull requests into dev must add a line here under Unreleased; bots and the label "no changelog" skip the check (#605)
+- Security: semver 7.8.6 for the app's updater and installer tools, which also lets Dependabot's security updates run again (#605)
+- DEVELOPING.md lists the TODO notes in the code and which ones wait on an outside service (#605)
+- Settings → Tools → Speed and crashes: how long Orbhoarder took to be ready for a price check, last time and over the last 20 starts, with a hint when it's slow (#604)
+- Faster opening: the PoE2 price trend chart loads only when you open it, the app's What's new keeps the newest 10 versions (older ones are counted, not shown), and the Usage page stops refreshing while it's hidden (#604)
+- Settings → Panels → Cards over the game: a slider per card for how see-through it is, from 30% to solid (#603)
+- PoE2 Conquerors: league terms such as Supplies, Forgemark and Trading Post have a dotted underline; hover one for what it means (#603)
+- Numbers look the same in every panel: in full with commas up to 9,999, then 12k, 1.2M, the same on every PC (#603)
+- Windows "reduce motion" (or Animations: Off) now also stops smooth scrolling in Help (#603)
+- Settings: a "Changed from default" box under the search shows only the pages where you changed something, and what you changed on each (#602)
+- PoE2 Conquerors: the Advisor now lists your own battles, read from Client.txt, with how many times you ran each one and your average time in it (#595).
+- Guide links are checked every Monday: a link in the Strategy advisor or the Conquerors guides that no longer loads opens one GitHub issue listing it, so it gets fixed before you click it (#596).
+- PoE2 Conquerors card: press its key again for a second page (what to do and your battles), a third time to hide it. A new optional key marks the next building in your castle plan as built, straight from the card (#597).
+- League recap: "Where you die" lists the zones you died in most this league, with your visits to each (for a boss arena, each visit is a try), from Client.txt (#598).
+- PoE2 Conquerors Advisor: your own results beside the guide picks. Each battle now remembers the faction in your castle plan, and the Advisor shows how fast you clear battles with each faction against your own average for the same battles, once there are 3 comparable runs (#600).
+- Settings → Appearance → Spacing: Compact puts less space between rows and around panels, for 1080p screens. Text keeps the size you set (#601).
+- Settings → Appearance → Card text size: the cards over the game (Conquerors card, zone sheet, death recap, level-up ping) can have their own text size (#601).
+- Cards over the game that open in the same corner now line up one under the other instead of covering each other (#601).
+- A small dot on the window tabs and sub-tabs that gained something in this update; it goes once you open the tab (#601).
+- Build progress and the passive tree panel say "No build yet" in one line with where to get one, in place of the long Path of Building message (#601).
+
+### Changed
+- Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).
+- Smaller app: only the icons the app uses are shipped, and the icon fonts no longer ship a second .ttf copy (about 700 kB less in the installer, and less CSS for every window to load) (#594).
+
 ## [1.0.111] - 2026-12-17
 
 ### Added

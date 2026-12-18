@@ -1,5 +1,15 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
+    <price-headline
+      :headline="headline"
+      :game="2"
+      :waiting="!list || !ready"
+      :empty-text="
+        canValue
+          ? 'Too few priced listings to say what it is worth.'
+          : 'No poe.ninja rate yet, so the listings below are not added up.'
+      "
+    />
     <div class="mb-2 flex pl-2">
       <div class="flex items-baseline text-gray-500 mr-2">
         <span class="mr-1">{{ t(":matched") }}</span>
@@ -223,6 +233,8 @@ import {
   CurrencyView,
   QualityListing,
 } from "@/web/price-check/trade/listing-quality";
+import PriceHeadline from "@/web/price-check/trade/PriceHeadline.vue";
+import { listingHeadline } from "@/web/price-check/trade/price-headline";
 
 const slowdown = artificialSlowdown(900);
 
@@ -238,6 +250,7 @@ export default defineComponent({
     TradeItem,
     UiErrorBox,
     UiPopover,
+    PriceHeadline,
   },
   props: {
     filters: {
@@ -310,9 +323,17 @@ export default defineComponent({
       if (byValue.value && canValue.value) rows = sortByValue(rows, valueOf);
       return rows;
     });
+    const rawSpread = computed(() =>
+      canValue.value ? priceSpread(listed.value, valueOf, bait.value) : null,
+    );
+    // Deathloom fork (17 Dec 2026): what it is worth, in one plain line
+    const headline = computed(() =>
+      slowdown.isReady.value
+        ? listingHeadline(rawSpread.value, xchgRate.value, coreId.value)
+        : null,
+    );
     const spread = computed(() => {
-      if (!canValue.value) return null;
-      const s = priceSpread(listed.value, valueOf, bait.value);
+      const s = rawSpread.value;
       if (!s) return null;
       const abbrev = xchgRateCurrency.value?.abbrev ?? "ex";
       const f = (v: number) => formatValue(v, xchgRate.value, abbrev);
@@ -370,6 +391,8 @@ export default defineComponent({
       ),
       bait,
       spread,
+      headline,
+      ready: computed(() => slowdown.isReady.value),
       // Deathloom fork (backlog #28): liquidity chip from the search total and loaded listings
       liquid: computed(() =>
         searchResult.value && slowdown.isReady.value

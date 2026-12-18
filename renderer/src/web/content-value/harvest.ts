@@ -9,6 +9,7 @@
 // harvest_crafting_options, refreshed daily) when it has the craft; otherwise the
 // guide figure, still marked unsure.
 // Pure logic, unit-tested in tests/content-value.test.mjs.
+import { wholeNumber } from '../format/numbers'
 import type { ContentDef, ContentRow, ContentItem, PriceLookup } from './content-value'
 import { harvestCraft, type HarvestCraft, type WikiSources } from '../price-check/drop-info/wiki-content'
 
@@ -23,7 +24,7 @@ export function lifeforceCost (c: HarvestCraft): ContentItem[] {
     .filter(([, n]) => n && n > 0)
     .map(([name, n]) => ({ name, qty: n! }))
 }
-const costText = (list: ContentItem[]) => list.map(c => `${c.qty.toLocaleString('en')} ${c.name.replace(' Crystallised Lifeforce', '')}`).join(', ')
+const costText = (list: ContentItem[]) => list.map(c => `${wholeNumber(c.qty)} ${c.name.replace(' Crystallised Lifeforce', '')}`).join(', ')
 
 const LIFEFORCE_HOW = 'Harvest encounters in maps (Harvest atlas passives): kill the Sacred Fauna, the lifeforce drops at the end of the encounter. Sell it in bulk on the Currency Exchange.'
 

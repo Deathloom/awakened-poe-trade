@@ -21,6 +21,7 @@ import WidgetPanel from './WidgetPanel.vue'
 import WidgetZoneSheet from '../cheats/WidgetZoneSheet.vue'
 import WidgetConquerorsCard from '../cheats/WidgetConquerorsCard.vue'
 import WidgetDeathRecap from '../companion/WidgetDeathRecap.vue'
+import WidgetHideoutNews from '../companion/WidgetHideoutNews.vue'
 import WidgetLevelPing from '../companion/WidgetLevelPing.vue'
 import WidgetTreeOverlay from '../pob/WidgetTreeOverlay.vue'
 import WidgetEssenceScan from '../essence-scan/WidgetEssenceScan.vue'
@@ -74,6 +75,7 @@ const COMPONENTS: Record<string, unknown> = {
   // 17 Dec 2026: Conquerors Advisor in short (PoE2, hotkey or a Conquerors area)
   [WidgetConquerorsCard.widget.type]: WidgetConquerorsCard,
   [WidgetDeathRecap.widget.type]: WidgetDeathRecap,
+  [WidgetHideoutNews.widget.type]: WidgetHideoutNews,
   // backlog #11: level-up card
   [WidgetLevelPing.widget.type]: WidgetLevelPing,
   // passive tree over the game's own tree (screen only)

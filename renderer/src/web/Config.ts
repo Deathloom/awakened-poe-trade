@@ -161,6 +161,10 @@ export interface Config {
   useIntlSite: boolean
   widgets: widget.Widget[]
   fontSize: number
+  // Deathloom fork (idea 33): text size of the cards over the game, px; 0 = same as fontSize
+  cardFontSize?: number
+  // idea 30: how see-through each card over the game is, by panel type, in % (100 = solid)
+  cardOpacity?: Record<string, number>
   showAttachNotification: boolean
   // Deathloom fork: Path of Building build impact
   pob: PobConfig
@@ -638,7 +642,7 @@ function upgradeConfig (_config: Config): Config {
   if (config.pob.stash) config.pob.stash.enabled = false
   // live character data off (character-window endpoints are outside GGG's official API)
   config.pob.liveGear = false
-  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'level-ping', 'essence-scan', 'tree-overlay', 'conquerors-card', ...PANEL_WIDGET_TYPES]) {
+  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'hideout-news', 'level-ping', 'essence-scan', 'tree-overlay', 'conquerors-card', ...PANEL_WIDGET_TYPES]) {
     if (!config.widgets.some(w => w.wmType === type)) {
       config.widgets.push({
         ...defaultConfig().widgets.find(w => w.wmType === type)!,
@@ -758,6 +762,13 @@ export function getConfigForHost (): HostConfig {
     actions.push({
       shortcut: config.pob.conquerorsCardKey,
       action: { type: 'trigger-event', target: 'conquerors-card' },
+      keepModKeys: true
+    })
+  }
+  if (config.game === 'poe2' && config.pob?.conquerorsBuiltKey) {
+    actions.push({
+      shortcut: config.pob.conquerorsBuiltKey,
+      action: { type: 'trigger-event', target: 'conquerors-built' },
       keepModKeys: true
     })
   }

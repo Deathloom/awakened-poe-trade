@@ -97,3 +97,30 @@ test('conquerors card: a castle plan wins and built buildings drop off', () => {
   assert.equal(done.left, 0)
   assert.deepEqual(done.next, [])
 })
+
+// backlog item 5 (17 Dec 2026): tick the next building off from the card's hotkey
+test('conquerors card: ticking with no plan adopts the top pick and marks its first building', () => {
+  const top = a.adviseFactions(real, 'profit').find(f => f.factionIndex != null && f.build.steps.length)
+  const s = { faction: null, plan: [], built: [], commanders: {}, stash: { x: 1 } }
+  const r = a.tickNextBuilding(real, 'profit', s)
+  assert.equal(r.state.faction, top.factionIndex)
+  assert.deepEqual(r.state.plan, top.build.picked)
+  assert.deepEqual(r.state.built, [top.build.steps[0].building.i])
+  assert.equal(r.building.i, top.build.steps[0].building.i)
+  assert.deepEqual(r.state.stash, { x: 1 })
+  assert.deepEqual(s.built, [])
+})
+
+test('conquerors card: ticking follows the plan order and stops when all are built', () => {
+  const ezo = a.adviseFactions(real, 'start').find(f => f.faction === 'Ezomyte')
+  let s = { faction: ezo.factionIndex, plan: ezo.build.picked, built: [] }
+  const order = []
+  for (let i = 0; i < ezo.build.steps.length; i++) {
+    const r = a.tickNextBuilding(real, 'profit', s)
+    order.push(r.building.i)
+    s = r.state
+  }
+  assert.deepEqual(order, ezo.build.steps.map(st => st.building.i))
+  assert.equal(a.tickNextBuilding(real, 'profit', s), null)
+  assert.equal(a.cardSummary(real, 'profit', s).left, 0)
+})

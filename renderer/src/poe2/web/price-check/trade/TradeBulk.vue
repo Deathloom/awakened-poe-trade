@@ -1,12 +1,13 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
+    <price-headline :headline="headline" :game="2" :waiting="!result || !ready" />
     <!-- @TODO: fix "Matched" text jumping (min-height: 22px) -->
     <div
       class="mb-2 flex pl-2 justify-between items-baseline"
       style="min-height: 1.375rem"
     >
       <div class="flex items-center text-gray-500">
-        <span class="mr-1">{{ t(":matched") }}</span>
+        <span class="mr-1" title="How many sellers take each currency for this item. Click one to list those sellers.">Sellers who take</span>
         <span v-if="!result" class="text-gray-600">...</span>
         <div v-else class="flex items-center">
           <button
@@ -16,9 +17,10 @@
                 selectedCurr !== 'xchgExalted' ? 'transparent' : undefined,
             }"
             @click="selectedCurr = 'xchgExalted'"
+            :title="sellerTitle('xchgExalted')"
           >
             <img :src="$cur('exalted', 2)" class="trade-bulk-currency-icon" />
-            <span>{{ result.xchgExalted.listed.value?.total ?? "?" }}</span>
+            <span>{{ sellerCount("xchgExalted") }}</span>
           </button>
           <button
             class="btn flex items-center mr-1"
@@ -27,9 +29,10 @@
                 selectedCurr !== 'xchgChaos' ? 'transparent' : undefined,
             }"
             @click="selectedCurr = 'xchgChaos'"
+            :title="sellerTitle('xchgChaos')"
           >
             <img :src="$cur('chaos', 2)" class="trade-bulk-currency-icon" />
-            <span>{{ result.xchgChaos.listed.value?.total ?? "?" }}</span>
+            <span>{{ sellerCount("xchgChaos") }}</span>
           </button>
           <button
             class="btn flex items-center mr-1"
@@ -38,9 +41,10 @@
                 selectedCurr !== 'xchgStable' ? 'transparent' : undefined,
             }"
             @click="selectedCurr = 'xchgStable'"
+            :title="sellerTitle('xchgStable')"
           >
             <img :src="$cur('divine', 2)" class="trade-bulk-currency-icon" />
-            <span>{{ result.xchgStable.listed.value?.total ?? "?" }}</span>
+            <span>{{ sellerCount("xchgStable") }}</span>
           </button>
           <span class="ml-1"
             ><online-filter :filters="filters" api="bulk"
@@ -54,29 +58,26 @@
         <thead>
           <tr class="text-left">
             <th class="trade-table-heading">
-              <div class="px-2">{{ t(":price") }}</div>
+              <div class="px-2" :title="`Price of one item, in ${currWord}`">{{ currWord }} each</div>
             </th>
             <th class="trade-table-heading">
               <div
                 class="pl-1 pr-2 flex text-xs"
                 style="line-height: 1.3125rem"
+                :title="`The seller's trade: you pay this much ${currWord} for this many items`"
               >
                 <span class="w-8 inline-block text-right -ml-px mr-px">{{
-                  selectedCurr === "xchgExalted"
-                    ? "exalt"
-                    : selectedCurr === "xchgChaos"
-                      ? "chaos"
-                      : "div"
+                  currWord
                 }}</span
                 ><span>{{ "\u2009" }}/{{ "\u2009" }}</span
-                ><span class="w-8 inline-block">{{ t(":bulk") }}</span>
+                ><span class="w-8 inline-block">items</span>
               </div>
             </th>
             <th class="trade-table-heading">
               <div class="px-1">{{ t(":stock") }}</div>
             </th>
             <th class="trade-table-heading">
-              <div class="px-1">{{ t(":fulfill") }}</div>
+              <div class="px-1" title="How many times you can make this trade with the seller's stock">Can buy</div>
             </th>
             <th class="trade-table-heading" :class="{ 'w-full': !showSeller }">
               <div class="pr-2 pl-4">
@@ -180,11 +181,20 @@ import OnlineFilter from "./OnlineFilter.vue";
 import TradeLinks from "./TradeLinks.vue";
 import { Host } from "@/web/background/IPC";
 import { useBulkApi } from "./bulk-api";
+import PriceHeadline from "@/web/price-check/trade/PriceHeadline.vue";
+import { bulkHeadline, currencyWord } from "@/web/price-check/trade/price-headline";
+
+type Curr = "xchgExalted" | "xchgChaos" | "xchgStable";
+const CURR_ID: Record<Curr, string> = {
+  xchgExalted: "exalted",
+  xchgChaos: "chaos",
+  xchgStable: "divine",
+};
 
 const slowdown = artificialSlowdown(900);
 
 export default defineComponent({
-  components: { OnlineFilter, TradeLinks, UiErrorBox },
+  components: { OnlineFilter, TradeLinks, UiErrorBox, PriceHeadline },
   props: {
     filters: {
       type: Object as PropType<ItemFilters>,
@@ -263,12 +273,41 @@ export default defineComponent({
 
     const { t } = useI18nNs("trade_result");
 
+    // Deathloom fork (17 Dec 2026): plain price line and clear labels
+    const currWord = computed(() => currencyWord(CURR_ID[selectedCurr.value]));
+    const headline = computed(() =>
+      result.value && slowdown.isReady.value
+        ? bulkHeadline(
+            result.value[selectedCurr.value].listedLazy.value,
+            CURR_ID[selectedCurr.value],
+          )
+        : null,
+    );
+    function sellerCount(c: Curr): string {
+      const r = result.value?.[c].listed.value;
+      if (!r) return "?";
+      const n = Math.max(0, r.total);
+      return r.approx ? `~${n}` : String(n);
+    }
+    function sellerTitle(c: Curr): string {
+      const r = result.value?.[c].listed.value;
+      const word = currencyWord(CURR_ID[c]);
+      if (!r) return `Sellers who take ${word}: click to load them`;
+      const n = Math.max(0, r.total);
+      return `${n} seller${n === 1 ? "" : "s"} take ${word} for this item${r.approx ? " (a rough count: the trade site only sends the first 100)" : ""}. Click to list them.`;
+    }
+
     return {
       t,
       error,
       result,
       selectedResults,
       selectedCurr,
+      currWord,
+      headline,
+      ready: computed(() => slowdown.isReady.value),
+      sellerCount,
+      sellerTitle,
       execSearch: () => {
         search(props.item, props.filters);
       },

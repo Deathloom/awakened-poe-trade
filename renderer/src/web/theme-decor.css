@@ -470,3 +470,29 @@ html.desktop.lg-style-conquerors .desktop-root > div:first-child {
 }
 /* Covens of Umbra (PoE1 league): headings glow faintly, like a hex */
 html.lg-style-covens .lg-head { text-shadow: 0 0 8px rgb(var(--t-alt) / .25); }
+/* Compact spacing (Settings → Appearance, idea 23, 17 Dec 2026): each common gap,
+   padding and margin one step smaller, so more fits on a 1080p screen. Text size
+   is its own setting; this only tightens the space around it. */
+html.lg-compact .p-4 { padding: .75rem; }
+html.lg-compact .p-3 { padding: .5rem; }
+html.lg-compact .p-2 { padding: .375rem; }
+html.lg-compact .px-3 { padding-left: .5rem; padding-right: .5rem; }
+html.lg-compact .px-2 { padding-left: .375rem; padding-right: .375rem; }
+html.lg-compact .py-3 { padding-top: .5rem; padding-bottom: .5rem; }
+html.lg-compact .py-2 { padding-top: .375rem; padding-bottom: .375rem; }
+html.lg-compact .py-1\.5 { padding-top: .25rem; padding-bottom: .25rem; }
+html.lg-compact .py-1 { padding-top: .125rem; padding-bottom: .125rem; }
+html.lg-compact .gap-4 { gap: .75rem; }
+html.lg-compact .gap-3 { gap: .5rem; }
+html.lg-compact .gap-2 { gap: .375rem; }
+html.lg-compact .gap-x-4 { column-gap: .75rem; }
+html.lg-compact .gap-x-3 { column-gap: .5rem; }
+html.lg-compact .gap-y-2 { row-gap: .25rem; }
+html.lg-compact .mb-4 { margin-bottom: .75rem; }
+html.lg-compact .mb-3 { margin-bottom: .5rem; }
+html.lg-compact .mb-2 { margin-bottom: .25rem; }
+html.lg-compact .mt-3 { margin-top: .5rem; }
+html.lg-compact .mt-2 { margin-top: .25rem; }
+html.lg-compact .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: .5rem; }
+html.lg-compact .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: .25rem; }
+html.lg-compact .leading-normal { line-height: 1.35; }

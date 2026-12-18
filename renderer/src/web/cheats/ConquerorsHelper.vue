@@ -9,6 +9,16 @@
     </div>
 
     <div v-if="stale.length" class="pb-1 text-yellow-500 shrink-0" :title="`Our game data is from patch ${data?.patch}; GGG's 1.0.0c patch notes (16 Dec) say otherwise. Orbhoarder picks up newer data on its own once it is out.`"><i class="fas fa-exclamation-triangle mr-1" />Since patch 1.0.0c: {{ stale.join('; ') }}.</div>
+    <!-- idea 4: what the last game patch changed in troop and building numbers -->
+    <div v-if="changes" class="pb-1 shrink-0 text-xs">
+      <button class="ui-btn ui-btn-quiet" :aria-expanded="changesOpen" @click="changesOpen = !changesOpen">
+        <i class="fas mr-1" :class="changesOpen ? 'fa-chevron-down' : 'fa-chevron-right'" />Changed in patch {{ changes.to }}: {{ changes.total }} {{ changes.total === 1 ? 'change' : 'changes' }}</button>
+      <ul v-if="changesOpen" class="pl-5 mt-0.5 text-gray-300 list-disc">
+        <li v-for="(c, i) of changes.list" :key="i">{{ changeLine(c) }}</li>
+        <li v-if="changes.total > changes.list.length" class="text-gray-500">and {{ changes.total - changes.list.length }} more</li>
+        <li class="text-gray-500 list-none -ml-4 mt-0.5">Compared with patch {{ changes.from }}. The Advisor already uses the new numbers.</li>
+      </ul>
+    </div>
     <!-- 7 guides (17 Dec 2026): our notes from public guides, each with its sources -->
     <div v-if="view === 'guides'" class="flex-1 min-h-0 overflow-y-auto space-y-2">
         <div class="text-gray-300">Short notes from this league's guides and patch notes, in our words, with links to the sources. Checked {{ GUIDES_UPDATED }} (patch {{ GUIDES_PATCH }}).</div>
@@ -19,7 +29,7 @@
           <div class="text-gray-200 font-semibold">{{ g.title }}</div>
           <ul class="space-y-1">
             <li v-for="(p, k) of g.points" :key="k" class="text-gray-300">
-              {{ p.text }}
+              <GlossaryText :text="p.text" />
               <span class="text-xs whitespace-nowrap" :class="p.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[p.sure].help">({{ SURE_LABEL[p.sure].label }}</span><span class="text-xs text-gray-500">:
                 <a v-for="(u, i) of p.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < p.sources.length - 1 ? ', ' : '' }}</a>)</span>
             </li>
@@ -40,15 +50,16 @@
           <button v-for="g of GOALS" :key="g.id" class="ui-tab" :class="{ 'ui-tab-on': goal === g.id }" :title="g.help" @click="setGoal(g.id)">{{ g.label }}</button>
           <button class="ui-btn ml-auto" title="Shows a short version of this (faction, army, next buildings, what to do) over the game, where it stays click-through" @click="showCard"><i class="fas fa-chess-rook" />Show over the game</button>
         </div>
-        <div class="text-gray-500">Card over the game, for when you open your stronghold: {{ cardKey ? `press ${cardKey}` : 'set its key in Settings → Hotkeys' }}. The game logs nothing when the stronghold opens, so the key shows it.</div>
+        <div class="text-gray-500">Card over the game, for when you open your stronghold: {{ cardKey ? `press ${cardKey}` : 'set its key in Settings → Hotkeys' }}. The game logs nothing when the stronghold opens, so the key shows it. Press it again for the second page (what to do, your battles), a third time to hide it.</div>
         <div v-for="(f, k) of factionAdvice" :key="f.faction" class="border-t border-gray-700 pt-1">
           <div class="flex items-baseline gap-2">
             <span class="font-semibold" :class="k === 0 ? 'text-green-300' : 'text-gray-200'">{{ k + 1 }}. {{ f.faction }}</span>
             <span v-if="k === 0" class="text-gray-400">best pick for {{ goalLabel }}</span>
             <button v-if="f.factionIndex != null && f.build.steps.length" class="ui-btn ml-auto shrink-0" :class="{ 'ui-btn-primary': k === 0 }" title="Puts this build order into the Castle planner, where you can tick buildings off as you build them" @click="usePlan(f)"><i class="fas fa-clipboard-list" />Use this build order</button>
           </div>
-          <div class="text-gray-300">{{ f.why }} <span class="text-xs whitespace-nowrap" :class="f.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[f.sure].help">({{ SURE_LABEL[f.sure].label }}</span><span class="text-xs text-gray-500">:
+          <div class="text-gray-300"><GlossaryText :text="f.why" /> <span class="text-xs whitespace-nowrap" :class="f.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[f.sure].help">({{ SURE_LABEL[f.sure].label }}</span><span class="text-xs text-gray-500">:
             <a v-for="(u, i) of f.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < f.sources.length - 1 ? ', ' : '' }}</a>)</span></div>
+          <div v-if="f.factionIndex != null && ownPace.get(f.factionIndex)" class="text-blue-300" :title="PACE_HELP">Your own battles: {{ ownPace.get(f.factionIndex) }}</div>
           <button v-if="k !== 0" class="ui-btn mt-1" :class="{ 'ui-btn-on': advOpen === f.faction }" :aria-expanded="advOpen === f.faction" @click="advOpen = advOpen === f.faction ? '' : f.faction"><i class="fas" :class="advOpen === f.faction ? 'fa-chevron-up' : 'fa-chevron-down'" />{{ advOpen === f.faction ? 'Hide army and build order' : 'Show army and build order' }}</button>
           <template v-if="k === 0 || advOpen === f.faction">
             <div class="text-gray-400 mt-1">Army to build <span class="text-xs text-gray-500" :title="ARMY_HELP">(game data {{ data.patch }})</span></div>
@@ -64,10 +75,20 @@
         <div class="text-gray-200 font-semibold border-t border-gray-700 pt-1">What to do for {{ goalLabel }}</div>
         <ul class="space-y-1">
           <li v-for="(p, k) of FARMING[goal]" :key="k" class="text-gray-300">
-            {{ p.text }}
+            <GlossaryText :text="p.text" />
             <span class="text-xs whitespace-nowrap" :class="p.sure === 'unsure' ? 'text-yellow-500' : 'text-gray-500'" :title="SURE_LABEL[p.sure].help">({{ SURE_LABEL[p.sure].label }}</span><span class="text-xs text-gray-500">:
               <a v-for="(u, i) of p.sources" :key="u" href="#" class="hover:underline" :title="u" @click.prevent="openUrl(u)">{{ guideHost(u) }}{{ i < p.sources.length - 1 ? ', ' : '' }}</a>)</span>
           </li>
+        </ul>
+        <div class="flex items-baseline gap-2 border-t border-gray-700 pt-1">
+          <span class="text-gray-200 font-semibold">Your battles</span>
+          <span class="text-xs text-gray-500">from your Client.txt, on this PC only</span>
+          <button v-if="battles.length" class="ui-btn ml-auto shrink-0" title="Forgets the battles kept so far (you can undo it)" @click="forgetBattles"><i class="fas fa-trash-alt" />Forget battles</button>
+        </div>
+        <div v-if="factionPace.length" class="text-gray-300" :title="PACE_HELP">By faction: <span v-for="(r, i) of factionPace" :key="r.faction">{{ r.name }} {{ r.text }}{{ i < factionPace.length - 1 ? '; ' : '' }}</span></div>
+        <div v-if="!battles.length" class="text-gray-500">No Conquerors battles seen yet. Each battle you start is noted here with how long you spent in it.</div>
+        <ul v-else class="pl-3">
+          <li v-for="b of battles" :key="b.code" class="text-gray-300">{{ b.name }} <span class="text-gray-500">({{ b.runs }} {{ b.runs === 1 ? 'run' : 'runs' }}, average {{ battleTime(b.avgMs) }}, last {{ new Date(b.last).toLocaleString() }})</span></li>
         </ul>
         <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />The faction order comes from this league's guides; the army and build order are worked out from the game's own tables, so they follow the data after each patch. The other tabs are the reference behind it.</div>
       </template>
@@ -103,7 +124,7 @@
             :class="{ 'ui-btn-on': manualEnemies.includes(t.i) }" :aria-pressed="manualEnemies.includes(t.i)" @click="toggleEnemy(t.i)">{{ t.name }}</button>
         </div>
         <div v-if="!advice.length" class="text-gray-500">Pick a battle or at least one enemy troop.</div>
-        <table v-else class="w-full">
+        <table v-else class="w-full"><tbody>
           <tr class="text-gray-500 text-xs"><td>Troop</td><td class="text-right" :title="SCORE_HELP">Score</td><td class="text-right">Wins</td><td class="text-right">Power</td><td>Why</td></tr>
           <tr v-for="a of advice.slice(0, 12)" :key="a.troop.i" class="hover:bg-gray-700">
             <td class="pr-2 whitespace-nowrap"><span class="text-gray-200">{{ a.troop.name }}</span> <span class="text-gray-500">{{ factionName(a.troop.faction) }}</span></td>
@@ -112,7 +133,7 @@
             <td class="text-right text-gray-400">{{ a.troop.power }}</td>
             <td class="pl-2 text-gray-500 truncate max-w-0 w-full" :title="a.notes.join('\n')">{{ a.notes.join(', ') }}<span v-if="a.listed" class="text-yellow-300" title="On the game's own advantage list (which side has the advantage is our reading)"> · on the game's list</span></td>
           </tr>
-        </table>
+        </tbody></table>
         <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />Uses only the rules the game writes on troops (effective against, element vs resistant or vulnerable, blocks ranged, sturdy, intangible, hits twice). Placement buffs (adjacent, aligned, in front), commanders and limits on how many of a troop you may field aren't counted.</div>
       </template>
 
@@ -127,7 +148,7 @@
             </optgroup>
           </select>
         </div>
-        <table v-if="compared.length" class="w-full">
+        <table v-if="compared.length" class="w-full"><tbody>
           <tr><td class="text-gray-500 w-32" /><td v-for="t of compared" :key="t.i" class="text-gray-100 font-semibold pr-2">{{ t.name }}</td></tr>
           <tr v-for="r of compareRows" :key="r.label" class="hover:bg-gray-700 align-top">
             <td class="text-gray-500 pr-2 whitespace-nowrap" :title="r.help">{{ r.label }}<span v-if="r.sure" class="text-gray-600"> ({{ r.sure }})</span></td>
@@ -139,7 +160,7 @@
               <div v-for="m of compareMatchups" :key="m.key">{{ m.text }}</div>
             </td>
           </tr>
-        </table>
+        </tbody></table>
       </template>
 
       <!-- 3 faction picker -->
@@ -219,7 +240,7 @@
           <option value="">Pick an item class</option>
           <option v-for="c of itemClasses" :key="c" :value="c">{{ c }}</option>
         </select>
-        <table v-if="itemClass" class="w-full">
+        <table v-if="itemClass" class="w-full"><tbody>
           <tr v-for="c of forItemClass" :key="c.i" class="hover:bg-gray-700">
             <td class="pr-2 text-gray-200 whitespace-nowrap">{{ c.name }}</td>
             <td class="pr-2 text-gray-500">{{ c.kind === 'bloodmark' ? 'Bloodmark' : c.kind === 'upgrading' ? 'upgrades a Forgemark' : c.group }}</td>
@@ -228,7 +249,7 @@
               <input type="number" min="0" class="cq-select w-16 text-right" :value="state.stash[stashKey(c)] ?? 0" title="How many you hold" @change="setStash(stashKey(c), ($event.target as HTMLInputElement).value)">
             </td>
           </tr>
-        </table>
+        </tbody></table>
         <div class="flex items-center gap-2 border-t border-gray-700 pt-1">
           <span class="text-gray-200">Infused Blood</span>
           <span class="text-gray-500">not in the game data we read; a count you keep</span>
@@ -241,15 +262,18 @@
 </template>
 
 <script setup lang="ts">
+import { wholeNumber } from '@/web/format/numbers'
 import { computed, onUnmounted, ref, watch } from 'vue'
+import GlossaryText from '../glossary/GlossaryText.vue'
 import { offerUndo } from '../undo/undo'
 import { AppConfig } from '@/web/Config'
 import {
   DATA_PATH, isCqData, distinctTroops, variantsOf, counterAdvice, matchup, factionRows, buildOrder, currenciesFor, itemClassList,
-  troopElement, hitsPerAttack, fmtRatio, loadState, saveState, staleNotes, STATE_KEY,
+  troopElement, hitsPerAttack, fmtRatio, loadState, saveState, staleNotes, changesOf, changeLine, STATE_KEY,
   type CqData, type CqTroop, type CqBuilding, type CqCurrency, type CqState
 } from './conquerors'
 import { GUIDES, GUIDES_UPDATED, GUIDES_PATCH, SURE_LABEL, guideHost } from './conquerors-guides'
+import { BATTLES_KEY, BATTLES_EVENT, loadBattles, saveBattles, summariseBattles, battleTime, factionResults, paceText, PACE_MIN_RUNS, type BattleStore } from './conquerors-battles'
 import { GOALS, GOAL_KEY, parseGoal, adviseFactions, buildingLine, FARMING, RANKING_CAVEAT, ROLE_LABEL, CARD_SHOW_KEY, CARD_SHOW_EVENT, type Goal, type FactionAdvice } from './conquerors-advisor'
 
 const VIEWS = [
@@ -291,10 +315,12 @@ loadData().then(d => { if (d) data.value = d; else failed.value = true }).catch(
 
 const troops = computed(() => data.value ? distinctTroops(data.value) : [])
 const stale = computed(() => data.value ? staleNotes(data.value) : [])
+const changes = computed(() => data.value ? changesOf(data.value) : null)
+const changesOpen = ref(false)
 const castleFactions = computed(() => data.value?.factions.filter(f => f.castle) ?? [])
 function factionName (i: number) { return i ? (data.value?.factions[i]?.name ?? '') : '' }
 function troopName (i: number) { return data.value?.troops[i]?.name ?? `troop ${i}` }
-function num (n: number) { return n.toLocaleString('en-ZA') }
+function num (n: number) { return wholeNumber(n) }
 
 // 1 counter advisor
 const battleIdx = ref(data.value?.battles[0]?.i ?? -1)
@@ -387,6 +413,36 @@ function update (f: (s: CqState) => void) {
   f(s)
   saveState(s)
   state.value = s
+}
+
+// 0 advisor: your battles (backlog item 1), recorded by the overlay (char-level.ts)
+const battleStore = ref<BattleStore>(loadBattles())
+const battles = computed(() => summariseBattles(battleStore.value))
+// backlog item 3: your own pace per faction, beside the guide picks
+const PACE_HELP = `Each battle you ran is set against your average for that same battle, counting only battles you ran with two or more factions. Shown after ${PACE_MIN_RUNS} such runs. The faction is the one picked in your castle plan when the battle started.`
+const factionPace = computed(() => {
+  const d = data.value
+  return factionResults(battleStore.value).map(r => ({
+    faction: r.faction,
+    name: d?.factions.find(f => f.i === r.faction)?.name ?? `Faction ${r.faction}`,
+    text: r.pace != null
+      ? `${paceText(r.pace)} (${r.runs} ${r.runs === 1 ? 'run' : 'runs'})`
+      : `${r.runs} ${r.runs === 1 ? 'run' : 'runs'}, too few to compare yet`
+  }))
+})
+const ownPace = computed(() => new Map(factionResults(battleStore.value)
+  .filter(r => r.pace != null)
+  .map(r => [r.faction, `${paceText(r.pace!)}, over ${r.timed} comparable ${r.timed === 1 ? 'run' : 'runs'}`])))
+const reloadBattles = () => { battleStore.value = loadBattles() }
+const onBattleStorage = (e: StorageEvent) => { if (e.key === BATTLES_KEY) reloadBattles() }
+window.addEventListener('storage', onBattleStorage)
+window.addEventListener(BATTLES_EVENT, reloadBattles)
+onUnmounted(() => { window.removeEventListener('storage', onBattleStorage); window.removeEventListener(BATTLES_EVENT, reloadBattles) })
+function forgetBattles () {
+  const was = battleStore.value
+  saveBattles({ battles: [] })
+  battleStore.value = { battles: [] }
+  offerUndo('Battles forgotten', () => { saveBattles(was); battleStore.value = was })
 }
 
 // 0 advisor

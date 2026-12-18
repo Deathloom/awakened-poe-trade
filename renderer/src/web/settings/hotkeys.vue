@@ -90,8 +90,12 @@
           <hotkey-input :game="config.game" :modelValue="pob.treeOverlayKey ?? null" class="w-48" @update:modelValue="v => { pob.treeOverlayKey = v }" />
         </div>
         <div v-if="poe2" class="flex items-center gap-x-2">
-          <span class="flex-1 flex items-center gap-1">Conquerors card over the game: your faction, army, next buildings and what to do <span class="text-gray-500 text-sm">(optional; press it when you open your stronghold)</span> <GameTag game="poe2" /></span>
+          <span class="flex-1 flex items-center gap-1">Conquerors card over the game: your faction, army, next buildings and what to do <span class="text-gray-500 text-sm">(optional; press it when you open your stronghold, again for the second page, a third time to hide it)</span> <GameTag game="poe2" /></span>
           <hotkey-input :game="config.game" :modelValue="pob.conquerorsCardKey ?? null" class="w-48" @update:modelValue="v => { pob.conquerorsCardKey = v }" />
+        </div>
+        <div v-if="poe2" class="flex items-center gap-x-2">
+          <span class="flex-1 flex items-center gap-1">Conquerors card: mark the next building as built <span class="text-gray-500 text-sm">(optional; shows the card if it's hidden)</span> <GameTag game="poe2" /></span>
+          <hotkey-input :game="config.game" :modelValue="pob.conquerorsBuiltKey ?? null" class="w-48" @update:modelValue="v => { pob.conquerorsBuiltKey = v }" />
         </div>
         <div v-if="!poe2" class="flex items-center gap-x-2">
           <span class="flex-1 flex items-center gap-1">{{ t('settings.delve_grid') }} <span class="text-gray-500 text-sm">(optional)</span> <GameTag game="poe1" /></span>

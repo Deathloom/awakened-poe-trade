@@ -3,6 +3,7 @@
 // trade ledger, pace runs, the league checklist and challenge ticks) into one
 // summary, plus a plain-text version to paste for friends. Nothing is read from
 // GGG's site, API or the game. Unit-tested in tests/league-recap.test.mjs.
+import { shortNumber } from '../format/numbers'
 
 import type { FarmRun } from '../market-history/market-tools'
 import type { TradeEntry } from '../companion/ledger'
@@ -138,7 +139,8 @@ export function leagueRecap (inp: RecapInput): LeagueRecap {
   }
 }
 
-const fmt = (n: number) => Math.abs(n) >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(Math.round(n))
+// idea 27: the app's one number format
+const fmt = (n: number) => shortNumber(n)
 const fmtAmount = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(1)
 export function fmtHours (ms: number): string {
   const m = Math.round(ms / 60_000)

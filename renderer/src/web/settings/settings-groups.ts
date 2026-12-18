@@ -73,7 +73,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     pages: [
       { id: 'switchboard', component: SettingsSwitchboard, src: './switchboard.vue', keywords: 'switchboard modules turn off disable tools presets mapper levelling leveling trader price check only clicks stuck mouse safety give clicks back patch notes check screen scans' },
       { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken callouts voice text to speech tts sound alert chime bell beep mute volume' },
-      { id: 'tools', component: SettingsTools, src: './tools.vue', keywords: 'health check backup restore diagnostics error log speed crashes before update troubleshooting problem' },
+      { id: 'tools', component: SettingsTools, src: './tools.vue', keywords: 'health check backup restore diagnostics error log speed crashes before update troubleshooting problem saved data storage space full' },
       { id: 'phone', component: SettingsPhone, src: './phone.vue', keywords: 'phone qr code wifi remote second screen other pc lan link key browser tablet' },
       { id: 'usage', component: SettingsUsage, src: './usage.vue', keywords: 'usage stats statistics tab use most used counts privacy local' }
     ]
@@ -121,6 +121,19 @@ export function loadSearchTexts (translate: (key: string) => string): Promise<Ma
     return [p.id, text.join(' ')] as const
   })).then(list => new Map(list))
   return texts
+}
+
+// idea 31: each page's raw .vue source, to find which page a changed setting is on
+let raw: Promise<Map<string, string>> | null = null
+export function loadPageSources (): Promise<Map<string, string>> {
+  raw ??= Promise.all(SETTINGS_PAGES.map(async (p) => {
+    const files = Array.isArray(p.src) ? p.src : [p.src]
+    const text = await Promise.all(files.map(async (f) => {
+      try { return await SOURCES[f]?.() ?? '' } catch { return '' }
+    }))
+    return [p.id, text.join('\n')] as const
+  })).then(list => new Map(list))
+  return raw
 }
 
 export { pageMatches }

@@ -4,6 +4,44 @@
     <div class="px-2 py-1 shrink-0">
       <input v-model="query" class="w-full bg-gray-900 rounded px-1 py-0.5" placeholder="Add a stack: type its name (currency, fragment, essence, card…)" spellcheck="false"
         @keydown.enter="suggestions[0] && add(suggestions[0])">
+      <div class="flex justify-end mt-1">
+        <button class="ui-btn ui-btn-quiet" :aria-expanded="loopOpen" title="Check a three-way swap on the Currency Exchange" @click="loopOpen = !loopOpen">
+          <i class="fas fa-sync-alt mr-1" />{{ loopOpen ? 'Hide the swap loop' : 'Swap loop' }}</button>
+        <button class="ui-btn ui-btn-quiet" :aria-expanded="pasteOpen" @click="pasteOpen = !pasteOpen">
+          <i class="fas fa-paste mr-1" />{{ pasteOpen ? 'Hide the list box' : 'Paste a list' }}</button>
+      </div>
+      <!-- Deathloom fork (idea 22): three-way swap on the Currency Exchange -->
+      <div v-if="loopOpen" class="mt-1 rounded bg-gray-900 p-1 flex flex-col gap-1">
+        <div class="text-gray-400">Type three currencies and what the Currency Exchange gives for each swap, as you give : you get (like 1:180).</div>
+        <datalist id="swap-loop-names">
+          <option v-for="n of loopNames" :key="n" :value="n" />
+        </datalist>
+        <div v-for="(leg, i) of loopLegs" :key="i" class="flex items-center gap-1">
+          <input :value="loop.names[i]" list="swap-loop-names" class="flex-1 min-w-0 bg-gray-800 rounded px-1" :placeholder="['First currency', 'Second currency', 'Third currency'][i]" spellcheck="false"
+            @change="setLoop('names', i, ($event.target as HTMLInputElement).value)">
+          <i class="fas fa-arrow-right text-gray-600" />
+          <span class="w-28 truncate text-gray-400" :title="leg.to">{{ leg.to || '…' }}</span>
+          <input :value="loop.rates[i]" class="w-16 bg-gray-800 rounded px-1" placeholder="1:180"
+            :class="loop.rates[i] && leg.rate == null ? 'text-red-400' : ''"
+            :title="`How many ${leg.to || 'of the next one'} you get, as you give : you get`"
+            @change="setLoop('rates', i, ($event.target as HTMLInputElement).value)">
+          <span class="w-24 text-right" :class="leg.pct == null ? 'text-gray-600' : leg.pct >= 3 ? 'text-green-400' : leg.pct <= -3 ? 'text-red-400' : 'text-gray-400'"
+            :title="leg.fair != null ? `poe.ninja ratio: 1:${niceRate(leg.fair)}` : 'No poe.ninja price for one of these'">
+            {{ leg.pct == null ? '–' : Math.abs(leg.pct) < 3 ? 'like poe.ninja' : `${leg.pct > 0 ? '+' : ''}${Math.round(leg.pct)}% vs ninja` }}</span>
+        </div>
+        <div :class="loopRes.pct == null ? 'text-gray-500' : loopRes.pct >= 0.5 ? 'text-green-400' : loopRes.pct <= -0.5 ? 'text-red-400' : 'text-gray-300'">
+          {{ loopLine(loopRes, loop.names[0] || 'of the first') }}</div>
+        <div class="text-gray-500">Ratios move fast and big orders fill at worse ones, so check each step before you swap.{{ unit.short === 'ex' ? ' The gold fee is not counted.' : '' }}</div>
+      </div>
+      <div v-if="pasteOpen" class="mt-1 flex flex-col gap-1">
+        <textarea v-model="pasteText" rows="5" class="w-full bg-gray-900 rounded px-1 py-0.5" spellcheck="false"
+          placeholder="One stack per line, like: 20x Chaos Orb, Divine Orb x3, Exalted Orb: 40" />
+        <div class="flex items-center gap-2">
+          <span class="text-gray-500 flex-1 truncate" :title="pasteNote">{{ pasteNote }}</span>
+          <button class="ui-btn ui-btn-primary" :disabled="!pastePreview.found.length" @click="addPasted">
+            Add {{ pastePreview.found.length || '' }} {{ pastePreview.found.length === 1 ? 'stack' : 'stacks' }}</button>
+        </div>
+      </div>
       <div v-if="suggestions.length" class="mt-1 rounded bg-gray-900">
         <button v-for="s of suggestions" :key="s.category + s.name + (s.variant ?? '')" class="w-full flex items-center gap-2 px-2 py-0.5 text-left hover:bg-gray-700" @click="add(s)">
           <item-icon :name="s.name" :ns="asIconNs(s.ns)" size="w-4 h-4" />
@@ -67,7 +105,8 @@ import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { useMarket } from './use-market'
 import { useCopyFeedback } from '../pob/market'
 import { offerUndo } from '../undo/undo'
-import { loadBulk, saveBulk, parseExchange, bulkRatio, bulkTotal, compareExchange, askEach, wtsLine, BULK_KEY, type BulkEntry } from './bulk-sell'
+import { parseRate, loopResult, fairRate, loopLine, parseLoopState, LOOP_KEY, type LoopState } from './swap-loop'
+import { loadBulk, saveBulk, parseExchange, bulkRatio, bulkTotal, compareExchange, askEach, wtsLine, parsePastedList, matchPasted, BULK_KEY, type BulkEntry } from './bulk-sell'
 
 const { all, divine, money, open, ninja, unit } = useMarket()
 const { copiedKey, copy } = useCopyFeedback()
@@ -96,6 +135,52 @@ function add (it: NinjaListing) {
   if (!list.value.some(x => keyOf(x) === keyOf(e))) setList([...list.value, e])
   query.value = ''
 }
+// idea 19: paste a list of stacks and price them all at once
+const pasteOpen = ref(false)
+const pasteText = ref('')
+const pastePreview = computed(() => matchPasted(parsePastedList(pasteText.value), all.value.filter(it => BULK_NS.has(it.ns))))
+const pasteNote = computed(() => {
+  const { found, missed } = pastePreview.value
+  if (!found.length && !missed.length) return 'Paste from a stash note, a spreadsheet or trade chat.'
+  const parts = [`${found.length} found on poe.ninja`]
+  if (missed.length) parts.push(`not found: ${missed.slice(0, 4).join(', ')}${missed.length > 4 ? ` and ${missed.length - 4} more` : ''}`)
+  return parts.join('; ')
+})
+function addPasted () {
+  const next = [...list.value]
+  for (const { line, listing } of pastePreview.value.found) {
+    const e: BulkEntry = { ns: listing.ns, name: listing.name, variant: listing.variant, label: [listing.name, listing.variant].filter(Boolean).join(' · '), qty: line.qty }
+    const at = next.findIndex(x => keyOf(x) === keyOf(e))
+    if (at >= 0) next[at] = { ...next[at], qty: line.qty }
+    else next.push(e)
+  }
+  setList(next)
+  pasteText.value = ''
+  pasteOpen.value = false
+}
+// idea 22: three-way swap loop on the Currency Exchange
+const loopOpen = ref(false)
+const loop = ref<LoopState>(parseLoopState((() => { try { return localStorage.getItem(gameKey(LOOP_KEY)) } catch { return null } })()))
+function setLoop (field: 'names' | 'rates', i: number, value: string) {
+  const next: LoopState = { names: [...loop.value.names], rates: [...loop.value.rates] }
+  next[field][i] = value.trim().slice(0, 60)
+  loop.value = next
+  try { localStorage.setItem(gameKey(LOOP_KEY), JSON.stringify(next)) } catch {}
+}
+const loopNames = computed(() => [unit.value.item, ...all.value.filter(it => it.ns === 'ITEM' && it.name !== unit.value.item).sort((a, b) => b.chaos - a.chaos).map(it => it.name)].slice(0, 80))
+function priceOf (name: string): number | null {
+  const n = name.trim().toLowerCase()
+  if (!n) return null
+  if (n === unit.value.item.toLowerCase()) return 1
+  return all.value.find(it => it.ns === 'ITEM' && it.name.toLowerCase() === n)?.chaos ?? null
+}
+const loopLegs = computed(() => [0, 1, 2].map(i => {
+  const from = loop.value.names[i]; const to = loop.value.names[(i + 1) % 3]
+  return { to, rate: parseRate(loop.value.rates[i]), fair: fairRate(priceOf(from), priceOf(to)), pct: null as number | null }
+}).map((l, i, arr) => ({ ...l, pct: loopResult(arr).legs[i].pct })))
+const loopRes = computed(() => loopResult(loopLegs.value))
+const niceRate = (n: number) => n >= 100 ? Math.round(n) : Math.round(n * 100) / 100
+
 function edit (key: string, patch: Partial<BulkEntry>) {
   setList(list.value.map(e => {
     if (keyOf(e) !== key) return e

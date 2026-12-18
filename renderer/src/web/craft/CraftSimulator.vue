@@ -130,11 +130,11 @@
                 <span class="truncate">{{ wantLabel(w) }}</span><span class="text-gray-300">{{ fmtChance(r.each[i]) }}</span>
               </li>
             </ul>
-            <p v-if="!r.hits" class="text-xs text-yellow-300 mt-2">No hit in {{ r.trials.toLocaleString('en-ZA') }} tries: very unlikely this way.</p>
+            <p v-if="!r.hits" class="text-xs text-yellow-300 mt-2">No hit in {{ wholeNumber(r.trials) }} tries: very unlikely this way.</p>
           </template>
         </div>
         <p class="text-xs text-gray-500">
-          Simulated from the game's spawn weights ({{ TRIALS.toLocaleString('en-ZA') }} items per method). Costs use poe.ninja prices for the
+          Simulated from the game's spawn weights ({{ wholeNumber(TRIALS) }} items per method). Costs use poe.ninja prices for the
           selected league. Not covered yet: fossils, harvest, metacrafts, Eldritch and veiled mods.
         </p>
       </div>
@@ -144,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+import { wholeNumber } from '@/web/format/numbers'
 import { computed, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 import type { CraftBase, CraftPool, CraftMod } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
@@ -326,7 +327,7 @@ function worthOf (r: SimResult) {
   return c == null ? null : craftWorth(c, r.chance, sellFor.value, typeof baseCost.value === 'number' ? baseCost.value : 0)
 }
 function fmtNum (n: number) {
-  return Math.round(n).toLocaleString('en-ZA')
+  return wholeNumber(n)
 }
 
 function run (all: boolean) {

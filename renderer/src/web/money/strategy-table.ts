@@ -69,7 +69,7 @@ const AOEAH = 'https://www.aoeah.com/news/4918--poe-330-best-atlas-tree-thread--
 
 const POE1: StrategyTable = {
   league: '3.30 Covens of Umbra',
-  updated: '2026-12-03',
+  updated: '2026-12-17',
   strategies: [
     {
       id: 'essence',
@@ -91,7 +91,8 @@ const POE1: StrategyTable = {
       trees: [
         { label: 'Essence & Shrines', by: 'FGKorbyn21', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/trees/fgkorbyn21-essence-shrines' },
         { label: 'Blight & Essence', by: 'Sanavixx', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#blight-essence' }
-      ]
+      ],
+      guides: [video('Essence farming, 30+ div/h (3.30)', 'FGKorbyn21', 'H4xsYFChAEU'), video('Early alch-and-go essences (3.30)', 'ImSidVicious', 'u7ZumM-D1cU'), video('Low-investment essence farm (3.30)', 'Peuget2', '3rbi0oNUKds')]
     },
     {
       id: 'harvest',
@@ -114,7 +115,8 @@ const POE1: StrategyTable = {
         { label: 'Harvest', by: 'bLut', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/trees/blut-harvest-137' },
         { label: 'Harvest & Anomalies', by: 'bLut', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#blut-harvest-anomalies-150' },
         { label: 'Harvest strategy', by: 'Maxroll', site: 'maxroll.gg', url: 'https://maxroll.gg/poe/currency/harvest-strategy' }
-      ]
+      ],
+      guides: [video('Alch-and-go T16 Harvest (3.30)', 'Allie', 'sokGw5Pqhhg'), video('Harvest, 25+ div/h (3.30)', 'bLut', 'EAU64ZsABF4'), video('Cheap alch-and-go Harvest (3.30)', 'Big Ducks', 'LQsi_3mE5DA')]
     },
     {
       id: 'ultimatum',
@@ -136,7 +138,8 @@ const POE1: StrategyTable = {
       trees: [
         { label: 'Ultimatum · Survive', by: 'POEGuy', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/community/poeguy-ultimatum-121' },
         { label: 'Ultimatum strategy', by: 'Maxroll', site: 'maxroll.gg', url: 'https://maxroll.gg/poe/currency/ultimatum-currency-strategy' }
-      ]
+      ],
+      guides: [video('Ultimatum guide and tier list (3.30)', 'emiracle', 'pLP77e44NaQ'), video('Ultimatum, 20+ div/h (3.30)', 'Raychich', 'zazW5Vv9ro8'), video('Ultimatum setup (3.30)', 'POEGuy', 'yyhxb6JfVqQ')]
     },
     {
       id: 'decks',
@@ -156,7 +159,8 @@ const POE1: StrategyTable = {
       atlasTree: { contents: ['delirium', 'abyss', 'ritual'] },
       trees: [
         { label: '100% Delirium Stacked Decks', by: 'rhino9192', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#rhino9192-stacked-decks' }
-      ]
+      ],
+      guides: [video('Stacked Deck farming (3.30)', 'rhino9192', 'eLIsJvrFWK4'), video('50 Harvest maps, 1,200 Stacked Decks (3.30)', 'Zilax', 'A40qj5H59V4')]
     },
     {
       id: 'blight',
@@ -178,7 +182,8 @@ const POE1: StrategyTable = {
         { label: 'Blight & Essence', by: 'Sanavixx', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/trees/sanavixx-blight-essence' },
         { label: '10-Thread Blight', by: 'Path of Chigurh', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#chigurh-blight' },
         { label: 'Blight & Sacred Flora', by: 'Maxroll', site: 'maxroll.gg', url: 'https://maxroll.gg/poe/currency/easy-blight-and-sacred-flora-harvest-farming-strategy' }
-      ]
+      ],
+      guides: [video('T16 Blight as a league start farm (3.30)', 'Zizaran', 'iyUTP_oMTj0'), video('Good loot from Blight (3.30)', 'Zizaran', 'fZ9AeQgjiT0'), video('Easy Blight, 10-12 div/h (3.30)', 'Ragnivar', 'Yi99AhG2mXU')]
     },
     {
       id: 'simulacrum',
@@ -198,7 +203,8 @@ const POE1: StrategyTable = {
       atlasTree: { contents: ['delirium', 'breach', 'legion', 'abyss'] },
       trees: [
         { label: 'Delirium Simulacrum Splinters', by: 'HurricaneGaming94', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/trees/delirium-simulacrum-splinters' }
-      ]
+      ],
+      guides: [video('No-prep Simulacrum farming', 'Master T', 'CG0ulNVZKqU')]
     },
     {
       id: 'legion',
@@ -226,7 +232,8 @@ const POE1: StrategyTable = {
         { label: 'Legion', by: 'Kassadus', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/trees/kassadus-legion-144' },
         { label: 'Legion + Shrines', by: 'Fubgun', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#shrines-legion' },
         { label: '10 Thread Legion', by: 'Maxroll', site: 'maxroll.gg', url: 'https://maxroll.gg/poe/currency/endgame-strategies/10-thread-legion-farming' }
-      ]
+      ],
+      guides: [video('Full Legion guide', 'Fubgun', 'yehWdaA8EPk'), video('Schism Legion rare stacking (3.30)', 'KingPinUwU', 'lKpuhzZCGns'), video('Legion, 3 div per map (3.30)', 'ImSidVicious', '-CZXsivb3QE')]
     },
     {
       id: 'temple',
@@ -247,7 +254,8 @@ const POE1: StrategyTable = {
       atlasTree: { contents: ['incursion'] },
       trees: [
         { label: '10-Thread Incursion', by: 'Path of Chigurh', site: 'poeatlasplanner.com', url: 'https://poeatlasplanner.com/guides/best-atlas-tree#chigurh-incursion' }
-      ]
+      ],
+      guides: [video('Incursion, 22 div/h (3.30)', 'Hayura', 'mpxCcnZpmtg'), video('Temple rushing (3.30)', 'Warlug', 'aPr1jHhp4uY'), video('Selling 3-map temples (3.30)', 'Cyn', 'SqcuaGyntiI')]
     }
   ]
 }
@@ -302,7 +310,7 @@ function planner2 (label: string, by: string): TreeLink {
   // hash), so the chip says it opens the list
   return { label: `${label} (1.0 tree list)`, by, site: 'poeatlasplanner.com', url: PLANNER2 }
 }
-function video2 (label: string, by: string, id: string): TreeLink {
+function video (label: string, by: string, id: string): TreeLink {
   return { label, by, site: 'youtube.com', url: `https://www.youtube.com/watch?v=${id}` }
 }
 
@@ -332,7 +340,7 @@ const POE2: StrategyTable = {
       basis: 'guess',
       figures: { label: 'early 1.0 estimate', note: 'Weak: the 0.5.5 guides (AOEAH, Sep 2026; no longer linked as it covers 0.5) gave about one Omen of Light per juiced map; 1.0 made Amanamu\'s void omens a chance drop and no guide has the new rate yet, so we count half an omen per map (our guess, 13 Dec 2026, still the best we have on 17 Dec). conquestcapped prices Omen of Light at about 3.2 div and one creator now rates Abyss B. The omen is priced live from poe.ninja.' },
       trees: [FUB2_10, planner2('Abyss omens', 'poe bota')],
-      guides: [video2('Abyss league start farm (1.0)', 'DropGrifter', 'I1qG0_UDn-o')]
+      guides: [video('Abyss league start farm (1.0)', 'DropGrifter', 'I1qG0_UDn-o')]
     },
     {
       id: 'p2-ritual-omens',
@@ -376,7 +384,7 @@ const POE2: StrategyTable = {
       basis: 'guess',
       figures: { label: '0.5 figure, 1.0 unchecked', note: 'The 0.5.5 guide figure (MMOSO and AOEAH, Sep 2026; no longer linked as they cover 0.5), kept on 17 Dec 2026: AOEAH\'s 1.0 page (14 Dec) gives only item prices (amulets several div on day one, minion belts 5-20 div on days 2-3), and creators rate Breach anywhere from A to C. Valued at today\'s poe.ninja divine price.' },
       trees: [FUB2_10, planner2('Breach Wombgifts', 'poe bota')],
-      guides: [video2('Breach guide (1.0)', 'SaVeQ', '41u9rbDpe4A')]
+      guides: [video('Breach guide (1.0)', 'SaVeQ', '41u9rbDpe4A')]
     },
     {
       id: 'p2-expedition',
@@ -398,7 +406,7 @@ const POE2: StrategyTable = {
       basis: 'source',
       figures: { label: '1.0 creator estimate', note: 'Fubgun\'s day-two estimate of 20+ divines in 3-4 hours (reported by conquestcapped and AOEAH, 14-16 Dec 2026), spread over 10 maps an hour (our guess at the pace). Not a tracked session. Valued at today\'s poe.ninja divine price.' },
       trees: [FUB2_10, planner2('Grand Expedition and logbooks', 'Fubgun, poe bota')],
-      guides: [video2('Expedition currency farm (1.0)', 'DEADRABB1T', 'XgC_zWCdiWc'), video2('Grand Expedition, a Mageblood in 24 hours (1.0)', 'BawLoch', 'dZs5KQBRPo4'), video2('First 50 divines, Expedition (1.0)', 'Moxsy', 'rhr1NCbrztQ')]
+      guides: [video('Expedition currency farm (1.0)', 'DEADRABB1T', 'XgC_zWCdiWc'), video('Grand Expedition, a Mageblood in 24 hours (1.0)', 'BawLoch', 'dZs5KQBRPo4'), video('First 50 divines, Expedition (1.0)', 'Moxsy', 'rhr1NCbrztQ')]
     },
     {
       id: 'p2-boss-rush',
@@ -419,7 +427,7 @@ const POE2: StrategyTable = {
       basis: 'guess',
       figures: { label: 'placeholder', note: 'Weakest row: no guide has a 0.5 or 1.0 figure for boss rush, so 0.3 div per map at 20 maps an hour is our placeholder (13 Dec 2026), and 1.0 lowered fragment drops. Run it 10 maps to get your own number.' },
       trees: [FUB2_10],
-      guides: [video2('Full Atlas farming strategy (1.0)', 'ronarray', 'fyya0-rJvsE'), video2('Farming divines early', 'Duleblade', 'u0cVSWGu_Eg')]
+      guides: [video('Full Atlas farming strategy (1.0)', 'ronarray', 'fyya0-rJvsE'), video('Farming divines early', 'Duleblade', 'u0cVSWGu_Eg')]
     },
     {
       id: 'p2-conquerors-castles',

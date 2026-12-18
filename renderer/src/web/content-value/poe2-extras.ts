@@ -68,3 +68,25 @@ export const TRIALS_CONTENT_POE2: ContentDef = {
     { type: 'UniqueSanctumRelics', top: 20, tier: 'Relic', howTo: 'Unique relic for the Trial of the Sekhemas: slot it in your relic altar for its bonus in the Trial, or sell it.' }
   ]
 }
+
+// Deathloom fork (idea 8, 17 Dec 2026): Conquerors of Wraeclast league items. poe.ninja's
+// API docs list a PoE2 "Forgemarks" exchange list (Forgemarks and Bloodmarks); item names
+// checked on poe2db the same day. The site itself couldn't be reached from the build box.
+export const CONQUERORS_CONTENT_POE2: ContentDef = {
+  id: 'conquerors',
+  name: 'Conquerors: Forgemarks and Bloodmarks',
+  game: 'poe2',
+  summary: 'The league\'s own crafting currency: Forgemark irons, hides, golds and Bloodstone, plus Bloodmark vials. This list is today\'s poe.ninja prices, most valuable first.',
+  farm: [
+    'Castle treasuries and Conquerors battles drop them; held castles add item rarity for your faction.',
+    'Keep the ones at the top of this list or sell them on the Currency Exchange; use the rest on your own gear.',
+    'More on battles and factions in Reference → League → Conquerors.'
+  ],
+  sources: [{ label: 'Conquerors of Wraeclast items (poe2db)', url: 'https://poe2db.tw/Conquerors_of_Wraeclast' }],
+  updated: '2026-12-17',
+  hint: 'Today\'s poe.ninja Forgemarks list. Click a row for what it\'s for.',
+  rows: [],
+  ninjaRows: [
+    { type: 'Forgemarks', top: 25, tier: 'Forgemark', howTo: 'Conquerors league currency: Forgemarks craft on weapons, armour, jewellery or jewels by their kind; Bloodmarks come from the Conquerors battles. Use it or sell it on the Currency Exchange.' }
+  ]
+}
