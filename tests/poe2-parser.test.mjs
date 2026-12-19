@@ -163,6 +163,41 @@ test('PoE2 gear trade: PoB-PoE2 ring gets its mods as minimums, Upgrade drops th
   assert.equal(typeof poe2.poe2GearTradeRequest('nope', 'exact', 'Standard'), 'string')
 })
 
+// Gerhard 19 Dec 2026: PoB-PoE2 calls this base "Torment Jacket", a name the game data and the
+// trade site don't know; the search failed on the site ("The search is no longer valid")
+const POB_TORMENT = [
+  'Item Class: Body Armour', 'Rarity: Rare', 'Torment Jack', 'Torment Jacket', '--------',
+  'Quality: +20% (augmented)', 'Evasion Rating: 942', 'Energy Shield: 312', '--------',
+  'Sockets: S S', '--------', 'Item Level: 80', '--------',
+  '{ Prefix Modifier }', '+126 to Evasion Rating', '{ Prefix Modifier }', '+48 to maximum Energy Shield',
+  '{ Prefix Modifier }', '110% increased Evasion and Energy Shield', '{ Prefix Modifier }', '+214 to maximum Life',
+  '{ Suffix Modifier }', '+45% to Cold Resistance', '{ Suffix Modifier }', '+45% to Lightning Resistance', ''
+].join('\n')
+
+test('PoE2 gear trade: a base name PoB uses that the game data lacks is searched as any base of its kind', () => {
+  assert.ok(poe2.parseClipboard(POB_TORMENT).isErr(), 'still unknown to the PoE2 data: pick another renamed base for this test')
+  for (const mode of ['exact', 'upgrade', 'similar']) {
+    const r = poe2.poe2GearTradeRequest(POB_TORMENT, mode, 'Standard')
+    assert.equal(typeof r, 'object', `${mode}: ${r}`)
+    assert.equal(r.standIn, true)
+    const q = r.query.query
+    assert.equal(q.type, undefined, `${mode}: no base name in the search`)
+    assert.ok(!JSON.stringify(q).includes('Torment'), `${mode}: no PoB or stand-in base name`)
+    assert.equal(q.filters.type_filters.filters.category.option, 'armour.chest')
+    if (mode !== 'similar') {
+      assert.deepEqual(JSON.parse(JSON.stringify(q.filters.equipment_filters.filters)), { ev: { min: 942 }, es: { min: 312 } })
+      assert.match(JSON.stringify(q.stats), /pseudo_total_life","value":\{"min":214\},"disabled":false/)
+    }
+  }
+})
+
+test('PoE2 gear trade: item class to trade category, PoB and game spelling', () => {
+  assert.equal(poe2.poe2TradeCategory('Body Armour'), 'armour.chest')
+  assert.equal(poe2.poe2TradeCategory('Body Armours'), 'armour.chest')
+  assert.equal(poe2.poe2TradeCategory('Rings'), 'accessory.ring')
+  assert.equal(poe2.poe2TradeCategory('Nothing'), undefined)
+})
+
 test('PoE2 gear trade (N1): similar keeps the price check defaults (no forced minimums)', () => {
   const sim = poe2.poe2GearTradeRequest(POB_RING('Rings'), 'similar', 'Standard')
   assert.equal(typeof sim, 'object', String(sim))
