@@ -8,7 +8,8 @@
 import { AppConfig } from '@/web/Config'
 import { parseClipboard } from '@/poe2/parser'
 import { createPresets } from '@/poe2/web/price-check/filters/create-presets'
-import { createTradeRequest } from '@/poe2/web/price-check/trade/pathofexile-trade'
+import { createTradeRequest, CATEGORY_TO_TRADE_ID } from '@/poe2/web/price-check/trade/pathofexile-trade'
+import type { ItemCategory } from '@/poe2/parser/meta'
 import { ITEMS_ITERATOR } from '@/poe2/assets/data'
 import { clearMiscChoices, standInBaseText, type DefenceKey } from './build-trade-query'
 
@@ -26,6 +27,12 @@ function standInBase (itemClass: string, defences: DefenceKey[]): string | undef
     }
   }
   return undefined
+}
+
+// The trade site's category for an Item Class line ("Body Armour" or "Body Armours")
+export function poe2TradeCategory (itemClass: string): string | undefined {
+  return CATEGORY_TO_TRADE_ID.get(itemClass as ItemCategory) ??
+    CATEGORY_TO_TRADE_ID.get(itemClass.replace(/s$/, '') as ItemCategory)
 }
 
 export function poe2GearTradeRequest (text: string, mode: Poe2GearMode, league: string): { query: ReturnType<typeof createTradeRequest>, ticked: number, standIn?: boolean } | string {

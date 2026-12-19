@@ -6,7 +6,7 @@ import { Host } from '@/web/background/IPC'
 import { openTradeLink } from '@/web/desktop/trade-tab'
 import { tradeSitePages, tradeTypeSearchUrl } from '@/web/desktop/trade-links'
 import { loadPoe2Data } from '@/web/price-check/poe2-data'
-import { poe2GearTradeRequest } from './poe2-gear-trade'
+import { poe2GearTradeRequest, poe2TradeCategory } from './poe2-gear-trade'
 import { ITEM_BY_REF } from '@/poe2/assets/data'
 import { AppConfig } from '@/web/Config'
 import { useLeagues } from '@/web/background/Leagues'
@@ -92,7 +92,8 @@ export function openTradeSearch (text: string, upgrade = false): string | null {
 // name, others by base type (instant buyout, cheapest first). Wave 5: the fallback when the
 // PoE2 price check's parser can't read the item (poe2-gear-trade.ts does the stats).
 // knownBase (once the PoE2 data is in): a base name the trade site wouldn't know is left
-// out, because the site rejects the whole search for it (Gerhard 19 Dec 2026)
+// out, because the site rejects the whole search for it (Gerhard 19 Dec 2026); a unique
+// is then found by its name, anything else by its item class
 export function poe2TradeQuery (text: string, knownBase?: (type: string) => boolean): { query: unknown } | string {
   const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
   const r = lines.findIndex(l => /^Rarity:/i.test(l))
@@ -104,7 +105,15 @@ export function poe2TradeQuery (text: string, knownBase?: (type: string) => bool
   if (!type || /^-+$/.test(type)) return "Couldn't read this item's base type."
   const q: Record<string, unknown> = { status: { option: 'securable' }, type, stats: [{ type: 'and', filters: [] }] }
   if (rarity === 'unique' || rarity === 'relic') q.name = name
-  if (knownBase && !knownBase(type)) delete q.type
+  if (knownBase && !knownBase(type)) {
+    delete q.type
+    if (!q.name) {
+      const cls = lines.find(l => /^Item Class:/i.test(l))?.replace(/^Item Class:\s*/i, '') ?? ''
+      const category = poe2TradeCategory(cls)
+      if (!category) return "The trade site doesn't know this item's base name; try the price check button."
+      q.filters = { type_filters: { filters: { category: { option: category }, rarity: { option: 'nonunique' } } } }
+    }
+  }
   return { query: { query: q, sort: { price: 'asc' } } }
 }
 
@@ -119,6 +128,7 @@ function openPoe2TradeSearch (text: string, upgrade: boolean): string | null {
   const simple = (knownBase?: (type: string) => boolean) => {
     const q = poe2TradeQuery(text, knownBase)
     if (typeof q !== 'string') open(q.query)
+    else console.warn('[gear trade] ' + q)
   }
   const first = poe2TradeQuery(text)
   if (typeof first === 'string') return first

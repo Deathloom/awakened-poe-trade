@@ -191,6 +191,13 @@ test('PoE2 gear trade: a base name PoB uses that the game data lacks is searched
   }
 })
 
+test('PoE2 gear trade: item class to trade category, PoB and game spelling', () => {
+  assert.equal(poe2.poe2TradeCategory('Body Armour'), 'armour.chest')
+  assert.equal(poe2.poe2TradeCategory('Body Armours'), 'armour.chest')
+  assert.equal(poe2.poe2TradeCategory('Rings'), 'accessory.ring')
+  assert.equal(poe2.poe2TradeCategory('Nothing'), undefined)
+})
+
 test('PoE2 gear trade (N1): similar keeps the price check defaults (no forced minimums)', () => {
   const sim = poe2.poe2GearTradeRequest(POB_RING('Rings'), 'similar', 'Standard')
   assert.equal(typeof sim, 'object', String(sim))
