@@ -57,6 +57,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 - Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).
 - Smaller app: only the icons the app uses are shipped, and the icon fonts no longer ship a second .ttf copy (about 700 kB less in the installer, and less CSS for every window to load) (#594).
+- Trade from builds opens on instant buyout: PoE2 build gear Trade and Upgrade, and both games' Market → Shopping gem rows, searched in person before (PoE1 build gear already follows the price check's instant buyout setting). Build gear Trade and Upgrade also leave the Miscellaneous filters at Any in both games, so a build item that isn't corrupted no longer adds Corrupted, Mirrored or Sanctified: No (#616).
 
 ## [1.0.111] - 2026-12-17
 

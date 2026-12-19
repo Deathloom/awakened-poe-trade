@@ -157,6 +157,7 @@ const MODULES = {
   'zone-deaths': 'renderer/src/web/companion/zone-deaths.ts',
   'game-log': 'renderer/src/web/companion/game-log.ts',
   'trade-links': 'renderer/src/web/desktop/trade-links.ts',
+  'build-trade-query': 'renderer/src/web/pob/build-trade-query.ts',
   'trade-saved': 'renderer/src/web/desktop/trade-saved.ts',
   'group-files': 'main/src/pob/GroupFiles.ts',
   'build-history': 'main/src/pob/build-history.ts',

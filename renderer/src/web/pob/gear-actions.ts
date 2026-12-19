@@ -14,6 +14,7 @@ import { createPresets } from '@/web/price-check/filters/create-presets'
 import { createTradeRequest } from '@/web/price-check/trade/pathofexile-trade'
 import { getTradeEndpoint } from '@/web/price-check/trade/common'
 import type { PriceCheckWidget } from '../overlay/interfaces'
+import { clearMiscChoices } from './build-trade-query'
 
 // Deathloom fork (Q20): the trade query for a PoB item text.
 //  'exact'   Trade = this base type with all its mods ticked (at least these values)
@@ -61,7 +62,9 @@ export function tradeQueryFor (text: string, mode: TradeQueryMode): { query: Ret
       }
     }
   }
-  return { query: createTradeRequest(preset.filters, preset.stats), league }
+  // Gerhard 19 Dec 2026: Trade and Upgrade leave the Miscellaneous yes/no filters at Any
+  const query = createTradeRequest(preset.filters, preset.stats)
+  return { query: mode === 'similar' ? query : clearMiscChoices(query), league }
 }
 
 // UI review 13 Dec 2026: the league and the query are URL-encoded (a league name with
@@ -85,7 +88,7 @@ export function openTradeSearch (text: string, upgrade = false): string | null {
 }
 
 // Deathloom fork (PoE2 wave P4): a PoB-PoE2 item on the PoE2 trade site. Uniques by
-// name, others by base type (online, cheapest first). Wave 5: the fallback when the
+// name, others by base type (instant buyout, cheapest first). Wave 5: the fallback when the
 // PoE2 price check's parser can't read the item (poe2-gear-trade.ts does the stats).
 export function poe2TradeQuery (text: string): { query: unknown } | string {
   const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
@@ -96,7 +99,7 @@ export function poe2TradeQuery (text: string): { query: unknown } | string {
   const name = lines[r + 1] ?? ''
   const type = named ? (lines[r + 2] ?? '') : name
   if (!type || /^-+$/.test(type)) return "Couldn't read this item's base type."
-  const q: Record<string, unknown> = { status: { option: 'online' }, type, stats: [{ type: 'and', filters: [] }] }
+  const q: Record<string, unknown> = { status: { option: 'securable' }, type, stats: [{ type: 'and', filters: [] }] }
   if (rarity === 'unique' || rarity === 'relic') q.name = name
   return { query: { query: q, sort: { price: 'asc' } } }
 }
@@ -124,7 +127,7 @@ function openPoe2TradeSearch (text: string, upgrade: boolean): string | null {
 }
 
 // Deathloom fork (20 Nov 2026, Market → Shopping): trade search by item type only
-// (gems), cheapest first, online sellers. Returns an error message or null.
+// (gems), cheapest first, instant buyout. Returns an error message or null.
 export function openTradeByType (type: string): string | null {
   const league = useLeagues().selectedId.value
   if (!league) return 'Pick a league first (price check window title).'

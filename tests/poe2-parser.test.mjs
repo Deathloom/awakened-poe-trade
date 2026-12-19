@@ -152,11 +152,13 @@ test('PoE2 gear trade: PoB-PoE2 ring gets its mods as minimums, Upgrade drops th
     assert.match(stats, /pseudo_total_life","value":\{"min":\d+\},"disabled":false/)
     assert.match(stats, /elemental_resistance","value":\{"min":40\},"disabled":false/)
     assert.match(stats, /strength","value":\{"min":30\},"disabled":false/)
-    assert.equal(exact.query.query.status.option, 'online')
+    assert.equal(exact.query.query.status.option, 'securable', 'instant buyout')
+    assert.equal(exact.query.query.filters.misc_filters, undefined, 'no Corrupted/Mirrored/Sanctified: No from the build item')
     assert.equal(exact.query.query.type, 'Iron Ring')
     const up = poe2.poe2GearTradeRequest(POB_RING(cls), 'upgrade', 'Standard')
     assert.equal(up.query.query.type, undefined)
     assert.equal(up.query.query.filters.type_filters.filters.category.option, 'accessory.ring')
+    assert.equal(up.query.query.filters.misc_filters, undefined)
   }
   assert.equal(typeof poe2.poe2GearTradeRequest('nope', 'exact', 'Standard'), 'string')
 })
@@ -165,7 +167,7 @@ test('PoE2 gear trade (N1): similar keeps the price check defaults (no forced mi
   const sim = poe2.poe2GearTradeRequest(POB_RING('Rings'), 'similar', 'Standard')
   assert.equal(typeof sim, 'object', String(sim))
   assert.equal(sim.ticked, 0)
-  assert.equal(sim.query.query.status.option, 'online')
+  assert.equal(sim.query.query.status.option, 'securable')
   const exact = poe2.poe2GearTradeRequest(POB_RING('Rings'), 'exact', 'Standard')
   const on = (q) => (JSON.stringify(q.query.query.stats).match(/"disabled":false/g) ?? []).length
   assert.ok(on(sim) <= on(exact))
