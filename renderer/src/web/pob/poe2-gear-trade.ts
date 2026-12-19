@@ -9,6 +9,7 @@ import { AppConfig } from '@/web/Config'
 import { parseClipboard } from '@/poe2/parser'
 import { createPresets } from '@/poe2/web/price-check/filters/create-presets'
 import { createTradeRequest } from '@/poe2/web/price-check/trade/pathofexile-trade'
+import { clearMiscChoices } from './build-trade-query'
 
 export type Poe2GearMode = 'exact' | 'upgrade' | 'similar'
 
@@ -20,7 +21,7 @@ export function poe2GearTradeRequest (text: string, mode: Poe2GearMode, league: 
   const presets = createPresets(item, {
     league,
     currency: undefined,
-    listingType: 'online',
+    listingType: 'securable',
     collapseListings: widget.collapseListings ?? 'app',
     activateStockFilter: widget.activateStockFilter ?? false,
     searchStatRange: widget.searchStatRange ?? 10,
@@ -44,6 +45,9 @@ export function poe2GearTradeRequest (text: string, mode: Poe2GearMode, league: 
       ticked += 1
     }
   }
-  preset.filters.trade.listingType = 'online'
-  return { query: createTradeRequest(preset.filters, preset.stats, item), ticked }
+  // Gerhard 19 Dec 2026: instant buyout (was in person); Trade and Upgrade leave the
+  // Miscellaneous yes/no filters at Any (the estimate keeps the price check's)
+  preset.filters.trade.listingType = 'securable'
+  const query = createTradeRequest(preset.filters, preset.stats, item)
+  return { query: mode === 'similar' ? query : clearMiscChoices(query), ticked }
 }
