@@ -59,6 +59,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Smaller app: only the icons the app uses are shipped, and the icon fonts no longer ship a second .ttf copy (about 700 kB less in the installer, and less CSS for every window to load) (#594).
 - Trade from builds opens on instant buyout: PoE2 build gear Trade and Upgrade, and both games' Market → Shopping gem rows, searched in person before (PoE1 build gear already follows the price check's instant buyout setting). Build gear Trade and Upgrade also leave the Miscellaneous filters at Any in both games, so a build item that isn't corrupted no longer adds Corrupted, Mirrored or Sanctified: No (#616).
 - PoE2 build gear Trade, Upgrade and Price: a base that Path of Building still calls by an old name (such as "Torment Jacket") no longer opens a trade search the site rejects ("The search is no longer valid"). The mods are read as usual and the search looks for any base of the same kind, without the old name (#617).
+- PoE2 Strategy advisor rows refreshed for week two of 1.0 (20 Dec): Abyss omens (Amanamu) now uses a guide's measured 1.0 figure and points to the Abyssal Depths, where most of the value now drops; a new Abyss Rogue Exiles (Ulaman) row; new 1.0 guide videos on the Breach, Ritual, Expedition, boss rush and castle rows; figure notes say what was rechecked (#618).
 
 ## [1.0.111] - 2026-12-17
 

@@ -314,7 +314,7 @@ const VAULT2 = 'https://www.poe-vault.com/poe2/guides/conquerors-of-wraeclast'
 // Undo: revert this PR on dev (brings back the 17 Dec rows).
 const FOE2_AMANAMU = 'https://farmofexile.com/poe2/article/amanamu-abyss-farming-for-omens-and-invitations'
 const FOE2_ULAMAN = 'https://farmofexile.com/poe2/article/abyss-city-farm-with-ulaman'
-const FUB2_10: TreeLink ={ label: 'Atlas progression (1.0)', by: 'Fubgun', site: 'youtube.com', url: 'https://www.youtube.com/watch?v=GahO1wpslg8' }
+const FUB2_10: TreeLink = { label: 'Atlas progression (1.0)', by: 'Fubgun', site: 'youtube.com', url: 'https://www.youtube.com/watch?v=GahO1wpslg8' }
 function planner2 (label: string, by: string): TreeLink {
   // poeatlasplanner keeps its 1.0 trees on one list page (each tree's own link is a long
   // hash), so the chip says it opens the list
@@ -347,7 +347,7 @@ const POE2: StrategyTable = {
       loot: 'Kulemak\'s Invitation (always from the Lightless Void or Dark Domain boss, the biggest share), Omen of Abyssal Echoes, now and then an Omen of Light or a Heart of the Well, Abyssal bones',
       atlas: 'Abyss keystones Balance of Power (pick Amanamu), Vile Treasures, Lord of the Pit; notables Close to the Surface, Stir the Swarm, Sprawling Rupture',
       prep: ['Go below: in 1.0 Omens of Light and Abyssal Echoes almost never drop on the surface, even in juiced maps; the Abyssal Depths, Lightless Voids and Dark Domains carry the value', 'Regular Waystones with three Abyss Tablets: tablet mods don\'t reach the Depths, Waystone mods do', 'Drag Amanamu rares out of the void before you kill them: a kill inside it drops only Omen of the Liege', 'The Ulaman row earns a little more; the guide calls Amanamu not competitive with the top farms yet'],
-      sources: [FOE2_AMANAMU, CC2_ABYSS, AOEAH2_10, CC2_TIERS, CC2_ATLAS],
+      sources: [FOE2_AMANAMU, CC2_ABYSS, IC2_ABYSS, AOEAH2_10, CC2_TIERS, CC2_ATLAS],
       basis: 'source',
       figures: { label: '1.0 guide sample', note: 'farmofexile\'s 1.0 Amanamu page (updated 20 Dec 2026): 1.8 div profit a map at about 10 maps an hour (18.2 div an hour at that day\'s prices) from 20 maps that dropped 1 Omen of Light, 4 Omens of Abyssal Echoes, 6 Kulemak\'s Invitations and 1 Heart of the Well; raw currency not counted, so the guide calls it low. A small sample, not a long tracked session. Valued at today\'s poe.ninja divine price.' },
       trees: [FUB2_10, planner2('Abyss omens', 'poe bota')],
