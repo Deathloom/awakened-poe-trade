@@ -86,8 +86,10 @@ export function adviseStrategies (input: AdvisorInput): AdvisorRow[] {
     const setup = itemsCost(def.perMap, price)
     const drops = itemsCost(def.drops, price)
     const startup = itemsCost(def.startup, price)
+    // a row with no figure yet counts no loot, so it needs no divine price for one
+    const noFigureDef = def.noFigure === true
     // a lump in divines needs the divine price; without it the row has no value yet
-    const lump = def.divPerMap ? (divine && divine > 0 ? def.divPerMap * divine : null) : 0
+    const lump = def.divPerMap && !noFigureDef ? (divine && divine > 0 ? def.divPerMap * divine : null) : 0
     // unpriced setup (PoE2 tablets) given in divines per map
     const extra = def.costDivPerMap ? (divine && divine > 0 ? def.costDivPerMap * divine : null) : 0
     if (extra) setup.chaos += extra

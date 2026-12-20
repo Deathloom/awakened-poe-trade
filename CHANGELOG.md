@@ -61,6 +61,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - PoE2 build gear Trade, Upgrade and Price: a base that Path of Building still calls by an old name (such as "Torment Jacket") no longer opens a trade search the site rejects ("The search is no longer valid"). The mods are read as usual and the search looks for any base of the same kind, without the old name (#617).
 - PoE2 Strategy advisor rows refreshed for week two of 1.0 (20 Dec): Abyss omens (Amanamu) now uses a guide's measured 1.0 figure and points to the Abyssal Depths, where most of the value now drops; a new Abyss Rogue Exiles (Ulaman) row; new 1.0 guide videos on the Breach, Ritual, Expedition, boss rush and castle rows; figure notes say what was rechecked (#618).
 - PoE2 Strategy advisor accuracy pass (20 Dec): no row shows a 0.5 or made-up figure any more. Ritual now uses a recorded 1.0 sample (about 2.6 div a map); Breach, Delirium, boss rush and castle maps, which no guide has measured in 1.0 yet, say "no 1.0 figure yet" instead of a profit and sit at the bottom until your own runs give one. Atlas node names are the 1.0 names, and the Atlas tree buttons now open the actual 1.0 tree for that strategy (Fubgun's and poe bota's trees on poeatlasplanner) instead of a general video and a list page; videos stay under Guides (#619).
+- PoE2 Strategy advisor: a strategy with no figure yet no longer lists the Divine Orb as unpriced for loot it doesn't count (#620).
 
 ## [1.0.111] - 2026-12-17
 

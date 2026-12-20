@@ -200,3 +200,12 @@ test('advisor: rows with no figure yet sort last and get no label', () => {
   assert.equal(mine[0].noFigure, false)
   assert.equal(mine[0].basis, 'yours')
 })
+
+// Graphify review on #619: a row with no figure never asks for the divine price for loot it
+// doesn't count; its tablet cost in divines still does
+test('advisor: no-figure rows ignore a stray divPerMap when the divine price is missing', () => {
+  const [r] = m.adviseStrategies({ strategies: [def({ noFigure: true, divPerMap: 2 })], price, divine: null, own: [] })
+  assert.ok(!r.missing.includes('Divine Orb'), r.missing.join())
+  const [c] = m.adviseStrategies({ strategies: [def({ noFigure: true, costDivPerMap: 0.1, costNote: 'tablets' })], price, divine: null, own: [] })
+  assert.ok(c.missing.includes('Divine Orb'))
+})
