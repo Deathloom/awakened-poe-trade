@@ -53,7 +53,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Cards over the game that open in the same corner now line up one under the other instead of covering each other (#601).
 - A small dot on the window tabs and sub-tabs that gained something in this update; it goes once you open the tab (#601).
 - Build progress and the passive tree panel say "No build yet" in one line with where to get one, in place of the long Path of Building message (#601).
-- Tools: node tools/release.mjs does the release steps (changelog line, test build, stable PR, stable build) in one command each; it only prints its plan unless given --yes
+- Tools: node tools/release.mjs does the release steps (changelog line, test build, stable PR, stable build) in one command each; it only prints its plan unless given --yes (#621)
 
 ### Changed
 - Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).
