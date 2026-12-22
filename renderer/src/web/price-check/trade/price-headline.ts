@@ -10,6 +10,8 @@ export interface Headline {
   detail: string
   /** Currency id for the icon: chaos, exalted or divine. */
   currency: string
+  /** 100 ideas #13, #14: the middle price in divines, when the divine rate is known. */
+  divs?: number
 }
 
 const WORDS: Record<string, string> = {
@@ -98,7 +100,8 @@ export function listingHeadline (s: SpreadValues | null, divineRate: number | un
   return {
     text: `About ${fmtAmount(conv(s.mid))} ${word}`,
     detail: `Middle price of the ${s.count} cheapest listings, likely bait left out; ${range}.`,
-    currency
+    currency,
+    divs: divineRate != null && divineRate > 0 ? s.mid / divineRate : undefined
   }
 }
 

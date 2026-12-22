@@ -101,7 +101,35 @@
           <div v-if="!Object.keys(totals.bought).length" class="text-gray-600">nothing yet</div>
         </div>
       </div>
-      <div v-for="e of ledgerForLeague.slice().reverse()" :key="e.id" class="flex gap-x-2 px-1">
+      <!-- 100 ideas #5, #12: the ledger summed up by week or by kind of item -->
+      <div class="flex items-center gap-1 px-1 pb-1 text-xs">
+        <button v-for="v of LEDGER_VIEWS" :key="v.key" class="ui-btn ui-btn-quiet px-1 py-0" :class="{ 'ui-btn-on': ledgerView === v.key }" :title="v.hint" @click="ledgerView = v.key">{{ v.label }}</button>
+        <span v-if="ledgerView !== 'list'" class="ml-auto text-gray-500" title="Each trade's price at today's poe.ninja rates">in {{ baseUnit }}, today's rates</span>
+      </div>
+      <table v-if="ledgerView === 'week'" class="w-full text-xs px-1">
+        <tr class="text-gray-500"><th class="text-left font-normal pl-1">Week</th><th class="text-left font-normal">League</th><th class="text-right font-normal">Trades</th><th class="text-right font-normal">Sold</th><th class="text-right font-normal">Bought</th><th class="text-right font-normal pr-1">Net</th></tr>
+        <tr v-for="w of ledgerWeeks" :key="w.start + w.league" class="border-t border-gray-800">
+          <td class="pl-1">{{ w.week }}</td>
+          <td class="text-gray-400 truncate max-w-0 w-1/4">{{ w.league }}</td>
+          <td class="text-right" :title="w.unpriced ? `${w.unpriced} with no known price` : ''">{{ w.trades }}<span v-if="w.unpriced" class="text-gray-500">*</span></td>
+          <td class="text-right text-green-400">{{ money(w.sold) }}</td>
+          <td class="text-right text-red-300">{{ money(w.bought) }}</td>
+          <td class="text-right pr-1" :class="w.net < 0 ? 'text-red-400' : 'text-yellow-300'">{{ money(w.net) }}</td>
+        </tr>
+        <tr v-if="!ledgerWeeks.length"><td colspan="6" class="text-gray-600 pl-1">nothing yet</td></tr>
+      </table>
+      <table v-else-if="ledgerView === 'kind'" class="w-full text-xs px-1">
+        <tr class="text-gray-500"><th class="text-left font-normal pl-1">Kind</th><th class="text-right font-normal">Trades</th><th class="text-right font-normal">Sold</th><th class="text-right font-normal">Bought</th><th class="text-right font-normal pr-1">Net</th></tr>
+        <tr v-for="k of ledgerKinds" :key="k.kind" class="border-t border-gray-800">
+          <td class="pl-1">{{ k.label }}</td>
+          <td class="text-right" :title="k.unpriced ? `${k.unpriced} with no known price` : ''">{{ k.trades }}<span v-if="k.unpriced" class="text-gray-500">*</span></td>
+          <td class="text-right text-green-400">{{ money(k.sold) }}</td>
+          <td class="text-right text-red-300">{{ money(k.bought) }}</td>
+          <td class="text-right pr-1" :class="k.net < 0 ? 'text-red-400' : 'text-yellow-300'">{{ money(k.net) }}</td>
+        </tr>
+        <tr v-if="!ledgerKinds.length"><td colspan="5" class="text-gray-600 pl-1">nothing yet</td></tr>
+      </table>
+      <div v-for="e of (ledgerView === 'list' ? ledgerForLeague.slice().reverse() : [])" :key="e.id" class="flex gap-x-2 px-1">
         <span class="shrink-0" :class="e.direction === 'from' ? 'text-green-400' : 'text-red-300'">{{ e.direction === 'from' ? '+' : '−' }}{{ e.price }}</span>
         <span class="truncate flex-1" :title="e.item">{{ e.item }}</span>
         <span class="text-gray-500 text-xs shrink-0">{{ e.char }}</span>
@@ -124,6 +152,7 @@ import { runChat, chatMode } from './chat'
 import { cleanQuick, fillQuick, QUICK_EXAMPLES, MAX_QUICK, MAX_TEXT, type QuickWhisper } from './quick-whispers'
 import { IS_HUD } from '@/web/hud/is-hud'
 import { addPrice, type TradeEntry, loadLedger, saveLedger, appendToLedger, onLedgerChange } from './ledger'
+import { ledgerByKind, ledgerByWeek, kindOfType, type LedgerKind } from './ledger-summary'
 import { usePoeninja } from '@/web/background/Prices'
 import { offerValue, sortOffers, checkOffer, fairnessText, nameCandidates, type OfferCheck } from './offer-value'
 
@@ -327,6 +356,32 @@ const totals = computed(() => {
   for (const e of ledgerForLeague.value) addPrice(e.direction === 'from' ? sold : bought, e.price)
   return { sold, bought }
 })
+
+// 100 ideas #5, #12: summary views (week: every league; kind: the league shown)
+const LEDGER_VIEWS = [
+  { key: 'list', label: 'Trades', hint: 'Each trade of this league' },
+  { key: 'week', label: 'By week', hint: 'Totals per week (Monday to Sunday) and league' },
+  { key: 'kind', label: 'By kind', hint: 'Totals per kind of item for this league: currency, uniques, gems, cards, maps, other' }
+] as const
+const ledgerView = ref<'list' | 'week' | 'kind'>('list')
+const baseUnit = computed(() => AppConfig().game === 'poe2' ? 'exalted' : 'chaos')
+const ledgerValue = (e: TradeEntry) => offerValue(e.price, AppConfig().game === 'poe2' ? 'Exalted Orb' : 'Chaos Orb', rateOf)
+function ledgerKindOf (e: TradeEntry): LedgerKind {
+  for (const name of nameCandidates(e.item)) {
+    for (const ns of ['ITEM', 'UNIQUE', 'GEM', 'DIVINATION_CARD']) {
+      const hit = ninja.findPriceByQuery({ ns, name, variant: undefined }) as { type?: string } | null
+      if (hit) return kindOfType(hit.type)
+    }
+  }
+  return 'other'
+}
+const ledgerWeeks = computed(() => ledgerView.value === 'week' && ninja.dbVersion.value >= -1 ? ledgerByWeek(ledger.value, ledgerValue) : [])
+const ledgerKinds = computed(() => ledgerView.value === 'kind' && ninja.dbVersion.value >= -1 ? ledgerByKind(ledgerForLeague.value, ledgerKindOf, ledgerValue) : [])
+function money (n: number) {
+  const d = rateOf('Divine Orb')
+  if (d && Math.abs(n) >= d) return `${(n / d).toFixed(1)} div`
+  return `${Math.round(n)}`
+}
 
 function removeLedger (id: string) {
   ledger.value = loadLedger().filter(e => e.id !== id)

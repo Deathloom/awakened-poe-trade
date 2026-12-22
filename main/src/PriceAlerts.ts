@@ -12,7 +12,7 @@ import type { ServerEvents } from './server'
 import type { Logger } from './RemoteLogger'
 import {
   checkAlerts, checkAlerts2, ninjaLeague, ninja2List, readAlertState, validateAlertInput, alertText, isDuplicateAlert,
-  shouldNotifyPc, cleanAckIds, PHONE_ACK_WAIT_MS, PRICE_ALERT_LAST_SAVE_MS,
+  shouldNotifyPc, cleanAckIds, snoozeRule, PHONE_ACK_WAIT_MS, PRICE_ALERT_LAST_SAVE_MS,
   type PriceAlertState, type PriceAlertFired
 } from '../../ipc/price-alerts'
 
@@ -64,6 +64,11 @@ export class PriceAlerts {
         case 'remove':
           if (typeof req.id !== 'string') return
           this.state = { ...this.state, rules: this.state.rules.filter(r => r.id !== req.id) }
+          break
+        // 100 ideas #4: snooze one alert for an hour or a day (minutes 0 = wake it)
+        case 'snooze':
+          if (typeof req.id !== 'string' || this.fromOtherDevice()) return
+          this.state = { ...this.state, rules: this.state.rules.map(r => r.id === req.id ? snoozeRule(r, req.minutes, Date.now()) : r) }
           break
         case 'clear-fired':
           this.state = { ...this.state, fired: [] }

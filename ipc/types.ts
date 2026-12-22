@@ -2057,9 +2057,11 @@ type IpcPobTreeResult =
 // from a phone (request-guard.ts); adding and removing happen on the PC.
 type IpcPriceAlertsRequest =
   Event<'CLIENT->MAIN::price-alerts', {
-    op: 'list' | 'add' | 'remove' | 'clear-fired' | 'settings' | 'ack'
+    op: 'list' | 'add' | 'remove' | 'clear-fired' | 'settings' | 'ack' | 'snooze'
     rule?: PriceAlertInput
     id?: string
+    // snooze: 60 or 1440 (minutes), 0 to wake it
+    minutes?: number
     // ack: a phone got these fired alerts (so the PC needn't notify)
     ids?: string[]
     pcAlways?: boolean

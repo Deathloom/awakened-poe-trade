@@ -30,6 +30,8 @@ test('listings: middle value in words, in divine once it reaches one', () => {
   const d = h.listingHeadline({ low: 300, mid: 400, high: 500, count: 6 }, 200, 'exalted')
   assert.equal(d.text, 'About 2 divine')
   assert.equal(d.currency, 'divine')
+  assert.equal(h.listingHeadline({ low: 300, mid: 400, high: 500, count: 6 }, 200, 'chaos').divs, 2, '100 ideas #14: the middle price in divines')
+  assert.equal(h.listingHeadline({ low: 3, mid: 4, high: 5, count: 6 }, undefined, 'chaos').divs, undefined)
   assert.equal(h.listingHeadline(null, 200, 'chaos'), null)
 })
 

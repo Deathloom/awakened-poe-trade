@@ -437,6 +437,10 @@
   --fa: "\f252";
   --fa--fa: "\f252\f252"; }
 
+.fa-shopping-bag {
+  --fa: "\f290";
+  --fa--fa: "\f290\f290"; }
+
 .fa-users {
   --fa: "\f0c0";
   --fa--fa: "\f0c0\f0c0"; }
@@ -980,6 +984,10 @@
 .fa-store {
   --fa: "\f54e";
   --fa--fa: "\f54e\f54e"; }
+
+.fa-bell-slash {
+  --fa: "\f1f6";
+  --fa--fa: "\f1f6\f1f6"; }
 
 .fa-chevron-left {
   --fa: "\f053";
