@@ -105,6 +105,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #69: Friends → League race → Share my watched items (opt-in): the group sees one list of what everyone watches in Market with their price alert lines and today's price, and Watch adds an item to your own list.
 - 100 ideas #22: This session compares maps, profit and deaths per hour with the average of your last few sessions (the last 5 are kept from now on).
 - 100 ideas #30: Levelling → Trials (PoE1): your last and best Labyrinth run time per difficulty, from the first room to Izaro, read from the game log.
+- PoE2 Path of Building updated to 0.27.0 (fork release 22197e5): the 6 missing 1.0 gems and the 1.0 armour base names, so PoE2 build prices and checks come out right.
 
 ### Removed
 
