@@ -174,16 +174,17 @@ test('sub-tab hover text per game, and the sub-tab actually shown', () => {
   // layout review 22 Dec 2026: Trials is in both games (PoE2: the ascendancy trials sheet)
   assert.equal(tabs.shownSubTab('levelling', 'trials', 'poe2'), 'trials')
   assert.equal(tabs.shownSubTab('craft', 'costs', 'poe2'), 'craft')
-  assert.equal(tabs.shownSubTab('profit', 'gems', 'poe2'), tabs.subTabsFor('profit', 'poe2')[0].id)
+  // layout review 22 Dec 2026 (step 4): Flips (PoE1) under Market; PoE2 shows Watched
+  assert.equal(tabs.shownSubTab('market', 'flips', 'poe2'), 'watched')
   assert.equal(tabs.shownSubTab('market', undefined, 'poe1'), 'watched')
   // All prices sits beside Market in the window: not a window sub-tab
   assert.ok(!tabs.allSubTabs('market').some(t => t.id === 'all'))
   // canonical names
   const label = (v) => tabs.VIEWS.find(x => x.key === v).label
   assert.equal(label('overview'), 'Dashboard')
-  assert.equal(label('web'), 'poe.ninja')
+  assert.ok(tabs.allSubTabs('market').some(t => t.label === 'poe.ninja'))
   assert.ok(tabs.allSubTabs('friends').some(t => t.label === 'League race'))
-  assert.ok(tabs.allSubTabs('profit').some(t => t.label === 'Div card flips'))
+  assert.ok(tabs.allSubTabs('market').some(t => t.label === 'Flips'))
 })
 
 // 22 Dec ideas #36: the ? on a Dashboard panel

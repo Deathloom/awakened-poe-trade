@@ -3,7 +3,6 @@
 // the "?" buttons all read these lists, and tests/help-index.test.mjs fails when a
 // tab or sub-tab has no Help entry. Pure (no Vue, no Config).
 import type { Game } from '@ipc/game'
-import { profitTabsFor } from '../money/profit-tabs'
 import { PANEL_NAMES } from './panel-names'
 
 // UI review 13 Dec 2026: titlePoe2 is the hover text while PoE2 is played (titleFor)
@@ -26,16 +25,14 @@ export const VIEWS = [
   // UI review 13 Dec 2026: "All" is the Dashboard, "Web" is poe.ninja (keys kept for saved places)
   { key: 'overview', label: 'Dashboard', icon: 'fa-th-large', title: 'Everything at once: pick the Levelling, Mapping or Trader layout, Edit layout adds and moves panels' },
   { key: 'levelling', label: 'Levelling', icon: 'fa-route', title: "Levelling guide with quest gems, gem swaps and the next passives, and today's Lab layouts", titlePoe2: 'The PoE2 campaign guide: acts and interludes, moving on as you enter zones' },
-  { key: 'mapping', label: 'Mapping', icon: 'fa-globe', title: 'Atlas tree, This session (map timer, loot), Map mods, Farming (profit per hour, Strategy advisor Top 3) and Loot split', titlePoe2: 'This session (waystone timer, loot), Farming (profit per hour, Strategy advisor Top 3) and Loot split' },
+  { key: 'mapping', label: 'Mapping', icon: 'fa-globe', title: 'Atlas tree, Strategy advisor (what to farm now), This session (map timer, loot), Farming (profit per hour), Map mods and Loot split', titlePoe2: 'Strategy advisor (what to farm now), This session (waystone timer, loot), Farming (profit per hour) and Loot split' },
   // layout review 22 Dec 2026 (step 2): each game's current league gets a tab (was Reference → This league and Cheat sheets, and Profit → Content value)
   { key: 'league', label: 'League', icon: 'fa-flag', title: "This league's own tools (Covens of Umbra with Fate values, Thread planner, Viscera, Temple, Wombgifts, Challenges), how each league mechanic works, what its rewards are worth today, and your league recap", titlePoe2: "This league's own tools (the Conquerors helper), how each mechanic works, what its rewards are worth today, and your league recap" },
   { key: 'build', label: 'Build', icon: 'fa-hammer', title: 'Gear, gems and tree of the active build, Build progress and Get a build', titlePoe2: 'Gear, gems and tree of the active Path of Building (PoE2) build, Build progress and Get a build' },
   { key: 'craft', label: 'Craft', icon: 'fa-flask', title: "Crafting simulator, Divine Orb re-roll odds, crafting costs, timeless jewels and jewel finders (Megalomaniac, Watcher's Eye, Forbidden pair)", titlePoe2: 'PoE2 crafting simulator (desecration, no Alteration), Divine Orb re-roll odds and the Megalomaniac jewel finder' },
-  { key: 'market', label: 'Market', icon: 'fa-chart-line', title: 'Prices: watched items next to all poe.ninja prices, Shopping and Sell lists, Bulk sell', titlePoe2: 'PoE2 prices in exalted: watched items next to all poe.ninja prices, Shopping and Sell lists, Bulk sell' },
-  { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Currency tools: Strategy advisor, Currency counter, Gem levelling, Div card flips, Disenchant', titlePoe2: 'Currency tools: Strategy advisor and Currency counter (exalted prices)' },
-  { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: Whispers and ledger, Market search and GGG's trade site" },
+  { key: 'market', label: 'Market', icon: 'fa-chart-line', title: 'Prices: watched items next to all poe.ninja prices, Shopping and Sell lists, Currency counter, Flips and poe.ninja in the window', titlePoe2: 'PoE2 prices in exalted: watched items next to all poe.ninja prices, Shopping and Sell lists, Currency counter and poe.ninja in the window' },
+  { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: Whispers and ledger, Market search, Bulk sell and GGG's trade site" },
   { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: 'Your group: Trade board, Build sharing, League race, League goals and Activity' },
-  { key: 'web', label: 'poe.ninja', icon: 'fa-window-maximize', title: 'poe.ninja in the window: stash tracker, builds and economy; sign in there (Orbhoarder never sees the page)', titlePoe2: 'poe.ninja (PoE2) in the window: builds and economy; sign in there (Orbhoarder never sees the page)' },
   { key: 'learn', label: 'Learn', icon: 'fa-graduation-cap', title: 'Guides and sites for the game, and how to use Orbhoarder (Help)' },
   { key: 'settings', label: 'Settings', icon: 'fa-cog', title: 'All Orbhoarder settings (the same as the overlay menu cog)' }
 ] as const satisfies readonly ViewDef[]
@@ -53,6 +50,8 @@ export const LEVELLING_TABS = [
 
 export const MAPPING_TABS = [
   { id: 'atlas', label: PANEL_NAMES.atlas, icon: 'fa-globe', title: 'Your atlas tree builds: step along one, edit and share', poe1Only: true },
+  // layout review 22 Dec 2026 (step 4): was Profit → Strategy advisor; plan, run and log in one tab
+  { id: 'advisor', label: 'Strategy advisor', icon: 'fa-compass', title: 'Which farming strategy makes the most currency now (poe.ninja prices and your own runs); Start run sets Farming to it', titlePoe2: 'Which PoE2 farming strategy makes the most exalted now (guide estimates priced with poe.ninja, then your own runs)' },
   { id: 'session', label: PANEL_NAMES.session, icon: 'fa-stopwatch', title: 'Map timer, maps run and loot this session', titlePoe2: 'Waystone timer, maps run and loot this session' },
   { id: 'mods', label: 'Map mods', icon: 'fa-skull-crossbones', title: 'Map mods to colour in the map check (the same as Settings → Map mods)', poe1Only: true },
   // UI review 13 Dec 2026: one name, Farming (the Profit panel and Dashboard use it too);
@@ -85,12 +84,18 @@ export const MARKET_TABS = [
   { id: 'all', label: PANEL_NAMES.overview, icon: 'fa-coins', title: 'Every poe.ninja price: risers, fallers, outlook', panelOnly: true },
   { id: 'shop', label: 'Shopping', icon: 'fa-shopping-cart', title: 'What your build still needs (uniques and gems) and what it costs', titlePoe2: "Things you want to buy (From build adds your PoE2 build's uniques): price now, a week of prices, buy now or wait" },
   { id: 'sell', label: 'Sell list', icon: 'fa-tags', title: 'What you plan to sell: value now and whether to wait' },
-  { id: 'bulk', label: 'Bulk sell', icon: 'fa-boxes', title: 'Bulk ratios: poe.ninja vs the Currency Exchange, copy a WTS line' }
+  // layout review 22 Dec 2026 (step 4): from Profit (Currency counter, Flips) and the poe.ninja tab;
+  // Bulk sell went to Trade
+  { id: 'counter', label: 'Currency counter', icon: 'fa-calculator', title: "What your typed stash counts are worth at today's poe.ninja prices" },
+  { id: 'flips', label: 'Flips', icon: 'fa-exchange-alt', title: 'Price flips: Gem levelling, Div card flips and Disenchant (poe.ninja)', poe1Only: true },
+  { id: 'ninja', label: 'poe.ninja', icon: 'fa-window-maximize', title: 'poe.ninja in the window: stash tracker, builds and economy; sign in there (Orbhoarder never sees the page)', titlePoe2: 'poe.ninja (PoE2) in the window: builds and economy; sign in there (Orbhoarder never sees the page)' }
 ] as const satisfies readonly SubTabDef[]
 
 export const TRADE_TABS = [
   { id: 'whispers', label: PANEL_NAMES.trades, icon: 'fa-handshake', title: 'Trade whispers and a ledger of what you bought and sold' },
   { id: 'search', label: PANEL_NAMES.search, icon: 'fa-search-dollar', title: 'Who sells an item, cheapest first' },
+  // layout review 22 Dec 2026 (step 4): was Market → Bulk sell (it makes a trade message)
+  { id: 'bulk', label: 'Bulk sell', icon: 'fa-boxes', title: 'Bulk ratios: poe.ninja vs the Currency Exchange, copy a WTS line' },
   { id: 'site', label: 'Trade site', icon: 'fa-store', title: "GGG's official trade site (sign in on GGG's own page; Orbhoarder never sees your login)" }
 ] as const satisfies readonly SubTabDef[]
 
@@ -122,7 +127,6 @@ export const LEARN_TABS = [
   { id: 'help', label: 'Using Orbhoarder', icon: 'fa-question-circle', title: 'How to use Orbhoarder: where everything is, the tools, hotkeys, FAQ' }
 ] as const satisfies readonly SubTabDef[]
 
-// Profit's sub-tabs come from profit-tabs.ts (they differ per game and per place)
 const STATIC_SUBS: Partial<Record<ViewKey, readonly SubTabDef[]>> = {
   levelling: LEVELLING_TABS,
   mapping: MAPPING_TABS,
@@ -147,7 +151,14 @@ export const MOVED_SUBS: Readonly<Record<string, readonly [string, string]>> = {
   // layout review 22 Dec 2026, step 2: the League tab
   'reference/sheets': ['league', 'mechanics'],
   'reference/tracking': ['league', 'this'],
-  'profit/content': ['league', 'rewards']
+  'profit/content': ['league', 'rewards'],
+  // step 4: Profit is gone (the Profit panel in game keeps its tools)
+  'profit/advisor': ['mapping', 'advisor'],
+  'profit/counter': ['market', 'counter'],
+  'profit/gems': ['market', 'flips'],
+  'profit/cards': ['market', 'flips'],
+  'profit/dust': ['market', 'flips'],
+  'market/bulk': ['trade', 'bulk']
 }
 export function movedSubTab (view: string, sub: string | undefined): { view: string, sub?: string } {
   const to = sub ? MOVED_SUBS[`${view}/${sub}`] : undefined
@@ -157,10 +168,6 @@ export function movedSubTab (view: string, sub: string | undefined): { view: str
 // every sub-tab of a top tab in the window, both games (poe1Only marked; panel-only
 // sub-tabs such as Market → All prices left out)
 export function allSubTabs (view: string): SubTabDef[] {
-  if (view === 'profit') {
-    const poe2 = new Set(profitTabsFor('poe2', 'tab').map(t => t.id))
-    return profitTabsFor('poe1', 'tab').map(t => ({ id: t.id, label: t.label, icon: t.icon, title: t.title, titlePoe2: t.titlePoe2, poe1Only: !poe2.has(t.id) }))
-  }
   return (STATIC_SUBS[view as ViewKey] ?? []).filter((t: SubTabDef) => !t.panelOnly)
 }
 
@@ -191,10 +198,8 @@ export const TAB_ART: Record<string, string> = {
   build: 'build',
   craft: 'craft',
   market: 'market',
-  profit: 'profit',
   trade: 'trade',
   friends: 'friends',
-  web: 'web',
   learn: 'reference',
   settings: 'settings'
 }

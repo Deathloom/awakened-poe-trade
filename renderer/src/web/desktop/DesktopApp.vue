@@ -54,7 +54,7 @@
 
     <!-- All: customisable (Edit layout in the top bar) -->
     <AllLayout v-if="view === 'overview'" class="lg-view lg-all" :editing="editLayout" @done="editLayout = false" />
-    <div v-else-if="view !== 'trade' && view !== 'levelling' && view !== 'web'" class="flex-1 min-h-0 p-2">
+    <div v-else-if="view !== 'trade' && view !== 'levelling' && !marketNinja" class="flex-1 min-h-0 p-2">
       <div :key="view" class="h-full min-h-0 lg-view">
         <BuildTab v-if="view === 'build'" />
         <MappingBody v-else-if="view === 'mapping'" />
@@ -67,7 +67,6 @@
           <div class="min-w-0 min-h-0" :style="{ flex: `${market.sizes.value[1]} 1 0` }"><MarketOverview /></div>
         </div>
         <CraftBody v-else-if="view === 'craft'" />
-        <MoneyToolsBody v-else-if="view === 'profit'" tab />
         <DesktopSettings v-else-if="view === 'settings'" />
         <LearnBody v-else-if="view === 'learn'" />
       </div>
@@ -84,8 +83,11 @@
     </div>
     <!-- Web (poe.ninja: stash tracker, builds, economy): kept once opened so the
          page stays signed in, like the Trade site -->
-    <div v-if="webOpened" v-show="view === 'web'" class="flex-1 min-h-0 p-2">
-      <NinjaSiteBody />
+    <!-- layout review 22 Dec 2026 (step 4): poe.ninja is Market → poe.ninja, full width, with
+         Market's sub-tabs above it; still kept once opened so it stays signed in -->
+    <div v-if="webOpened" v-show="marketNinja" class="flex-1 min-h-0 p-2 flex flex-col gap-1">
+      <SubTabBar :tabs="marketSubs" active="ninja" view="market" class="shrink-0" @pick="setSub('market', $event)" />
+      <div class="flex-1 min-h-0"><NinjaSiteBody /></div>
     </div>
     <!-- first-run setup (opens by itself on a new install) -->
     <WidgetSetupGuide v-if="!IS_DESKTOP2" desktop />
@@ -122,11 +124,11 @@ import { useNewFeatures } from './new-features-store'
 import {
   LazyMarketOverview as MarketOverview,
   LazyMarketHistoryBody as MarketHistoryBody,
-  LazyCraftBody as CraftBody,
-  LazyMoneyToolsBody as MoneyToolsBody
+  LazyCraftBody as CraftBody
 } from '../ui/LazyBodies'
 import SplitGutter from './SplitGutter.vue'
 import LeagueBody from './LeagueBody.vue'
+import SubTabBar from './SubTabBar.vue'
 import { useSplit } from './split'
 import DesktopSettings from './DesktopSettings.vue'
 import FeedbackDialog from './FeedbackDialog.vue'
@@ -150,7 +152,7 @@ import CommandPalette from '../palette/CommandPalette.vue'
 import UndoToast from '../undo/UndoToast.vue'
 import ProblemDot from '../problems/ProblemDot.vue'
 import { DEFAULT_PALETTE_KEY, keyMatches, routeOf } from '../palette/palette-index'
-import { allSubTabs, movedSubTab } from './tabs'
+import { allSubTabs, movedSubTab, subTabsFor } from './tabs'
 import { layoutPref, layoutMode, setLayoutPref, useLayoutPhase } from './all-layout'
 import type { LayoutPref } from './layout-phase'
 import PriceAlertBanner from '../market-history/PriceAlertBanner.vue'
@@ -315,8 +317,11 @@ const levellingOpened = ref(view.value === 'levelling')
 watch(view, (v) => { if (v === 'levelling') levellingOpened.value = true })
 
 // Web tab: same, mounted the first time it's shown
-const webOpened = ref(view.value === 'web')
-watch(view, (v) => { if (v === 'web') webOpened.value = true })
+// layout review 22 Dec 2026 (step 4): poe.ninja is a Market sub-tab
+const marketNinja = computed(() => view.value === 'market' && shownSub('market') === 'ninja')
+const marketSubs = computed(() => subTabsFor('market', game.value))
+const webOpened = ref(marketNinja.value)
+watch(marketNinja, (v) => { if (v) webOpened.value = true })
 
 // in game or not (from the HUD state main sends to every window)
 const playing = ref<boolean | null>(null)

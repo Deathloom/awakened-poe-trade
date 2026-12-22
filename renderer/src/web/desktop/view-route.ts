@@ -74,7 +74,10 @@ export const LEGACY_VIEWS: Record<string, [string, string?]> = {
   // layout review 22 Dec 2026: Reference became Learn
   reference: ['learn', 'help'],
   cheats: ['league', 'mechanics'],
-  money: ['profit'],
+  // layout review 22 Dec 2026 (step 4): Profit and poe.ninja are no longer tabs
+  money: ['mapping', 'advisor'],
+  profit: ['mapping', 'advisor'],
+  web: ['market', 'ninja'],
   trades: ['trade', 'whispers'],
   search: ['trade', 'search'],
   site: ['trade', 'site'],

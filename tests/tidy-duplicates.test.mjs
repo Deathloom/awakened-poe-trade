@@ -69,3 +69,15 @@ test('Learn tab: Reference places open where they are now', () => {
   assert.deepEqual(tabs.movedSubTab('levelling', 'lab'), { view: 'levelling', sub: 'trials' })
   assert.deepEqual(tabs.allSubTabs('levelling').map(t => t.id), ['guide', 'trials', 'recipes'])
 })
+
+// layout review 22 Dec 2026, step 4: Profit and the poe.ninja tab are gone
+test('Profit out: its tools open on Mapping, Market and Trade', () => {
+  assert.ok(!tabs.VIEWS.some(v => v.key === 'profit' || v.key === 'web'))
+  assert.deepEqual(tabs.movedSubTab('profit', 'advisor'), { view: 'mapping', sub: 'advisor' })
+  assert.deepEqual(tabs.movedSubTab('profit', 'counter'), { view: 'market', sub: 'counter' })
+  assert.deepEqual(tabs.movedSubTab('profit', 'cards'), { view: 'market', sub: 'flips' })
+  assert.deepEqual(tabs.movedSubTab('market', 'bulk'), { view: 'trade', sub: 'bulk' })
+  assert.ok(tabs.allSubTabs('mapping').some(t => t.id === 'advisor'))
+  assert.deepEqual(tabs.subTabsFor('market', 'poe2').map(t => t.id), ['watched', 'shop', 'sell', 'counter', 'ninja'])
+  assert.ok(tabs.allSubTabs('trade').some(t => t.id === 'bulk'))
+})
