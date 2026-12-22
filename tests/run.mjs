@@ -28,6 +28,8 @@ const MODULES = {
   'trade-cache': 'renderer/src/web/price-check/trade/Cache.ts',
   'listing-quality': 'renderer/src/web/price-check/trade/listing-quality.ts',
   'price-headline': 'renderer/src/web/price-check/trade/price-headline.ts',
+  'map-notes': 'renderer/src/web/companion/map-notes.ts',
+  'session-stats': 'renderer/src/web/companion/session-stats.ts',
   'check-bundle': 'tools/check-bundle.mjs',
   'session-reminder': 'renderer/src/web/companion/session-reminder.ts',
   'last-checked': 'renderer/src/web/price-check/trade/last-checked.ts',

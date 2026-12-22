@@ -33,6 +33,10 @@
           <input :value="setup.extra || ''" type="number" min="0" step="any" class="w-12 bg-gray-900 rounded px-1 text-right" placeholder="0" @change="setExtra(($event.target as HTMLInputElement).valueAsNumber)">{{ unit.short }}</label>
         <span class="ml-auto font-mono text-yellow-300" :title="setupNow.missing.length ? `Not priced: ${setupNow.missing.join(', ')}` : 'Cost per map at today\'s poe.ninja prices'">= {{ money(setupNow.chaos) }}</span>
       </div>
+      <!-- 22 Dec ideas #14: the set got dearer (or cheaper) since you set it up -->
+      <div v-if="drift" class="text-xs mt-0.5" :class="drift.up ? 'text-yellow-400' : 'text-green-400'">
+        This set costs {{ drift.pct }}% {{ drift.up ? 'more' : 'less' }} per map than when you last changed it ({{ money(setup.chaos) }} then, {{ money(setupNow.chaos) }} now at poe.ninja prices).
+      </div>
       <!-- Deathloom fork (backlog #25): start from another strategy's set, and break-even -->
       <div v-if="!setup.items.length && !setup.extra && presets.length" class="flex items-center gap-1 mt-0.5">
         <span class="text-gray-400">Start from a saved set:</span>
@@ -111,7 +115,7 @@ import { useMarket } from './use-market'
 import FarmNudge from './FarmNudge.vue'
 import {
   weeklyReport, FARM_RUNS_KEY, FARM_STRATEGY_KEY, FARM_SETUPS_KEY, farmingStats, loadFarmRuns, loadStrategy, mergeRuns, runsFromSession, saveStrategy,
-  loadSetups, saveSetups, setupCost, MAX_SETUP_ITEMS, type StrategySetup,
+  loadSetups, saveSetups, setupCost, setupDrift, MAX_SETUP_ITEMS, type StrategySetup,
   breakEven, otherSets, BREAK_EVEN_FEW
 } from './market-tools'
 import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '../companion/play-session'
@@ -140,6 +144,7 @@ const setups = shallowRef<Record<string, StrategySetup>>(loadSetups())
 const EMPTY: StrategySetup = { items: [], extra: 0, chaos: 0, at: 0 }
 const setup = computed(() => setups.value[strategy.value.trim()] ?? EMPTY)
 const setupNow = computed(() => setupCost(setup.value, itemPrice))
+const drift = computed(() => setupDrift(setup.value.chaos, setupNow.value.chaos, setupNow.value.missing.length))
 // exchange items poe.ninja prices (currency, scarabs, fragments…), for the picker
 const itemNames = computed(() => [...new Set(all.value.filter(i => i.ns === 'ITEM' && !i.variant).map(i => i.name))].sort())
 function putSetup (next: Omit<StrategySetup, 'chaos' | 'at'>) {

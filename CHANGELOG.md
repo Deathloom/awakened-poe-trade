@@ -62,6 +62,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Dashboard: hover a panel for a small ? in its corner that says what the panel does; click it for the Dashboard's Help (#623)
 - Tests: a size budget for what every window loads at start (488 kB now, 560 kB budget), so a heavy import can't slip into startup (#623)
 
+- This session: a map level line (average area level of your last 10 maps against the 10 before, so you see whether you hold your tier) and, once you've added loot to a few maps each way, profit per hour of maps with a death against maps without (#624)
+- This session: a note per map (sticky note button on the current map and in Last maps), shown the next time you run that map; per game, this PC only (#624)
+- League recap: "Maps visited" counts the different maps you entered this league, with the list (from the game log, from now on) (#624)
+- Farming: when a strategy's set (scarabs, tablets…) costs 20% more or less per map at today's poe.ninja prices than when you last changed it, a line says so (#624)
+- Shopping: "whole build" next to Still to buy, what every unique and gem of the build costs at poe.ninja, ticked ones too (rares not counted) (#624)
+
 ### Changed
 - Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).
 - Smaller app: only the icons the app uses are shipped, and the icon fonts no longer ship a second .ttf copy (about 700 kB less in the installer, and less CSS for every window to load) (#594).

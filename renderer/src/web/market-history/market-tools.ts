@@ -69,7 +69,14 @@ export interface ShopRow {
   owned: boolean
   listing: NinjaListing | null
 }
-export interface ShopList { rows: ShopRow[], total: number, missing: number, rares: number }
+export interface ShopList {
+  rows: ShopRow[]
+  total: number
+  missing: number
+  rares: number
+  // 22 Dec ideas #20: the whole build (ticked rows too), uniques and gems at poe.ninja; rares not counted
+  whole: number
+}
 
 // One row per unique (slots merged), one per gem name; rares are counted only
 // (their price depends on the rolls: use the Build panel's Trade buttons).
@@ -104,12 +111,14 @@ export function shoppingList (gear: ShopGear[], gems: ShopGem[], items: NinjaLis
   const list = [...rows.values()].sort((a, b) => Number(a.owned) - Number(b.owned) || (b.listing?.chaos ?? -1) - (a.listing?.chaos ?? -1))
   let total = 0
   let missing = 0
+  let whole = 0
   for (const r of list) {
+    if (r.kind !== 'rare' && r.listing) whole += r.listing.chaos
     if (r.owned || r.kind === 'rare') continue
     if (r.listing) total += r.listing.chaos
     else missing++
   }
-  return { rows: list, total, missing, rares }
+  return { rows: list, total, missing, rares, whole }
 }
 
 // ---- sell list --------------------------------------------------------------
@@ -224,6 +233,16 @@ export function setupCost (setup: Pick<StrategySetup, 'items' | 'extra'>, price:
     else chaos += p * i.qty
   }
   return { chaos: Math.round(chaos * 100) / 100, missing }
+}
+
+// Deathloom fork (22 Dec ideas, #14): the set's cost per map today against what it cost
+// when you last changed it. null under DRIFT_MIN either way, or when something isn't priced.
+export const DRIFT_MIN = 0.2
+export function setupDrift (savedChaos: number, nowChaos: number, missing: number): { pct: number, up: boolean } | null {
+  if (missing > 0 || !(savedChaos > 0) || !(nowChaos >= 0)) return null
+  const change = (nowChaos - savedChaos) / savedChaos
+  if (Math.abs(change) < DRIFT_MIN) return null
+  return { pct: Math.round(Math.abs(change) * 100), up: change > 0 }
 }
 
 // Deathloom fork (backlog #25): break-even for a set. The loot a map needs to cover
