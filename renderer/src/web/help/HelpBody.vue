@@ -54,8 +54,7 @@
             <li><b>Panels over the game</b>: switch a panel on under <b>In game</b> in Settings → Panels and layouts → Where panels show.
               Drag them by the top bar, resize from the bottom-right corner. A panel set to click-through can't be dragged while you play: press Shift+Space first.</li>
             <li><b>Panels in the overlay</b>: the overlay menu lists them in the same order as the window's tabs. Hover a panel, click <b>Move</b> and drag one of the corner squares. A panel's hotkey pressed in game shows only that panel; Shift+Space shows the menu and every open panel.</li>
-            <li><b>Post to the friends' board</b>: check an item, then Open as… → Post to friends' board (or set a Direct shortcut in Settings → Hotkeys). The board opens in the overlay with the item filled in.</li>
-            <li><b>Chat buttons</b> (Whispers and ledger, Market search, Trade board) copy the command, or send one chat message per click (Settings → Chat and search keys → Chat buttons). Nothing is ever sent by itself.</li>
+            <li><b>Chat buttons</b> (Whispers and ledger, Market search) copy the command, or send one chat message per click (Settings → Chat and search keys → Chat buttons). Nothing is ever sent by itself.</li>
             <template v-if="!poe2">
               <li><b>Fate reward values</b> (button at the bottom of the Covens cheat sheet): Fate reward types with their poe.ninja price per item, dearest first, and how many copies of a Fate pay.
                 GGG doesn't say how many items most rewards give, so the star only means "highest price per item".</li>
@@ -73,7 +72,7 @@
             <li><b>Edit loadouts</b> (window, Build tab → ⋯ → Edit loadouts and gems): rename / copy / delete trees, item sets and skill sets; change gem level, quality and on/off.
               Tree map → <b>Edit</b>: click a passive to take or refund it. The old file is kept in <i>Build backups</i> next to your builds folder.</li>
             <li><b>Manage builds</b> (window, Build tab → ⋯ → Manage builds): rename, move to a folder, duplicate, delete. Deleted builds go to <i>Deleted builds</i> next to your builds folder. The clock button lists <b>earlier versions</b> (kept each time Orbhoarder loads a newly saved copy, last 20, this PC only) and restores one; the current version is kept first, so a restore can be undone.</li>
-            <li><b>Sharing</b> (Build → ⋯ → Build sharing, or Friends → Build sharing): sign in with any Discord account, then builds sync by themselves (deletions too). Builds are encrypted on your PC and a friend sees them only after you approve.</li>
+            <li><b>Sharing</b> (Build → ⋯ → Build sharing, or Build → Build sync): sign in with any Discord account, then builds sync by themselves (deletions too). Builds are encrypted on your PC and a friend sees them only after you approve.</li>
           </ul>
         </section>
 
@@ -194,7 +193,6 @@ const keys = computed(() => {
     { key: pob?.guideKey, label: PANEL_NAMES.guide },
     { key: pob?.tradesKey, label: PANEL_NAMES.trades },
     { key: pob?.marketSearchKey, label: PANEL_NAMES.search },
-    { key: pob?.boardKey, label: PANEL_NAMES.board },
     { key: pob?.openPobKey, label: 'Open Path of Building' },
     { key: pob?.paletteKey === undefined ? DEFAULT_PALETTE_KEY : (pob.paletteKey ?? ''), label: 'Jump to anything: type a tab, tool, panel or setting (in the Orbhoarder window too)' },
     { key: pob?.hotkeySheetKey ?? '', label: 'Hold over the game for a card of every hotkey (pick it in Settings → Hotkeys)' },
@@ -255,7 +253,7 @@ function open (url: string) {
 // UI review 13 Dec 2026: per game where the answer differs (computed)
 const FAQ = computed(() => [
   { q: 'Can I get banned for using Orbhoarder?', a: 'Orbhoarder is built to stay inside GGG\'s rules for third-party tools: it reads the game\'s log file (Client.txt) and your clipboard, never game memory or game files, never buys or trades by itself, and sends at most one chat command per click. It doesn\'t read your pathofexile.com login. Orbhoarder\'s own features that needed a login or unofficial character data (its stash tracker, live character comparison) were removed; the poe.ninja tab shows poe.ninja\'s own site, signed in on poe.ninja\'s page, and Orbhoarder never reads it. To compare your character, Path of Building imports it when you click Import there.' },
-  { q: 'Do I need a Discord or GitHub account?', a: 'No. Everything works without one. A sign-in is only needed for your group\'s things: Build sharing, the friends\' Trade board, League race and League goals. Sign in under Build sharing with any Discord account.' },
+  { q: 'Do I need a Discord or GitHub account?', a: 'No. Everything works without one. A sign-in is only needed for build sync (sharing builds with friends). Sign in under Build → Build sync with any Discord account.' },
   { q: 'Who can see my builds?', a: 'Nobody, until you let them. Your builds are encrypted on your PC before they upload, so neither the sharing service nor whoever runs it can read them. A friend asks with your share code, and sees your builds only after you approve; Remove takes their access away again. The service never stores your Discord ID or name: friends see only the name you choose.' },
   { q: 'Where are my builds and backups?', a: 'Documents\\Loot Goblin\\Builds (your player folder inside it; the folder kept the app\'s old name). Next to it: "Deleted builds" (builds you or a friend deleted) and "Build backups" (the file as it was before an edit in Loot Goblin).' },
   { q: 'I deleted a build by mistake.', a: 'Copy it back from "Deleted builds" next to your builds folder into your player folder. Sync uploads it again.' },
@@ -272,7 +270,6 @@ const FAQ = computed(() => [
   { q: 'The price check shows no build impact.', a: 'Check Settings → Path of Building: build impact on, and a build picked in the Build panel. The first check after starting can take a few seconds while Path of Building loads.' },
   { q: 'The Whisper / Hideout button did nothing in game.', a: 'With Chat buttons set to "copy", the command is on your clipboard: press Enter in game, Ctrl+V, Enter. Set it to "send" to have one chat message sent per click.' },
   { q: 'Why does Hideout not take me to the seller?', a: '/hideout name only works when the seller lets visitors in. Most sellers invite you to their party after your whisper. Instant buyout listings use GGG\'s own Travel to Hideout button on the trade site (Trade → Trade site).' },
-  { q: 'Who sees what I post on the friends\' Trade board?', a: 'Only your group: everyone who can sign in to Build sharing. With Discord sign-in, listings are kept on Orbhoarder\'s sharing service and are not encrypted (the person who runs it can read them too); with GitHub, in the group\'s private builds repo. Each listing always shows who posted it. Only you can mark your listing done or remove it.' },
   { q: 'Do I have to sign in to the trade site?', a: 'Only for things that need your account on GGG\'s site, like Travel to Hideout for instant buyout. You sign in on GGG\'s own page inside Trade → Trade site; it stays signed in and Orbhoarder never sees the login.' },
   { q: 'The game crashes with panels over it.', a: 'Set the game\'s Display mode to Windowed Fullscreen, and try Solid background (Settings → Panels and layouts → Panels over the game). A crash on PoE 3.30 with Vulkan was fixed by switching the game\'s renderer to DirectX 12.' },
   { q: 'How do updates work?', a: 'Orbhoarder downloads updates by itself and installs them when the game isn\'t running (or click Install now in the window). Path of Building updates itself at the next start. After an update, What\'s new shows what changed.' },

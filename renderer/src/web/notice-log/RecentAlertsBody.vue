@@ -12,8 +12,8 @@
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-2 py-1">
       <div v-if="!shown.length" class="text-gray-500 py-2">
-        Nothing yet. Trade whispers, price alerts, map warnings for your build, Path of Building problems,
-        friends' board matches and new patch notes show up here as they happen (the game and Orbhoarder running).
+        Nothing yet. Trade whispers, price alerts, map warnings for your build, Path of Building problems
+        and new patch notes show up here as they happen (the game and Orbhoarder running).
       </div>
       <div v-for="n of shown" :key="`${n.at}-${n.kind}-${n.text}`" class="flex items-baseline gap-x-2 py-0.5 border-b border-gray-700/50">
         <span class="font-mono text-gray-500 w-20 shrink-0" :title="new Date(n.at).toLocaleString()">{{ when(n.at) }}</span>

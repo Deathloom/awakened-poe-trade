@@ -38,7 +38,6 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
   'sub:market/counter': { text: 'Moved here from Profit: your stash counts at today\'s prices.' },
   'sub:trade/bulk': { text: 'Moved here from Market: it makes a trade message, so it lives with trading.' },
   'tab:trade': { text: 'A trade whisper opens Whispers and ledger over the game by itself. To keep it in view, switch it on under In game in Settings → Panels and layouts → Where panels show.' },
-  'tab:friends': { text: "Sign in under Build sharing (Discord or GitHub) to see your group's builds, board posts and league race." },
   'sub:market/ninja': { text: 'poe.ninja was its own tab. Sign in to poe.ninja on its own page here. Orbhoarder never sees the page or your login.' },
   // layout review 22 Dec 2026: a one-time note on each moved place
   'tab:league': {

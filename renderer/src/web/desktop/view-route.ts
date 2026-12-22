@@ -81,8 +81,10 @@ export const LEGACY_VIEWS: Record<string, [string, string?]> = {
   trades: ['trade', 'whispers'],
   search: ['trade', 'search'],
   site: ['trade', 'site'],
-  board: ['friends', 'board'],
-  sharing: ['friends', 'sharing'],
+  // 22 Dec 2026: the Friends tab went; its places open Build → Build sync
+  friends: ['build', 'sync'],
+  board: ['build', 'sync'],
+  sharing: ['build', 'sync'],
   atlas: ['mapping', 'atlas'],
   session: ['mapping', 'session'],
   farm: ['mapping', 'farm'],

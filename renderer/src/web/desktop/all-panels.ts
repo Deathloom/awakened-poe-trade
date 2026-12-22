@@ -7,7 +7,7 @@ import type { PanelKey } from '@ipc/types'
 import { PANEL_NAMES } from './panel-names'
 
 export type AllPanelId =
-  'gear' | 'guide' | 'trades' | 'market' | 'overview' | 'search' | 'tree' | 'atlas' | 'session' | 'board' | 'cheats' | 'money' | 'progress' |
+  'gear' | 'guide' | 'trades' | 'market' | 'overview' | 'search' | 'tree' | 'atlas' | 'session' | 'cheats' | 'money' | 'progress' |
   // wave S2: tools that were only reachable inside a tab
   'pace' | 'lab' | 'bench' | 'farm' | 'mods' | 'boss' | 'split' | 'alerts' | 'divine' | 'bulk' |
   // 100 ideas #55: Learn progress for new players
@@ -49,7 +49,6 @@ export const ALL_PANELS: AllPanelDef[] = [
   { id: 'money', label: PANEL_NAMES.money, icon: 'fa-piggy-bank', settingsKey: 'money' },
   { id: 'trades', label: PANEL_NAMES.trades, icon: 'fa-handshake', settingsKey: 'trades' },
   { id: 'search', label: PANEL_NAMES.search, icon: 'fa-search', settingsKey: 'search' },
-  { id: 'board', label: PANEL_NAMES.board, icon: 'fa-people-carry', settingsKey: 'board' },
   { id: 'cheats', label: PANEL_NAMES.cheats, icon: 'fa-book', settingsKey: 'cheats' },
   { id: 'learn', label: 'Learn progress', icon: 'fa-graduation-cap' },
   { id: 'notes', label: 'League notes', icon: 'fa-sticky-note' }

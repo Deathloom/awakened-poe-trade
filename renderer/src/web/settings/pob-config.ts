@@ -22,7 +22,7 @@ export function usePobConfig (config: () => Config) {
   })
 }
 
-export type PanelHotkeyField = 'guideKey' | 'tradesKey' | 'gearPanelKey' | 'boardKey' | 'marketSearchKey' | null
+export type PanelHotkeyField = 'guideKey' | 'tradesKey' | 'gearPanelKey' | 'marketSearchKey' | null
 
 // panels that can be pinned over the game, with where their hotkey is kept
 // (layout review step 6: in the order of the window's tabs, like Where panels show)
@@ -31,5 +31,5 @@ export const HUD_PANELS: Array<{ key: HudPanel, label: string, hotkey: PanelHotk
   { key: 'guide' as HudPanel, label: PANEL_NAMES.guide, hotkey: 'guideKey' as PanelHotkeyField },
   { key: 'trades' as HudPanel, label: PANEL_NAMES.trades, hotkey: 'tradesKey' as PanelHotkeyField },
   { key: 'gear' as HudPanel, label: PANEL_NAMES.gear, hotkey: 'gearPanelKey' as PanelHotkeyField },
-  ...OFFERED_EXTRA_PANELS.map(p => ({ key: p.panel, label: p.label, hotkey: (p.panel === 'board' ? 'boardKey' : p.panel === 'search' ? 'marketSearchKey' : null) as PanelHotkeyField }))
+  ...OFFERED_EXTRA_PANELS.map(p => ({ key: p.panel, label: p.label, hotkey: (p.panel === 'search' ? 'marketSearchKey' : null) as PanelHotkeyField }))
 ].sort((a, b) => tabOrder(a.key) - tabOrder(b.key))

@@ -15,7 +15,6 @@ import WidgetCampaignGuide from '../companion/WidgetCampaignGuide.vue'
 import WidgetMarketHistory from '../market-history/WidgetMarketHistory.vue'
 import WidgetSetupGuide from '../setup/WidgetSetupGuide.vue'
 import WidgetMarketSearch from '../market-search/WidgetMarketSearch.vue'
-import WidgetTradeBoard from '../trade-board/WidgetTradeBoard.vue'
 import WidgetPanel from './WidgetPanel.vue'
 import WidgetZoneSheet from '../cheats/WidgetZoneSheet.vue'
 import WidgetConquerorsCard from '../cheats/WidgetConquerorsCard.vue'
@@ -68,7 +67,6 @@ const COMPONENTS: Record<string, unknown> = {
   [WidgetMarketHistory.widget.type]: WidgetMarketHistory,
   [WidgetSetupGuide.widget.type]: WidgetSetupGuide,
   [WidgetMarketSearch.widget.type]: WidgetMarketSearch,
-  [WidgetTradeBoard.widget.type]: WidgetTradeBoard,
   // N2: matching cheat sheet on zone entry
   [WidgetZoneSheet.widget.type]: WidgetZoneSheet,
   // 17 Dec 2026: Conquerors Advisor in short (PoE2, hotkey or a Conquerors area)
