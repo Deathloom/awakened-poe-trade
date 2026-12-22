@@ -56,17 +56,19 @@ export function raceTable (rows: RaceRow[], g: 'poe1' | 'poe2', league: string):
     .sort((a, b) => b.level - a.level || (a.campaignMs || Infinity) - (b.campaignMs || Infinity))
 }
 
-export interface GroupWant { name: string, players: string[], youSell: boolean }
+// youWant (22 Dec ideas #33): it's on your own shared Shopping list too, so you don't both buy one
+export interface GroupWant { name: string, players: string[], youSell: boolean, youWant?: boolean }
 // friends' still-needed items, merged by name; marks the ones on your Sell list
 export function groupWants (lists: Array<SharedShopping & { player: string, own: boolean }>, g: 'poe1' | 'poe2', sellNames: string[]): GroupWant[] {
   const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim()
   const selling = new Set(sellNames.map(norm))
+  const mine = new Set(lists.filter(l => l.own && l.game === g).flatMap(l => l.names.map(norm)))
   const byName = new Map<string, GroupWant>()
   for (const l of lists) {
     if (l.own || l.game !== g) continue
     for (const n of l.names) {
       const k = norm(n)
-      const w = byName.get(k) ?? { name: n, players: [], youSell: selling.has(k) }
+      const w = byName.get(k) ?? { name: n, players: [], youSell: selling.has(k), youWant: mine.has(k) }
       if (!w.players.includes(l.player)) w.players.push(l.player)
       byName.set(k, w)
     }

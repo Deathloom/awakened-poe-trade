@@ -68,6 +68,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Farming: when a strategy's set (scarabs, tablets…) costs 20% more or less per map at today's poe.ninja prices than when you last changed it, a line says so (#624)
 - Shopping: "whole build" next to Still to buy, what every unique and gem of the build costs at poe.ninja, ticked ones too (rares not counted) (#624)
 
+- Farming: "Spending per map vs profit" splits your runs by what went into each map and shows profit per hour for each group, so you see where more juice stops paying (#625)
+- Friends → Group: an item a friend still needs that is on your own Shopping list too says "you need it too", so you can agree who buys it (#625)
+- Tests: a parser canary parses every saved PoE2 item text and fails when a mod line stops matching after a data update; drop real item texts into tests/fixtures/item-texts/poe2/ to add more. First run found 3 PoE2 lines the current data misses (listed in the test) (#625)
+- Shopping: "whole build" counts a unique worn in two slots (two rings) twice (#625)
+- Tools: node tools/upstream-radar.mjs lists recent commits in upstream Awakened PoE Trade and Exiled Exchange 2, fixes first, to find work worth porting (#625)
+
 ### Changed
 - Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).
 - Smaller app: only the icons the app uses are shipped, and the icon fonts no longer ship a second .ttf copy (about 700 kB less in the installer, and less CSS for every window to load) (#594).

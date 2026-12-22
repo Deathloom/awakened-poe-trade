@@ -28,6 +28,7 @@ const MODULES = {
   'trade-cache': 'renderer/src/web/price-check/trade/Cache.ts',
   'listing-quality': 'renderer/src/web/price-check/trade/listing-quality.ts',
   'price-headline': 'renderer/src/web/price-check/trade/price-headline.ts',
+  'upstream-radar': 'tools/upstream-radar.mjs',
   'map-notes': 'renderer/src/web/companion/map-notes.ts',
   'session-stats': 'renderer/src/web/companion/session-stats.ts',
   'check-bundle': 'tools/check-bundle.mjs',

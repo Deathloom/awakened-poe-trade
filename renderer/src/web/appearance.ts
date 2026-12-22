@@ -582,6 +582,11 @@ function applyTokens (theme: Theme, accent: string, font: UiFont): void {
 
 export type Surface = 'overlay' | 'hud' | 'desktop'
 
+// 22 Dec ideas #39: the game colour strip shows in the Orbhoarder window only (never over the game)
+export function gameStripOn (a: Partial<AppearanceConfig> | undefined, surface: Surface): boolean {
+  return surface === 'desktop' && a?.gameStrip !== false
+}
+
 let lastApplied: { cfg: Partial<AppearanceConfig> | undefined, surface: Surface, leagueId?: string, game: Game, id: ThemeId } | null = null
 let timer: ReturnType<typeof setInterval> | null = null
 
@@ -629,7 +634,7 @@ export function applyAppearance (cfg: Partial<AppearanceConfig> | undefined, sur
   cls.add(`lg-motion-${motion}`)
   cls.toggle('lg-readable', a.readableText !== false)
   cls.toggle('lg-compact', a.density === 'compact')
-  cls.toggle('lg-game-strip', surface === 'desktop' && a.gameStrip !== false)
+  cls.toggle('lg-game-strip', gameStripOn(a, surface))
 
   const pct = (v: number) => String(Math.max(40, Math.min(100, v)) / 100)
   root.setProperty('--panel-alpha', surface === 'desktop' ? pct(a.windowOpacity) : surface === 'overlay' ? pct(a.overlayOpacity) : '1')

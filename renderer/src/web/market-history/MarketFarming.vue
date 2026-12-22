@@ -61,6 +61,16 @@
     <div class="flex-1 min-h-0 overflow-y-auto px-2">
       <!-- Deathloom fork (Q19): weekly report card + profit-drop nudge -->
       <farm-nudge class="py-1" :runs="allRuns" :strategy="strategy" />
+      <!-- 22 Dec ideas #10: profit per hour by what you put into each map -->
+      <div v-if="juice.length" class="my-1 p-1.5 rounded border border-gray-700 bg-gray-900">
+        <div class="text-gray-300" title="Your runs split by cost per map into groups of about the same size (this list's filter applies)">Spending per map vs profit</div>
+        <div v-for="j of juice" :key="j.from" class="flex items-baseline gap-2" :class="j === bestJuice ? 'text-yellow-300' : 'text-gray-400'">
+          <span class="w-32">{{ j.from === j.to ? money(j.from) : `${money(j.from)} to ${money(j.to)}` }}/map</span>
+          <span class="text-gray-500">{{ j.maps }} maps</span>
+          <span class="ml-auto font-mono" :class="j.perHour < 0 ? 'text-red-400' : ''">{{ money(j.perHour) }}/h</span>
+        </div>
+        <div v-if="bestJuice" class="text-gray-500 text-xs">Best per hour so far: {{ bestJuice.from === bestJuice.to ? money(bestJuice.from) : `${money(bestJuice.from)} to ${money(bestJuice.to)}` }} per map.</div>
+      </div>
       <div v-if="week" class="my-1 p-1.5 rounded border border-gray-700 bg-gray-900 space-y-0.5">
         <div class="flex items-baseline gap-2">
           <span class="text-gray-300">Last 7 days</span>
@@ -116,7 +126,7 @@ import FarmNudge from './FarmNudge.vue'
 import {
   weeklyReport, FARM_RUNS_KEY, FARM_STRATEGY_KEY, FARM_SETUPS_KEY, farmingStats, loadFarmRuns, loadStrategy, mergeRuns, runsFromSession, saveStrategy,
   loadSetups, saveSetups, setupCost, setupDrift, MAX_SETUP_ITEMS, type StrategySetup,
-  breakEven, otherSets, BREAK_EVEN_FEW
+  breakEven, otherSets, BREAK_EVEN_FEW, juiceCurve, type JuiceStep
 } from './market-tools'
 import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '../companion/play-session'
 import { AppConfig } from '@/web/Config'
@@ -224,6 +234,9 @@ const runs = computed(() => {
 // recomputed with the 30 s reload (session changes), so "now" moves along
 const week = computed(() => weeklyReport(allRuns.value, Date.now()))
 const stats = computed(() => farmingStats(runs.value, by.value))
+// 22 Dec ideas #10
+const juice = computed(() => juiceCurve(runs.value))
+const bestJuice = computed(() => juice.value.reduce<JuiceStep | null>((b, j) => !b || j.perHour > b.perHour ? j : b, null))
 const few = computed(() => stats.value.some(s => s.maps < 10))
 const known = computed(() => [...new Set(archived.value.map(r => r.strategy).filter(s => s && s !== 'No strategy set'))].sort())
 </script>
