@@ -1,6 +1,6 @@
 // Deathloom fork: Path of Building is no longer inside the Orbhoarder installer.
 // Orbhoarder downloads it from the PoB fork at a pinned commit (pob-pin.ts) into
-// its own folder (%LOCALAPPDATA%\Loot Goblin\PathOfBuilding), file by file from
+// its own folder (%LOCALAPPDATA%\Orbhoarder\PathOfBuilding), file by file from
 // that commit's manifest.xml.
 //
 // Layout = the repo's: src\ (Lua, data, trees) + runtime\ (exe, dlls), so

@@ -128,6 +128,11 @@
         </template>
         <div v-else-if="pob2?.error" class="text-red-400 text-sm mt-1 break-all">{{ pob2.error }}</div>
         <div v-else-if="pob2?.message" class="text-green-500 text-sm mt-1">{{ pob2.message }}</div>
+        <!-- 22 Dec 2026: the same Check files as PoE1 (hashes every file, fixes damaged or missing ones) -->
+        <div v-if="pob2?.state === 'ready' && pob2.version && !pob2Busy" class="flex items-center gap-2 mt-1">
+          <span class="text-sm"><i class="fas fa-check text-green-500 mr-1" />Path of Building (PoE2) {{ pob2.version }} is ready</span>
+          <button type="button" class="ui-btn ml-auto" title="Checks every file and fixes damaged or missing ones" @click="pob2Op('repair')">Check files</button>
+        </div>
       </div>
 
       <div>
@@ -301,7 +306,7 @@ export default defineComponent({
         return s && s.total ? Math.min(100, Math.round(100 * s.done / s.total)) : 0
       }),
       pasted,
-      pob2Op (op: 'open' | 'importFile' | 'exportFile') {
+      pob2Op (op: 'open' | 'importFile' | 'exportFile' | 'repair') {
         if (op !== 'open' && pob2Busy.value) return
         Host.sendEvent({ name: 'CLIENT->MAIN::pob2', payload: { op } })
       },

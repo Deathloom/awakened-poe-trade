@@ -7,11 +7,13 @@ publish:
     # The Release workflow creates the draft first and publishes it after the
     # upload (parallel uploads otherwise race to create the release)
     releaseType: "draft"
+# appId stays: Windows knows the installed app by it (uninstall entry, updates, taskbar pins).
 appId: "com.deathloom.loot-goblin"
-# Deathloom fork: renamed to Orbhoarder (15 Nov 2026). productName stays, so the
-# install folder, the .exe and the settings folder (%APPDATA%) don't move and
-# updates keep working; what people see uses the new name.
-productName: "Loot Goblin"
+# Deathloom fork: renamed to Orbhoarder (15 Nov 2026); productName followed on 22 Dec 2026
+# (Gerhard: no more "Loot Goblin" in the app): the .exe, the process and the settings folder
+# are Orbhoarder now. app-folders.ts moves %APPDATA%\Loot Goblin and %LOCALAPPDATA%\Loot Goblin
+# on first start. The install folder stays where it is (an update reuses it).
+productName: "Orbhoarder"
 artifactName: "Orbhoarder-Setup-${version}.${ext}"
 npmRebuild: false
 # Deathloom fork (F2 security review): the installed exe can't be turned into a
@@ -38,10 +40,11 @@ extraResources:
     to: "ocr"
 extraMetadata:
   main: "main.js"
+  # Deathloom fork: kept, so the updater cache folder (loot-goblin-updater) stays the same
   name: "loot-goblin"
 nsis:
   # Deathloom fork: moves the PoB copy older versions had in resources\PathOfBuilding
-  # to %LOCALAPPDATA%\Loot Goblin\PathOfBuilding on update; removes it on uninstall
+  # to %LOCALAPPDATA%\Orbhoarder\PathOfBuilding on update; removes it on uninstall
   include: "build/installer.nsh"
   oneClick: false
   shortcutName: "Orbhoarder"

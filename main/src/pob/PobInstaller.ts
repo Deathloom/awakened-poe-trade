@@ -1,5 +1,5 @@
 // Deathloom fork: keeps Orbhoarder's own Path of Building in
-// %LOCALAPPDATA%\Loot Goblin\PathOfBuilding (see PobDownload.ts).
+// %LOCALAPPDATA%\Orbhoarder\PathOfBuilding (see PobDownload.ts).
 // - First run: downloads it (progress in the setup guide, a notification for
 //   people who already finished the guide).
 // - Existing installs: the installer moves the old resources\PathOfBuilding

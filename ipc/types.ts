@@ -1168,7 +1168,7 @@ type IpcPobSetupProbeResult =
   }>
 
 // Deathloom fork: Orbhoarder's own Path of Building (downloaded on first run
-// into %LOCALAPPDATA%\Loot Goblin\PathOfBuilding, then kept up to date)
+// into %LOCALAPPDATA%\Orbhoarder\PathOfBuilding, then kept up to date)
 export interface PobInstallState {
   // missing: not downloaded; installing: first download (or finishing a moved copy);
   // checking / updating: looking for / getting a newer version; error: first download failed
@@ -1215,8 +1215,9 @@ type IpcPob2Request =
     // exportFile: main asks for a PoB-PoE2 build and saves it as Build Planner files in
     // PoE2's BuildPlanner folder (Documents\My Games\Path of Exile 2\BuildPlanner);
     // exportBuild: the same for a build from the build list (text = its path relative to the
-    // player folder; main checks it is inside that folder), no dialog
-    op: 'status' | 'open' | 'import' | 'importFile' | 'exportFile' | 'exportBuild'
+    // player folder; main checks it is inside that folder), no dialog;
+    // repair (22 Dec 2026): check every file and fix damaged or missing ones, like PoE1's Check files
+    op: 'status' | 'open' | 'import' | 'importFile' | 'exportFile' | 'exportBuild' | 'repair'
     text?: string
   }>
 

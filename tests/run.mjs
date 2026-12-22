@@ -195,6 +195,7 @@ const MODULES = {
   'build-trade-query': 'renderer/src/web/pob/build-trade-query.ts',
   'group-files-cleanup': 'main/src/pob/group-files-cleanup.ts',
   'friends-cleanup': 'renderer/src/web/friends-cleanup.ts',
+  'app-folders': 'main/src/app-folders.ts',
   'shopping-names': 'renderer/src/web/market-history/shopping-names.ts',
   'build-history': 'main/src/pob/build-history.ts',
   'gem-profit': 'renderer/src/web/market-history/gem-profit.ts',
