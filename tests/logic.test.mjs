@@ -2891,3 +2891,26 @@ test('100 ideas #83: a cheat sheet as a clean, escaped page to print', () => {
   assert.ok(!/<script>/.test(html), 'no script in the page')
   assert.match(html, /default-src 'none'/)
 })
+
+test('100 ideas #30: lab run timer, first room to Izaro, last and best per difficulty', async () => {
+  const lab = await import('./.build/lab-helper.mjs')
+  const M = 60_000
+  const p = {}
+  lab.labOnArea(p, 'Labyrinth_Airlock', 75, 0)
+  lab.labOnArea(p, '1_Labyrinth_boss_3', 75, 1 * M)
+  assert.equal(p.labStart, M)
+  lab.labOnArea(p, '1_Labyrinth_2_1', 75, 5 * M)
+  assert.equal(p.labStart, M, 'later rooms keep the start')
+  assert.ok(lab.labOnIzaro(p, 13 * M))
+  assert.deepEqual(p.labTimes.eternal, { last: 12 * M, best: 12 * M })
+  // a second, faster run of the same lab still counts
+  lab.labOnArea(p, 'Labyrinth_Airlock', 75, 20 * M)
+  lab.labOnArea(p, '1_Labyrinth_boss_3', 75, 21 * M)
+  assert.ok(lab.labOnIzaro(p, 30 * M), 'a timed run counts as a change')
+  assert.deepEqual(p.labTimes.eternal, { last: 9 * M, best: 9 * M })
+  // leaving the lab drops the start; no time without one
+  lab.labOnArea(p, '1_Labyrinth_boss_3', 75, 40 * M)
+  lab.labOnArea(p, 'HideoutX', 1, 41 * M)
+  assert.equal(p.labStart, undefined)
+  assert.equal(lab.labTime(9 * M + 5000), '9:05')
+})

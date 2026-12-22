@@ -18,6 +18,10 @@
     </div>
 
     <!-- next lab + this tree's ascendancy notables -->
+    <!-- 100 ideas #30: lab run times, first room to Izaro -->
+    <div v-if="times.length" class="text-xs text-gray-400" title="From the first room to Izaro's last line, from the game log">
+      <i class="fas fa-stopwatch mr-1 text-gray-500" /><template v-for="(t, i) of times" :key="t.lab"><template v-if="i"> · </template>{{ LAB_LABEL[t.lab] }} last {{ labTime(t.last) }}, best <span class="text-gray-200">{{ labTime(t.best) }}</span></template>
+    </div>
     <div v-if="view.lab" class="text-xs text-gray-500">Next: {{ LAB_LABEL[view.lab] }} lab (2 ascendancy points)</div>
     <div v-else class="text-xs text-gray-500">All four labs done.</div>
     <div v-if="!plan" class="text-xs text-gray-500">Ascendancy notables: need your Path of Building build, loaded in Levelling → Levelling guide</div>
@@ -65,7 +69,7 @@
 import { computed, ref } from 'vue'
 import type { PobPlan } from '@ipc/types'
 import { treeLayout } from '../pob/plan-store'
-import { LAB_LABEL, ascendancyView, labsDone, trialRows, type LabManual, type LabProgress } from './lab-helper'
+import { LAB_LABEL, LAB_ORDER, ascendancyView, labsDone, labTime, trialRows, type LabManual, type LabProgress } from './lab-helper'
 import { labManualAll, setLabManual } from './lab-store'
 
 const props = defineProps<{
@@ -86,6 +90,7 @@ function setLabs (text: string) {
 function clearManual () { change({}) }
 
 const rows = computed(() => trialRows(props.progress, manual.value))
+const times = computed(() => LAB_ORDER.flatMap(lab => { const t = props.progress?.labTimes?.[lab]; return t ? [{ lab, ...t }] : [] }))
 const logLabs = computed(() => labsDone(props.progress, undefined))
 const done = computed(() => labsDone(props.progress, manual.value))
 const view = computed(() => ascendancyView(props.plan?.ascendancy ?? [], done.value, {

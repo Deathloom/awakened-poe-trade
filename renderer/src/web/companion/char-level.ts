@@ -321,7 +321,7 @@ export function applyLogLines (start: CharLevels, lines: string[], lang: string,
       }
       if (isEndgameArea(ev.code)) p.endgame = true
       // Labyrinth helper (Q7): trial zone / lab you're in
-      labOnArea(p, ev.code, ev.level)
+      labOnArea(p, ev.code, ev.level, ts)
       p.lastAct = act ?? undefined
       p.lastAt = ts
     } else if (ev.type === 'trialDone') {
@@ -351,7 +351,7 @@ export function applyLogLines (start: CharLevels, lines: string[], lang: string,
           left -= got
         }
       } else {
-        if (isIzaroDefeat(ev.speaker, ev.text)) labOnIzaro(p)
+        if (isIzaroDefeat(ev.speaker, ev.text)) labOnIzaro(p, ts)
         tickBoss(p, ev.speaker, guideIndex)
       }
     }

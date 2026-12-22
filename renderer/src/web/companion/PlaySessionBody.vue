@@ -34,6 +34,13 @@
       <div v-if="deathRate" class="text-gray-400" :title="`From the loot you added: ${deathRate.maps.withDeath} maps with a death, ${deathRate.maps.without} without`">
         Maps with a death: <span class="text-red-300">{{ money(deathRate.withDeath) }}/h</span> · without: <span class="text-yellow-300">{{ money(deathRate.without) }}/h</span>
       </div>
+      <!-- 100 ideas #22: this session against your last few -->
+      <div v-if="compare" class="text-gray-400" :title="`Per hour of play, against the average of your last ${compare.n} session${compare.n === 1 ? '' : 's'}`">
+        Against your last {{ compare.n === 1 ? 'session' : `${compare.n} sessions` }}:
+        <span :class="compare.now.maps >= compare.avg.maps ? 'text-green-400' : 'text-yellow-300'">{{ compare.now.maps.toFixed(1) }}</span> {{ mapWordPlural }}/h <span class="text-gray-500">({{ compare.avg.maps.toFixed(1) }})</span> ·
+        <span :class="compare.now.profit >= compare.avg.profit ? 'text-green-400' : 'text-yellow-300'">{{ money(compare.now.profit) }}</span>/h <span class="text-gray-500">({{ money(compare.avg.profit) }})</span> ·
+        <span :class="compare.now.deaths <= compare.avg.deaths ? 'text-green-400' : 'text-yellow-300'">{{ compare.now.deaths.toFixed(1) }}</span> deaths/h <span class="text-gray-500">({{ compare.avg.deaths.toFixed(1) }})</span>
+      </div>
       <!-- 100 ideas #28: maps in a row without dying -->
       <div v-if="streak.best >= 2" class="text-gray-400" :title="`Finished ${mapWordPlural} in a row without a death; best this session ${streak.best}`">
         Death-free streak: <span :class="streak.now >= streak.best && streak.now > 0 ? 'text-green-400' : 'text-gray-200'">{{ streak.now }}</span> {{ streak.now === 1 ? mapWordOne : mapWordPlural }}<span v-if="streak.best > streak.now" class="text-gray-500"> (best {{ streak.best }})</span>
@@ -201,12 +208,12 @@ import { gameKey } from '../game-storage'
 import { computed, onUnmounted, ref, watch as vueWatch } from 'vue'
 import {
   currentMapMs, topZones, sessionAfkMs, emptySession, loadPlaySession, PLAY_SESSION_KEY, savePlaySession, sessionHints, type PlaySession,
-  addMapLoot, addDrop, mapProfit, loadMapCost, saveMapCost, isMapCostKey, loadLastSession, keepLastSession, LAST_SESSION_KEY, summarize
+  addMapLoot, addDrop, mapProfit, loadMapCost, saveMapCost, isMapCostKey, loadLastSession, keepLastSession, LAST_SESSION_KEY, summarize, loadRecentSessions, RECENT_SESSIONS_KEY
 } from './play-session'
 import { keepStorage, offerUndo } from '../undo/undo'
 import { sessionShareText } from './session-share'
 import { loadReminder, saveReminder } from './session-reminder'
-import { levelTrend, deathCost, deathFreeStreak, profitPerMap, sparkPoints, timeSplit } from './session-stats'
+import { levelTrend, deathCost, deathFreeStreak, profitPerMap, sparkPoints, timeSplit, compareSessions } from './session-stats'
 import { MAP_NOTES_KEY, loadNotes, saveNotes, setNote } from './map-notes'
 import { SESSION_GOAL_KEY, parseGoal, goalProgress, type GoalKind, type SessionGoal } from './session-goal'
 import { Host } from '@/web/background/IPC'
@@ -279,6 +286,7 @@ const onStorage = (e: StorageEvent) => {
   if (e.key === gameKey(CHAR_LEVELS_KEY)) me.value = currentChar(loadCharLevels())?.name ?? ''
   if (isMapCostKey(e.key)) cost.value = loadMapCost()
   if (e.key === gameKey(LAST_SESSION_KEY)) last.value = loadLastSession()
+  if (e.key === gameKey(RECENT_SESSIONS_KEY)) recentSessions.value = loadRecentSessions()
   if (e.key === WATCH_KEY) watch.value = loadWatch()
   if (e.key === gameKey(FARM_RUNS_KEY)) archived.value = loadFarmRuns()
   if (e.key === FARM_STRATEGY_KEY) strategy.value = loadStrategy()
@@ -488,6 +496,10 @@ function money (chaos: number) {
 
 // Last session (summary)
 const last = ref(loadLastSession())
+// 100 ideas #22: this session against your last few
+const recentSessions = ref(loadRecentSessions())
+vueWatch(last, () => { recentSessions.value = loadRecentSessions() })
+const compare = computed(() => compareSessions(summarize(s.value, cost.value), recentSessions.value))
 const lastOpen = ref(false)
 function day (at: number) {
   return new Date(at).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })
