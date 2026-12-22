@@ -109,6 +109,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Orbhoarder window top bar: the tabs are Dashboard, Levelling, Mapping, League, Build, Craft, Market, Trade and Friends; Learn (labelled), the Recent alerts bell, Jump to anything, Help, Bug / Idea and Settings (cog) sit on the right. The tour shows the bell (#636)
 - New-player mode, first cut (both games): Learning mode, asked once in the setup guide (New / Played a bit / Experienced) and also in Settings → General → Tips, at the top of Learn and in Ctrl+K. While it is on, the Orbhoarder window opens on Learn → Start here and Learn is the first tab. Start here is a checklist from your first character to your first trade; steps tick by themselves from the game log where they can (league, level, a price check, maps, a trade), with a link to the tool for each (#637)
 - Fix: restoring a friend's welcome pack no longer blanks your own Path of Building and builds folders, and the pack no longer carries the sender's account name (#638)
+- Fix: hover texts, Help and the setup guide point at the new tab places (League, Learn, Market, Mapping) instead of Reference and Profit; the Cheat sheets hotkey opens League → Mechanics when that panel shows in the window (#639)
 
 ## [1.0.111] - 2026-12-17
 
