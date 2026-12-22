@@ -83,14 +83,20 @@ export interface LabProgress {
   inLab?: LabDifficulty | null
   // last area id entered
   lastArea?: string
+  // 100 ideas #30: when you went into the Labyrinth you're in, and your last and best
+  // time from there to Izaro falling, per difficulty (ms)
+  labStart?: number
+  labTimes?: Partial<Record<LabDifficulty, { last: number, best: number }>>
 }
 
 // One area change. Returns true when something changed.
-export function labOnArea (p: LabProgress, code: string, level: number): boolean {
-  const before = JSON.stringify([p.trials, p.labs, p.inLab, p.lastArea])
+export function labOnArea (p: LabProgress, code: string, level: number, at?: number): boolean {
+  const before = JSON.stringify([p.trials, p.labs, p.inLab, p.lastArea, p.labStart])
   p.lastArea = code
   const lab = labFromArea(code, level)
   if (lab) {
+    // 100 ideas #30: the run starts with the first room (from the plaza or anywhere else)
+    if (!p.inLab && at != null) p.labStart = at
     p.inLab = lab
     const here = LAB_ORDER.indexOf(lab)
     // inside: every trial of this difficulty and the lower ones is done
@@ -101,8 +107,12 @@ export function labOnArea (p: LabProgress, code: string, level: number): boolean
     if (labs.length) p.labs = [...(p.labs ?? []), ...labs]
   } else if (!isLabArea(code)) {
     p.inLab = null
+    p.labStart = undefined
+  } else {
+    // the plaza: a new run starts at the next first room
+    p.inLab = null
   }
-  return JSON.stringify([p.trials, p.labs, p.inLab, p.lastArea]) !== before
+  return JSON.stringify([p.trials, p.labs, p.inLab, p.lastArea, p.labStart]) !== before
 }
 export function labOnTrialDone (p: LabProgress): boolean {
   const id = p.lastArea
@@ -110,11 +120,26 @@ export function labOnTrialDone (p: LabProgress): boolean {
   p.trials = [...(p.trials ?? []), id]
   return true
 }
-export function labOnIzaro (p: LabProgress): boolean {
+export function labOnIzaro (p: LabProgress, at?: number): boolean {
   const lab = p.inLab
-  if (!lab || p.labs?.includes(lab)) return false
+  if (!lab) return false
+  let changed = false
+  // 100 ideas #30: run time (a run over 2 hours is a run left open, not counted)
+  if (p.labStart != null && at != null && at > p.labStart && at - p.labStart < 2 * 3600_000) {
+    const ms = at - p.labStart
+    const was = p.labTimes?.[lab]
+    p.labTimes = { ...p.labTimes, [lab]: { last: ms, best: was ? Math.min(was.best, ms) : ms } }
+    p.labStart = undefined
+    changed = true
+  }
+  if (p.labs?.includes(lab)) return changed
   p.labs = [...(p.labs ?? []), lab]
   return true
+}
+
+export function labTime (ms: number): string {
+  const s = Math.round(ms / 1000)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
 // Manual ticks (levelling planner), per character: trial id -> done or not,

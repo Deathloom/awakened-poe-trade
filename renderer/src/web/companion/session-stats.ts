@@ -92,3 +92,21 @@ export function timeSplit (zones: Record<string, number>, mapMs: number, loads: 
   const other = Math.max(0, all - town - maps)
   return maps + town + loading + other > 60_000 ? { maps, town, loading, other } : null
 }
+
+// 100 ideas #22: this session against your last few (maps per hour, profit per hour,
+// deaths per hour). Time is the session's length; needs 20 minutes and one map now,
+// and one earlier session with a map.
+export interface SessionRate { maps: number, profit: number, deaths: number }
+export interface SessionLike { start: number, end: number, maps: number, loot: number, cost: number, deaths: number }
+export function sessionRate (s: SessionLike): SessionRate | null {
+  const h = (s.end - s.start) / 3600_000
+  if (!(h >= 1 / 3) || s.maps < 1) return null
+  return { maps: s.maps / h, profit: (s.loot - s.cost) / h, deaths: s.deaths / h }
+}
+export function compareSessions (now: SessionLike, past: readonly SessionLike[]): { now: SessionRate, avg: SessionRate, n: number } | null {
+  const cur = sessionRate(now)
+  const rates = past.map(sessionRate).filter((r): r is SessionRate => r != null)
+  if (!cur || !rates.length) return null
+  const avg = (k: keyof SessionRate) => rates.reduce((a, r) => a + r[k], 0) / rates.length
+  return { now: cur, avg: { maps: avg('maps'), profit: avg('profit'), deaths: avg('deaths') }, n: rates.length }
+}

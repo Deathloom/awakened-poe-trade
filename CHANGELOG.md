@@ -101,6 +101,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #98: Settings → Your data → saved panel data lists everything saved, biggest first, with Clear per list (click twice; Undo for 10 seconds). Sign-ins and pairing are left alone.
 - 100 ideas #46: Build checks (PoE2): your charms against freeze, stun and ignite, with the charm that covers what's missing.
 - 100 ideas #69: Friends → League race → Share my watched items (opt-in): the group sees one list of what everyone watches in Market with their price alert lines and today's price, and Watch adds an item to your own list.
+- 100 ideas #22: This session compares maps, profit and deaths per hour with the average of your last few sessions (the last 5 are kept from now on).
+- 100 ideas #30: Levelling → Trials (PoE1): your last and best Labyrinth run time per difficulty, from the first room to Izaro, read from the game log.
 
 ## [1.0.112] - 2026-12-18
 

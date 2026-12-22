@@ -36,3 +36,16 @@ test('100 ideas #18: time split', async () => {
   assert.deepEqual(t, { maps: 30 * M, town: 12 * M, loading: 90_000, other: 5 * M })
   assert.equal(ss.timeSplit({}, 0, [], 0), null, 'nothing yet')
 })
+
+test('100 ideas #22: this session against the last few', async () => {
+  const ss = await import('./.build/session-stats.mjs')
+  const H = 3600_000
+  const now = { start: 0, end: 2 * H, maps: 20, loot: 1200, cost: 200, deaths: 2 }
+  const past = [{ start: 0, end: H, maps: 8, loot: 400, cost: 80, deaths: 0 }, { start: 0, end: 10 * 60_000, maps: 3, loot: 0, cost: 0, deaths: 0 }, { start: 0, end: 2 * H, maps: 12, loot: 800, cost: 120, deaths: 4 }]
+  const c = ss.compareSessions(now, past)
+  assert.equal(c.n, 2, 'a session under 20 minutes is left out')
+  assert.deepEqual(c.now, { maps: 10, profit: 500, deaths: 1 })
+  assert.deepEqual(c.avg, { maps: 7, profit: 330, deaths: 1 })
+  assert.equal(ss.compareSessions({ ...now, maps: 0 }, past), null)
+  assert.equal(ss.compareSessions(now, []), null)
+})
