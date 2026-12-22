@@ -30,7 +30,7 @@
       <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         :title="`Jump to any tab, tool or setting (${paletteKey || 'no key: Settings → Hotkeys'})`" aria-label="Jump to anything" data-tour="palette" @click="paletteOpen = true"><i class="fas fa-search" /></button>
       <!-- layout review 22 Dec 2026 (step 6): Learn, labelled, first of the right-hand buttons -->
-      <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs" :class="view === 'learn' ? 'bg-blue-600/25 text-blue-100 lg-tab-active' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
+      <button v-if="!learningState.on" class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs" :class="view === 'learn' ? 'bg-blue-600/25 text-blue-100 lg-tab-active' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
         :title="`Learn: ${titleFor(learnView, game)}`" aria-label="Learn" data-tour="learn" @click="setView('learn')">
         <i class="fas fa-graduation-cap mr-1" />Learn<span v-if="nf.newFor('learn')" class="inline-block w-1.5 h-1.5 ml-1 rounded-full bg-blue-400 align-top" aria-label="new in this update" /></button>
       <!-- wave S1: this tab's part of Help -->
@@ -136,6 +136,8 @@ import {
 } from '../ui/LazyBodies'
 import SplitGutter from './SplitGutter.vue'
 import LeagueBody from './LeagueBody.vue'
+import { learningState, setLearningOn } from '../learn/learning-store'
+import { orderTabs } from '../learn/learning-mode'
 import SubTabBar from './SubTabBar.vue'
 import { useSplit } from './split'
 import DesktopSettings from './DesktopSettings.vue'
@@ -203,7 +205,12 @@ function loadView (): View {
     return r ? r.view as View : 'overview'
   } catch { return 'overview' }
 }
-const view = ref<View>(loadView())
+// new-player mode (22 Dec 2026): with Learning mode on, the window opens on Learn → Start here
+function startView (): View {
+  if (learningState.value.on && !IS_DESKTOP2) { setSub('learn', 'start'); return 'learn' as View }
+  return loadView()
+}
+const view = ref<View>(startView())
 // Deathloom fork: Report a bug / Suggest a feature dialog
 const feedback = ref<'bug' | 'idea' | null>(null)
 // a panel's hotkey asked for its tab (panel not shown in the overlay)
@@ -245,6 +252,7 @@ function goTo (go0: string) {
   if (!r) return
   // UI review 13 Dec 2026: commands in Jump to anything
   if (r.action === 'alerts') { bellOpen.value = true; return }
+  if (r.action === 'learning') { const on = !learningState.value.on; setLearningOn(on); if (on) { setSub('learn', 'start'); setView('learn' as View) } return }
   if (r.action === 'reset-tips') { resetHints(); return }
   if (r.action === 'tour') { if (!IS_DESKTOP2) tourOpen.value = true; return }
   if (r.helpKey) { openHelpFor(r.helpKey); return }
@@ -287,8 +295,9 @@ function setView (v: View) {
 const shownViews = computed(() => isPoe2() ? VIEWS.filter(v => !POE1_ONLY_VIEWS.has(v.key)) : VIEWS)
 // layout review 22 Dec 2026 (step 6): the tab row; Learn and Settings sit on the right as buttons
 const RIGHT_VIEWS = new Set(['learn', 'settings'])
-const tabViews = computed(() => shownViews.value.filter(v => !RIGHT_VIEWS.has(v.key)))
+// new-player mode (22 Dec 2026): Learning mode puts Learn first in the row (and off the right side)
 const learnView = VIEWS.find(v => v.key === 'learn')!
+const tabViews = computed(() => orderTabs(shownViews.value.filter(v => !RIGHT_VIEWS.has(v.key)), learningState.value.on, learnView))
 const settingsView = VIEWS.find(v => v.key === 'settings')!
 const poe2 = computed(() => isPoe2())
 const game = computed(() => poe2.value ? 'poe2' as const : 'poe1' as const)

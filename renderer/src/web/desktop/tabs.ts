@@ -122,6 +122,8 @@ export const LEAGUE_TABS = [
 // layout review 22 Dec 2026 (step 3): Learn replaces Reference. Guides and sites (picked links
 // per game) and Using Orbhoarder (the Help page). Recent alerts went to the bell on the top bar.
 export const LEARN_TABS = [
+  // new-player mode, first cut (22 Dec 2026): one checklist from first character to first trade
+  { id: 'start', label: 'Start here', icon: 'fa-flag-checkered', title: 'New to the game? A checklist from your first character to your first trade; steps tick by themselves where Orbhoarder can see it' },
   { id: 'guides', label: 'Guides and sites', icon: 'fa-compass', title: 'Picked sites per game: official site and patch notes, wiki, Path of Building, poe.ninja, loot filters, build sites' },
   { id: 'help', label: 'Using Orbhoarder', icon: 'fa-question-circle', title: 'How to use Orbhoarder: where everything is, the tools, hotkeys, FAQ' }
 ] as const satisfies readonly SubTabDef[]

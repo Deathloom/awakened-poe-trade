@@ -37,6 +37,14 @@
               build next to every item, a Levelling guide with levelling planner, map checks, Market search, Whispers and ledger and the
               official trade site, with everything also in the Orbhoarder window for a second screen. Playing PoE2 too? Switch game
               in Settings → General. It never types into the game unless you click a button that says so.</p>
+            <!-- new-player mode (22 Dec 2026): asked once; New turns Learning mode on -->
+            <div class="mb-3 p-2 rounded bg-gray-900">
+              <div class="mb-1">How well do you know Path of Exile?</div>
+              <div class="flex flex-wrap gap-2">
+                <button v-for="o of EXPERIENCE" :key="o.id" class="btn" :class="{ 'ring-1 ring-blue-400': learning.experience === o.id }" :title="o.title" @click="setExperience(o.id)">{{ o.label }}</button>
+              </div>
+              <div class="text-gray-400 text-sm mt-1">{{ learning.experience === 'new' ? 'Learning mode is on: the Orbhoarder window opens on Learn → Start here. Turn it off any time in Settings → General → Tips.' : learning.experience ? 'Learn (top right of the Orbhoarder window) has guides, sites and Help whenever you want them.' : 'New turns on Learning mode: a Start here checklist and Learn as the first tab.' }}</div>
+            </div>
             <div class="mb-1">Share builds with friends (optional)</div>
             <div class="text-gray-400 text-sm mb-2">
               Sign in with any <b>Discord</b> account. Your builds are encrypted on this PC before they upload. Without a sign-in
@@ -259,6 +267,8 @@ export default {
 </script>
 
 <script setup lang="ts">
+import { learningState, setExperience } from '../learn/learning-store'
+import type { Experience } from '../learn/learning-mode'
 import { computed, inject, onUnmounted, ref, watch } from 'vue'
 import type { IpcEventPayload } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
@@ -273,6 +283,13 @@ import { IS_HUD } from '@/web/hud/is-hud'
 import { desktopSetupShown } from './setup-state'
 import { buildSitesFor } from '@/web/help/build-sites'
 import { PANEL_NAMES } from '@/web/desktop/panel-names'
+// new-player mode (22 Dec 2026): the first-run question
+const learning = learningState
+const EXPERIENCE: Array<{ id: Experience, label: string, title: string }> = [
+  { id: 'new', label: 'New', title: 'Never played, or only a little: turns on Learning mode' },
+  { id: 'some', label: 'Played a bit', title: 'Learn is there when you want it' },
+  { id: 'experienced', label: 'Experienced', title: 'The app as it is' }
+]
 
 // desktop: shown in the Orbhoarder window (no widget manager; saves itself)
 const props = defineProps<{ config?: WidgetT, desktop?: boolean }>()

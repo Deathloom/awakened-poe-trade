@@ -149,11 +149,17 @@
         <span v-if="tipsReset" class="text-green-400 text-sm" role="status">Tips will show again.</span>
       </div>
       <div class="setting-help mt-0">The short first-time tips you closed come back, in every window. Saved straight away.</div>
+      <!-- new-player mode (22 Dec 2026) -->
+      <div>
+        <ui-toggle :modelValue="learning.on" @update:modelValue="setLearningOn">Learning mode (new to Path of Exile)</ui-toggle>
+        <div class="setting-help">The Orbhoarder window opens on Learn → Start here, a checklist from your first character to your first trade, and Learn is the first tab. Turning it off keeps your progress. Saved straight away.</div>
+      </div>
     </SettingsCard>
   </div>
 </template>
 
 <script lang="ts">
+import { learningState, setLearningOn } from '@/web/learn/learning-store'
 import { defineComponent, computed, ref, onUnmounted } from 'vue'
 import { useI18nNs } from '@/web/i18n'
 import UiRadio from '@/web/ui/UiRadio.vue'
@@ -189,6 +195,8 @@ export default defineComponent({
     }
 
     return {
+      learning: learningState,
+      setLearningOn,
       t,
       tipsReset,
       showTipsAgain,
