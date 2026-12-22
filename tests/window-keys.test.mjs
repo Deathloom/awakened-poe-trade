@@ -23,3 +23,8 @@ test('? opens the list unless you are typing', () => {
   assert.ok(W.isTypingTarget({ tagName: 'DIV', isContentEditable: true }))
   assert.ok(W.windowKeys('Ctrl + K').some(x => x.keys === 'Ctrl + K'))
 })
+
+test('100 ideas #76: views for window 2 go to window 2 only', () => {
+  assert.ok(W.viewForThisWindow(2, true)); assert.ok(!W.viewForThisWindow(2, false))
+  assert.ok(W.viewForThisWindow(undefined, false)); assert.ok(!W.viewForThisWindow(undefined, true))
+})

@@ -1057,12 +1057,16 @@ type IpcUserAction =
     // Deathloom fork: open the Orbhoarder window on a tab (e.g. Help)
     action: 'open-window-view'
     view: string
+    // 100 ideas #76: open it in window 2 (when window 2 is on)
+    window?: 2
   }>
 
 // Deathloom fork: main → Orbhoarder window: show this trade site page
 type IpcDesktopView =
   Event<'MAIN->CLIENT::desktop-view', {
     view: string
+    // 100 ideas #76: for window 2 only (window 1 leaves it)
+    window?: 2
   }>
 
 type IpcOpenTradeTab =

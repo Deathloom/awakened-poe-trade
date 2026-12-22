@@ -32,3 +32,12 @@ test('keeps the newest 300 sellers', () => {
   assert.equal(Object.keys(st).length, 300)
   assert.ok(!('P0' in st) && 'P304' in st)
 })
+
+test('100 ideas #7: no answer to a buy whisper after 2 minutes', () => {
+  const t = { direction: 'to', at: 0, char: 'Seller' }
+  assert.equal(s.waitHint(t, 60_000, {}), null, 'not yet')
+  assert.equal(s.waitHint(t, 3 * 60_000 + 5, {}), 'No answer for 3 min: try the next seller')
+  assert.equal(s.waitHint(t, 3 * 60_000, { Seller: { askedAt: 0, item: 'x', answered: true } }), null, 'they answered')
+  assert.equal(s.waitHint({ ...t, direction: 'from' }, 9e6, {}), null, 'only your own buy whispers')
+  assert.equal(s.waitHint({ ...t, done: true }, 9e6, {}), null)
+})

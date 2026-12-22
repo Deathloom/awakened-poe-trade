@@ -140,6 +140,11 @@
         </div>
       </div>
 
+      <!-- 100 ideas #18: maps, hideout and town, loading screens, the rest -->
+      <div v-if="split" class="flex flex-wrap items-center gap-x-3 text-gray-400" title="This session's time: maps, hideout and town, loading screens (count × average) and everything else">
+        <span class="lg-sub">Time split</span>
+        <span v-for="p of splitParts" :key="p.label"><span class="inline-block w-2 h-2 rounded-sm mr-1" :class="p.dot" />{{ p.label }} <span class="font-mono text-gray-300">{{ dur(p.ms) }}</span> <span class="text-gray-500">{{ p.pct }}%</span></span>
+      </div>
       <div v-if="zones.length">
         <div class="lg-sub" title="Time in each area this session (town and hideout too; breaks over 20 min not counted)">Where the time went</div>
         <div class="flex flex-wrap gap-x-3 text-gray-400">
@@ -201,7 +206,7 @@ import {
 import { keepStorage, offerUndo } from '../undo/undo'
 import { sessionShareText } from './session-share'
 import { loadReminder, saveReminder } from './session-reminder'
-import { levelTrend, deathCost, deathFreeStreak, profitPerMap, sparkPoints } from './session-stats'
+import { levelTrend, deathCost, deathFreeStreak, profitPerMap, sparkPoints, timeSplit } from './session-stats'
 import { MAP_NOTES_KEY, loadNotes, saveNotes, setNote } from './map-notes'
 import { SESSION_GOAL_KEY, parseGoal, goalProgress, type GoalKind, type SessionGoal } from './session-goal'
 import { Host } from '@/web/background/IPC'
@@ -404,6 +409,19 @@ const mechanics = computed(() => Object.entries(s.value.mechanics).sort((a, b) =
 const avgLoad = computed(() => s.value.loads.length ? s.value.loads.reduce((a, b) => a + b, 0) / s.value.loads.length : 0)
 const hints = computed(() => sessionHints(s.value, now.value))
 const zones = computed(() => topZones(s.value, 8, now.value))
+// 100 ideas #18
+const split = computed(() => timeSplit(Object.fromEntries(topZones(s.value, 1000, now.value).map(z => [z.name, z.ms])), maps.value.reduce((a, m) => a + m.ms, 0), s.value.loads, s.value.loadCount))
+const splitParts = computed(() => {
+  const t = split.value
+  if (!t) return []
+  const total = t.maps + t.town + t.loading + t.other
+  return [
+    { label: AppConfig().game === 'poe2' ? 'Waystones' : 'Maps', ms: t.maps, dot: 'bg-yellow-400' },
+    { label: 'Hideout and town', ms: t.town, dot: 'bg-blue-400' },
+    { label: 'Loading', ms: t.loading, dot: 'bg-gray-500' },
+    { label: 'Other', ms: t.other, dot: 'bg-green-500' }
+  ].filter(p => p.ms > 0).map(p => ({ ...p, pct: Math.round(100 * p.ms / total) }))
+})
 
 // Map profit
 const LOOT_STEPS = [5, 20, 50]

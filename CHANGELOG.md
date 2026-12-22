@@ -92,6 +92,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #74, #82: Dashboard → Edit layout: Undo takes back the last move, add, remove, ready-made layout or reset, and Find a panel narrows Add panel by name or what the panel shows.
 - 100 ideas #85: a League notes panel for the Dashboard: your own notes per league and game, saved as you type.
 - 100 ideas #94: after an update, the health check runs once by itself and a Windows notification names any problem.
+- 100 ideas #7: Whispers and ledger: a buy whisper with no answer after 2 minutes says how long you've waited and suggests the next seller.
+- 100 ideas #18: This session shows a time split: maps, hideout and town, loading screens and the rest.
+- 100 ideas #47, #49: Market → All prices (PoE2): Runes and soul cores, and Omens and essences, as lists of their own.
+- 100 ideas #76: with window 2 switched on, a Window 2 button on each tab's sub-tab bar opens that sub-tab in window 2.
 
 ## [1.0.112] - 2026-12-18
 

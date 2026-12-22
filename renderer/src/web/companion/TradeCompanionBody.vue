@@ -45,6 +45,8 @@
           <span v-if="checks.get(t.id)?.sold" class="text-gray-400" title="From your ledger">{{ checks.get(t.id)!.sold }}</span>
         </div>
         <div v-if="t.message" class="text-xs text-gray-500 truncate" :title="t.message">"{{ t.message }}"</div>
+        <!-- 100 ideas #7: no answer to your buy whisper yet -->
+        <div v-if="waitHint(t, now, sellers)" class="text-xs text-yellow-400" title="Sellers who answer at all usually do within a minute or two"><i class="fas fa-hourglass-half mr-1" />{{ waitHint(t, now, sellers) }}</div>
         <div class="flex flex-wrap gap-1 pt-1">
           <template v-if="t.direction === 'from'">
             <button v-for="b of SELL_BUTTONS" :key="b.label" class="ui-btn"
@@ -156,6 +158,8 @@ import { IS_HUD } from '@/web/hud/is-hud'
 import { addPrice, type TradeEntry, loadLedger, saveLedger, appendToLedger, onLedgerChange } from './ledger'
 import { ledgerByKind, ledgerByWeek, kindOfType, type LedgerKind } from './ledger-summary'
 import { toTsv } from '../format/numbers'
+import { loadSellers, waitHint, SELLER_KEY } from './seller-memory'
+import { gameKey } from '../game-storage'
 import { loadSellList, saveSellList, tickSold } from '../market-history/market-tools'
 import { logNotice } from '../notice-log/notice-log'
 import { usePoeninja } from '@/web/background/Prices'
@@ -421,6 +425,12 @@ function removeLedger (id: string) {
 function fmt (n: number) { return Math.round(n * 100) / 100 }
 
 const now = useNow(15_000)
+// 100 ideas #7: who answered your buy whispers (kept by the game log reader)
+const sellers = shallowRef(loadSellers())
+const onSellerStorage = (e: StorageEvent) => { if (e.key === gameKey(SELLER_KEY)) sellers.value = loadSellers() }
+window.addEventListener('storage', onSellerStorage)
+watch(now, () => { sellers.value = loadSellers() })
+onUnmounted(() => { window.removeEventListener('storage', onSellerStorage) })
 function ago (at: number) {
   const s = Math.max(0, Math.round((now.value - at) / 1000))
   if (s < 60) return 'now'

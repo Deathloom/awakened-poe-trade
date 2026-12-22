@@ -76,3 +76,13 @@ export function loadSellers (): SellerStore {
 export function saveSellers (s: SellerStore) {
   try { localStorage.setItem(gameKey(SELLER_KEY), JSON.stringify(s)) } catch {}
 }
+
+// 100 ideas #7: a buy whisper with no answer after WAIT_NEXT_MS: say how long, and that
+// the next seller may be quicker. An answer from them (any whisper) stops it.
+export const WAIT_NEXT_MS = 2 * 60_000
+export function waitHint (t: { direction: 'from' | 'to', at: number, char: string, done?: boolean }, now: number, s: SellerStore): string | null {
+  if (t.direction !== 'to' || t.done || !(now - t.at >= WAIT_NEXT_MS)) return null
+  if (s[t.char]?.answered) return null
+  const min = Math.floor((now - t.at) / 60_000)
+  return `No answer for ${min} min: try the next seller`
+}

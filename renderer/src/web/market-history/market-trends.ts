@@ -142,6 +142,9 @@ export const MARKET_GROUPS_POE2: MarketGroup[] = [
   { id: 'currency', label: 'Currency', match: c => c === 'currency' },
   { id: 'fragments', label: 'Fragments, breach, delirium, expedition', match: c => ['fragments', 'breach-catalyst', 'liquid-emotions', 'expedition', 'abyssal-bones', 'verisium'].includes(c) },
   { id: 'crafting', label: 'Crafting (essences, omens, runes, soul cores, idols)', match: c => ['essences', 'omens', 'runes', 'soul-cores', 'idols'].includes(c) },
+  // 100 ideas #47, #49: the crafting lists one at a time
+  { id: 'runes', label: 'Runes and soul cores', match: c => ['runes', 'soul-cores'].includes(c) },
+  { id: 'omens', label: 'Omens and essences', match: c => ['omens', 'essences'].includes(c) },
   { id: 'gems', label: 'Uncut and lineage gems', match: c => ['uncut-gems', 'lineage-support-gems'].includes(c) },
   { id: 'uniques', label: 'Uniques', match: c => c.startsWith('unique-') }
 ]

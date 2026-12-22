@@ -28,3 +28,11 @@ test('death cost: profit per hour with and without a death, 3 priced maps each',
   assert.equal(s.deathCost(runs.slice(0, 5), 10), null)
   assert.equal(s.deathCost(runs.map(r => ({ ...r, loot: undefined })), 10), null)
 })
+
+test('100 ideas #18: time split', async () => {
+  const ss = await import('./.build/session-stats.mjs')
+  const M = 60_000
+  const t = ss.timeSplit({ 'Your Hideout': 10 * M, 'Strand': 20 * M, 'Dunes': 10 * M, 'The Coast': 5 * M, Kingsmarch: 2 * M }, 30 * M, [2, 4], 30)
+  assert.deepEqual(t, { maps: 30 * M, town: 12 * M, loading: 90_000, other: 5 * M })
+  assert.equal(ss.timeSplit({}, 0, [], 0), null, 'nothing yet')
+})

@@ -171,7 +171,7 @@ import LearnBody from './LearnBody.vue'
 import RecentAlertsBody from '../notice-log/RecentAlertsBody.vue'
 import { VIEWS, TAB_ART, titleFor, type ViewKey } from './tabs'
 import { currentSub, hasSavedSub, resolveView, setSub, shownSub } from './view-route'
-import { isHelpKey, isTypingTarget, subForKey, windowKeys } from './window-keys'
+import { isHelpKey, isTypingTarget, subForKey, windowKeys, viewForThisWindow } from './window-keys'
 import FirstTimeHint from '../ui/FirstTimeHint.vue'
 import { resetHints } from '../onboarding/hints'
 import { openHelpFor, settingsPageRequest, viewRequest } from '../help/help-nav'
@@ -318,7 +318,8 @@ watch(viewRequest, (v) => {
 const askedView = new URLSearchParams(window.location.search).get('view')
 if (askedView) viewFromHotkey(askedView)
 // hotkeys, Help and Lab buttons go to window 1 (the main hub)
-if (!IS_DESKTOP2) Host.onEvent('MAIN->CLIENT::desktop-view', (e) => { viewFromHotkey(e.view) })
+// 100 ideas #76: window 2 takes only the views sent to it ("Open in window 2")
+Host.onEvent('MAIN->CLIENT::desktop-view', (e) => { if (viewForThisWindow(e.window, IS_DESKTOP2)) viewFromHotkey(e.view) })
 function setView (v: View) {
   // PoE1-only tab while PoE2 is the active game: All instead (saved tab kept)
   if (isPoe2() && POE1_ONLY_VIEWS.has(v)) { view.value = 'overview'; return }

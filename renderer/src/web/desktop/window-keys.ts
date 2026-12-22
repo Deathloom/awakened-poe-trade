@@ -39,3 +39,9 @@ export function windowKeys (paletteKey: string | null): Array<{ keys: string, wh
     { keys: '?', what: 'Show these keys' }
   ]
 }
+
+// 100 ideas #76: a view sent to window 2 ("Open in window 2") is for window 2 only;
+// every other view (hotkeys, Help, Lab) is for window 1
+export function viewForThisWindow (target: 2 | undefined, isWindow2: boolean): boolean {
+  return (target === 2) === isWindow2
+}
