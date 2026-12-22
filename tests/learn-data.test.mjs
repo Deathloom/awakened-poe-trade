@@ -192,3 +192,17 @@ test('100 ideas: glossary in Jump to anything, words looked up, lesson search, l
   assert.ok(data.poe1.glossary.some(t => t.term === 'Wickerman' && t.topic === 'league'))
   assert.ok(data.poe1.lessons.find(l => l.id === 'endgame').helps.some(h => h.go === 'league/mechanics'))
 })
+
+test('100 ideas #25, #31: first map of the session card, filter reminder once per league', () => {
+  const area = (code) => ({ type: 'area', level: 80, code })
+  const empty = C.parseMapCheck(null)
+  assert.deepEqual(empty, { session: 0, filterLeague: '' })
+  const r = C.mapCheckFor(area('MapWorldsStrand'), 'poe1', empty, 1000, 'Keepers')
+  assert.equal(r.tip.id, 'mapcheck'); assert.match(r.tip.text, /stricter loot filter/); assert.match(r.tip.foot, /Once per play session/)
+  assert.deepEqual(r.state, { session: 1000, filterLeague: 'Keepers' })
+  assert.equal(C.mapCheckFor(area('MapWorldsDunes'), 'poe1', r.state, 1000, 'Keepers'), null, 'once per session')
+  const next = C.mapCheckFor(area('MapWorldsDunes'), 'poe1', r.state, 2000, 'Keepers')
+  assert.doesNotMatch(next.tip.text, /stricter loot filter/, 'the filter reminder once per league')
+  assert.equal(C.mapCheckFor(area('1_1_town'), 'poe1', empty, 1000, 'Keepers'), null, 'only maps')
+  assert.match(C.mapCheckFor(area('MapWorldsStrand'), 'poe2', empty, 5, '').tip.text, /charms/)
+})

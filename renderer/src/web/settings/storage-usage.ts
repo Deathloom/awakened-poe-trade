@@ -38,3 +38,10 @@ export function fmtBytes (n: number): string {
   if (n >= 1024) return `${Math.round(n / 1024)} kB`
   return `${n} B`
 }
+
+// 100 ideas #98: what Clear may remove from this page. Sign-ins, pairing and the
+// tab-usage counts stay (they have their own places); everything else can be cleared,
+// with Undo for 10 seconds.
+export function clearableKey (key: string): boolean {
+  return !/token|auth|secret|pair|sign-?in|tab-use/i.test(key)
+}

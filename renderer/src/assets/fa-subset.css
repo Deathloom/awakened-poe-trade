@@ -693,6 +693,10 @@
   --fa: "\f028";
   --fa--fa: "\f028\f028"; }
 
+.fa-clipboard-check {
+  --fa: "\f46c";
+  --fa--fa: "\f46c\f46c"; }
+
 .fa-wrench {
   --fa: "\f0ad";
   --fa--fa: "\f0ad\f0ad"; }
@@ -1132,6 +1136,10 @@
 .fa-exclamation {
   --fa: "\21";
   --fa--fa: "\21\21"; }
+
+.fa-print {
+  --fa: "\f02f";
+  --fa--fa: "\f02f\f02f"; }
 
 .fa-search-dollar {
   --fa: "\f688";
