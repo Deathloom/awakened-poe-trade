@@ -29,7 +29,7 @@ async function appErrors (request: APIRequestContext): Promise<Array<{ message: 
 // the app is up: its root has content and the loading has settled
 async function opened (page: Page, path: string) {
   await page.goto(path)
-  await expect(page.locator('#app')).not.toBeEmpty({ timeout: 20_000 })
+  await expect(page.locator('#app').first()).not.toBeEmpty({ timeout: 20_000 })
   await page.waitForLoadState('networkidle')
   await page.waitForTimeout(400)
 }
@@ -40,7 +40,8 @@ function watchPage (page: Page): string[] {
   return errors
 }
 
-test.describe.configure({ mode: 'serial' })
+// one worker (playwright.config.ts), tests in order; a failing screen doesn't stop the
+// rest (a new worker runs the group's beforeAll again, which is safe to repeat)
 
 for (const game of ['poe1', 'poe2'] as const) {
   test.describe(game === 'poe1' ? 'PoE1' : 'PoE2', () => {
