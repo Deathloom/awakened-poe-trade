@@ -108,6 +108,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Jewel finders and the Timeless jewel explorer moved from Craft to Build → Jewels (both games). Map mods has one editor, on Mapping → Map mods (the Settings page links there). Your saved stash searches and the vendor search maker moved from Build → Notes to Settings → Chat and search keys. Settings → Panels and layouts → Cards over the game now lists every card, with the instant price card and the break reminder (#635)
 - Orbhoarder window top bar: the tabs are Dashboard, Levelling, Mapping, League, Build, Craft, Market, Trade and Friends; Learn (labelled), the Recent alerts bell, Jump to anything, Help, Bug / Idea and Settings (cog) sit on the right. The tour shows the bell (#636)
 - New-player mode, first cut (both games): Learning mode, asked once in the setup guide (New / Played a bit / Experienced) and also in Settings → General → Tips, at the top of Learn and in Ctrl+K. While it is on, the Orbhoarder window opens on Learn → Start here and Learn is the first tab. Start here is a checklist from your first character to your first trade; steps tick by themselves from the game log where they can (league, level, a price check, maps, a trade), with a link to the tool for each (#637)
+- Fix: restoring a friend's welcome pack no longer blanks your own Path of Building and builds folders, and the pack no longer carries the sender's account name (#638)
 
 ## [1.0.111] - 2026-12-17
 
