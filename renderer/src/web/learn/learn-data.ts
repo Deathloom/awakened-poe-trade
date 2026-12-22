@@ -79,3 +79,17 @@ export function searchGlossary (list: readonly LearnTerm[], q: string): LearnTer
 export function newerLearn (remote: { rev: number } | null | undefined, bundled: { rev: number } | null | undefined): boolean {
   return remote != null && (bundled == null || remote.rev >= bundled.rev)
 }
+
+// 100 ideas #54 / #59: a word picked in Jump to anything (the Glossary opens at it), and
+// the words you opened, newest first (per game)
+export const GLOSSARY_OPEN_KEY = 'orbhoarder-local.glossary-open.v1'
+export const GLOSSARY_LOOKED_KEY = 'orbhoarder-local.glossary-looked.v1'
+export function pushLooked (list: readonly string[], term: string, max = 30): string[] {
+  return [term, ...list.filter(t => t !== term)].slice(0, max)
+}
+export function parseLooked (raw: string | null): string[] {
+  try {
+    const v: unknown = JSON.parse(raw ?? '[]')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 30) : []
+  } catch { return [] }
+}

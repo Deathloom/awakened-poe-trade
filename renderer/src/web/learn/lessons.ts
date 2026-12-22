@@ -2,6 +2,7 @@
 // the Learn data file (learn-data.ts); this keeps which ones you've read (per game), the
 // wiki link and the "may be out of date" check. Pure (tests/learn-data.test.mjs).
 import type { Game } from '@ipc/game'
+import type { Lesson } from './learn-data'
 
 export const LESSONS_READ_KEY = 'orbhoarder-local.lessons-read.v1'
 
@@ -36,4 +37,27 @@ export function mayBeStale (checked: string, newestPatchTitle: string | undefine
   const b = newestPatchTitle ? majorMinor(newestPatchTitle) : null
   if (!a || !b) return false
   return b[0] > a[0] || (b[0] === a[0] && b[1] > a[1])
+}
+
+// 100 ideas #58: lessons whose title, summary or text has every typed word; the line
+// that matched first is returned to show under the title
+export function searchLessons (lessons: readonly Lesson[], query: string): Array<{ lesson: Lesson, line: string }> {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return lessons.map(lesson => ({ lesson, line: '' }))
+  const out: Array<{ lesson: Lesson, line: string }> = []
+  for (const l of lessons) {
+    const texts = [l.title, l.sum, ...l.parts.flatMap(p => [p.h ?? '', p.p])]
+    const all = texts.join(' ').toLowerCase()
+    if (!words.every(w => all.includes(w))) continue
+    const hit = l.parts.find(p => words.some(w => p.p.toLowerCase().includes(w)))
+    let line = ''
+    if (hit) {
+      const lower = hit.p.toLowerCase()
+      const i = Math.min(...words.map(w => lower.indexOf(w)).filter(i => i >= 0))
+      const start = Math.max(0, i - 30)
+      line = (start > 0 ? '…' : '') + hit.p.slice(start, start + 90) + (start + 90 < hit.p.length ? '…' : '')
+    }
+    out.push({ lesson: l, line })
+  }
+  return out
 }

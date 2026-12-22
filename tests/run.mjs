@@ -43,6 +43,7 @@ const MODULES = {
   'lessons': 'renderer/src/web/learn/lessons.ts',
   'tours': 'renderer/src/web/learn/tours.ts',
   'coach': 'renderer/src/web/learn/coach.ts',
+  'window-keys': 'renderer/src/web/desktop/window-keys.ts',
   'learning-mode': 'renderer/src/web/learn/learning-mode.ts',
   'start-here': 'renderer/src/web/learn/start-here.ts',
   'exchange-history': 'renderer/src/web/market-history/exchange-history.ts',

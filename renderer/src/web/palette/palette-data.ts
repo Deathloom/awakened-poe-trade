@@ -9,6 +9,8 @@ export interface PaletteDataSource {
   strategies: Array<{ name: string, maps: number }>
   mapNotes: Array<{ map: string, text: string }>
   alerts: Array<{ text: string, at: number }>
+  // 100 ideas #54: game words from Learn → Glossary (opens the Glossary at the word)
+  glossary?: Array<{ term: string, meaning: string, also?: string[] }>
 }
 
 export const DATA_MIN_QUERY = 3
@@ -47,6 +49,9 @@ export function dataEntries (src: PaletteDataSource, query: string): PaletteEntr
   }))
   take(src.mapNotes, n => hit(q, n.map, n.text), n => ({
     go: 'mapping/session', kind: 'data', label: n.map, path: 'Your map note', hint: n.text, words: ''
+  }))
+  take(src.glossary ?? [], g => hit(q, g.term, ...(g.also ?? [])), g => ({
+    go: 'learn/glossary', kind: 'data', label: g.term, path: 'Glossary (game word)', hint: g.meaning, words: ''
   }))
   take([...src.alerts].sort((a, b) => b.at - a.at), a => hit(q, a.text), a => ({
     go: 'do/alerts', kind: 'data', label: a.text, path: `Recent alert${day(a.at) ? `, ${day(a.at)}` : ''}`, hint: '', words: ''

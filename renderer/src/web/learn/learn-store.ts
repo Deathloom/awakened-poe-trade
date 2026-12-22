@@ -1,6 +1,6 @@
 // Deathloom fork (new-player mode, 22 Dec 2026): loads Learn's content for a game once:
 // the copy main refreshed (/learn-data/), else the one bundled with the app.
-import { shallowRef, type ShallowRef } from 'vue'
+import { ref, shallowRef, type ShallowRef } from 'vue'
 import type { Game } from '@ipc/game'
 import { isLearnData, learnDataPath, newerLearn, underlineTerms, type LearnData } from './learn-data'
 import type { GlossaryEntry } from '../glossary/glossary'
@@ -41,3 +41,7 @@ export function underlineFor (d: LearnData): GlossaryEntry[] {
   if (!u) { u = underlineTerms(d.glossary); underlined.set(d, u) }
   return u
 }
+
+// 100 ideas #54: a word picked in Jump to anything in this window (the other window
+// hears it through localStorage, GLOSSARY_OPEN_KEY)
+export const glossaryOpen = ref<{ term: string, at: number } | null>(null)

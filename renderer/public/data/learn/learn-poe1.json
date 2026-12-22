@@ -1,7 +1,7 @@
 {
  "v": 1,
  "game": "poe1",
- "rev": 2,
+ "rev": 3,
  "checked": "3.30",
  "glossary": [
   {
@@ -206,6 +206,15 @@
    "topic": "items"
   },
   {
+   "term": "Coven ritual",
+   "meaning": "Covens of Umbra: covenites around a cauldron. Beat the ritual to pick a Fate for that area's boss.",
+   "also": [
+    "coven rituals",
+    "covenites"
+   ],
+   "topic": "league"
+  },
+  {
    "term": "Critical strike",
    "meaning": "A hit that deals extra damage. Crit chance and crit multiplier make it stronger.",
    "also": [
@@ -330,6 +339,14 @@
    "term": "Expedition",
    "meaning": "League content: place explosives to dig up monsters, chests and relics.",
    "topic": "endgame"
+  },
+  {
+   "term": "Fate",
+   "meaning": "Covens of Umbra: makes an area boss harder and its loot better. Up to 3 on one boss.",
+   "also": [
+    "Fates"
+   ],
+   "topic": "league"
   },
   {
    "term": "Flask",
@@ -966,6 +983,11 @@
    "topic": "skills"
   },
   {
+   "term": "Viscera",
+   "meaning": "Covens of Umbra: dropped by Fated bosses. Put it on your Wickerman for a lasting buff.",
+   "topic": "league"
+  },
+  {
    "term": "Waypoint",
    "meaning": "A teleport point. Touch it once and you can travel back to it from any other waypoint.",
    "topic": "campaign"
@@ -977,6 +999,11 @@
     "whispers"
    ],
    "topic": "trading"
+  },
+  {
+   "term": "Wickerman",
+   "meaning": "Covens of Umbra: holds up to 4 Viscera (head, arm, body, leg), each a buff while it is on.",
+   "topic": "league"
   },
   {
    "term": "XP",
@@ -1235,6 +1262,10 @@
     {
      "label": "Strategy advisor",
      "go": "mapping/advisor"
+    },
+    {
+     "label": "League mechanics",
+     "go": "league/mechanics"
     }
    ],
    "wiki": "Atlas"
@@ -1289,6 +1320,10 @@
     {
      "label": "This league",
      "go": "league/this"
+    },
+    {
+     "label": "League mechanics",
+     "go": "league/mechanics"
     },
     {
      "label": "Pick the league",
