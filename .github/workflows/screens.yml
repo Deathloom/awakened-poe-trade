@@ -34,8 +34,6 @@ jobs:
       run: npx playwright install --with-deps chromium
       working-directory: ./tests/screens
     - name: Screen tests
-      # first runs: results only (no red run) until the tests are known to be steady
-      continue-on-error: true
       run: npx playwright test
       working-directory: ./tests/screens
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
