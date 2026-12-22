@@ -18,6 +18,7 @@ import {
   boardMatches, unseen, parseWants, parseSeen, pingText, forGame, type BoardGame,
   BOARD_WANTS_KEY, BOARD_SEEN_KEY, BOARD_PING_KEY, type BoardMatch
 } from './matching'
+export { keptFor } from './matching'
 
 export type BoardKind = 'give' | 'sell' | 'wanted'
 export const KINDS: Array<{ key: BoardKind, label: string, icon: string, hint: string }> = [
@@ -53,7 +54,8 @@ export interface ListingData {
 }
 
 export interface CommentData {
-  type: 'claim' | 'have' | 'note'
+  // 100 ideas #67: 'reserve' / 'release' = the poster keeps a Give or Sell listing for one friend
+  type: 'claim' | 'have' | 'note' | 'reserve' | 'release'
   character?: string
   text?: string
 }
@@ -141,7 +143,7 @@ function parseComment (body: string): CommentData {
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const raw: any = fromB64(m[1])
-      if (raw && raw.v === 1 && ['claim', 'have', 'note'].includes(raw.type)) {
+      if (raw && raw.v === 1 && ['claim', 'have', 'note', 'reserve', 'release'].includes(raw.type)) {
         const out: CommentData = { type: raw.type }
         const ch = validCharacter(raw.character)
         if (ch) out.character = ch
@@ -201,7 +203,9 @@ export function commentBody (c: CommentData, listing: Listing): string {
   const who = c.character ? md('@' + c.character) : 'someone'
   const text = c.type === 'claim' ? `${who} would like this.`
     : c.type === 'have' ? `${who} has one${listing.kind === 'wanted' ? ' for you' : ''}.`
-      : md(c.text ?? '')
+      : c.type === 'reserve' ? `Kept for ${who}.`
+        : c.type === 'release' ? 'No longer kept for anyone.'
+          : md(c.text ?? '')
   return `${text}${c.text && c.type !== 'note' ? `\n\n${md(c.text)}` : ''}\n\n<!-- lg-board-c:${toB64({ v: 1, ...c })} -->`
 }
 

@@ -4,7 +4,7 @@
   <div class="h-full min-h-0 overflow-y-auto rounded bg-gray-800 text-sm">
     <div class="max-w-3xl p-3 space-y-3">
       <div class="text-gray-400">
-        Share a little with your build-sharing group: a status (Ready, Need a trade, AFK), your week's farming totals, your best drops, your league race card (character, level, campaign time, deaths,
+        Share a little with your build-sharing group: a status (Ready, Need a trade, AFK), your week's farming totals, your best drops, your Start here progress, your league race card (character, level, campaign time, deaths,
         from the game's log) and your Shopping list. Off until you turn it on; it goes only to the people who can see
         your builds, with the next Push. Turning it off removes the file again.
       </div>
@@ -16,6 +16,7 @@
         <label class="flex items-center gap-1"><input type="checkbox" :checked="share.shopping" :disabled="!files.available" @change="setGroupShare({ shopping: ($event.target as HTMLInputElement).checked })">Share my Shopping list</label>
         <label class="flex items-center gap-1" title="Totals of your last 7 days of farming: maps, hours, profit, best strategy"><input type="checkbox" :checked="share.week" :disabled="!files.available" @change="setGroupShare({ week: ($event.target as HTMLInputElement).checked })">Share my week</label>
         <label class="flex items-center gap-1" title="Your top 5 drops of the league by value, from Mapping → This session's drop counter"><input type="checkbox" :checked="share.drops" :disabled="!files.available" @change="setGroupShare({ drops: ($event.target as HTMLInputElement).checked })">Share my best drops</label>
+        <label class="flex items-center gap-1" title="Which Learn → Start here steps you've done and the one you're on, so friends can give you a hand"><input type="checkbox" :checked="share.learn" :disabled="!files.available" @change="setGroupShare({ learn: ($event.target as HTMLInputElement).checked })">Share my Start here progress</label>
         <button class="ui-btn ui-btn-quiet ml-auto" title="Read the group's files again (Pull in Build sharing gets new ones)" @click="listGroupFiles"><i class="fas fa-redo mr-1" />Refresh</button>
       </div>
       <div v-if="files.error" class="text-red-400 text-xs">{{ files.error }}</div>
@@ -38,6 +39,19 @@
           <span class="status-chip status-on" :class="`status-${r.status}`"><i class="fas mr-1" :class="iconOf(r.status)" />{{ labelOf(r.status) }}</span>
           <span class="flex-1 min-w-0 truncate text-gray-300">{{ r.note }}</span>
           <span class="text-gray-500" :title="r.stale ? 'Set over 3 hours ago: may be old' : ''">{{ agoText(r.at, now) }}</span>
+        </div>
+      </div>
+
+      <!-- 100 ideas #56: friends learning the game (Learn → Start here, opt-in) -->
+      <div v-if="learning.length" class="rounded bg-gray-900 p-2">
+        <div class="lg-head mb-1"><i class="fas fa-graduation-cap mr-1 text-gray-500" />Learning</div>
+        <div v-for="r of learning" :key="r.player" class="flex items-center gap-2 text-xs py-0.5 border-t border-gray-800 first:border-t-0" :class="{ 'text-yellow-300': r.own }">
+          <span class="w-28 truncate">{{ r.own ? 'You' : r.player }}</span>
+          <span class="w-24 truncate text-gray-400">{{ r.char }}</span>
+          <span class="w-20 h-1.5 rounded bg-gray-700 overflow-hidden" :title="doneTitle(r.done)"><span class="block h-full bg-green-600" :style="{ width: `${Math.round(100 * r.done.length / r.total)}%` }" /></span>
+          <span class="tabular-nums text-gray-400 w-12">{{ r.done.length }} of {{ r.total }}</span>
+          <span class="flex-1 min-w-0 truncate" :class="r.next ? 'text-gray-200' : 'text-green-400'">{{ r.next ? `Next: ${r.next}` : 'All steps done' }}</span>
+          <span class="text-gray-500">{{ agoText(r.at, now) }}</span>
         </div>
       </div>
 
@@ -112,6 +126,33 @@
           <span class="text-gray-400">{{ w.players.join(', ') }}</span>
         </div>
       </div>
+
+      <!-- 100 ideas #68: items you keep for a friend (this PC only, nothing shared) -->
+      <div class="rounded bg-gray-900 p-2">
+        <div class="lg-head mb-1"><i class="fas fa-box mr-1 text-gray-500" />Saving for a friend<span class="text-gray-500 text-xs font-normal ml-2">this PC only, not shared</span></div>
+        <form class="flex flex-wrap items-center gap-1.5 text-xs mb-1" @submit.prevent="keep">
+          <input v-model="keptForm.item" class="flex-1 min-w-[9rem] px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700" maxlength="80" placeholder="Item, e.g. Tabula Rasa">
+          <input v-model="keptForm.friend" class="w-36 px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700" maxlength="40" placeholder="For (character name)" title="Their character name, so Whisper can tell them">
+          <input v-model="keptForm.note" class="flex-1 min-w-[8rem] px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700" maxlength="120" placeholder="Note (optional)">
+          <button class="ui-btn" type="submit" :disabled="!keptForm.item.trim() || !keptForm.friend.trim() || kept.length >= MAX_KEPT"><i class="fas fa-plus mr-1" />Keep</button>
+        </form>
+        <div v-if="!kept.length" class="text-gray-500 text-xs">Nothing kept yet. Note an item you put aside for a friend so you remember who it's for.</div>
+        <div v-for="g of keptGroups" :key="g.friend" class="text-xs py-0.5 border-t border-gray-800 first:border-t-0">
+          <div class="flex items-center gap-2">
+            <span class="text-gray-200 font-semibold">{{ g.friend }}</span>
+            <span class="text-gray-500">{{ g.items.length }} item{{ g.items.length === 1 ? '' : 's' }}</span>
+            <button v-if="CHAR_RE.test(g.friend)" class="ui-btn ui-btn-quiet px-1 py-0 ml-auto" :title="keptWhisper(g.friend, g.items)" @click="tell(g.friend, g.items)">
+              <i class="fas mr-1" :class="told === g.friend ? 'fa-check text-green-400' : 'fa-comment'" />Whisper</button>
+          </div>
+          <div v-for="k of g.items" :key="k.id" class="flex items-baseline gap-2 pl-3">
+            <span class="truncate">{{ k.item }}</span>
+            <span v-if="k.note" class="flex-1 min-w-0 truncate text-gray-400">"{{ k.note }}"</span>
+            <span v-else class="flex-1" />
+            <span class="text-gray-500">{{ k.at ? agoText(k.at, now) : '' }}</span>
+            <button class="ui-btn ui-btn-quiet px-1 py-0" title="Handed over (or no longer kept): take it off the list" @click="unkeep(k.id)">Given</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -122,13 +163,16 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { loadSellList } from '../market-history/market-tools'
 import { groupFiles, groupShare, listGroupFiles, setGroupShare, ownStatus, setOwnStatus } from './group-share-store'
-import { readRace, readShopping, raceTable, groupWants, hms, readStatus, statusList, GROUP_STATUSES, readWeek, groupWeek, groupWeekText, readDrops, dropsWall, type RaceRow, type GroupStatus, type SharedDrops } from './group-share'
+import { readRace, readShopping, raceTable, groupWants, hms, readStatus, statusList, GROUP_STATUSES, readWeek, groupWeek, groupWeekText, readDrops, dropsWall, readLearn, learnRows, type RaceRow, type GroupStatus, type SharedDrops, type LearnRow } from './group-share'
 import { BEST_SHARE, BEST_DROPS_KEY, loadBestDrops } from '../companion/best-drops'
 import { gameKey } from '../game-storage'
 import { Host } from '@/web/background/IPC'
 import { usePoeninja } from '@/web/background/Prices'
 import { agoText } from './friends-feed'
 import { setSub } from '../desktop/view-route'
+import { startSteps } from '../learn/start-here'
+import { KEPT_KEY, MAX_KEPT, addKept, keptByFriend, keptWhisper, parseKept, removeKept, type KeptItem } from './kept-for'
+import { runChat } from '../companion/chat'
 
 listGroupFiles()
 const files = groupFiles
@@ -179,6 +223,46 @@ const wall = computed(() => {
     : []
   return dropsWall([...shared, ...mine], game.value, league.value)
 })
+// 100 ideas #56: friends' Start here progress
+const learning = computed(() => learnRows(files.value.files.flatMap((f): LearnRow[] => {
+  if (f.kind !== 'learn') return []
+  const l = readLearn(f.data)
+  return l ? [{ ...l, player: f.player, own: f.own }] : []
+}), game.value))
+function doneTitle (done: string[]) {
+  const steps = startSteps(game.value)
+  const names = steps.filter(s => done.includes(s.id)).map(s => s.label)
+  return names.length ? `Done: ${names.join(', ')}` : 'No steps done yet'
+}
+// 100 ideas #68: saving for a friend (this PC, per game)
+const CHAR_RE = /^[A-Za-z0-9_]{3,40}$/
+const keptKey = () => gameKey(KEPT_KEY)
+const kept = ref<KeptItem[]>(parseKept(localStorage.getItem(keptKey())))
+const keptGroups = computed(() => keptByFriend(kept.value))
+const keptForm = ref({ item: '', friend: '', note: '' })
+function saveKept (list: KeptItem[]) {
+  kept.value = list
+  try { localStorage.setItem(keptKey(), JSON.stringify(list)) } catch {}
+}
+function keep () {
+  const f = keptForm.value
+  const next = addKept(kept.value, f.item, f.friend, f.note, Date.now())
+  if (next.length === kept.value.length) return
+  saveKept(next)
+  keptForm.value = { item: '', friend: f.friend, note: '' }
+}
+function unkeep (id: string) { saveKept(removeKept(kept.value, id)) }
+const onKeptStorage = (e: StorageEvent) => { if (e.key === keptKey()) kept.value = parseKept(e.newValue) }
+window.addEventListener('storage', onKeptStorage)
+onUnmounted(() => { window.removeEventListener('storage', onKeptStorage) })
+// a game switch changes which list this is
+watch(game, () => { kept.value = parseKept(localStorage.getItem(keptKey())) })
+const told = ref('')
+function tell (friend: string, items: KeptItem[]) {
+  runChat(keptWhisper(friend, items))
+  told.value = friend
+  setTimeout(() => { told.value = '' }, 1500)
+}
 const { xchgRate } = usePoeninja()
 function money (n: number) {
   const unit = game.value === 'poe2' ? ' ex' : ' c'

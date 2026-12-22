@@ -12,10 +12,11 @@ import { glossaryParts } from '../glossary/glossary'
 import { learningState } from './learning-store'
 import { underlineFor, useLearnData } from './learn-store'
 
-const props = defineProps<{ text: string }>()
+// ignoreCase (100 ideas #53): for mod lines on the price card ("Energy Shield")
+const props = defineProps<{ text: string, ignoreCase?: boolean }>()
 const data = computed(() => learningState.value.on ? useLearnData(AppConfig().game === 'poe2' ? 'poe2' : 'poe1').value : null)
 const terms = computed(() => data.value ? underlineFor(data.value) : [])
-const parts = computed(() => terms.value.length ? glossaryParts(props.text, terms.value) : null)
+const parts = computed(() => terms.value.length ? glossaryParts(props.text, terms.value, { ignoreCase: props.ignoreCase === true }) : null)
 </script>
 
 <style>

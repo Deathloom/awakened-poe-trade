@@ -57,6 +57,18 @@ test('everyday words stay plain; game words get underlined once per line', () =>
   assert.deepEqual(G.glossaryParts(line, u), parts)
 })
 
+test('100 ideas #53: mod lines on the price card match game words whatever the case', () => {
+  const u = L.underlineTerms(data.poe1.glossary)
+  const mod = '+# to maximum Energy Shield and #% increased Attack Speed'
+  const parts = G.glossaryParts(mod, u, { ignoreCase: true })
+  assert.equal(parts.map(p => p.text).join(''), mod)
+  assert.deepEqual(parts.filter(p => p.meaning).map(p => p.term), ['Energy shield', 'Attack speed'])
+  assert.deepEqual(parts.find(p => p.meaning).text, 'Energy Shield', 'the card keeps the mod\'s own spelling')
+  // guide lines stay case-sensitive, so a sentence's "Energy Shield" is not matched there
+  assert.equal(G.glossaryParts(mod, u).filter(p => p.meaning).length, 0)
+  assert.deepEqual(G.glossaryParts('#% to Chaos Resistance', u, { ignoreCase: true }).filter(p => p.meaning).map(p => p.term), ['Chaos resistance'])
+})
+
 test('refresh: right branch per build, newer revision wins', () => {
   assert.match(R.learnDataUrl('1.0.113-beta.4', 'poe2'), /\/dev\/renderer\/public\/data\/learn\/learn-poe2\.json$/)
   assert.match(R.learnDataUrl('1.0.113', 'poe1'), /\/master\/renderer\/public\/data\/learn\/learn-poe1\.json$/)

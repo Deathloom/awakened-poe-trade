@@ -79,6 +79,7 @@
           <span class="font-semibold truncate" :class="rarityClass(l.rarity)" :title="l.name">{{ l.name }}</span>
           <span v-if="l.base && l.base !== l.name" class="text-gray-400 truncate text-xs" :title="l.base">{{ l.base }}</span>
           <span v-if="l.kind === 'sell' && l.price" class="text-yellow-300 shrink-0">{{ l.price.amount }} {{ l.price.currency }}</span>
+          <span v-if="keptFor(l)" class="text-xs text-orange-300 shrink-0" :title="l.mine ? 'You keep this for them: Release takes it back' : 'The poster keeps this for a friend'"><i class="fas fa-lock mr-1" />kept for @{{ keptFor(l) }}</span>
           <span class="ml-auto text-gray-500 text-xs shrink-0" :title="new Date(l.created).toLocaleString()">{{ ago(l.created) }}</span>
         </div>
         <div class="flex flex-wrap gap-x-2 text-xs text-gray-400">
@@ -93,13 +94,15 @@
 
         <!-- claims / "I have one" / notes -->
         <div v-for="(c, i) of l.comments" :key="i" class="flex items-center gap-x-1 text-xs mt-0.5 pl-2 border-l border-gray-700">
-          <i class="fas shrink-0" :class="c.type === 'claim' ? 'fa-hand-paper text-green-400' : c.type === 'have' ? 'fa-check text-green-400' : 'fa-comment text-gray-500'" />
+          <i class="fas shrink-0" :class="c.type === 'claim' ? 'fa-hand-paper text-green-400' : c.type === 'have' ? 'fa-check text-green-400' : c.type === 'reserve' ? 'fa-lock text-orange-300' : c.type === 'release' ? 'fa-lock-open text-gray-500' : 'fa-comment text-gray-500'" />
           <span class="text-gray-400 shrink-0">{{ c.author }}</span>
           <span v-if="c.character" class="text-gray-300 shrink-0">@{{ c.character }}</span>
-          <span class="truncate text-gray-400" :title="c.text">{{ c.type === 'claim' ? 'wants it' : c.type === 'have' ? 'has one' : '' }}{{ c.text ? ` "${c.text}"` : '' }}</span>
+          <span class="truncate text-gray-400" :title="c.text">{{ c.type === 'claim' ? 'wants it' : c.type === 'have' ? 'has one' : c.type === 'reserve' ? 'kept it for them' : c.type === 'release' ? 'released it' : '' }}{{ c.text ? ` "${c.text}"` : '' }}</span>
           <template v-if="l.mine && c.character && c.author !== state.login">
             <button class="ml-auto ui-btn shrink-0" :title="replyWhisper(l, c.character)"
               @click="chat(`${l.number}-${i}-w`, replyWhisper(l, c.character))"><i v-if="pressed === `${l.number}-${i}-w`" class="fas fa-check text-green-400" /> Whisper</button>
+            <button v-if="c.type === 'claim' && l.kind !== 'wanted' && keptFor(l) !== c.character" class="ui-btn shrink-0" :disabled="!!state.busy"
+              title="Mark this listing as kept for them (everyone in the group sees it)" @click="commentOn(l, { type: 'reserve', character: c.character })"><i class="fas fa-lock mr-1" />Keep for them</button>
             <button v-if="l.kind !== 'wanted'" class="ui-btn shrink-0" :title="inviteCommand(c.character)"
               @click="chat(`${l.number}-${i}-i`, inviteCommand(c.character))"><i v-if="pressed === `${l.number}-${i}-i`" class="fas fa-check text-green-400" /> Invite</button>
           </template>
@@ -117,6 +120,8 @@
               @click="chat(`${l.number}-w`, whisperFor(l)!)"><i v-if="pressed === `${l.number}-w`" class="fas fa-check text-green-400" /> Whisper</button>
           </template>
           <template v-else>
+            <button v-if="keptFor(l)" class="ui-btn ui-btn-quiet" :disabled="!!state.busy" title="Stop keeping it for them: it's open to everyone again"
+              @click="commentOn(l, { type: 'release' })"><i class="fas fa-lock-open mr-1" />Release</button>
             <button class="ui-btn" :disabled="!!state.busy"
               :title="l.kind === 'wanted' ? 'Got it: take it off the board' : 'Handed over / sold: take it off the board'"
               @click="close(l, 'completed')">{{ l.kind === 'wanted' ? 'Got it' : l.kind === 'sell' ? 'Sold' : 'Given' }}</button>
@@ -140,7 +145,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  KINDS, GAME_CURRENCIES, activeGame, useBoard, refreshBoard, postListing, commentOn, closeListing, whisperFor, replyWhisper,
+  KINDS, GAME_CURRENCIES, activeGame, useBoard, refreshBoard, postListing, commentOn, closeListing, keptFor, whisperFor, replyWhisper,
   inviteCommand, itemFromText, validCharacter, oneLine, loadMyCharacter, saveMyCharacter, currentLeague, postDraft,
   useMatches, boardPing, setBoardPing,
   type BoardKind, type Currency, type Listing, type ListingData

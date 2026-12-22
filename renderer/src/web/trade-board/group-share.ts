@@ -193,3 +193,22 @@ export function dropsWall (list: Array<SharedDrops & { player: string, own: bool
     .sort((a, b) => b.value - a.value || a.player.localeCompare(b.player))
     .slice(0, 15)
 }
+
+// 100 ideas #56: Learn → Start here progress, shared (opt-in) so friends can help a
+// new player with the step they're on. Step ids only, plus the next step's name.
+export interface SharedLearn { game: 'poe1' | 'poe2', char: string, done: string[], total: number, next: string, at: number }
+
+const STEP_ID = /^[a-z0-9]{1,20}$/
+export function readLearn (d: Record<string, unknown>): SharedLearn | null {
+  const total = Math.min(50, Math.floor(num(d.total)))
+  if (total < 1) return null
+  const done = [...new Set((Array.isArray(d.done) ? d.done as unknown[] : []).filter((x): x is string => typeof x === 'string' && STEP_ID.test(x)))].slice(0, total)
+  return { game: game(d.game), char: str(d.char, 40), done, total, next: done.length >= total ? '' : str(d.next, 80), at: num(d.at) }
+}
+
+export interface LearnRow extends SharedLearn { player: string, own: boolean }
+// this game; who has the most steps left first (they may want a hand), then by name
+export function learnRows (rows: LearnRow[], g: 'poe1' | 'poe2'): LearnRow[] {
+  return rows.filter(r => r.game === g)
+    .sort((a, b) => (a.done.length / a.total) - (b.done.length / b.total) || a.player.localeCompare(b.player))
+}

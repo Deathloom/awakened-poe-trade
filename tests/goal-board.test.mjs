@@ -85,3 +85,20 @@ test('ideas for both games', () => {
     for (const i of m.GOAL_IDEAS[g]) assert.ok(m.makeGoal(i.text, i.target))
   }
 })
+
+test('100 ideas #66: goal sets add what is missing, once', () => {
+  for (const g of ['poe1', 'poe2']) {
+    for (const set of m.GOAL_SETS[g]) {
+      for (const goal of set.goals) assert.ok(m.GOAL_IDEAS[g].some(i => i.text === goal.text && i.target === goal.target), `${g} ${set.name}: "${goal.text}" is also an idea`)
+    }
+  }
+  const start = m.GOAL_SETS.poe1[0]
+  let b = m.addGoal(m.emptyBoard(), 'Finish the campaign', 1)
+  assert.equal(m.setMissing(b, start), start.goals.length - 1)
+  b = m.addGoalSet(b, start)
+  assert.equal(b.goals.length, start.goals.length, 'no double goal')
+  assert.equal(m.setMissing(b, start), 0)
+  assert.equal(m.addGoalSet(b, start), b, 'nothing new: same board')
+  const rich = m.addGoalSet(b, m.GOAL_SETS.poe1[2])
+  assert.equal(rich.goals.length, b.goals.length + 1, 'the shared Divine Orb goal is not added twice')
+})

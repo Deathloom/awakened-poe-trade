@@ -46,7 +46,8 @@ export const GOAL_IDEAS: Record<GoalGame, Array<{ text: string, target: number }
     { text: 'Complete the atlas', target: 1 },
     { text: 'Earn divines', target: 50 },
     { text: 'Kill a pinnacle boss', target: 1 },
-    { text: 'Get a 6-link', target: 1 }
+    { text: 'Get a 6-link', target: 1 },
+    { text: 'Find your first Divine Orb', target: 1 }
   ],
   poe2: [
     { text: 'Finish the campaign', target: 1 },
@@ -54,7 +55,24 @@ export const GOAL_IDEAS: Record<GoalGame, Array<{ text: string, target: number }
     { text: 'Get all 8 ascendancy points', target: 8 },
     { text: 'Reach the endgame', target: 1 },
     { text: 'Earn divines', target: 50 },
-    { text: 'Kill a pinnacle boss', target: 1 }
+    { text: 'Kill a pinnacle boss', target: 1 },
+    { text: 'Find your first Divine Orb', target: 1 }
+  ]
+}
+
+// 100 ideas #66: whole sets of goals in one click (the same text as the ideas, so
+// friends who pick the same set track the same goals)
+export interface GoalSet { name: string, hint: string, goals: Array<{ text: string, target: number }> }
+export const GOAL_SETS: Record<GoalGame, GoalSet[]> = {
+  poe1: [
+    { name: 'League start', hint: 'The first days: campaign, first Divine Orb, level 90', goals: [{ text: 'Finish the campaign', target: 1 }, { text: 'Find your first Divine Orb', target: 1 }, { text: 'Get all 8 ascendancy points', target: 8 }, { text: 'Reach level 90', target: 1 }] },
+    { name: 'Endgame', hint: 'Atlas and bosses', goals: [{ text: 'Complete the atlas', target: 1 }, { text: 'Kill a pinnacle boss', target: 1 }, { text: 'Get a 6-link', target: 1 }] },
+    { name: 'Rich', hint: 'Currency goals', goals: [{ text: 'Find your first Divine Orb', target: 1 }, { text: 'Earn divines', target: 50 }] }
+  ],
+  poe2: [
+    { name: 'League start', hint: 'The first days: campaign, first Divine Orb, level 90', goals: [{ text: 'Finish the campaign', target: 1 }, { text: 'Find your first Divine Orb', target: 1 }, { text: 'Get all 8 ascendancy points', target: 8 }, { text: 'Reach level 90', target: 1 }] },
+    { name: 'Endgame', hint: 'Atlas and bosses', goals: [{ text: 'Reach the endgame', target: 1 }, { text: 'Kill a pinnacle boss', target: 1 }] },
+    { name: 'Rich', hint: 'Currency goals', goals: [{ text: 'Find your first Divine Orb', target: 1 }, { text: 'Earn divines', target: 50 }] }
   ]
 }
 
@@ -130,6 +148,17 @@ export function addGoal (b: GoalBoard, text: string, target: number): GoalBoard 
   const g = makeGoal(text, target)
   if (!g || b.goals.length >= MAX_GOALS || b.goals.some(x => x.id === g.id)) return b
   return { ...b, goals: [...b.goals, g] }
+}
+
+// 100 ideas #66: adds a set's goals you don't have yet (up to the limit)
+export function addGoalSet (b: GoalBoard, set: GoalSet): GoalBoard {
+  let next = b
+  for (const g of set.goals) next = addGoal(next, g.text, g.target)
+  return next
+}
+// how many of a set's goals are not on the board yet
+export function setMissing (b: GoalBoard, set: GoalSet): number {
+  return set.goals.filter(g => { const m = makeGoal(g.text, g.target); return m && !b.goals.some(x => x.id === m.id) }).length
 }
 
 export function removeGoal (b: GoalBoard, id: string): GoalBoard {

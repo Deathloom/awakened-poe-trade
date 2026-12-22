@@ -13,6 +13,7 @@ test('group files: one JSON line after the comment, objects only', () => {
   assert.equal(gf.parseGroupFile('not json'), null)
   assert.equal(gf.isGroupKind('race'), true)
   assert.equal(gf.isGroupKind('../x'), false)
+  assert.equal(gf.isGroupKind('learn'), true, '100 ideas #56')
 })
 
 test('race card: cleaned, this game and league, highest level first', () => {
@@ -87,4 +88,17 @@ test('week: read, sum, fun lines, Discord text', async () => {
   assert.match(text, /^\*\*Group week\*\* \(PoE1\): 3 players, 110 maps, 11.5 h, 4700c/)
   assert.match(text, /You: 40 in 5.0 h, 2000c \(400c\/h\), mostly Essence/)
   assert.equal(g.groupWeek([], 'poe1', '', now), null)
+})
+
+test('100 ideas #56: Start here progress shared with the group', () => {
+  assert.equal(m.readLearn({ total: 0 }), null, 'no steps, nothing to show')
+  const l = m.readLearn({ game: 'poe2', char: 'Mira\u0007', done: ['league', 'league', 'Bad Id!', 'guide', 5], total: 11, next: 'Reach level 12', at: 9 })
+  assert.deepEqual(l, { game: 'poe2', char: 'Mira', done: ['league', 'guide'], total: 11, next: 'Reach level 12', at: 9 })
+  assert.equal(m.readLearn({ done: ['a', 'b'], total: 2, next: 'stale' }).next, '', 'all done: no next step')
+  const rows = m.learnRows([
+    { ...l, player: 'Bo', own: false },
+    { ...l, game: 'poe1', player: 'Al', own: false },
+    { ...l, done: ['league'], player: 'Cy', own: true }
+  ], 'poe2')
+  assert.deepEqual(rows.map(r => r.player), ['Cy', 'Bo'], 'this game only, most steps left first')
 })

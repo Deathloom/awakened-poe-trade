@@ -665,6 +665,10 @@
   --fa: "\f28b";
   --fa--fa: "\f28b\f28b"; }
 
+.fa-lock-open {
+  --fa: "\f3c1";
+  --fa--fa: "\f3c1\f3c1"; }
+
 .fa-circle {
   --fa: "\f111";
   --fa--fa: "\f111\f111"; }
