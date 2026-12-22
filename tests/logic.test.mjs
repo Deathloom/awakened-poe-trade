@@ -364,7 +364,7 @@ test('game: a pinned game that is not the window you are on is reported', () => 
   assert.equal(game.gameOfWindow('Path of Exile'), 'poe1')
   assert.equal(game.gameOfWindow('My custom title'), undefined)
   assert.equal(game.gameOfWindow(undefined), undefined)
-  assert.ok(game.POE1_ONLY_WIDGETS.has('delve-grid') && game.POE1_ONLY_WIDGETS.has('item-search') && !game.POE1_ONLY_WIDGETS.has('price-check'))
+  assert.ok(game.POE1_ONLY_WIDGETS.has('delve-grid') && !game.POE1_ONLY_WIDGETS.has('item-search') && !game.POE1_ONLY_WIDGETS.has('price-check'))
 })
 
 const vr = await import('./.build/vendor-regex.mjs')

@@ -258,17 +258,6 @@
   "image_strip": {
     "name": "이미지"
   },
-  "item_search": {
-    "name": "아이템 검색",
-    "input": "이름으로 검색 …",
-    "reset": "아이템 초기화",
-    "heist_target": "강탈 대상:",
-    "target_gem": "스킬 젬",
-    "target_replica": "모조품",
-    "too_many_": "너무 많은 아이템이 검색되었습니다. 조금 더 자세히 검색해주세요.",
-    "not_found": "찾은 아이템이 없습니다.",
-    "ocr_gems_key": "스킬 젬 검색"
-  },
   "map_check": {
     "name": "지도 체크",
     "has_outdated": "몇몇 모드의 표기가 달라졌습니다. 환경 설정에서 위험한 모드를 업데이트해주세요. (오래된 모드를 제거하면 이 메세지는 사라집니다.)",

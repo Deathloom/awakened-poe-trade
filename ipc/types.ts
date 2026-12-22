@@ -511,7 +511,7 @@ export interface ShortcutAction {
     // Deathloom fork: scan = one Scan key: mod lines of the hovered map / waystone,
     // else the essence monster's essences (hotkey consolidation; the separate
     // map-scan / essence-scan keys were folded in, audit 3 Dec 2026)
-    target: 'heist-gems' | 'scan'
+    target: 'scan'
   } | {
     type: 'trigger-event'
     target: string

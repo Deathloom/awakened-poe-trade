@@ -8,7 +8,6 @@ import PriceCheckWindow from '@/web/price-check/PriceCheckWindow.vue'
 import WidgetItemCheck from '@/web/item-check/WidgetItemCheck.vue'
 import WidgetImageStrip from './WidgetImageStrip.vue'
 import WidgetDelveGrid from './WidgetDelveGrid.vue'
-import WidgetItemSearch from '../item-search/WidgetItemSearch.vue'
 import WidgetSettings from '../settings/SettingsWindow.vue'
 import WidgetPobGear from '../pob/WidgetPobGear.vue'
 import WidgetTradeCompanion from '../companion/WidgetTradeCompanion.vue'
@@ -57,7 +56,6 @@ export const registry = {
 const COMPONENTS: Record<string, unknown> = {
   [WidgetMenu.widget.type]: WidgetMenu,
   [WidgetSettings.widget.type]: WidgetSettings,
-  [WidgetItemSearch.widget.type]: WidgetItemSearch,
   [WidgetStashSearch.widget.type]: WidgetStashSearch,
   [PriceCheckWindow.widget.type]: PriceCheckWindow,
   [WidgetItemCheck.widget.type]: WidgetItemCheck,

@@ -29,8 +29,7 @@ const TARGETS: Record<string, string> = {
   'trade-board': 'Trade board',
   'trade-companion': 'Whispers and ledger',
   'command-palette': 'Jump to anything',
-  'scan': 'Scan: map or waystone mods, or essences',
-  'heist-gems': 'Scan Heist gems'
+  'scan': 'Scan: map or waystone mods, or essences'
 }
 
 function short (text: string, max = 28) {
