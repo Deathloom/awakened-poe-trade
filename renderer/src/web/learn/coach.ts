@@ -64,7 +64,16 @@ function pick (ev: LogEvent, game: Game, me: string | null): CoachTip | null {
       return { id: 'trial', icon: 'fa-dungeon', title: 'A Labyrinth trial', text: 'Finish the six campaign trials to open the Labyrinth; beating it unlocks your ascendancy. Levelling → Trials shows today\'s layout.' }
     case 'death':
       if (!mine(ev.char)) return null
-      return { id: 'death', icon: 'fa-skull', title: 'You died', text: 'In the campaign it only costs time; in the endgame you lose some XP. The death recap shows what hit you. Low resistances or too little life are the usual cause.' }
+      return {
+        id: 'death',
+        icon: 'fa-skull',
+        title: 'You died',
+        // review 22 Dec 2026: PoE1 takes XP from act 6 on (5%, then 10% in maps); PoE2 only in the endgame
+        text: (poe2
+          ? 'In the campaign it only costs time; in the endgame you lose some XP.'
+          : 'In acts 1 to 5 it only costs time; from act 6 on you lose some XP, and more in maps.') +
+          ' The death recap shows what hit you. Low resistances or too little life are the usual cause.'
+      }
     case 'trade':
       if (ev.direction !== 'from') return null
       return { id: 'whisper', icon: 'fa-handshake', title: 'Someone wants to trade', text: 'Invite them to your party, then trade only in the game\'s trade window. Check the item and the price in the window before you accept.' }
