@@ -83,7 +83,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Your data and help',
     pages: [
       { id: 'data', component: SettingsYourData, src: ['./your-data.vue', './tools.vue', './usage.vue'], keywords: 'backup restore settings backup before update saved data storage space full export csv excel spreadsheet ledger farming usage stats statistics tab use most used counts privacy local welcome pack' },
-      { id: 'tools', component: SettingsTroubleshooting, src: ['./troubleshooting.vue', './tools.vue', './debug.vue'], keywords: 'health check diagnostics error log speed crashes troubleshooting problem backup and troubleshooting debug log developer key press record hotkey not working' },
+      { id: 'tools', component: SettingsTroubleshooting, src: ['./troubleshooting.vue', './tools.vue', './debug.vue', './DataFiles.vue'], keywords: 'data files refresh now errors this session client.txt size health check diagnostics error log speed crashes troubleshooting problem backup and troubleshooting debug log developer key press record hotkey not working' },
       { id: 'about', component: SettingsAbout, src: './about.vue', keywords: 'version update help tour whats new setup guide licence check for updates' },
       { id: 'credits', component: SettingsCredits, src: './credits.vue', keywords: 'credits licence license copyright attribution mit wiki neversink repoe ggg grinding gear path of building poe.ninja exiled exchange awakened sources' }
     ]

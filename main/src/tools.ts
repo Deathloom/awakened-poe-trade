@@ -10,6 +10,8 @@ import { listenInfo } from './server'
 import { remoteKey, newRemoteKey } from './remote-key'
 import { remoteAccessOn, setRemoteAccess, lanAddresses } from './remote-access'
 import { POB_PIN } from './pob/pob-pin'
+import { clientLogSizeNote } from './log-stats'
+import { dataLines } from './data-status'
 import { redact, redactSettings, namesInSettings, makeZip, type Identity } from './diagnostics'
 
 const STABLE_PORT = 47284
@@ -40,8 +42,11 @@ async function reachable (url: string): Promise<boolean> {
 export async function healthCheck (d: HealthDeps): Promise<HealthItem[]> {
   const out: HealthItem[] = []
   const log = d.clientLog()
+  // 100 ideas #87: a very big Client.txt is slow to read
+  let size: ReturnType<typeof clientLogSizeNote> = null
+  if (log) { try { size = clientLogSizeNote((await fs.promises.stat(log)).size) } catch {} }
   out.push(log
-    ? { name: 'Game log (Client.txt)', ok: true, detail: 'found' }
+    ? { name: 'Game log (Client.txt)', ok: size?.warn !== true, warn: size?.warn, detail: size?.detail ?? 'found' }
     : { name: 'Game log (Client.txt)', ok: false, detail: 'Not found. Start the game once with Orbhoarder running, or set the path in Settings → General. Levelling, sessions and trades need it.' })
   const cfg = d.gameConfig()
   out.push(cfg
@@ -208,6 +213,8 @@ export async function saveDiagnostics (d: DiagnosticsDeps): Promise<{ ok: boolea
       { name: 'system.txt', data: redact(system, id) },
       { name: 'health-check.txt', data: redact(healthText, id) },
       { name: 'log.txt', data: redact(log, id) },
+      // 100 ideas #93: each refreshed data file, its version and when it was last checked
+      { name: 'data-files.txt', data: redact(dataLines() || 'No data file checked yet this run.', id) },
       ...(d.logFile ? [{ name: 'error-log.txt', data: redact(d.logFile(), id) }] : []),
       ...(settings !== undefined ? [{ name: 'settings.json', data: JSON.stringify(redactSettings(settings, id), null, 2) }] : []),
       ...(watch !== undefined ? [{ name: 'health-watch.json', data: redact(JSON.stringify(watch, null, 2), id) }] : [])

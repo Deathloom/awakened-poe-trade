@@ -14,6 +14,7 @@ import path from 'path'
 import { buildModTiers, compareVersions, looksComplete, type RepoeBase, type RepoeMod } from './mod-tiers-build'
 import { lootGoblinUserAgent } from './proxy'
 import type { Logger } from './RemoteLogger'
+import { noteData, registerData } from './data-status'
 
 type Game = 'poe1' | 'poe2'
 
@@ -35,6 +36,8 @@ function versionOf (source: unknown): string | undefined {
   const m = typeof source === 'string' ? /^RePoE (\d[\d.]*)$/.exec(source) : null
   return m?.[1]
 }
+
+const modName = (g: Game) => `Mod tiers (${g === 'poe2' ? 'PoE2' : 'PoE1'})`
 
 export class ModTierUpdater {
   private dir = path.join(app.getPath('userData'), 'mod-tiers')
@@ -60,6 +63,7 @@ export class ModTierUpdater {
   }
 
   start () {
+    for (const g of ['poe1', 'poe2'] as const) registerData(modName(g), 'RePoE on GitHub', async () => { await this.checkAll() })
     setTimeout(() => { void this.checkAll() }, FIRST_CHECK_MS)
     setInterval(() => { void this.checkAll() }, DAY_MS)
   }
@@ -80,7 +84,8 @@ export class ModTierUpdater {
     this.busy = true
     try {
       for (const game of ['poe1', 'poe2'] as const) {
-        try { await this.check(game) } catch (e) {
+        try { await this.check(game); noteData(modName(game), { ok: true, version: this.readVersion(this.file(game)) }) } catch (e) {
+          noteData(modName(game), { ok: false, error: (e as Error).message })
           this.logger.write(`warn [ModTiers] ${game}: ${(e as Error).message}`)
         }
       }

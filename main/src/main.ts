@@ -52,6 +52,7 @@ import { listSnapshots, readSnapshot, saveSnapshot } from './snapshots'
 import { ModTierUpdater } from './ModTierUpdater'
 import { ConquerorsData } from './ConquerorsData'
 import { LearnData } from './LearnData'
+import { dataRows, refreshAll } from './data-status'
 import { scrubText } from './report-scrub'
 
 if (!app.requestSingleInstanceLock()) {
@@ -220,6 +221,13 @@ app.on('ready', async () => {
           break
         }
         case 'snapshot-list': reply({ snapshots: await listSnapshots(snapshotDir) }); break
+        // 100 ideas #86 / #91 / #99: Troubleshooting → Data files and Errors this session
+        case 'data-status': reply({ data: dataRows(), counts: logger.counts.list() }); break
+        case 'data-refresh': {
+          const started = await refreshAll()
+          reply({ data: dataRows(), counts: logger.counts.list(), refreshed: started })
+          break
+        }
         case 'snapshot-open': reply({ backup: await readSnapshot(snapshotDir, req.text ?? '') }); break
         case 'log-info': reply({ logPath: logger.file?.file }); break
         case 'log-open': {

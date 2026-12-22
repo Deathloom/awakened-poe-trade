@@ -38,3 +38,12 @@ test('report lists broken and unchecked links', () => {
 test('every checked file exists and has links', () => {
   for (const f of g.FILES) assert.ok(g.extractUrls(readFileSync(join(root, f), 'utf8')).length > 0, f)
 })
+
+// 100 ideas #92: Learn links too
+test('lesson wiki pages per game, each once', () => {
+  const urls = g.lessonWikiUrls({ game: 'poe2', lessons: [{ wiki: 'Item filter' }, { wiki: 'Item filter' }, { wiki: '' }, {}] })
+  assert.deepEqual(urls, ['https://www.poe2wiki.net/wiki/Item_filter'])
+  assert.deepEqual(g.lessonWikiUrls({ game: 'poe1', lessons: [{ wiki: "Jeweller's Orb" }] }), ["https://www.poewiki.net/wiki/Jeweller's_Orb"])
+  assert.ok(g.FILES.includes('renderer/src/web/learn/guide-sites.ts'))
+  for (const f of g.LEARN_FILES) assert.ok(g.lessonWikiUrls(JSON.parse(readFileSync(join(root, f), 'utf8'))).length >= 12, f)
+})

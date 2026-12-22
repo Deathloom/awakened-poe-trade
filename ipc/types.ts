@@ -790,7 +790,9 @@ type IpcToolsRequest =
       // backlog #44: copies made before each update
       'snapshot-save' | 'snapshot-list' | 'snapshot-open' |
       // 22 Dec ideas #9: ledger / farming log as a CSV file (text = the file, name = suggested file name)
-      'csv-save'
+      'csv-save' |
+      // 100 ideas #86 / #91 / #99: data files the app refreshes, errors per feature, refresh them now
+      'data-status' | 'data-refresh'
     enabled?: boolean
     name?: string
     // backup-save / snapshot-save: the backup file's text; snapshot-open: the copy's name
@@ -810,7 +812,14 @@ type IpcToolsResult =
     logPath?: string
     // snapshot-list (newest first)
     snapshots?: Array<{ name: string, version: string, at: number }>
+    // data-status / data-refresh
+    data?: DataStatusRow[]
+    counts?: Array<{ feature: string, errors: number, warnings: number }>
+    // data-refresh: false when it ran less than 5 minutes ago
+    refreshed?: boolean
   }>
+
+export interface DataStatusRow { name: string, source: string, checkedAt?: number, okAt?: number, version?: string, error?: string, canRefresh: boolean }
 
 // Deathloom fork (Q10): loot filter add-on (Market → Shopping ⋯). Main lists the .filter
 // files in the game's My Games folder and writes "<name> + Orbhoarder.filter" next to

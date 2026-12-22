@@ -10,6 +10,9 @@ import path from 'path'
 import { LEARN_GAMES, keepLearn, learnDataUrl, learnFile, looksLikeLearn, type LearnGame } from './learn-refresh'
 import { lootGoblinUserAgent } from './proxy'
 import type { Logger } from './RemoteLogger'
+import { noteData, registerData } from './data-status'
+
+const nameOf = (game: LearnGame) => `Learn text (${game === 'poe2' ? 'PoE2' : 'PoE1'})`
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const FIRST_CHECK_MS = 6 * 60 * 1000
@@ -41,6 +44,7 @@ export class LearnData {
         })
         .catch(() => { res.statusCode = 404; res.end() })
     })
+    for (const game of LEARN_GAMES) registerData(nameOf(game), `this repo on GitHub (renderer/public/data/learn/${learnFile(game)})`, async () => { await this.checkGame(game) })
     setTimeout(() => { void this.check() }, FIRST_CHECK_MS)
     setInterval(() => { void this.check() }, DAY_MS)
   }
@@ -64,6 +68,7 @@ export class LearnData {
       const text = await this.getText(learnDataUrl(app.getVersion(), game))
       const d: unknown = JSON.parse(text)
       if (!looksLikeLearn(d, game)) throw new Error(`${game}: downloaded data failed the checks, kept the old copy`)
+      noteData(nameOf(game), { ok: true, version: `rev ${d.rev}` })
       if (!keepLearn(d.rev, bundled)) return
       const old = existsSync(file) ? await fsp.readFile(file, 'utf8') : null
       if (old === text) return
@@ -72,6 +77,7 @@ export class LearnData {
       await fsp.rename(file + '.tmp', file)
       this.logger.write(`info [Learn] ${game} text updated (rev ${d.rev})`)
     } catch (e) {
+      noteData(nameOf(game), { ok: false, error: (e as Error).message })
       this.logger.write(`warn [Learn] ${(e as Error).message}`)
     }
   }
