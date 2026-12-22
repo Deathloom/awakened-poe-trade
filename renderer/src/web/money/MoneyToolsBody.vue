@@ -80,6 +80,7 @@ import { PROFIT_TABS, profitTabsFor, type ProfitTab } from './profit-tabs'
 import { useSubTab } from '../desktop/view-route'
 import SubTabBar from '../desktop/SubTabBar.vue'
 import { contentFocus } from '../content-value/content-nav'
+import { openView } from '../help/help-nav'
 import { offerUndo } from '../undo/undo'
 
 const LootSplit = defineAsyncComponent(async () => await import('./LootSplit.vue'))
@@ -110,7 +111,8 @@ function setTab (t: ProfitTab) {
   try { localStorage.setItem(TAB_KEY, t) } catch {}
 }
 // the Advisor's "Content value" button (mechanic drops)
-watch(contentFocus, (id) => { if (id) setTab('content') })
+// layout review 22 Dec 2026: in the window Content value is League → Rewards
+watch(contentFocus, (id) => { if (!id) return; if (props.tab) openView('league/rewards'); else setTab('content') })
 
 const ninja = usePoeninja()
 const leagues = useLeagues()

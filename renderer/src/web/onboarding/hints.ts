@@ -37,10 +37,12 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
   'tab:trade': { text: 'A trade whisper opens Whispers and ledger over the game by itself. To keep it in view, switch it on under In game in Settings → Panels and layouts → Where panels show.' },
   'tab:friends': { text: "Sign in under Build sharing (Discord or GitHub) to see your group's builds, board posts and league race." },
   'tab:web': { text: 'Sign in to poe.ninja on its own page here. Orbhoarder never sees the page or your login.' },
-  'tab:reference': {
-    text: 'Cheat sheets pop up over the game by themselves when you enter a matching zone (the zone card).',
-    poe2: 'The ascendancy trials sheet pops up over the game by itself when you enter a trial (the zone card).'
+  // layout review 22 Dec 2026: a one-time note on each moved place
+  'tab:league': {
+    text: 'Moved here: the cheat sheets (Mechanics) and This league from Reference, and Content value (Rewards) from Profit. Cheat sheets still pop up over the game when you enter a matching zone.',
+    poe2: 'Moved here: the Conquerors helper (This league) and cheat sheets (Mechanics) from Reference, and Content value (Rewards) from Profit. The trials sheet still pops up over the game when you enter a trial.'
   },
+  'tab:reference': { text: 'The cheat sheets and This league moved to the League tab.' },
   'tab:settings': { text: 'Hotkeys → Hold to show all hotkeys: pick a key, then hold it over the game for a card of every hotkey you set.' },
   // sub-tabs with a feature that is easy to miss
   'sub:build/build': { text: "Tree over the game: open the passive tree in game (P), then pick it in the overlay menu ({overlayKey}) to see your next passives on the game's own tree." },

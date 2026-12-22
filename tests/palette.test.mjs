@@ -59,8 +59,8 @@ test('tools in Settings go to their page; game tools to Help', () => {
 test('search: label first, initials, every word must match', () => {
   const e = p.buildPalette('poe1', [], PAGES)
   assert.equal(p.searchPalette(e, 'loot split')[0].go, 'mapping/split')
-  assert.equal(p.searchPalette(e, 'content val')[0].go, 'profit/content')
-  assert.ok(p.searchPalette(e, 'cv').some(x => x.go === 'profit/content'))
+  assert.equal(p.searchPalette(e, 'content val')[0].go, 'league/rewards')
+  assert.ok(p.searchPalette(e, 'cv').some(x => x.go === 'league/rewards'))
   assert.equal(p.searchPalette(e, 'hotk')[0].go, 'settings/hotkeys')
   assert.equal(p.searchPalette(e, 'zzzq qqq').length, 0)
   assert.equal(p.searchPalette(e, '').length, Math.min(50, e.length))

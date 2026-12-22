@@ -22,7 +22,7 @@ export const PANELS: Array<{ key: PanelKey, label: string, hint: string, hud?: H
   { key: 'trades', label: PANEL_NAMES.trades, hint: PANEL_HINTS.trades, hud: 'trades', overlay: true, window: true, view: 'trades', tab: 'Trade' },
   { key: 'search', label: PANEL_NAMES.search, hint: PANEL_HINTS.search, hud: 'search', overlay: true, window: true, view: 'search', tab: 'Trade' },
   { key: 'board', label: PANEL_NAMES.board, hint: PANEL_HINTS.board, hud: 'board', overlay: true, window: true, view: 'board', tab: 'Friends' },
-  { key: 'cheats', label: PANEL_NAMES.cheats, hint: PANEL_HINTS.cheats, hud: 'cheats', overlay: true, window: true, view: 'reference', tab: 'Reference' }
+  { key: 'cheats', label: PANEL_NAMES.cheats, hint: PANEL_HINTS.cheats, hud: 'cheats', overlay: true, window: true, view: 'league', tab: 'League' }
 ]
 
 // Deathloom fork (wave 6): panels and window tabs that only work for PoE1 (PoB

@@ -22,7 +22,7 @@ export const EXTRA_PANELS: ExtraPanelDef[] = [
   { panel: 'session', label: PANEL_NAMES.session, icon: 'fa-stopwatch', widget: 'play-session', view: 'session' },
   { panel: 'market', label: PANEL_NAMES.market, icon: 'fa-chart-line', widget: '', view: 'market' },
   { panel: 'overview', label: PANEL_NAMES.overview, icon: 'fa-coins', widget: 'market-overview', view: 'market' },
-  { panel: 'cheats', label: PANEL_NAMES.cheats, icon: 'fa-book', widget: 'cheat-sheets', view: 'reference' },
+  { panel: 'cheats', label: PANEL_NAMES.cheats, icon: 'fa-book', widget: 'cheat-sheets', view: 'league' },
   { panel: 'money', label: PANEL_NAMES.money, icon: 'fa-piggy-bank', widget: 'money-tools', view: 'profit' },
   // Deathloom fork (27 Nov 2026, layout follow-up): can be pinned in game too. Board and
   // Market search keep their own overlay widgets and hotkeys; Build progress is in game only

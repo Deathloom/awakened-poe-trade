@@ -47,3 +47,13 @@ test('Settings regroup: old page ids open their new page', () => {
   assert.equal(search.movedSettingsPage('debug'), 'tools')
   assert.equal(search.movedSettingsPage('tools'), 'tools')
 })
+
+// layout review 22 Dec 2026, step 2: the League tab
+test('League tab: old cheat sheet, This league and Content value places open there', () => {
+  assert.deepEqual(tabs.movedSubTab('reference', 'sheets'), { view: 'league', sub: 'mechanics' })
+  assert.deepEqual(tabs.movedSubTab('reference', 'tracking'), { view: 'league', sub: 'this' })
+  assert.deepEqual(tabs.movedSubTab('profit', 'content'), { view: 'league', sub: 'rewards' })
+  assert.deepEqual(tabs.allSubTabs('league').map(t => t.id), ['this', 'mechanics', 'rewards', 'recap'])
+  assert.ok(!tabs.allSubTabs('reference').some(t => t.id === 'sheets' || t.id === 'tracking'))
+  assert.ok(!tabs.allSubTabs('profit').some(t => t.id === 'content'))
+})

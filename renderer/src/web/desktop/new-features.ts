@@ -12,8 +12,8 @@ export interface NewIn {
 
 // add a line for each tab that gains something; old lines can stay (they never show again)
 export const NEW_IN: readonly NewIn[] = [
-  { version: '1.0.112', where: 'reference/sheets', what: 'Conquerors: your own pace per faction, a battle log and a second card page' },
-  { version: '1.0.112', where: 'reference/tracking', what: 'League recap: where you die, per zone' },
+  { version: '1.0.112', where: 'league/this', what: 'Conquerors: your own pace per faction, a battle log and a second card page' },
+  { version: '1.0.112', where: 'league/recap', what: 'League recap: where you die, per zone' },
   { version: '1.0.112', where: 'settings', what: 'Appearance: compact spacing and a separate card text size' }
 ]
 

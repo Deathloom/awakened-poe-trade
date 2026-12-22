@@ -637,6 +637,10 @@
   --fa: "\f121";
   --fa--fa: "\f121\f121"; }
 
+.fa-chart-pie {
+  --fa: "\f200";
+  --fa--fa: "\f200\f200"; }
+
 .fa-chart-line {
   --fa: "\f201";
   --fa--fa: "\f201\f201"; }
