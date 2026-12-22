@@ -187,6 +187,7 @@ export const PANEL_HELP: Record<string, HelpText> = {
   trades: { text: 'Whispers and ledger: trade whispers and what you bought and sold.' },
   search: { text: 'Who sells an item, cheapest first.' },
   board: { text: 'Trade board: give, sell and ask your group.' },
+  learn: { text: 'Learn progress: your next step, Start here, Game basics and Tours done, and (Learning mode) the lesson of the day.' },
   cheats: { text: 'Cheat sheets, recipes and league planners.', poe2: 'PoE2 cheat sheets: ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss, atlas.' }
 }
 

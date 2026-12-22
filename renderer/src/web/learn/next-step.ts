@@ -1,0 +1,27 @@
+// Deathloom fork (100 ideas #52, #63): What to do next, and the lesson of the day.
+// Pure (tests/learn-data.test.mjs).
+import type { Lesson } from './learn-data'
+
+export interface StepState { id: string, label: string, how: string, go?: string, done: boolean }
+export interface NextStep { text: string, go?: string, label: string }
+
+// the first Start here step not done; when all are, the next unread lesson, then Tours
+export function whatNext (steps: readonly StepState[], lessons: readonly Lesson[], read: ReadonlySet<string>): NextStep {
+  const s = steps.find(x => !x.done)
+  if (s) return { label: s.label, text: s.how, go: s.go }
+  const l = lessons.find(x => !read.has(x.id))
+  if (l) return { label: `Read "${l.title}"`, text: l.sum, go: 'learn/basics' }
+  return { label: 'You have done the basics', text: 'Start here and every lesson are done. Tours and the Glossary are there when you need them.', go: 'learn/tours' }
+}
+
+// one unread lesson a day, the same all day (day: days since 1970 in local time)
+export function lessonOfDay (lessons: readonly Lesson[], read: ReadonlySet<string>, day: number): Lesson | undefined {
+  const unread = lessons.filter(l => !read.has(l.id))
+  if (!unread.length) return undefined
+  return unread[((day % unread.length) + unread.length) % unread.length]
+}
+
+export function localDay (ms: number): number {
+  const d = new Date(ms)
+  return Math.floor((ms - d.getTimezoneOffset() * 60000) / 86400000)
+}

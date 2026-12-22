@@ -42,3 +42,34 @@ test('ticks toggle and read back safely; every step says where to go', () => {
   assert.deepEqual(sh.parseTicks('["a",3]'), ['a'])
   for (const s of sh.startSteps('poe1')) assert.match(s.go, /^[a-z]+\/[a-z]+$/)
 })
+
+// 100 ideas #50, #52, #60, #63
+const N = await import('./.build/next-step.mjs')
+test('tabs wait for the first map in Learning mode; Show all tabs brings them back', () => {
+  assert.deepEqual(lm.tabsWaiting({ on: true }, 0), ['mapping', 'league', 'craft', 'friends'])
+  assert.deepEqual(lm.tabsWaiting({ on: true }, 1), [])
+  assert.deepEqual(lm.tabsWaiting({ on: true, allTabs: true }, 0), [])
+  assert.deepEqual(lm.tabsWaiting({ on: false }, 0), [])
+  assert.equal(lm.parseLearning('{"on":true,"allTabs":true}').allTabs, true)
+  assert.equal(lm.parseLearning('{"on":true,"allTabs":"yes"}').allTabs, undefined)
+})
+
+test('what to do next: first open step, then an unread lesson, then tours', () => {
+  const steps = [{ id: 'a', label: 'A', how: 'do a', go: 'x/y', done: true }, { id: 'b', label: 'B', how: 'do b', go: 'p/q', done: false }]
+  assert.deepEqual(N.whatNext(steps, [], new Set()), { label: 'B', text: 'do b', go: 'p/q' })
+  const lessons = [{ id: 'l1', title: 'One', sum: 's1', parts: [] }, { id: 'l2', title: 'Two', sum: 's2', parts: [] }]
+  const all = steps.map(s => ({ ...s, done: true }))
+  assert.equal(N.whatNext(all, lessons, new Set(['l1'])).label, 'Read "Two"')
+  assert.equal(N.whatNext(all, lessons, new Set(['l1', 'l2'])).go, 'learn/tours')
+  assert.equal(N.lessonOfDay(lessons, new Set(), 10).id, 'l1')
+  assert.equal(N.lessonOfDay(lessons, new Set(), 11).id, 'l2')
+  assert.equal(N.lessonOfDay(lessons, new Set(['l1']), 10).id, 'l2')
+  assert.equal(N.lessonOfDay(lessons, new Set(['l1', 'l2']), 10), undefined)
+})
+
+test('Start here ticks per character, starting from the shared list', () => {
+  assert.equal(sh.charTicksKey('k', 'Me'), 'k.char.Me')
+  assert.equal(sh.charTicksKey('k', ''), 'k')
+  assert.deepEqual(sh.ticksFor(null, '["league"]'), ['league'], 'a new character starts from the shared list')
+  assert.deepEqual(sh.ticksFor('[]', '["league"]'), [], 'its own list once it has one')
+})

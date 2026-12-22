@@ -70,3 +70,13 @@ export function progressText (states: readonly StepState[]): string {
   const n = states.filter(s => s.done).length
   return `${n} of ${states.length} done`
 }
+
+// 100 ideas #60: ticks kept per character (each one starts its own list); a character
+// with no list yet starts from the game's old shared list, so nothing ticked is lost
+export function charTicksKey (base: string, char: string | null | undefined): string {
+  const c = (char ?? '').trim().slice(0, 40)
+  return c ? `${base}.char.${c}` : base
+}
+export function ticksFor (perChar: string | null, shared: string | null): string[] {
+  return perChar != null ? parseTicks(perChar) : parseTicks(shared)
+}

@@ -133,6 +133,7 @@ const LootSplit = defineAsyncComponent(() => import('../money/LootSplit.vue'))
 const BossReadiness = defineAsyncComponent(() => import('../pob/BossReadiness.vue'))
 const DivineReroll = defineAsyncComponent(() => import('../craft/DivineReroll.vue'))
 const MarketBulk = defineAsyncComponent(() => import('../market-history/MarketBulk.vue'))
+const LearnPanel = defineAsyncComponent(() => import('../learn/LearnPanel.vue'))
 
 const propsIn = defineProps<{ editing: boolean }>()
 const emit = defineEmits<{ (e: 'done'): void }>()
@@ -165,7 +166,8 @@ const BODIES: Record<AllPanelId, Component> = {
   boss: BossReadiness,
   alerts: AlertsPanel,
   divine: DivineReroll,
-  bulk: MarketBulk
+  bulk: MarketBulk,
+  learn: LearnPanel
 }
 function body (id: AllPanelId) { return BODIES[id] }
 // 22 Dec ideas #36: the panel's one-line Help text, as plain text for the hover
