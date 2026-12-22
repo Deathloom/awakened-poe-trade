@@ -412,7 +412,7 @@ const POE2: MechanicDef[] = [
     id: 'conquerors',
     name: 'Conquerors',
     contentId: 'conquerors',
-    howTo: 'Castle treasuries and Conquerors battles drop gold, rare items and the league\'s crafting currency; held castles add item rarity for your faction and open Hunting Grounds maps. More in Reference → League → Conquerors → Guides.',
+    howTo: 'Castle treasuries and Conquerors battles drop gold, rare items and the league\'s crafting currency; held castles add item rarity for your faction and open Hunting Grounds maps. More in League → This league → Guides.',
     drops: [
       { name: 'Perfect Forgemark', how: 'castle treasuries and battles' },
       { name: 'Greater Forgemark', how: 'castle treasuries and battles' },

@@ -40,7 +40,7 @@
           <div v-if="openMech === m.def.id" class="mt-1 pl-3 space-y-1 text-gray-300">
             <div><span class="text-gray-500">How to get it:</span> {{ m.def.howTo }}</div>
             <div class="flex flex-wrap items-center gap-1">
-              <button v-if="m.def.contentId && hasContent(m.def.contentId)" class="adv-btn" title="Every reward of this content, priced, with how to farm it (Profit → Content value)" @click="openContent(m.def.contentId)"><i class="fas fa-list mr-1" />Content value</button>
+              <button v-if="m.def.contentId && hasContent(m.def.contentId)" class="adv-btn" title="Every reward of this content, priced, with how to farm it (League → Rewards)" @click="openContent(m.def.contentId)"><i class="fas fa-list mr-1" />Content value</button>
               <button v-for="r of strategiesOf(m.def)" :key="r.id" class="adv-btn" :title="`Strategy: ${r.name} (${r.noFigure ? 'no figure yet' : `${money(r.perHour)}/h`})`" @click="showStrategy(r.id)"><i class="fas fa-compass mr-1" />{{ r.name }}</button>
             </div>
             <table v-if="m.drops.length" class="w-full">
@@ -58,7 +58,7 @@
                 <td class="whitespace-nowrap"><a v-if="d.url" href="#" class="hover:underline" :title="`${d.name} on poe.ninja`" @click.prevent="openUrl(d.url)">{{ d.name }}</a><span v-else>{{ d.name }}</span></td>
                 <td class="pl-2 whitespace-nowrap"><item-icon :name="d.name" :ns="d.card ? 'DIVINATION_CARD' : undefined" size="w-5 h-5 mr-1" /><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[d.kind].rgb }">{{ ITEM_KINDS[d.kind].label }}</span></td>
                 <td class="pl-2 text-gray-400" :title="d.wiki ? `Our note: ${d.how}` : ''">{{ d.wiki ?? d.how }}</td>
-                <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : 'One card; Profit → Div card flips shows the full set vs its reward'">{{ d.value == null ? '–' : money(d.value) }}</td>
+                <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : 'One card; Market → Flips shows the full set vs its reward'">{{ d.value == null ? '–' : money(d.value) }}</td>
               </tr>
             </table>
             <div v-else-if="game === 'poe1'" class="text-gray-500">No divination card drops only from {{ m.def.name }}; it drops the general cards any map drops.</div>
@@ -78,7 +78,7 @@
           <option value="strong">Strong (bosses, 100 % deli)</option>
         </select>
       </label>
-      <span class="text-gray-400" title="From Profit → Currency counter. Cheapest to start prefers what you can afford.">Budget: <span class="text-gray-300">{{ budget > 0 ? money(budget) : 'not set' }}</span></span>
+      <span class="text-gray-400" title="From Market → Currency counter. Cheapest to start prefers what you can afford.">Budget: <span class="text-gray-300">{{ budget > 0 ? money(budget) : 'not set' }}</span></span>
       <span class="ml-auto text-gray-500" :title="`Strategy table: ${table.league}, updated ${table.updated}`">{{ table.league }}</span>
     </div>
     <div v-if="table.unsure" class="px-2 pb-1 text-yellow-500 shrink-0"><i class="fas fa-exclamation-triangle mr-1" />{{ table.unsure }}</div>
