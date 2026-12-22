@@ -28,8 +28,8 @@ export const VIEWS = [
   { key: 'mapping', label: 'Mapping', icon: 'fa-globe', title: 'Atlas tree, Strategy advisor (what to farm now), This session (map timer, loot), Farming (profit per hour), Map mods and Loot split', titlePoe2: 'Strategy advisor (what to farm now), This session (waystone timer, loot), Farming (profit per hour) and Loot split' },
   // layout review 22 Dec 2026 (step 2): each game's current league gets a tab (was Reference → This league and Cheat sheets, and Profit → Content value)
   { key: 'league', label: 'League', icon: 'fa-flag', title: "This league's own tools (Covens of Umbra with Fate values, Thread planner, Viscera, Temple, Wombgifts, Challenges), how each league mechanic works, what its rewards are worth today, and your league recap", titlePoe2: "This league's own tools (the Conquerors helper), how each mechanic works, what its rewards are worth today, and your league recap" },
-  { key: 'build', label: 'Build', icon: 'fa-hammer', title: 'Gear, gems and tree of the active build, Build progress and Get a build', titlePoe2: 'Gear, gems and tree of the active Path of Building (PoE2) build, Build progress and Get a build' },
-  { key: 'craft', label: 'Craft', icon: 'fa-flask', title: "Crafting simulator, Divine Orb re-roll odds, crafting costs, timeless jewels and jewel finders (Megalomaniac, Watcher's Eye, Forbidden pair)", titlePoe2: 'PoE2 crafting simulator (desecration, no Alteration), Divine Orb re-roll odds and the Megalomaniac jewel finder' },
+  { key: 'build', label: 'Build', icon: 'fa-hammer', title: 'Gear, gems and tree of the active build, Build progress, Jewels and Get a build', titlePoe2: 'Gear, gems and tree of the active Path of Building (PoE2) build, Build progress, Jewels and Get a build' },
+  { key: 'craft', label: 'Craft', icon: 'fa-flask', title: 'Crafting simulator, Divine Orb re-roll odds and crafting costs', titlePoe2: 'PoE2 crafting simulator (desecration, no Alteration) and Divine Orb re-roll odds' },
   { key: 'market', label: 'Market', icon: 'fa-chart-line', title: 'Prices: watched items next to all poe.ninja prices, Shopping and Sell lists, Currency counter, Flips and poe.ninja in the window', titlePoe2: 'PoE2 prices in exalted: watched items next to all poe.ninja prices, Shopping and Sell lists, Currency counter and poe.ninja in the window' },
   { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: Whispers and ledger, Market search, Bulk sell and GGG's trade site" },
   { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: 'Your group: Trade board, Build sharing, League race, League goals and Activity' },
@@ -62,7 +62,9 @@ export const MAPPING_TABS = [
 
 export const BUILD_TABS = [
   { id: 'build', label: PANEL_NAMES.gear, icon: 'fa-hammer', title: 'Gear, gems and tree of the active build', titlePoe2: 'Gear, gems and tree of the active Path of Building (PoE2) build' },
-  { id: 'progress', label: PANEL_NAMES.progress, icon: 'fa-tasks', title: 'Tree step, gem and gear ticks, Upgrade finder, Jewel finders, Boss readiness' },
+  { id: 'progress', label: PANEL_NAMES.progress, icon: 'fa-tasks', title: 'Tree step, gem and gear ticks, Upgrade finder, Best mods per slot, Boss readiness' },
+  // layout review 22 Dec 2026 (step 5): build tools, one home (were Craft → Timeless jewels and Jewel finders)
+  { id: 'jewels', label: 'Jewels', icon: 'fa-gem', title: "Jewel finders (Megalomaniac, Watcher's Eye, Forbidden pair) and the Timeless jewel explorer, for your build", titlePoe2: 'Megalomaniac (Diamond) by notable name, as a PoE2 trade search' },
   { id: 'get', label: 'Get a build', icon: 'fa-file-import', title: "Import a build, build sites for the game you play (PoE1 or PoE2) and friends' builds" }
 ] as const satisfies readonly SubTabDef[]
 
@@ -71,10 +73,7 @@ export const BUILD_TABS = [
 export const CRAFT_TABS = [
   { id: 'craft', label: 'Crafting simulator', icon: 'fa-dice', title: 'Crafting simulator: try a craft on an item step by step', titlePoe2: 'PoE2 crafting simulator: no Alteration, Chaos swaps one mod, desecration', ownPoe2: true },
   { id: 'divine', label: 'Divine re-roll', icon: 'fa-percentage', title: 'Odds of hitting the rolls you want with Divine Orbs' },
-  { id: 'costs', label: 'Crafting costs', icon: 'fa-coins', title: "Crafting currency prices with a week's trend, and what your craft costs", poe1Only: true },
-  { id: 'timeless', label: 'Timeless jewels', icon: 'fa-gem', title: 'Timeless jewel explorer: seeds and what they give in your sockets', poe1Only: true },
-  // review 12 Dec 2026: in PoE2 too (Megalomaniac by name), like under Build → Progress
-  { id: 'jewels', label: 'Jewel finders', icon: 'fa-search', title: "Megalomaniac, Watcher's Eye and Forbidden pair searches for your build (also Build → Build progress)", titlePoe2: 'Megalomaniac (Diamond) by notable name, as a PoE2 trade search (also Build → Build progress)' }
+  { id: 'costs', label: 'Crafting costs', icon: 'fa-coins', title: "Crafting currency prices with a week's trend, and what your craft costs", poe1Only: true }
 ] as const satisfies readonly SubTabDef[]
 
 // UI review 13 Dec 2026: All prices is a sub-tab of the Market panel only; the window
@@ -158,7 +157,10 @@ export const MOVED_SUBS: Readonly<Record<string, readonly [string, string]>> = {
   'profit/gems': ['market', 'flips'],
   'profit/cards': ['market', 'flips'],
   'profit/dust': ['market', 'flips'],
-  'market/bulk': ['trade', 'bulk']
+  'market/bulk': ['trade', 'bulk'],
+  // step 5: jewel tools are build tools
+  'craft/timeless': ['build', 'jewels'],
+  'craft/jewels': ['build', 'jewels']
 }
 export function movedSubTab (view: string, sub: string | undefined): { view: string, sub?: string } {
   const to = sub ? MOVED_SUBS[`${view}/${sub}`] : undefined
