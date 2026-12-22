@@ -425,6 +425,10 @@
   --fa: "\f11b";
   --fa--fa: "\f11b\f11b"; }
 
+.fa-folder-plus {
+  --fa: "\f65e";
+  --fa--fa: "\f65e\f65e"; }
+
 .fa-lock {
   --fa: "\f023";
   --fa--fa: "\f023\f023"; }
@@ -980,6 +984,10 @@
 .fa-map {
   --fa: "\f279";
   --fa--fa: "\f279\f279"; }
+
+.fa-folder-minus {
+  --fa: "\f65d";
+  --fa--fa: "\f65d\f65d"; }
 
 .fa-store {
   --fa: "\f54e";

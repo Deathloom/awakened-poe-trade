@@ -2855,3 +2855,22 @@ test('100 ideas #4: a snoozed alert stays quiet, stays armed, fires once the sno
   const st = alerts.readAlertState({ rules: [sn], fired: [] })
   assert.equal(st.rules[0].snoozedUntil, 60 * M)
 })
+
+test('100 ideas #2: a sale ticks the item off the Sell list', async () => {
+  const mt = await import('./.build/market-tools.mjs')
+  const list = [
+    { ns: 'ITEM', name: 'Orb of Alteration', label: 'Orb of Alteration', qty: 50 },
+    { ns: 'ITEM', name: 'Alteration', label: 'x', qty: 1 },
+    { ns: 'UNIQUE', name: 'Tabula Rasa', label: 'Tabula Rasa', qty: 1 }
+  ]
+  let r = mt.tickSold(list, '20 Orb of Alteration')
+  assert.equal(r.ticked.label, 'Orb of Alteration', 'the longest matching name wins')
+  assert.equal(r.left, 30)
+  assert.equal(r.list.find(e => e.name === 'Orb of Alteration').qty, 30)
+  r = mt.tickSold(list, 'Tabula Rasa Simple Robe')
+  assert.equal(r.left, 0)
+  assert.ok(!r.list.some(e => e.name === 'Tabula Rasa'), 'the last one comes off')
+  r = mt.tickSold(list, 'Mageblood Heavy Belt')
+  assert.equal(r.ticked, null)
+  assert.equal(r.list, list, 'nothing changed')
+})

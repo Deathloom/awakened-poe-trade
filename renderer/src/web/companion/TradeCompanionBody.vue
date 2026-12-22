@@ -153,6 +153,8 @@ import { cleanQuick, fillQuick, QUICK_EXAMPLES, MAX_QUICK, MAX_TEXT, type QuickW
 import { IS_HUD } from '@/web/hud/is-hud'
 import { addPrice, type TradeEntry, loadLedger, saveLedger, appendToLedger, onLedgerChange } from './ledger'
 import { ledgerByKind, ledgerByWeek, kindOfType, type LedgerKind } from './ledger-summary'
+import { loadSellList, saveSellList, tickSold } from '../market-history/market-tools'
+import { logNotice } from '../notice-log/notice-log'
 import { usePoeninja } from '@/web/background/Prices'
 import { offerValue, sortOffers, checkOffer, fairnessText, nameCandidates, type OfferCheck } from './offer-value'
 
@@ -296,7 +298,18 @@ function handle (e: LogEvent) {
       if (doneTrade) doneTrade.done = true
     })
     // (the ledger skips it if another window logged the same trade)
-    if (doneTrade) ledger.value = appendToLedger({ ...doneTrade, at: Date.now() })
+    if (doneTrade) {
+      const before = ledger.value.length
+      ledger.value = appendToLedger({ ...doneTrade, at: Date.now() })
+      // 100 ideas #2: a sale ticks the item off your Sell list (only the window that logged it)
+      if (doneTrade.direction === 'from' && ledger.value.length > before) {
+        const res = tickSold(loadSellList(), doneTrade.item)
+        if (res.ticked) {
+          saveSellList(res.list)
+          logNotice('whisper', `Sold: ${res.ticked.label}${res.left ? `, ${res.left} left on your Sell list` : ', off your Sell list'}`)
+        }
+      }
+    }
   }
 }
 

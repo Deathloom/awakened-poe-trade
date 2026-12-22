@@ -69,3 +69,10 @@ test('one alert: nothing moves (and nothing is lost) when main\'s list would be 
   assert.deepEqual(wl.oldAlertMove(list, () => 'Currency', rules, 'poe1'), { moves: [], full: true })
   assert.equal(wl.oldAlertMove(list.slice(0, 1), () => 'Currency', rules, 'poe1').full, false, 'two more fit')
 })
+
+test('100 ideas #6: watched groups, ready names first, Other last, folded kept', () => {
+  const items = [{ k: 1 }, { k: 2, group: 'To sell' }, { k: 3, group: 'Mapping' }, { k: 4, group: 'League start' }, { k: 5, group: 'To sell' }]
+  const g = wl.groupWatched(items, ['To sell'])
+  assert.deepEqual(g.map(x => [x.label, x.items.length, x.folded]), [['League start', 1, false], ['To sell', 2, true], ['Mapping', 1, false], ['Other', 1, false]])
+  assert.deepEqual(wl.groupWatched([{ k: 1 }], []).map(x => x.name), [''], 'no groups: one list')
+})

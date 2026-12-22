@@ -71,6 +71,18 @@ export function toggleWatch (item: Omit<WatchedItem, 'key' | 'addedAt' | 'points
   return true
 }
 
+// 100 ideas #6: put a watched item in a group (undefined = no group)
+export function setWatchGroup (key: string, group: string | undefined) {
+  const g = group?.trim().slice(0, 40) || undefined
+  watchlist.value = watchlist.value.map(w => {
+    if (w.key !== key) return w
+    const rest = { ...w }
+    delete rest.group
+    return g ? { ...rest, group: g } : rest
+  })
+  save()
+}
+
 export function removeWatch (key: string) {
   watchlist.value = watchlist.value.filter(w => w.key !== key)
   if (watchNotice.value.startsWith('You can watch')) watchNotice.value = ''

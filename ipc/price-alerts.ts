@@ -122,7 +122,8 @@ export function isDuplicateAlert (rules: PriceAlertInput[], input: PriceAlertInp
 export const SNOOZE_MINUTES = [60, 24 * 60] as const
 export function snoozeRule (rule: PriceAlertRule, minutes: unknown, now: number): PriceAlertRule {
   const m = typeof minutes === 'number' && (SNOOZE_MINUTES as readonly number[]).includes(minutes) ? minutes : 0
-  const { snoozedUntil: _old, ...rest } = rule
+  const rest = { ...rule }
+  delete rest.snoozedUntil
   return m ? { ...rest, snoozedUntil: now + m * 60_000 } : rest
 }
 export function isSnoozed (rule: Pick<PriceAlertRule, 'snoozedUntil'>, now: number): boolean {
