@@ -104,6 +104,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #22: This session compares maps, profit and deaths per hour with the average of your last few sessions (the last 5 are kept from now on).
 - 100 ideas #30: Levelling → Trials (PoE1): your last and best Labyrinth run time per difficulty, from the first room to Izaro, read from the game log.
 
+### Added
+
+- Automatic problem reports work again: with Send problem reports automatically on (off by default) and signed in to build sync, a crash or code error goes to the login service (POST /v2/report, D1, kept 30 days, one row per problem with a count), scrubbed on the PC and again on the service. Report a bug still opens a GitHub issue.
+
 ## [1.0.112] - 2026-12-18
 
 ### Security

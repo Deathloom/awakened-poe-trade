@@ -27,12 +27,14 @@
 //   POST   /v2/board                     { title, body, name }
 //   POST   /v2/board/<id>/comments       { body, name }
 //   POST   /v2/board/<id>/close          { reason } (poster only)
+//   POST   /v2/report                    { key, title, body, version } problem report (reports.js)
 
 import {
   validAccount, validObjectId, validPublicKey, normaliseShareCode, randomShareCode, bytesFrom,
   cleanName, cleanText, dayNumber, limits
 } from './ids.js'
 import { b64url } from '../lib.js'
+import { storeReport, ReportError } from './reports.js'
 
 export class ApiError extends Error {
   constructor (status, message) { super(message); this.status = status }
@@ -108,6 +110,15 @@ export async function v2api (request, env, me, nowMs) {
   const m = request.method
   const p = url.pathname.replace(/^\/v2/, '')
   const L = limits(env)
+  // problem reports don't need a sharing account (no row is made for them)
+  if (p === '/report' && m === 'POST') {
+    try {
+      return json(await storeReport(db, me, await body(request, 40_000), nowMs))
+    } catch (e) {
+      if (e instanceof ReportError) throw new ApiError(e.status, e.message)
+      throw e
+    }
+  }
   const row = await touch(db, me, nowMs, L)
   let mm
 

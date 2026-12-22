@@ -156,6 +156,10 @@ app.on('ready', async () => {
   pobImpact.onPlayerFilesChanged = () => { pobSync.schedulePush() }
   // Deathloom fork: automatic problem reports (GitHub issues in the builds repo, via the sign-in)
   const errorReporter = new ErrorReporter(logger, pobSync, eventPipe)
+  // 22 Dec 2026: automatic reports go to the login service with the build sync sign-in
+  errorReporter.autoSender = {
+    report: async (r) => await pobSync.privateSharing.sendReport({ key: r.key, title: r.title, body: r.body, version: app.getVersion() })
+  }
   // eslint-disable-next-line no-new
   new TradeBoard(eventPipe, logger, pobSync)
   // Deathloom fork: atlas builds as files in the player folder (synced like builds)
