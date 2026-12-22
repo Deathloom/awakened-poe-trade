@@ -13,6 +13,7 @@
     </template>
     <template #default="{ sub }">
       <StartHere v-if="sub === 'start'" :key="`start-${game}`" />
+      <GlossaryBody v-else-if="sub === 'glossary'" :key="`glossary-${game}`" />
       <GuidesBody v-else-if="sub === 'guides'" :key="`guides-${game}`" />
       <HelpBody v-else />
     </template>
@@ -28,6 +29,7 @@ import { learningState, setLearningOn } from '../learn/learning-store'
 import { LazyHelpBody as HelpBody } from '../ui/LazyBodies'
 
 const GuidesBody = defineAsyncComponent(async () => await import('../learn/GuidesBody.vue'))
+const GlossaryBody = defineAsyncComponent(async () => await import('../learn/GlossaryBody.vue'))
 const StartHere = defineAsyncComponent(async () => await import('../learn/StartHere.vue'))
 const TABS = LEARN_TABS
 const game = computed(() => AppConfig().game)

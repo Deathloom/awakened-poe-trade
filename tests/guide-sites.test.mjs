@@ -6,13 +6,16 @@ const g = await import('./.build/guide-sites.mjs')
 test('each game has its own groups; every link is https and named', () => {
   for (const game of ['poe1', 'poe2']) {
     const groups = g.guideGroups(game)
-    assert.deepEqual(groups.map(x => x.title), ['Official', 'Learn the game', 'Prices, filters and crafting', 'Builds'])
+    assert.deepEqual(groups.map(x => x.title), ['Official', 'Learn the game', 'Prices, filters and crafting', 'Builds', 'Videos (YouTube)'])
     for (const grp of groups) {
       assert.ok(grp.sites.length > 0, `${game} ${grp.title}`)
       for (const s of grp.sites) {
         assert.match(s.url, /^https:\/\//)
         assert.ok(s.name && s.what)
-        assert.doesNotMatch(s.url, /youtube|youtu\.be|poedb|poe2db/)
+        assert.doesNotMatch(s.url, /poedb|poe2db/)
+        // videos only in their own group, and only from youtube.com itself
+        if (grp.title === 'Videos (YouTube)') assert.match(s.url, /^https:\/\/www\.youtube\.com\//)
+        else assert.doesNotMatch(s.url, /youtube|youtu\.be/)
       }
     }
   }

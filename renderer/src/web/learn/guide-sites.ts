@@ -1,7 +1,7 @@
 // Deathloom fork (layout review 22 Dec 2026, step 3): Learn → Guides and sites. Picked
 // sites per game, grouped; opened in your browser. Build sites come from Get a build's
-// list (build-sites.ts), so there is one list of them. No video links (layout question 7
-// had no answer yet; left out until Gerhard says yes). Pure data.
+// list (build-sites.ts), so there is one list of them. Videos: GGG's own channel and a few
+// long-running creators only (Gerhard said yes to video links, 22 Dec 2026). Pure data.
 import type { Game } from '@ipc/game'
 import { buildSitesFor } from '../help/build-sites'
 
@@ -46,12 +46,26 @@ const TOOLS: Record<Game, GuideSite[]> = {
   ]
 }
 
+// channels checked on YouTube on 22 Dec 2026 (handles and addresses as YouTube lists them)
+const VIDEOS: Record<Game, GuideSite[]> = {
+  poe1: [
+    { name: 'Path of Exile (GGG)', url: 'https://www.youtube.com/user/grindinggear', what: 'Official channel: league reveals, trailers and ExileCon' },
+    { name: 'Zizaran', url: 'https://www.youtube.com/@Zizaran', what: 'Long-running beginner series, league starters and levelling guides' },
+    { name: 'Palsteron', url: 'https://www.youtube.com/@Palsteron', what: 'Build guides and league start picks, every league' }
+  ],
+  poe2: [
+    { name: 'Path of Exile (GGG)', url: 'https://www.youtube.com/user/grindinggear', what: 'Official channel: PoE2 reveals, trailers and ExileCon' },
+    { name: 'Zizaran', url: 'https://www.youtube.com/@Zizaran', what: 'Beginner guides and builds for PoE2 too' }
+  ]
+}
+
 export function guideGroups (game: Game | undefined): GuideGroup[] {
   const g: Game = game === 'poe2' ? 'poe2' : 'poe1'
   return [
     { title: 'Official', sites: OFFICIAL[g] },
     { title: 'Learn the game', sites: LEARNING[g] },
     { title: 'Prices, filters and crafting', sites: TOOLS[g] },
-    { title: 'Builds', sites: buildSitesFor(g).map(s => ({ name: s.name, url: s.url, what: s.what })) }
+    { title: 'Builds', sites: buildSitesFor(g).map(s => ({ name: s.name, url: s.url, what: s.what })) },
+    { title: 'Videos (YouTube)', sites: VIDEOS[g] }
   ]
 }

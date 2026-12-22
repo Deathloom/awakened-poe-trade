@@ -505,6 +505,10 @@
   --fa: "\f70c";
   --fa--fa: "\f70c\f70c"; }
 
+.fa-spell-check {
+  --fa: "\f891";
+  --fa--fa: "\f891\f891"; }
+
 .fa-heartbeat {
   --fa: "\f21e";
   --fa--fa: "\f21e\f21e"; }
