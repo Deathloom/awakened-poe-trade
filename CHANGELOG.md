@@ -104,6 +104,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #22: This session compares maps, profit and deaths per hour with the average of your last few sessions (the last 5 are kept from now on).
 - 100 ideas #30: Levelling → Trials (PoE1): your last and best Labyrinth run time per difficulty, from the first room to Izaro, read from the game log.
 
+### Added
+
+- Screen tests: every tab and sub-tab of the Orbhoarder window opens in a real browser (Playwright) in PoE1 and PoE2 on every PR, and a picture of each screen is in the run's download (tests/screens).
+
 ## [1.0.112] - 2026-12-18
 
 ### Security
