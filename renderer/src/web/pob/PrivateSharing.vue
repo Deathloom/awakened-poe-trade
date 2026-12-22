@@ -49,7 +49,7 @@
         <button class="ui-btn ui-btn-quiet ml-auto shrink-0" :disabled="Boolean(s.busy)" @click="send({ op: 'newShareCode' })">New code</button>
       </div>
       <!-- 22 Dec ideas #30: settings + your share code in one file for a new friend -->
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1" title="Your settings, hotkeys and panel layouts with your share code, for a friend to restore (Settings → Backup and troubleshooting → Restore). Your trades, notes, logs, folders and sign-ins are left out.">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1" title="Your settings, hotkeys and panel layouts with your share code, for a friend to restore (Settings → Your data → Settings backup → Restore). Your trades, notes, logs, folders and sign-ins are left out.">
         <span class="text-gray-500 w-24 shrink-0">New friend?</span>
         <input v-model="packName" class="flex-1 min-w-24 bg-gray-900 rounded px-1" spellcheck="false" placeholder="Your name for them" maxlength="40">
         <button class="ui-btn shrink-0" :disabled="!s.shareCode || !packName.trim()" @click="saveWelcomePack"><i class="fas fa-gift mr-1" />Save welcome pack…</button>
@@ -129,7 +129,7 @@ function saveWelcomePack () {
     if (e.requestId !== id) return
     l.abort()
     const r = e.backup
-    if (r?.ok) { packErr.value = false; packMsg.value = `Saved: ${r.path ?? ''}. Send it to your friend; they restore it in Settings → Backup and troubleshooting.` } else if (r?.error) { packErr.value = true; packMsg.value = r.error }
+    if (r?.ok) { packErr.value = false; packMsg.value = `Saved: ${r.path ?? ''}. Send it to your friend; they restore it in Settings → Your data → Settings backup.` } else if (r?.error) { packErr.value = true; packMsg.value = r.error }
   })
   Host.sendEvent({ name: 'CLIENT->MAIN::tools', payload: { requestId: id, op: 'backup-save', text } })
 }

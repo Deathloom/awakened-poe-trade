@@ -70,7 +70,7 @@ import { ALERT_SOUNDS, playAlertSound, readAlertSound } from '../callouts/alert-
 import { calloutSettings, setCalloutSettings, canSpeak, localVoices, speakNow } from '../callouts/callouts-store'
 
 export default defineComponent({
-  name: 'Alerts and sounds',
+  name: 'Notifications and sounds',
   components: { UiToggle, SettingsCard, SavedNow },
   props: configProp(),
   setup () {

@@ -46,7 +46,7 @@ import { usePobConfig } from './pob-config'
 import { PANEL_NAMES } from '@/web/desktop/panel-names'
 
 export default defineComponent({
-  name: 'Chat commands',
+  name: 'Chat and search keys',
   components: { HotkeyInput, UiToggle, SettingsCard },
   props: configProp(),
   setup (props) {

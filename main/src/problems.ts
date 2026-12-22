@@ -126,7 +126,7 @@ export class Problems {
         level: 'error',
         at: this.errors.since,
         text: `${this.errors.count} error${this.errors.count === 1 ? '' : 's'} in the error log since ${clock(this.errors.since)}. Last: ${this.errors.last}`,
-        fix: 'Settings → Backup and troubleshooting → Error log. Mark as seen clears this.'
+        fix: 'Settings → Troubleshooting → Error log. Mark as seen clears this.'
       })
     }
     return out.sort((a, b) => b.at - a.at)

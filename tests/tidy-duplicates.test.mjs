@@ -40,3 +40,10 @@ test('Settings → Item info went; asking for it opens Hotkeys', () => {
   assert.equal(search.movedSettingsPage('general'), 'general')
   assert.equal(search.movedSettingsPage('constructor'), 'constructor')
 })
+
+// layout review 22 Dec 2026, step 1: Tab usage stats and Key press log joined Your data / Troubleshooting
+test('Settings regroup: old page ids open their new page', () => {
+  assert.equal(search.movedSettingsPage('usage'), 'data')
+  assert.equal(search.movedSettingsPage('debug'), 'tools')
+  assert.equal(search.movedSettingsPage('tools'), 'tools')
+})
