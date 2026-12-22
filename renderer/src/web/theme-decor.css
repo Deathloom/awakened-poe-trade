@@ -496,3 +496,15 @@ html.lg-compact .mt-2 { margin-top: .25rem; }
 html.lg-compact .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: .5rem; }
 html.lg-compact .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: .25rem; }
 html.lg-compact .leading-normal { line-height: 1.35; }
+
+/* Deathloom fork (22 Dec ideas, #39): game colour strip along the top of the Orbhoarder window */
+html.lg-game-strip body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 10000;
+  pointer-events: none;
+  background: rgb(194 65 12);
+}
+html.lg-game-strip.lg-game-poe2 body::before { background: rgb(15 118 110); }

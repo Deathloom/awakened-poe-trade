@@ -3,7 +3,7 @@
     <div v-if="item.info.exchangeable" :class="$style.legacyMessage">
       {{ t(':legacy_bulk_xchg_msg') }}
     </div>
-    <price-headline :headline="headline" :game="1" :waiting="!list || !ready"
+    <price-headline :memo-key="memoKey" :headline="headline" :game="1" :waiting="!list || !ready"
       :empty-text="canValue ? 'Too few priced listings to say what it is worth.' : 'No poe.ninja rate yet, so the listings below are not added up.'" />
     <div class="mb-2 flex pl-2">
       <div class="flex items-baseline text-gray-500 mr-2">
@@ -126,6 +126,7 @@ import { usePoeninja } from '@/web/background/Prices'
 import { ITEMS_ITERATOR } from '@/assets/data'
 import { ageTone, liquidity, sortByValue, findBait, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
 import PriceHeadline from './PriceHeadline.vue'
+import { itemMemoKey } from './last-checked'
 import { listingHeadline } from './price-headline'
 
 const slowdown = artificialSlowdown(900)
@@ -307,6 +308,8 @@ export default defineComponent({
     })
     const rawSpread = computed(() => canValue.value ? priceSpread(listed.value, valueOf, bait.value) : null)
     // Deathloom fork (17 Dec 2026): what it is worth, in one plain line
+    // 22 Dec ideas #3: last time you checked this item
+    const memoKey = computed(() => itemMemoKey(props.item))
     const headline = computed(() => slowdown.isReady.value ? listingHeadline(rawSpread.value, xchgRate.value, 'chaos') : null)
     const spread = computed(() => {
       const s = rawSpread.value
@@ -340,6 +343,7 @@ export default defineComponent({
       bait,
       spread,
       headline,
+      memoKey,
       ready: computed(() => slowdown.isReady.value),
       // Deathloom fork (backlog #28): liquidity chip from the search total and loaded listings
       liquid: computed(() => searchResult.value && slowdown.isReady.value

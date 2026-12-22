@@ -52,6 +52,16 @@
       </div>
     </SettingsCard>
 
+    <!-- Deathloom fork (22 Dec ideas, #9): ledger and farming log as CSV for a spreadsheet -->
+    <SettingsCard title="Export to CSV" game="both" icon="fa-file-csv">
+      <div class="setting-help mt-0">Saves your trade ledger or farming log as a CSV file that Excel or Google Sheets can open. It exports the game you're on now ({{ gameName }}); switch game to export the other one.</div>
+      <div class="flex gap-2">
+        <button class="ui-btn" :disabled="busy === 'csv'" @click="exportCsv('ledger')"><i class="fas fa-file-csv mr-1" />Trade ledger…</button>
+        <button class="ui-btn" :disabled="busy === 'csv'" @click="exportCsv('farming')"><i class="fas fa-file-csv mr-1" />Farming log…</button>
+      </div>
+      <div v-if="csvMsg" :class="csvErr ? 'text-red-400' : 'text-green-400'">{{ csvMsg }}</div>
+    </SettingsCard>
+
     <!-- Deathloom fork (N4): redacted diagnostics zip for bug reports -->
     <SettingsCard title="Diagnostics for a bug report" game="both" icon="fa-file-archive">
       <div class="setting-help mt-0">Saves one .zip with the app log, system info, the health check and your settings, to attach to a bug report. Your Windows user name, account and character names, sign-in tokens, the phone key and LAN addresses are taken out first. Nothing is sent: you choose where to save it and who gets it.</div>
@@ -80,13 +90,17 @@ import SpeedWatch from './SpeedWatch.vue'
 import SavedDataUse from './SavedDataUse.vue'
 import SettingsCard from './SettingsCard.vue'
 import { settingsPageRequest } from '../help/help-nav'
+import { ledgerCsv, farmCsv, csvFileName } from './csv-export'
+import { loadLedger } from '../companion/ledger'
+import { loadFarmRuns } from '../market-history/market-tools'
+import { storageGame } from '../game-storage'
 
 export default defineComponent({
   name: 'Backup and troubleshooting',
   components: { UiCheckbox, SpeedWatch, SettingsCard, SavedDataUse },
   props: configProp(),
   setup (props) {
-    const busy = ref<'health' | 'backup' | 'diagnostics' | null>(null)
+    const busy = ref<'health' | 'backup' | 'diagnostics' | 'csv' | null>(null)
     const diagMsg = ref('')
     const diagErr = ref(false)
     const health = ref<HealthItem[] | null>(null)
@@ -102,7 +116,7 @@ export default defineComponent({
     })
     onUnmounted(() => { listener.abort() })
 
-    function ask (op: 'health' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open' | 'snapshot-list' | 'snapshot-open', extra: { text?: string } = {}) {
+    function ask (op: 'health' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open' | 'snapshot-list' | 'snapshot-open' | 'csv-save', extra: { text?: string, name?: string } = {}) {
       return new Promise<Reply>((resolve) => {
         const id = ++requestId
         pending.set(id, resolve)
@@ -188,9 +202,24 @@ export default defineComponent({
       backupMsg.value = r.message
     }
 
+    // 22 Dec ideas #9: CSV export of this game's ledger or farming log
+    const csvMsg = ref('')
+    const csvErr = ref(false)
+    const gameName = computed(() => storageGame() === 'poe2' ? 'PoE2' : 'PoE1')
+    async function exportCsv (what: 'ledger' | 'farming') {
+      busy.value = 'csv'
+      csvMsg.value = ''
+      try {
+        const game = storageGame()
+        const text = what === 'ledger' ? ledgerCsv(loadLedger()) : farmCsv(loadFarmRuns(), game === 'poe2' ? 'exalted' : 'chaos')
+        const res = (await ask('csv-save', { text, name: csvFileName(what, game, Date.now()) })).backup
+        if (res?.ok) { csvErr.value = false; csvMsg.value = `Saved: ${res.path ?? ''}` } else if (res?.error) { csvErr.value = true; csvMsg.value = res.error }
+      } finally { busy.value = null }
+    }
+
     function openPage (id: string) { settingsPageRequest.value = id }
 
-    return { busy, health, allHealth, runHealth, openPage, saveBackup, openBackup, saveDiagnostics, diagMsg, diagErr, logPath, openLogFolder, backupMsg, backupErr, pick, restorePicked, snapshots, snapshotDate, openSnapshot }
+    return { csvMsg, csvErr, gameName, exportCsv, busy, health, allHealth, runHealth, openPage, saveBackup, openBackup, saveDiagnostics, diagMsg, diagErr, logPath, openLogFolder, backupMsg, backupErr, pick, restorePicked, snapshots, snapshotDate, openSnapshot }
   }
 })
 </script>

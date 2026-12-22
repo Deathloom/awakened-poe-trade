@@ -3,7 +3,7 @@
     <div :class="$style.legacyMessage">
       {{ t(':legacy_bulk_xchg_msg') }}
     </div>
-    <price-headline :headline="headline" :game="1" :waiting="!result || !ready" />
+    <price-headline :memo-key="memoKey" :headline="headline" :game="1" :waiting="!result || !ready" />
     <!-- @TODO: fix "Matched" text jumping (min-height: 22px) -->
     <div class="mb-2 flex pl-2 justify-between items-baseline" style="min-height: 1.375rem;">
       <div class="flex items-center text-gray-500">
@@ -113,6 +113,7 @@ import { artificialSlowdown } from './artificial-slowdown'
 import OnlineFilter from './OnlineFilter.vue'
 import TradeLinks from './TradeLinks.vue'
 import PriceHeadline from './PriceHeadline.vue'
+import { itemMemoKey } from './last-checked'
 import { bulkHeadline, currencyWord } from './price-headline'
 
 type Curr = 'xchgChaos' | 'xchgStable'
@@ -331,6 +332,8 @@ export default defineComponent({
 
     // Deathloom fork (17 Dec 2026): plain price line and clear labels
     const currWord = computed(() => currencyWord(CURR_ID[selectedCurr.value]))
+    // 22 Dec ideas #3: last time you checked this item
+    const memoKey = computed(() => itemMemoKey(props.item))
     const headline = computed(() => (result.value && slowdown.isReady.value)
       ? bulkHeadline(result.value[selectedCurr.value].listedLazy.value, CURR_ID[selectedCurr.value])
       : null)
@@ -356,6 +359,7 @@ export default defineComponent({
       selectedCurr,
       currWord,
       headline,
+      memoKey,
       ready: computed(() => slowdown.isReady.value),
       sellerCount,
       sellerTitle,

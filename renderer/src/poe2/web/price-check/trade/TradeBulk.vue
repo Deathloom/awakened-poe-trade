@@ -1,6 +1,6 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
-    <price-headline :headline="headline" :game="2" :waiting="!result || !ready" />
+    <price-headline :memo-key="memoKey" :headline="headline" :game="2" :waiting="!result || !ready" />
     <!-- @TODO: fix "Matched" text jumping (min-height: 22px) -->
     <div
       class="mb-2 flex pl-2 justify-between items-baseline"
@@ -182,6 +182,7 @@ import TradeLinks from "./TradeLinks.vue";
 import { Host } from "@/web/background/IPC";
 import { useBulkApi } from "./bulk-api";
 import PriceHeadline from "@/web/price-check/trade/PriceHeadline.vue";
+import { itemMemoKey } from "@/web/price-check/trade/last-checked"
 import { bulkHeadline, currencyWord } from "@/web/price-check/trade/price-headline";
 
 type Curr = "xchgExalted" | "xchgChaos" | "xchgStable";
@@ -275,6 +276,8 @@ export default defineComponent({
 
     // Deathloom fork (17 Dec 2026): plain price line and clear labels
     const currWord = computed(() => currencyWord(CURR_ID[selectedCurr.value]));
+    // 22 Dec ideas #3: last time you checked this item
+    const memoKey = computed(() => itemMemoKey(props.item))
     const headline = computed(() =>
       result.value && slowdown.isReady.value
         ? bulkHeadline(
@@ -305,6 +308,7 @@ export default defineComponent({
       selectedCurr,
       currWord,
       headline,
+      memoKey,
       ready: computed(() => slowdown.isReady.value),
       sellerCount,
       sellerTitle,
