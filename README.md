@@ -38,10 +38,9 @@ If you already use Awakened PoE Trade or PoE Overlay, close it first, because th
 | **Ledger** | What you sold and bought per currency, per league. |
 | **Market history** | 7-day poe.ninja trend, plus prices recorded while the app runs. |
 | **Show while playing** | Any panel (guide, trade companion, build, tree map, atlas tree, this session, market history, market overview) can be pinned over the game as a small window you can drag and resize, or shown in the overlay, each with its own hotkey. You choose per panel whether clicks go through to the game. Test option: all pinned panels in one window (Settings → Panels). |
-| **Orbhoarder window** | A normal window for a second screen with everything in one place: All (arrange it yourself: add, remove, move and resize panels), Build, Levelling, Atlas (atlas tree builds synced with friends, ready-made trees per content, what you have taken, edit and share), Trades, Board (friends' trade board), Market, Trade site, Help and Settings tabs. Opens from the tray or when the game starts. |
+| **Orbhoarder window** | A normal window for a second screen with everything in one place: All (arrange it yourself: add, remove, move and resize panels), Build, Levelling, Atlas (atlas tree builds synced with friends, ready-made trees per content, what you have taken, edit and share), Trades, Market, Trade site, Help and Settings tabs. Opens from the tray or when the game starts. |
 | **Levelling planner** | Campaign guide with quest gems to take or buy for your build, optional quests, gem swaps per level, the next passives to take and a tree map, all from your PoB build and the game log. **Tree over the game** draws the passives still to take (and the next 5) over the game's own passive tree; you line it up once by dragging or two clicks (screen only, nothing read from the game). |
 | **Market search** | Find an item by name and see who sells it, cheapest first. **Whisper** (GGG's buy message) and **Hideout** buttons, one chat message per click. |
-| **Friends' trade board** | Board tab, overlay menu and All tab: **Give** (free for friends, Claim), **Sell** (priced for friends first, Whisper) and **Wanted** (I have one). Post from the window by pasting item text, or check an item in game (Ctrl+D) and pick Open as… → Post to friends' board. Only your group sees it (with Discord sign-in it's kept on the sharing service, not encrypted; with GitHub, as issues in the private builds repo); every message is one click. |
 | **Trade site tab** | GGG's official trade site inside the Orbhoarder window, signed in separately (on GGG's own page; Orbhoarder never sees your login). Trade buttons open there. |
 | **Edit loadouts** | In the window: new loadouts, rename / copy / delete trees, item sets and skill sets, gem levels and quality, take or refund passives on the tree map. The old file is kept in `Build backups`. |
 | **Manage builds** | Rename, move to folders, duplicate and delete builds. Deletions sync; deleted builds are kept in `Deleted builds`. |
@@ -82,7 +81,7 @@ Atlas trees: [Maxroll atlas passive tree](https://maxroll.gg/poe/getting-started
 
 **Can I get banned for using it?** Orbhoarder stays inside GGG's rules for third-party tools: it reads the game's log file and your clipboard (never game memory or files), never buys or trades by itself, and sends at most one chat command per click. It doesn't read your pathofexile.com login; the stash tracker and live character comparison were removed for that reason.
 
-**Do I need a Discord or GitHub account?** No. A sign-in is only needed for your group's things: Build sharing, the friends' Trade board, League race and Goals.
+**Do I need a Discord or GitHub account?** No. A sign-in is only needed for build sync (sharing builds with friends, Build → Build sync).
 
 **Who can see my builds?** Your builds are encrypted on your PC before they upload, so neither the sharing service nor whoever runs it can read them; a friend sees them only after you approve. The older GitHub-backed sharing was switched off on 13 Dec 2026. Details: [PRIVACY.md](./PRIVACY.md).
 

@@ -39,7 +39,7 @@
       <!-- wave S1: this tab's part of Help -->
       <!-- layout review 22 Dec 2026 (step 3): Recent alerts, was Reference → Recent alerts -->
       <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs" :class="bellOpen ? 'bg-blue-600/25 text-blue-100' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
-        title="Recent alerts: the last 7 days of whispers, price alerts, map warnings, PoB problems, friends' board matches and patch notes" aria-label="Recent alerts" :aria-expanded="bellOpen" data-tour="alerts" @click="bellOpen = !bellOpen"><i class="fas fa-bell" /></button>
+        title="Recent alerts: the last 7 days of whispers, price alerts, map warnings, PoB problems and patch notes" aria-label="Recent alerts" :aria-expanded="bellOpen" data-tour="alerts" @click="bellOpen = !bellOpen"><i class="fas fa-bell" /></button>
       <button v-if="!(view === 'learn' && shownSub('learn') === 'help')" class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         :title="`Help for ${VIEWS.find(v => v.key === view)?.label}`" aria-label="Help for this tab" data-tour="help" @click="helpHere"><i class="fas fa-question-circle" /></button>
       <button class="shrink-0 ml-1 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
@@ -70,7 +70,6 @@
         <BuildTab v-if="view === 'build'" />
         <MappingBody v-else-if="view === 'mapping'" />
         <LeagueBody v-else-if="view === 'league'" />
-        <FriendsBody v-else-if="view === 'friends'" />
         <!-- Market: watchlist | poe.ninja overview (drag the line to resize) -->
         <div v-else-if="view === 'market'" ref="marketEl" class="flex h-full min-h-0">
           <div class="min-w-0 min-h-0" :style="{ flex: `${market.sizes.value[0]} 1 0` }"><MarketHistoryBody :active="true" fill :tabs="false" /></div>
@@ -199,8 +198,6 @@ import { autoTourWanted, tourOpen } from '../onboarding/tour-state'
 import { guidedTour } from '../learn/tour-store'
 const OnboardingTour = defineAsyncComponent(() => import('../onboarding/OnboardingTour.vue'))
 const GuidedTour = defineAsyncComponent(() => import('../learn/GuidedTour.vue'))
-// Friends tab brings Build sharing (GitHub sync): loaded when the tab opens
-const FriendsBody = defineAsyncComponent(() => import('./FriendsBody.vue'))
 import { useLeagues } from '@/web/background/Leagues'
 import { usePoeninja } from '@/web/background/Prices'
 

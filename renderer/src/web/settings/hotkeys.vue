@@ -18,7 +18,7 @@
           <b>Check</b> reads the hovered item and prices it. On maps (maps, contracts, blueprints, invitations, charts, logbooks)
           and essences, press it again on the same item to switch to the map mods or essence info, and again for the price.
         </template>
-        Each card has an <b>Open as…</b> switch for the price check, map check, loot filter rule, friends' board post, wiki,
+        Each card has an <b>Open as…</b> switch for the price check, map check, loot filter rule, wiki,
         {{ poe2 ? 'poe2db' : 'poedb, Craft of Exile' }} and find similar in stash, so those need no key.
         <b>Scan</b> reads the screen (Windows): the hovered {{ poe2 ? 'waystone' : 'map' }}'s mods, or else the essence monster's essences.
       </div>
@@ -42,10 +42,6 @@
         <div class="flex items-center gap-x-2">
           <span class="flex-1">{{ PANEL_NAMES.search }} <span class="text-gray-500 text-sm">(optional)</span></span>
           <hotkey-input :game="config.game" :modelValue="pob.marketSearchKey ?? null" class="w-48" @update:modelValue="v => { pob.marketSearchKey = v }" />
-        </div>
-        <div class="flex items-center gap-x-2">
-          <span class="flex-1">{{ PANEL_NAMES.board }} <span class="text-gray-500 text-sm">(optional)</span></span>
-          <hotkey-input :game="config.game" :modelValue="pob.boardKey ?? null" class="w-48" @update:modelValue="v => { pob.boardKey = v }" />
         </div>
         <div v-for="p of extraPanels" :key="p.panel" class="flex items-center gap-x-2">
           <span class="flex-1 flex items-center gap-1">{{ p.label }} <span class="text-gray-500 text-sm">(optional)</span>
@@ -126,10 +122,6 @@
         <div class="flex items-center gap-x-2">
           <span class="flex-1">Loot filter: which rule catches the hovered item (hide or re-tier it)</span>
           <hotkey-input :game="config.game" :modelValue="pob.lootFilterKey ?? null" class="w-48" @update:modelValue="v => { pob.lootFilterKey = v }" />
-        </div>
-        <div class="flex items-center gap-x-2">
-          <span class="flex-1">Post the hovered item to {{ PANEL_NAMES.board }}</span>
-          <hotkey-input :game="config.game" :modelValue="pob.boardPostKey ?? null" class="w-48" @update:modelValue="v => { pob.boardPostKey = v }" />
         </div>
         <div class="flex items-center gap-x-2">
           <span class="flex-1">Add the hovered item to the value bag (running list with a total)</span>
@@ -234,7 +226,7 @@ const extraPanels = computed(() => HOTKEY_EXTRA_PANELS.filter(p => !(poe2.value 
 const directOpen = computed(() => {
   const ic = itemCheck.value
   const p = pob.value
-  return [ic.hotkey, ic.wikiKey, ic.poedbKey, ic.craftOfExileKey, ic.stashSearchKey, p.lootFilterKey, p.boardPostKey, p.valueBagKey].some(Boolean)
+  return [ic.hotkey, ic.wikiKey, ic.poedbKey, ic.craftOfExileKey, ic.stashSearchKey, p.lootFilterKey, p.valueBagKey].some(Boolean)
 })
 function setPanelKey (panel: HudPanel, key: string | null) {
   pob.value.panelKeys = { ...pob.value.panelKeys, [panel]: key }

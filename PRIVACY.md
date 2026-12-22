@@ -105,7 +105,7 @@ With private sharing on, the app doesn't send reports itself (from [#578](https:
 
 ## Your group's files
 
-Race card, Shopping list, Goals, This week and Group status (Friends tab) are off by default. When you turn one on, it is written as a small file in your player folder and shared exactly like your builds.
+The friends features (Trade board, League race, League goals, Activity and the group files: race card, Shopping list, goals, this week, status, best drops, Learn progress, watched items) were removed on 22 Dec 2026. On first start after the update, Orbhoarder clears what they kept on your PC and deletes your own old group files from your player folder (never a friend's), so the next sync removes them for your group too. Build sync and its Discord sign-in stay.
 
 ## Keeping and deleting data
 

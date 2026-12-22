@@ -437,10 +437,6 @@
   --fa: "\f023";
   --fa--fa: "\f023\f023"; }
 
-.fa-share-alt {
-  --fa: "\f1e0";
-  --fa--fa: "\f1e0\f1e0"; }
-
 .fa-hourglass-half {
   --fa: "\f252";
   --fa--fa: "\f252\f252"; }
@@ -481,10 +477,6 @@
   --fa: "\f02e";
   --fa--fa: "\f02e\f02e"; }
 
-.fa-bullseye {
-  --fa: "\f140";
-  --fa--fa: "\f140\f140"; }
-
 .fa-folder {
   --fa: "\f07b";
   --fa--fa: "\f07b\f07b"; }
@@ -517,10 +509,6 @@
   --fa: "\f245";
   --fa--fa: "\f245\f245"; }
 
-.fa-running {
-  --fa: "\f70c";
-  --fa--fa: "\f70c\f70c"; }
-
 .fa-spell-check {
   --fa: "\f891";
   --fa--fa: "\f891\f891"; }
@@ -528,10 +516,6 @@
 .fa-heartbeat {
   --fa: "\f21e";
   --fa--fa: "\f21e\f21e"; }
-
-.fa-people-carry {
-  --fa: "\f4ce";
-  --fa--fa: "\f4ce\f4ce"; }
 
 .fa-crown {
   --fa: "\f521";
@@ -677,10 +661,6 @@
   --fa: "\f28b";
   --fa--fa: "\f28b\f28b"; }
 
-.fa-lock-open {
-  --fa: "\f3c1";
-  --fa--fa: "\f3c1\f3c1"; }
-
 .fa-circle {
   --fa: "\f111";
   --fa--fa: "\f111\f111"; }
@@ -725,10 +705,6 @@
   --fa: "\f304";
   --fa--fa: "\f304\f304"; }
 
-.fa-signal {
-  --fa: "\f012";
-  --fa--fa: "\f012\f012"; }
-
 .fa-window-maximize {
   --fa: "\f2d0";
   --fa--fa: "\f2d0\f2d0"; }
@@ -772,10 +748,6 @@
 .fa-tag {
   --fa: "\f02b";
   --fa--fa: "\f02b\f02b"; }
-
-.fa-comment {
-  --fa: "\f075";
-  --fa--fa: "\f075\f075"; }
 
 .fa-angle-double-up {
   --fa: "\f102";
@@ -865,10 +837,6 @@
   --fa: "\f015";
   --fa--fa: "\f015\f015"; }
 
-.fa-calendar-week {
-  --fa: "\f784";
-  --fa--fa: "\f784\f784"; }
-
 .fa-skull {
   --fa: "\f54c";
   --fa--fa: "\f54c\f54c"; }
@@ -916,10 +884,6 @@
 .fa-chess-rook {
   --fa: "\f447";
   --fa--fa: "\f447\f447"; }
-
-.fa-stream {
-  --fa: "\f550";
-  --fa--fa: "\f550\f550"; }
 
 .fa-boxes {
   --fa: "\f468";
@@ -1052,10 +1016,6 @@
 .fa-magic {
   --fa: "\f0d0";
   --fa--fa: "\f0d0\f0d0"; }
-
-.fa-moon {
-  --fa: "\f186";
-  --fa--fa: "\f186\f186"; }
 
 .fa-broom {
   --fa: "\f51a";
@@ -1224,6 +1184,3 @@
 
 .fa-discord {
   --fa: "\f392"; }
-
-.fa-github {
-  --fa: "\f09b"; }

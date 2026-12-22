@@ -14,7 +14,6 @@ const TARGETS: Record<string, string> = {
   'open-poedb': 'Open the item on poedb',
   'search-similar': 'Find similar items in your stash',
   'loot-filter': 'Loot filter rule for the item',
-  'board-post': 'Post the item to the Trade board',
   'value-bag': 'Add the item to the value bag',
   'delve-grid': 'Delve grid',
   // UI review 13 Dec 2026: the panels' one name (panel-names.ts)
@@ -26,7 +25,6 @@ const TARGETS: Record<string, string> = {
   // 22 Dec ideas #38
   'hide-cards': 'Hide or show all cards over the game',
   'market-search': 'Market search',
-  'trade-board': 'Trade board',
   'trade-companion': 'Whispers and ledger',
   'command-palette': 'Jump to anything',
   'scan': 'Scan: map or waystone mods, or essences'

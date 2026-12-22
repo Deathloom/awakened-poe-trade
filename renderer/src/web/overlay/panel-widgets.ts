@@ -9,7 +9,6 @@ import {
   LazyMarketHistoryBody as MarketHistoryBody,
   LazyCheatSheetsBody as CheatSheetsBody,
   LazyMoneyToolsBody as MoneyToolsBody,
-  LazyTradeBoardBody as TradeBoardBody,
   LazyMarketSearchBody as MarketSearchBody,
   LazyBuildProgressPanel as BuildProgressPanel
 } from '../ui/LazyBodies'
@@ -36,7 +35,6 @@ const BODIES: Record<string, Omit<PanelBody, 'panel' | 'label' | 'icon'>> = {
   cheats: { body: CheatSheetsBody, props: {}, boxed: false, w: '24rem', h: '26rem' },
   money: { body: MoneyToolsBody, props: {}, boxed: false, w: '26rem', h: '27rem' },
   // in game only (their overlay widgets are their own)
-  board: { body: TradeBoardBody, props: { fill: true }, boxed: false, w: '26rem', h: '28rem' },
   search: { body: MarketSearchBody, props: {}, boxed: true, w: '26rem', h: '26rem' },
   progress: { body: BuildProgressPanel, props: {}, boxed: false, w: '24rem', h: '26rem' }
 }

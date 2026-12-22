@@ -11,14 +11,14 @@ test('switchboard: hotkeys map to their module', () => {
   assert.equal(m.moduleOfAction({ type: 'copy-item', target: 'price-check' }), 'price')
   assert.equal(m.moduleOfAction({ type: 'copy-item', target: 'open-wiki' }), 'item')
   assert.equal(m.moduleOfAction({ type: 'copy-item', target: 'loot-filter' }), 'filter')
-  assert.equal(m.moduleOfAction({ type: 'copy-item', target: 'board-post' }), 'friends')
   assert.equal(m.moduleOfAction({ type: 'ocr-text', target: 'scan' }), 'scan')
   assert.equal(m.moduleOfAction({ type: 'paste-in-chat', text: '/hideout', send: true }), 'chat')
   assert.equal(m.moduleOfAction({ type: 'stash-search', text: 'x' }), 'chat')
   assert.equal(m.moduleOfAction({ type: 'trigger-event', target: 'panel:atlas' }), 'mapping')
   assert.equal(m.moduleOfAction({ type: 'trigger-event', target: 'panel:money' }), 'trade')
   assert.equal(m.moduleOfAction({ type: 'trigger-event', target: 'open-pob' }), 'build')
-  assert.equal(m.moduleOfAction({ type: 'trigger-event', target: 'trade-board' }), 'friends')
+  // 22 Dec 2026: the friends module went with the trade board
+  assert.ok(!m.MODULE_IDS.includes('friends'))
   // always on
   assert.equal(m.moduleOfAction({ type: 'toggle-overlay' }), null)
   assert.equal(m.moduleOfAction({ type: 'clicks-back' }), null)
@@ -66,7 +66,7 @@ test('switchboard: unknown or repeated ids are cleaned', () => {
 // review item 11 (12 Dec 2026): a preset must not switch off the keys of the panels
 // its own ready-made layout opens (Levelling lost Cheat sheets, Mapper lost Build,
 // Tree map and Ctrl+P). Both games.
-const PANEL_EVENT = { gear: ['pob-gear', 'open-pob'], guide: ['campaign-guide'], trades: ['trade-companion'], search: ['market-search'], board: ['trade-board'] }
+const PANEL_EVENT = { gear: ['pob-gear', 'open-pob'], guide: ['campaign-guide'], trades: ['trade-companion'], search: ['market-search'] }
 
 test('switchboard: every preset keeps the keys of the panels its layout opens (PoE1 and PoE2)', () => {
   const withLayout = m.MODULE_PRESETS.filter(p => m.PRESET_LAYOUT[p.id])

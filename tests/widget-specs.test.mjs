@@ -11,7 +11,7 @@ const defs = await import('./.build/panel-defs.mjs')
 const CORE_ORDER = [
   'menu', 'settings', 'stash-search', 'price-check', 'item-check',
   'image-strip', 'delve-grid', 'pob-gear', 'trade-companion', 'campaign-guide',
-  'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet',
+  'market-history', 'setup-guide', 'market-search', 'zone-sheet',
   'death-recap', 'level-ping', 'tree-overlay', 'essence-scan', 'conquerors-card', 'hideout-news',
   'coach-card'
 ]

@@ -39,8 +39,7 @@ const VIEW_MODULE: Record<string, ModuleId> = {
   mapping: 'mapping',
   market: 'trade',
   profit: 'trade',
-  trade: 'trade',
-  friends: 'friends'
+  trade: 'trade'
 }
 
 // tools that belong to a Switchboard module (Help's TOOL_HELP ids)

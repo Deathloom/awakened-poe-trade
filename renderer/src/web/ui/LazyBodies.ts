@@ -21,7 +21,6 @@ function lazy<T extends Component> (loader: () => Promise<{ default: T }>): T {
 export const LazyPobGearBody = lazy(() => import('../pob/PobGearBody.vue'))
 export const LazyLevellingBody = lazy(() => import('../desktop/LevellingBody.vue'))
 export const LazyTradeCompanionBody = lazy(() => import('../companion/TradeCompanionBody.vue'))
-export const LazyTradeBoardBody = lazy(() => import('../trade-board/TradeBoardBody.vue'))
 export const LazyMarketHistoryBody = lazy(() => import('../market-history/MarketHistoryBody.vue'))
 export const LazyMarketOverview = lazy(() => import('../market-history/MarketOverview.vue'))
 export const LazyMarketSearchBody = lazy(() => import('../market-search/MarketSearchBody.vue'))

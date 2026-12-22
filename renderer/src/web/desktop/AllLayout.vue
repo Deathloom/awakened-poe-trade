@@ -112,7 +112,6 @@ import {
   LazyMarketHistoryBody as MarketHistoryBody,
   LazyMarketOverview as MarketOverview,
   LazyMarketSearchBody as MarketSearchBody,
-  LazyTradeBoardBody as TradeBoardBody,
   LazyBuildProgress as BuildProgress
 } from '../ui/LazyBodies'
 import { AppConfig } from '@/web/Config'
@@ -160,7 +159,6 @@ const BODIES: Record<AllPanelId, Component> = {
   overview: MarketOverview,
   search: MarketSearchBody,
   session: PlaySessionBody,
-  board: TradeBoardBody,
   cheats: CheatSheetsBody,
   money: MoneyToolsBody,
   progress: BuildProgress,
@@ -188,7 +186,6 @@ function props (id: AllPanelId): Record<string, unknown> {
     case 'tree': return { levelling: true, compact: true }
     case 'atlas': return { compact: true }
     case 'trades': return { fill: true }
-    case 'board': return { fill: true }
     case 'market': return { active: true, fill: true }
     case 'pace': return { show: 'pace' }
     case 'lab': return { show: 'lab' }

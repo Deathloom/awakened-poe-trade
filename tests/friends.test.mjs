@@ -1,4 +1,4 @@
-// Deathloom fork (Q22, Q23): build diff on Pull and friends' board matching.
+// Deathloom fork (Q22): build diff on Pull (the friends' board matching went with the board, 22 Dec 2026).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
@@ -7,7 +7,6 @@ import { join } from 'node:path'
 
 const { findChanges, mergeChanges, parseIndex, takeSnapshot, PullDiffStore, KEEP } = await import('./.build/pull-diff.mjs')
 const { compareBuilds, changeLines } = await import('./.build/build-compare.mjs')
-const { boardMatches, sameThing, unseen, parseWants, parseSeen, pingText, listingGame, forGame } = await import('./.build/board-matching.mjs')
 
 const B = (s) => Buffer.from(s)
 
@@ -78,59 +77,4 @@ test('pull diff (Q22): change lines for stats, gear, gems, tree', () => {
   assert.ok(by('gems').includes('Fireball: level 20 → 21'))
   assert.deepEqual(by('tree'), ['Passives: 2 added, 1 removed'])
   assert.deepEqual(changeLines(compareBuilds(base, base)), [])
-})
-
-test('board matching (Q23): Shopping list exact, typed wants loose, offers vs friends wanted', () => {
-  const L = (number, kind, name, mine = false, extra = {}) => ({ number, kind, name, mine, ...extra })
-  const listings = [
-    L(1, 'sell', 'Tabula Rasa', false, { base: 'Simple Robe' }),
-    L(2, 'give', 'Awakened Multistrike Support'),
-    L(3, 'sell', 'Headhunter'),
-    L(4, 'wanted', 'Watcher\'s Eye please'),
-    L(5, 'wanted', 'Mageblood', false, { league: 'Standard' }),
-    L(10, 'wanted', '6-link Headhunter', true),
-    L(11, 'sell', "Watcher's Eye", true, { base: 'Prismatic Jewel' }),
-    L(12, 'give', 'Mageblood', true, { league: 'Covens' }),
-    L(13, 'sell', 'Mirror of Kalandra', true)
-  ]
-  const m = new Map(boardMatches(listings, ['tabula rasa', 'Multistrike Support']).map(x => [x.number, x.reason]))
-  assert.equal(m.get(1), 'On your Shopping list')
-  assert.equal(m.has(2), false, 'Shopping names match exactly')
-  assert.equal(m.get(3), 'You want 6-link Headhunter')
-  assert.equal(m.get(4), "You sell Watcher's Eye")
-  assert.equal(m.has(5), false, 'other league')
-  assert.equal([...m.keys()].some(n => n >= 10), false, 'never your own listings')
-  assert.equal(sameThing('Superior Fireball', { name: 'Fireball' }), true)
-  assert.equal(sameThing('Orb', { name: 'Orb of Fusing' }), false, 'short words do not match inside names')
-})
-
-test('board matching (Q23): ping once per listing, stored lists checked', () => {
-  const a = { number: 1, reason: 'x' }
-  const b = { number: 2, reason: 'y' }
-  assert.deepEqual(unseen([a, b], [1]).fresh, [b])
-  assert.deepEqual(unseen([b], [1, 2]).keep, [2], 'closed listings drop out of the seen list')
-  assert.deepEqual(parseWants('{"names":["A",3,""]}'), ['A'])
-  assert.deepEqual(parseSeen('[1,-2,"3",4.5,5]'), [1, 5])
-  assert.match(pingText([{ ...a, name: 'Tabula Rasa', kind: 'sell', author: 'ann' }]).body, /ann sells Tabula Rasa/)
-  assert.equal(pingText([{ ...a, name: 'A', kind: 'give', author: 'x' }, { ...b, name: 'B', kind: 'sell', author: 'y' }]).title, "Friends' board: 2 matches for you")
-})
-
-test('board per game (PoE2 parity P1): old listings are PoE1, PoE2 ones only in PoE2', () => {
-  const ls = [{ number: 1, name: 'a' }, { number: 2, name: 'b', game: 'poe2' }, { number: 3, name: 'c', game: 'poe3' }]
-  assert.equal(listingGame(ls[0]), 'poe1')
-  assert.equal(listingGame(ls[1]), 'poe2')
-  assert.equal(listingGame(ls[2]), 'poe1', 'anything else is PoE1')
-  assert.deepEqual(forGame(ls, 'poe1').map(l => l.number), [1, 3])
-  assert.deepEqual(forGame(ls, 'poe2').map(l => l.number), [2])
-})
-
-test('100 ideas #67: a listing kept for a friend (the poster\'s own latest word wins)', async () => {
-  const bm = await import('./.build/board-matching.mjs')
-  const c = (type, author, character) => ({ type, author, character })
-  const l = { kind: 'give', author: 'Gerhard', comments: [c('claim', 'Bo', 'BoChar'), c('reserve', 'gerhard', 'BoChar')] }
-  assert.equal(bm.keptFor(l), 'BoChar')
-  assert.equal(bm.keptFor({ ...l, comments: [...l.comments, c('reserve', 'Mallory', 'MalChar')] }), 'BoChar', 'only the poster can keep it')
-  assert.equal(bm.keptFor({ ...l, comments: [...l.comments, c('release', 'Gerhard')] }), null, 'released')
-  assert.equal(bm.keptFor({ ...l, comments: [...l.comments, c('release', 'Gerhard'), c('reserve', 'Gerhard', 'Al')] }), 'Al')
-  assert.equal(bm.keptFor({ ...l, kind: 'wanted' }), null, 'Wanted listings are never kept')
 })

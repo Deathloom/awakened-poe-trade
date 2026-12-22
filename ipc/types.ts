@@ -24,8 +24,8 @@ export interface HostConfig {
 }
 
 // Deathloom fork: panels pinned over the game while it has focus
-export type HudPanel = 'guide' | 'trades' | 'gear' | 'tree' | 'atlas' | 'session' | 'market' | 'overview' | 'cheats' | 'money' | 'board' | 'search' | 'progress'
-export type PanelKey = 'gear' | 'guide' | 'trades' | 'market' | 'search' | 'session' | 'tree' | 'atlas' | 'overview' | 'board' | 'cheats' | 'money' | 'progress'
+export type HudPanel = 'guide' | 'trades' | 'gear' | 'tree' | 'atlas' | 'session' | 'market' | 'overview' | 'cheats' | 'money' | 'search' | 'progress'
+export type PanelKey = 'gear' | 'guide' | 'trades' | 'market' | 'search' | 'session' | 'tree' | 'atlas' | 'overview' | 'cheats' | 'money' | 'progress'
 
 export interface PanelPlacement {
   overlay?: boolean
@@ -45,7 +45,6 @@ export interface PobHudConfig {
   cheats?: boolean
   money?: boolean
   // 27 Nov 2026 (layout follow-up)
-  board?: boolean
   search?: boolean
   progress?: boolean
   // Per panel: mouse clicks go through to the game while playing (the panel is read-only then)
@@ -111,8 +110,6 @@ export interface PobConfig {
   tradesKey: string | null
   // Hotkey that opens the Path of Building window
   openPobKey?: string | null
-  // Hotkey that copies the hovered item and opens the friends' trade board post form (none by default)
-  boardPostKey?: string | null
   // W8: hotkey that copies the hovered item and shows which loot filter rule catches it
   lootFilterKey?: string | null
   // backlog #30: hotkey that adds the hovered item to the value bag (none by default)
@@ -146,9 +143,8 @@ export interface PobConfig {
   // backlog #6 (11 Dec 2026): key held over the game for a card of every hotkey
   // (a uiohook key name such as F1, no modifiers; undefined / null = off)
   hotkeySheetKey?: string | null
-  // Hotkeys that open market search / the friends' trade board in the overlay (none by default)
+  // Hotkey that opens market search in the overlay (none by default)
   marketSearchKey?: string | null
-  boardKey?: string | null
   // Hotkeys of the panels added in 1.0.63 (tree map, atlas, session, market, overview); none by default
   panelKeys?: Partial<Record<HudPanel, string | null>>
   // set once the Ctrl+P default was applied to an older config
@@ -624,14 +620,10 @@ export type IpcEvent =
   IpcPobSyncState |
   IpcPrivateSharingRequest |
   IpcPrivateSharingState |
-  IpcBoardRequest |
-  IpcBoardState |
   IpcAtlasFilesRequest |
   IpcAtlasFilesState |
   IpcGggTreeRequest |
   IpcGggTreeResult |
-  IpcGroupFilesRequest |
-  IpcGroupFilesState |
   IpcBuildNotesRequest |
   IpcBuildNotesResult |
   IpcPobImportRequest |
@@ -1366,23 +1358,6 @@ type IpcPrivateSharingRequest =
 type IpcPrivateSharingState =
   Event<'MAIN->CLIENT::pob-private-state', PrivateSharingState>
 
-// Deathloom fork: friends' trade board. Listings are GitHub issues in the
-// group's builds repo (PoB's SyncServer.lua, the player's own GitHub sign-in).
-export interface BoardRawComment {
-  author?: string
-  body: string
-  created?: string
-}
-export interface BoardRawListing {
-  number: number
-  title: string
-  body: string
-  author?: string
-  created?: string
-  updated?: string
-  commentCount: number
-  comments: BoardRawComment[]
-}
 // Deathloom fork: atlas builds as files in the player folders (synced with builds)
 export interface AtlasFileBuild {
   player: string
@@ -1402,30 +1377,6 @@ export interface AtlasFilesState {
   // name the save / rename ended up with
   saved?: string
 }
-// Deathloom fork (N12, N14): group files (league race card, shopping list, league goals) in the
-// player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
-export interface GroupFile {
-  player: string
-  kind: 'race' | 'shopping' | 'goals' | 'status' | 'week' | 'drops' | 'learn' | 'watch'
-  data: Record<string, unknown>
-  at: number
-  own: boolean
-}
-export interface GroupFilesState {
-  // builds folder and player folder set
-  available: boolean
-  own: string
-  files: GroupFile[]
-  error?: string
-}
-type IpcGroupFilesRequest =
-  Event<'CLIENT->MAIN::group-files', {
-    op: 'list' | 'write' | 'remove'
-    kind?: 'race' | 'shopping' | 'goals' | 'status' | 'week' | 'drops' | 'learn' | 'watch'
-    data?: Record<string, unknown>
-  }>
-type IpcGroupFilesState =
-  Event<'MAIN->CLIENT::group-files', GroupFilesState>
 type IpcAtlasFilesRequest =
   Event<'CLIENT->MAIN::atlas-files', {
     op: 'list' | 'save' | 'rename' | 'delete'
@@ -1513,32 +1464,6 @@ type IpcBuildNotesResult =
     // Deathloom fork (Q4): the build's stats for build-aware map mod warnings (left out when the file can't be read)
     profile?: BuildMapProfile
   }>
-
-export interface BoardState {
-  // what's running ('Loading…', 'Posting…'), null when idle
-  busy: string | null
-  signedIn: boolean | null
-  login?: string
-  listings: BoardRawListing[]
-  // last successful list
-  updated: number | null
-  error?: string
-  // bumped after each post / comment / close that went through
-  done: number
-}
-
-type IpcBoardRequest =
-  Event<'CLIENT->MAIN::board', {
-    op: 'state' | 'list' | 'post' | 'comment' | 'close'
-    kind?: 'give' | 'sell' | 'wanted'
-    title?: string
-    body?: string
-    number?: number
-    reason?: 'completed' | 'not_planned'
-  }>
-
-type IpcBoardState =
-  Event<'MAIN->CLIENT::board-state', BoardState>
 
 // Deathloom fork: import a PoB code or build link into the player folder
 export interface PobImportPreview {

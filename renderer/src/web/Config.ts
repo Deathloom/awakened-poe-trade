@@ -541,7 +541,7 @@ function upgradeConfig (_config: Config): Config {
     // the overlay takes it before the game. Move the trade companion off it, unless the
     // player already chose Ctrl+B for something else.
     const used = new Set<string>([config.overlayKey, config.pob.gearPanelKey, config.pob.guideKey, config.pob.openPobKey,
-      config.pob.boardKey, config.pob.boardPostKey, ...Object.values(config.pob.panelKeys ?? {}),
+      ...Object.values(config.pob.panelKeys ?? {}),
       ...config.commands.map(c => c.hotkey), ...(config.pob.searchStrings ?? []).map(s => s.hotkey)]
       .filter((k): k is string => typeof k === 'string'))
     if (config.pob.tradesKey === 'Ctrl + T' && !used.has('Ctrl + B')) config.pob.tradesKey = 'Ctrl + B'
@@ -625,10 +625,16 @@ function upgradeConfig (_config: Config): Config {
   // Market search shows the same poe.ninja prices and who sells it) removed on Gerhard's
   // word, 22 Dec 2026, with its Heist gem scan key
   config.widgets = config.widgets.filter(w => w.wmType !== 'item-search')
+  // the friends' trade board removed on Gerhard's word, 22 Dec 2026 (build sync stays):
+  // its overlay widget and its two hotkeys go
+  config.widgets = config.widgets.filter(w => w.wmType !== 'trade-board')
+  const oldPob = config.pob as typeof config.pob & { boardKey?: unknown, boardPostKey?: unknown }
+  delete oldPob.boardKey
+  delete oldPob.boardPostKey
   if (config.pob.stash) config.pob.stash.enabled = false
   // live character data off (character-window endpoints are outside GGG's official API)
   config.pob.liveGear = false
-  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet', 'death-recap', 'hideout-news', 'level-ping', 'coach-card', 'essence-scan', 'tree-overlay', 'conquerors-card', ...PANEL_WIDGET_TYPES]) {
+  for (const type of ['pob-gear', 'trade-companion', 'campaign-guide', 'market-history', 'setup-guide', 'market-search', 'zone-sheet', 'death-recap', 'hideout-news', 'level-ping', 'coach-card', 'essence-scan', 'tree-overlay', 'conquerors-card', ...PANEL_WIDGET_TYPES]) {
     if (!config.widgets.some(w => w.wmType === type)) {
       config.widgets.push({
         ...defaultConfig().widgets.find(w => w.wmType === type)!,
@@ -766,18 +772,11 @@ export function getConfigForHost (): HostConfig {
       keepModKeys: true
     })
   }
-  // Deathloom fork: market search / friends' board in the overlay
+  // Deathloom fork: market search in the overlay
   if (config.pob?.marketSearchKey) {
     actions.push({
       shortcut: config.pob.marketSearchKey,
       action: { type: 'trigger-event', target: 'market-search' },
-      keepModKeys: true
-    })
-  }
-  if (config.pob?.boardKey) {
-    actions.push({
-      shortcut: config.pob.boardKey,
-      action: { type: 'trigger-event', target: 'trade-board' },
       keepModKeys: true
     })
   }
@@ -801,13 +800,6 @@ export function getConfigForHost (): HostConfig {
       shortcut: config.pob.scanKey,
       keepModKeys: true,
       action: { type: 'ocr-text', target: 'scan' }
-    })
-  }
-  // Deathloom fork: post the hovered item to the friends' trade board
-  if (config.pob?.boardPostKey) {
-    actions.push({
-      shortcut: config.pob.boardPostKey,
-      action: { type: 'copy-item', target: 'board-post', focusOverlay: true }
     })
   }
   if (config.pob?.tradesKey) {
@@ -904,7 +896,7 @@ export function defaultHudConfig (): PobHudConfig {
     guide: false,
     trades: false,
     gear: false,
-    clickThroughPanels: { guide: false, trades: false, gear: false, tree: false, atlas: false, session: false, market: false, overview: false, cheats: false, money: false, board: false, search: false, progress: false },
+    clickThroughPanels: { guide: false, trades: false, gear: false, tree: false, atlas: false, session: false, market: false, overview: false, cheats: false, money: false, search: false, progress: false },
     autoHideTrades: true,
     opaque: false,
     // review item 8: new settings start with one window for all pinned panels
@@ -921,7 +913,6 @@ export function defaultHudConfig (): PobHudConfig {
       overview: { x: 440, y: 440 },
       cheats: { x: 880, y: 90 },
       money: { x: 880, y: 440 },
-      board: { x: 440, y: 90 },
       search: { x: 440, y: 90 },
       progress: { x: 880, y: 90 }
     }

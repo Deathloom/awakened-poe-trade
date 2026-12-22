@@ -17,7 +17,6 @@ export const PANEL_NAMES = {
   money: 'Profit',
   trades: 'Whispers and ledger',
   search: 'Market search',
-  board: 'Trade board',
   cheats: 'Cheat sheets'
 } as const
 
@@ -36,7 +35,6 @@ export const PANEL_HINTS: Record<NamedPanel, string> = {
   money: 'Strategy advisor, Content value, Currency counter, Gem levelling, Div card flips, Disenchant, Loot split, Farming',
   trades: 'Trade whispers and your ledger',
   search: 'Who sells an item, cheapest first',
-  board: 'Give, sell and ask your group',
   cheats: 'League mechanics, recipes, league planners'
 }
 
@@ -62,16 +60,15 @@ export const PANEL_SUB_TAB: Partial<Record<NamedPanel, string>> = {
   gear: 'build/build',
   progress: 'build/progress',
   trades: 'trade/whispers',
-  search: 'trade/search',
-  board: 'friends/board'
+  search: 'trade/search'
   // layout review 22 Dec 2026: the Cheat sheets panel shows every sheet and league tool in
   // one; the window splits them over League → This league, Mechanics and Recap
 }
 
 // order of the window's tabs (Levelling, Mapping, Build, Market, Profit, Trade,
-// Friends, Reference): the overlay menu and the in-game panel list use it too
+// Reference): the overlay menu and the in-game panel list use it too
 export const PANEL_ORDER: readonly NamedPanel[] = [
-  'guide', 'atlas', 'session', 'gear', 'tree', 'progress', 'market', 'overview', 'money', 'trades', 'search', 'board', 'cheats'
+  'guide', 'atlas', 'session', 'gear', 'tree', 'progress', 'market', 'overview', 'money', 'trades', 'search', 'cheats'
 ]
 
 // overlay widget type → panel
@@ -86,7 +83,6 @@ export const WIDGET_PANEL: Record<string, NamedPanel> = {
   'money-tools': 'money',
   'trade-companion': 'trades',
   'market-search': 'search',
-  'trade-board': 'board',
   'cheat-sheets': 'cheats'
 }
 

@@ -53,7 +53,7 @@ export function nextPressHint (kind: ToggleKind | null, view: CheckView): string
 }
 
 // "Open as…" switch on the price card / map check / loot filter card
-export type OpenAsId = 'price' | 'map' | 'loot-filter' | 'board' | 'value-bag' | 'wiki' | 'poedb' | 'coe' | 'similar'
+export type OpenAsId = 'price' | 'map' | 'loot-filter' | 'value-bag' | 'wiki' | 'poedb' | 'coe' | 'similar'
 
 export interface OpenAsOption {
   id: OpenAsId
@@ -64,7 +64,6 @@ const LABELS: Record<OpenAsId, string> = {
   price: 'Price check',
   map: 'Map check',
   'loot-filter': 'Loot filter rule',
-  board: "Post to friends' board",
   // backlog #30: running list with a total
   'value-bag': 'Add to value bag',
   wiki: 'Wiki',
@@ -82,7 +81,7 @@ export function openAsOptions (game: CheckGame, opts: {
 }): OpenAsOption[] {
   const ids: OpenAsId[] = ['price']
   if (game === 'poe1' && opts.mapLike) ids.push('map')
-  ids.push('loot-filter', 'board', 'value-bag')
+  ids.push('loot-filter', 'value-bag')
   if (opts.hasName) ids.push('wiki', 'poedb')
   if (game === 'poe1' && opts.craftable) ids.push('coe')
   if (opts.hasName) ids.push('similar')

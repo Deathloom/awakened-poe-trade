@@ -15,7 +15,6 @@ export interface TradeCompanionWidget extends WidgetT { anchor: Anchor }
 export interface CampaignGuideWidget extends WidgetT { anchor: Anchor }
 export interface MarketHistoryWidget extends WidgetT { anchor: Anchor }
 export interface MarketSearchWidget extends WidgetT { anchor: Anchor }
-export interface TradeBoardWidget extends WidgetT { anchor: Anchor }
 
 // overlay/WidgetMenu.vue
 export const MENU_SPEC = {
@@ -315,21 +314,6 @@ export const MARKET_SEARCH_SPEC = {
   })
 } satisfies WidgetSpec
 
-// trade-board/WidgetTradeBoard.vue
-export const TRADE_BOARD_SPEC = {
-  type: 'trade-board',
-  instances: 'single',
-  initInstance: (): TradeBoardWidget => ({
-    wmId: 0,
-    wmType: 'trade-board',
-    wmTitle: '{icon=fa-people-carry}',
-    wmWants: 'hide',
-    wmZorder: null,
-    wmFlags: ['invisible-on-blur'],
-    anchor: { pos: 'tc', x: 50, y: 10 }
-  })
-} satisfies WidgetSpec
-
 // cheats/WidgetZoneSheet.vue
 export const ZONE_SHEET_SPEC = {
   type: 'zone-sheet',
@@ -486,7 +470,6 @@ export const WIDGET_SPECS: readonly WidgetSpec[] = [
   MARKET_HISTORY_SPEC,
   SETUP_GUIDE_SPEC,
   MARKET_SEARCH_SPEC,
-  TRADE_BOARD_SPEC,
   ZONE_SHEET_SPEC,
   DEATH_RECAP_SPEC,
   LEVEL_PING_SPEC,
