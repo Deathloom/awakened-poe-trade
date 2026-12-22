@@ -25,7 +25,7 @@
 !macroend
 
 ; Real uninstall (not an update): remove Orbhoarder's PoB too, in its new or old
-; folder. Settings and builds in Documents\Loot Goblin stay. Only touches a folder
+; folder. Settings and builds in Documents\Orbhoarder (or Loot Goblin) stay. Only touches a folder
 ; if it's ours (bundled.cfg in src).
 !macro customUnInstall
   ${ifNot} ${isUpdated}

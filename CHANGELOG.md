@@ -108,7 +108,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #30: Levelling → Trials (PoE1): your last and best Labyrinth run time per difficulty, from the first room to Izaro, read from the game log.
 - PoE2 Path of Building updated to 0.27.0 (fork release 22197e5): the 6 missing 1.0 gems and the 1.0 armour base names, so PoE2 build prices and checks come out right.
 - Learn → Game basics, Tours and Glossary show only while Learning mode is on (a link to one still opens it).
-- The app is called Orbhoarder everywhere now: the .exe and the process in Task Manager, and its settings and Path of Building folders in AppData (moved from "Loot Goblin" by themselves on first start, nothing lost). Documents\Loot Goblin (builds and PoB's own settings) keeps its name for now.
+- The app is called Orbhoarder everywhere now: the .exe and the process in Task Manager, and its settings and Path of Building folders in AppData (moved from "Loot Goblin" by themselves on first start, nothing lost).
+- Documents\Loot Goblin (your builds and Path of Building's settings) becomes Documents\Orbhoarder: moved by itself on first start, and saved paths that point into it are updated. Path of Building (PoE1) uses the new folder from its fork release 7e603c3 on.
 
 ### Removed
 

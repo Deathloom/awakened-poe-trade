@@ -8,7 +8,7 @@
 // src\manifest.xml gets branch="<commit>" platform="win32" (an "installed" manifest:
 // PoB's own updater reads it, so it stays on the same commit too) and
 // src\bundled.cfg keeps PoB's settings in
-// Documents\Loot Goblin.
+// Documents\Orbhoarder.
 //
 // No Electron imports here, so this runs in plain Node for tests.
 
@@ -152,7 +152,7 @@ export interface SyncOptions {
   ref?: string
   // Deathloom fork (B3): repo to download from (must end with /); default the PoB fork
   rawBase?: string
-  // keep PoB's settings and builds in Documents\Loot Goblin (src\bundled.cfg); default true
+  // keep PoB's settings and builds in Documents\Orbhoarder (src\bundled.cfg); default true
   bundledCfg?: boolean
 }
 
