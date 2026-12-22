@@ -34,6 +34,18 @@
       <div v-if="deathRate" class="text-gray-400" :title="`From the loot you added: ${deathRate.maps.withDeath} maps with a death, ${deathRate.maps.without} without`">
         Maps with a death: <span class="text-red-300">{{ money(deathRate.withDeath) }}/h</span> · without: <span class="text-yellow-300">{{ money(deathRate.without) }}/h</span>
       </div>
+      <!-- 100 ideas #28: maps in a row without dying -->
+      <div v-if="streak.best >= 2" class="text-gray-400" :title="`Finished ${mapWordPlural} in a row without a death; best this session ${streak.best}`">
+        Death-free streak: <span :class="streak.now >= streak.best && streak.now > 0 ? 'text-green-400' : 'text-gray-200'">{{ streak.now }}</span> {{ streak.now === 1 ? mapWordOne : mapWordPlural }}<span v-if="streak.best > streak.now" class="text-gray-500"> (best {{ streak.best }})</span>
+      </div>
+      <!-- 100 ideas #23: profit per map across the session -->
+      <div v-if="perMap" class="flex items-center gap-2 text-gray-400" :title="`Loot minus cost of each ${mapWordOne} you added loot to, oldest on the left; last ${money(perMap[perMap.length - 1])}`">
+        <span>Profit per {{ mapWordOne }}</span>
+        <svg class="h-4 w-28" viewBox="0 0 112 16" preserveAspectRatio="none" role="img" :aria-label="`Profit per ${mapWordOne} over ${perMap.length} ${mapWordPlural}`">
+          <polyline :points="sparkPoints(perMap, 112, 16)" fill="none" stroke="currentColor" stroke-width="1.5" class="text-yellow-300" />
+        </svg>
+        <span class="font-mono" :class="perMap[perMap.length - 1] < 0 ? 'text-red-300' : 'text-yellow-300'">{{ money(perMap[perMap.length - 1]) }}</span>
+      </div>
 
       <!-- Deathloom fork (idea 15): a goal for this session, with progress -->
       <div v-if="goalProg" class="flex items-center gap-2" :title="goal?.kind === 'divines' ? 'Profit is the loot you add minus map costs' : 'Finished maps this session'">
@@ -189,7 +201,7 @@ import {
 import { keepStorage, offerUndo } from '../undo/undo'
 import { sessionShareText } from './session-share'
 import { loadReminder, saveReminder } from './session-reminder'
-import { levelTrend, deathCost } from './session-stats'
+import { levelTrend, deathCost, deathFreeStreak, profitPerMap, sparkPoints } from './session-stats'
 import { MAP_NOTES_KEY, loadNotes, saveNotes, setNote } from './map-notes'
 import { SESSION_GOAL_KEY, parseGoal, goalProgress, type GoalKind, type SessionGoal } from './session-goal'
 import { Host } from '@/web/background/IPC'
@@ -377,6 +389,11 @@ function saveNote () {
 // 22 Dec ideas #11 / #16
 const trend = computed(() => levelTrend(done.value))
 const deathRate = computed(() => deathCost(done.value, cost.value))
+// 100 ideas #23, #28
+const streak = computed(() => deathFreeStreak(done.value))
+const perMap = computed(() => profitPerMap(done.value, cost.value))
+const mapWordOne = computed(() => AppConfig().game === 'poe2' ? 'waystone' : 'map')
+const mapWordPlural = computed(() => `${mapWordOne.value}s`)
 const avgMap = computed(() => done.value.length ? done.value.reduce((a, m) => a + m.ms, 0) / done.value.length : 0)
 const perHour = computed(() => {
   const total = done.value.reduce((a, m) => a + m.ms, 0)

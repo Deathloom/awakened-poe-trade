@@ -40,3 +40,35 @@ export function deathCost (runs: StatRun[], costPerMap: number): DeathCost | nul
   if (died.length < 3 || clean.length < 3) return null
   return { withDeath: rate(died), without: rate(clean), maps: { withDeath: died.length, without: clean.length } }
 }
+
+// 100 ideas #28: maps in a row without dying (finished maps), now and best this session
+export function deathFreeStreak (runs: StatRun[]): { now: number, best: number } {
+  let now = 0
+  let best = 0
+  for (const r of runs) {
+    if (!(r.ms > 0)) continue
+    if (r.deaths > 0) now = 0
+    else { now++; best = Math.max(best, now) }
+  }
+  return { now, best }
+}
+
+// 100 ideas #23: profit of each finished map you added loot to (loot minus the map cost),
+// oldest first, for a small line in This session. Needs 3 maps.
+export function profitPerMap (runs: StatRun[], costPerMap: number): number[] | null {
+  const p = runs.filter(r => r.ms > 0 && typeof r.loot === 'number').map(r => (r.loot ?? 0) - costPerMap)
+  return p.length >= 3 ? p : null
+}
+
+// points for an SVG polyline in a w × h box (0,0 top left); a flat line sits in the middle
+export function sparkPoints (values: number[], w: number, h: number): string {
+  if (values.length < 2) return ''
+  const lo = Math.min(...values)
+  const hi = Math.max(...values)
+  const span = hi - lo
+  return values.map((v, i) => {
+    const x = (i / (values.length - 1)) * w
+    const y = span > 0 ? h - ((v - lo) / span) * h : h / 2
+    return `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`
+  }).join(' ')
+}

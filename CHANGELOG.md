@@ -85,6 +85,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #1, #10: Market → Checked: every item you price checked (newest 300) with what it was worth, searchable, and the last 20 trade site searches you opened from a price check, to open again.
 - 100 ideas #2: when someone buys an item on your Sell list and the trade goes through, it comes off the list (or that many come off), with a note in Recent alerts.
 - 100 ideas #6: Market → Watched: put watched items in groups (League start, Crafting, To sell or your own) from the row's ⋯ menu; each group folds.
+- 100 ideas #16, #19, #20, #29: Mapping → Farming → Your maps: each map or waystone name with runs, average and best time and profit per hour; best and worst five, favourites (star), and your highest area level. Runs keep the map's name from now on.
+- 100 ideas #23, #28: This session shows your death-free streak and a small line of profit per map.
 
 ## [1.0.112] - 2026-12-18
 

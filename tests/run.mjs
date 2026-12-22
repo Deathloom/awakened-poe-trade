@@ -152,6 +152,7 @@ const MODULES = {
   'item-defences': 'renderer/src/web/pob/item-defences.ts',
   'loadout-steps': 'renderer/src/web/pob/loadout-steps.ts',
   'market-tools': 'renderer/src/web/market-history/market-tools.ts',
+  'your-maps': 'renderer/src/web/market-history/your-maps.ts',
   'atlas-generator': 'renderer/src/web/atlas/atlas-generator.ts',
   'atlas-tree-test': 'renderer/src/web/atlas/atlas-tree.ts',
   'ggg-tree': 'main/src/pob/ggg-tree.ts',
