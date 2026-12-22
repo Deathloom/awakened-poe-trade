@@ -168,6 +168,7 @@ export const TOOL_HELP: ToolHelp[] = [
 
 // every Dashboard panel (desktop/all-panels.ts ids)
 export const PANEL_HELP: Record<string, HelpText> = {
+  notes: { text: 'League notes: your own notes for the league you play (and game): plans, what to farm, trades to make. Saved as you type, on this PC only.' },
   guide: { text: 'Levelling guide: campaign guide and, in the window, the levelling planner (next passives, quest gems, gem swaps).', poe2: 'Levelling guide: the PoE2 campaign guide.' },
   pace: { text: 'Act splits, deaths and levels per hour against an earlier fresh start (PoE1 campaign).' },
   lab: { text: 'Labyrinth trials ticked from the game log, the next lab and this tree\'s ascendancy notables.' },

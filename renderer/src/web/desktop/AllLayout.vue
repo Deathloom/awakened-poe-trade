@@ -11,11 +11,16 @@
     <div v-if="editing" class="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1 mx-2 mt-2 rounded bg-blue-900 text-sm shrink-0">
       <i class="fas fa-arrows-alt text-blue-300" />
       <span class="text-blue-100">Drag a panel by its bar to move it. Drop it on the left or right edge of a column for a new column.</span>
-      <select class="ml-auto rounded bg-gray-800 px-1 py-0.5" :value="''" @change="onAdd">
-        <option value="" disabled>Add panel…</option>
-        <option v-for="p of addable" :key="p.id" :value="p.id">{{ p.label }}</option>
+      <!-- 100 ideas #82: find a panel by name; Enter adds the first match -->
+      <input v-model="panelFind" class="ml-auto w-32 rounded bg-gray-800 px-1 py-0.5" placeholder="Find a panel" aria-label="Find a panel to add" @keydown.enter.prevent="addFirstFound">
+      <select class="rounded bg-gray-800 px-1 py-0.5" :value="''" @change="onAdd">
+        <option value="" disabled>{{ panelFind.trim() ? `Add panel (${found.length} found)…` : 'Add panel…' }}</option>
+        <option v-for="p of found" :key="p.id" :value="p.id">{{ p.label }}</option>
         <option v-if="!addable.length" value="none" disabled>All panels are on the Dashboard</option>
+        <option v-else-if="!found.length" value="none" disabled>No panel name has "{{ panelFind.trim() }}"</option>
       </select>
+      <!-- 100 ideas #74 -->
+      <button class="px-2 rounded bg-gray-700 hover:bg-gray-600 disabled:opacity-50" :disabled="!canUndoLayout" title="Undo the last move, add, remove, ready-made layout or reset" @click="undoLayout"><i class="fas fa-undo mr-1" />Undo</button>
       <!-- wave S2: ready-made layouts (per game) -->
       <select class="rounded bg-gray-800 px-1 py-0.5" :value="''" title="Put a ready-made layout in place of this one" @change="onPreset">
         <option value="" disabled>Ready-made layout…</option>
@@ -96,6 +101,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, type Component } from 'vue'
 import SplitGutter from './SplitGutter.vue'
+import { findPanels } from './panel-find'
 import {
   LazyPobGearBody as PobGearBody,
   LazyLevellingBody as LevellingBody,
@@ -115,11 +121,11 @@ import { LazyPobNext } from '../companion/LazyLevelling'
 import MappingLoadoutPrompt from './MappingLoadoutPrompt.vue'
 import AtlasTreeMap from '../atlas/LazyAtlasTreeMap'
 import {
-  ALL_PANELS, PRESETS, layout, saveLayout, resetLayout, applyPreset, panelDef, shownBySettings, inLayout,
+  ALL_PANELS, PRESETS, layout, saveLayout, resetLayout, applyPreset, panelDef, shownBySettings, inLayout, canUndoLayout, undoLayout,
   removePanel, addPanel, movePanel, resize, useSettingsSync, type AllPanelId, type DropTarget, type PresetId
 } from './all-layout'
 import { panelForGame, needsHiddenPlanner } from './all-panels'
-import { panelHelpText } from '../help/help-index'
+import { panelHelpText, PANEL_HELP } from '../help/help-index'
 import { openHelpFor } from '../help/help-nav'
 import { panelVotes, votePanel } from '../usage/usage-track'
 
@@ -134,6 +140,7 @@ const BossReadiness = defineAsyncComponent(() => import('../pob/BossReadiness.vu
 const DivineReroll = defineAsyncComponent(() => import('../craft/DivineReroll.vue'))
 const MarketBulk = defineAsyncComponent(() => import('../market-history/MarketBulk.vue'))
 const LearnPanel = defineAsyncComponent(() => import('../learn/LearnPanel.vue'))
+const LeagueNotesPanel = defineAsyncComponent(() => import('./LeagueNotesPanel.vue'))
 
 const propsIn = defineProps<{ editing: boolean }>()
 const emit = defineEmits<{ (e: 'done'): void }>()
@@ -167,7 +174,8 @@ const BODIES: Record<AllPanelId, Component> = {
   alerts: AlertsPanel,
   divine: DivineReroll,
   bulk: MarketBulk,
-  learn: LearnPanel
+  learn: LearnPanel,
+  notes: LeagueNotesPanel
 }
 function body (id: AllPanelId) { return BODIES[id] }
 // 22 Dec ideas #36: the panel's one-line Help text, as plain text for the hover
@@ -248,8 +256,15 @@ function evenRows (c: number) {
 const addable = computed(() => ALL_PANELS.filter(p => !inLayout(p.id) && panelForGame(p.id, AppConfig().game)))
 function onAdd (e: Event) {
   const sel = e.target as HTMLSelectElement
-  if (sel.value) addPanel(sel.value as AllPanelId)
+  if (sel.value) { addPanel(sel.value as AllPanelId); panelFind.value = '' }
   sel.value = ''
+}
+// 100 ideas #82: panels whose name (or what they show) has the typed words
+const panelFind = ref('')
+const found = computed(() => findPanels(addable.value, panelFind.value, PANEL_HELP))
+function addFirstFound () {
+  const p = found.value[0]
+  if (p && panelFind.value.trim()) { addPanel(p.id); panelFind.value = '' }
 }
 
 function onPreset (e: Event) {

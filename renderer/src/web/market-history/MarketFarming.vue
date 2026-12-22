@@ -76,7 +76,8 @@
         <div class="flex flex-wrap items-baseline gap-2">
           <span class="text-gray-300" :title="`Each ${mapWord} name from your runs (this list's filter applies): profit per hour from the loot you added, average and best time`">Your {{ mapWord }}s</span>
           <span v-if="topLevel" class="text-gray-500" title="The highest area level among these runs">highest area level {{ topLevel }}</span>
-          <div class="ml-auto flex gap-px">
+          <button v-if="mapRows.length" class="ml-auto ui-btn ui-btn-quiet px-1 py-0" title="Copy all your maps as a table (tab-separated) for Discord, Excel or Sheets" @click="copyMaps"><i class="fas mr-1" :class="mapsCopied ? 'fa-check text-green-400' : 'fa-copy'" />{{ mapsCopied ? 'Copied' : 'Copy' }}</button>
+          <div class="flex gap-px" :class="{ 'ml-auto': !mapRows.length }">
             <button v-for="v of MAP_VIEWS" :key="v.key" class="ui-tab" :class="{ 'ui-tab-on': mapView === v.key }" @click="mapView = v.key">{{ v.label }}</button>
           </div>
         </div>
@@ -146,6 +147,8 @@
 
 <script setup lang="ts">
 import { yourMaps, bestAndWorst, highestLevel, parseFavs, toggleFav, MAP_FAVS_KEY, FEW_RUNS } from './your-maps'
+import { toTsv } from '../format/numbers'
+import { Host } from '@/web/background/IPC'
 import { gameKey } from '../game-storage'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useMarket } from './use-market'
@@ -277,6 +280,15 @@ const mapRows = computed(() => yourMaps(runs.value, favs.value))
 const bw = computed(() => bestAndWorst(mapRows.value))
 const shownMaps = computed(() => mapView.value === 'all' ? mapRows.value : mapView.value === 'fav' ? mapRows.value.filter(r => r.fav) : [...bw.value.best, ...bw.value.worst])
 const topLevel = computed(() => highestLevel(runs.value))
+// 100 ideas #72
+const mapsCopied = ref(false)
+function copyMaps () {
+  const rows: Array<Array<string | number>> = [[poe2.value ? 'Waystone' : 'Map', 'Area level', 'Runs', 'Avg time', 'Best time', `Profit per hour (${unit.value.short})`, 'Favourite'],
+    ...mapRows.value.map(r => [r.name, r.level || '', r.runs, mmss(r.avgMs), mmss(r.bestMs), Math.round(r.perHour), r.fav ? 'yes' : ''])]
+  Host.sendEvent({ name: 'CLIENT->MAIN::write-clipboard', payload: { text: toTsv(rows) } })
+  mapsCopied.value = true
+  setTimeout(() => { mapsCopied.value = false }, 1500)
+}
 function mmss (ms: number) {
   const s = Math.round(ms / 1000)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`

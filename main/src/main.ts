@@ -45,6 +45,7 @@ import { BuildNotes } from './pob/BuildNotes'
 import { TradeBoard } from './pob/TradeBoard'
 import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
 import { applyStartWithWindows } from './StartWithWindows'
+import { updatedSince, afterUpdateText, AFTER_UPDATE_DELAY_MS } from './after-update'
 import { asGame } from '../../ipc/game'
 import { Problems } from './problems'
 import { hotkeyHealth, ocrHealth, pob2Health } from './health-extra'
@@ -190,6 +191,23 @@ app.on('ready', async () => {
     const pobAt = base.findIndex(h => h.name === 'Path of Building')
     base.splice(pobAt < 0 ? base.length : pobAt + 1, 0, pob2Health(pob2.state))
     return [...base, hotkeyHealth(shortcutsRef?.hotkeyState() ?? null), ocrHealth(ocr)]
+  }
+  // 100 ideas #94: the health check once after an update, a notification if it finds a problem
+  {
+    const versionFile = path.join(app.getPath('userData'), 'last-version.txt')
+    let lastSeen: string | null = null
+    try { lastSeen = readFileSync(versionFile, 'utf8') } catch {}
+    const version = app.getVersion()
+    if (lastSeen?.trim() !== version) { try { writeFileSync(versionFile, version, 'utf8') } catch {} }
+    if (updatedSince(lastSeen, version)) {
+      setTimeout(() => {
+        runHealthCheck().then((items) => {
+          const text = afterUpdateText(version, items)
+          logger.write(`info [after-update] ${text ?? `health check after the update from ${lastSeen?.trim() ?? '?'}: no problems`}`)
+          if (text && Notification.isSupported()) new Notification({ title: 'Orbhoarder updated', body: text }).show()
+        }).catch((err: Error) => { logger.write(`error [after-update] ${err.message}`) })
+      }, AFTER_UPDATE_DELAY_MS)
+    }
   }
   const snapshotDir = path.join(app.getPath('userData'), 'settings-before-update')
   // Deathloom fork: Settings → Tools

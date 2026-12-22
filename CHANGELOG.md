@@ -88,6 +88,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #16, #19, #20, #29: Mapping → Farming → Your maps: each map or waystone name with runs, average and best time and profit per hour; best and worst five, favourites (star), and your highest area level. Runs keep the map's name from now on.
 - 100 ideas #23, #28: This session shows your death-free streak and a small line of profit per map.
 - 100 ideas #32–#35, #37, #39, #42, #43, #45: Build → Build progress → Build checks from Path of Building's numbers: resistances and overcap, hit chance, mana against the skill's cost, biggest hit you survive per damage type, flask cover for bleeding, freeze, ignite and curses, a curse or exposure, gem levels, the wrong build for the character you play, and a one-line summary.
+- 100 ideas #72: Copy buttons on the ledger (each view) and on Mapping → Farming → Your maps give a tab-separated table for Discord, Excel or Sheets.
+- 100 ideas #74, #82: Dashboard → Edit layout: Undo takes back the last move, add, remove, ready-made layout or reset, and Find a panel narrows Add panel by name or what the panel shows.
+- 100 ideas #85: a League notes panel for the Dashboard: your own notes per league and game, saved as you type.
+- 100 ideas #94: after an update, the health check runs once by itself and a Windows notification names any problem.
 
 ## [1.0.112] - 2026-12-18
 

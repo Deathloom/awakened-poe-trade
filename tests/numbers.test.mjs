@@ -20,3 +20,7 @@ test('short numbers from 10,000', () => {
   assert.equal(f.shortNumber(34e8), '3.4B')
   assert.equal(f.shortNumber(-25000), '-25k')
 })
+
+test('100 ideas #72: rows as tab-separated text', () => {
+  assert.equal(f.toTsv([['Map', 'Runs'], ['Strand', 3], ['Bad\tname\n', 1]]), 'Map\tRuns\nStrand\t3\nBad name \t1')
+})

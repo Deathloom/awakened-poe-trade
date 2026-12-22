@@ -1,7 +1,7 @@
 // Deathloom fork: customisable Dashboard (was the All tab) in the Orbhoarder window.
 // Columns of stacked panels; widths and heights are fractions. Saved per
 // player in localStorage (each player has their own install).
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { inWindow } from './panels'
 import { AppConfig, type Config } from '@/web/Config'
 import type { Game } from '@ipc/game'
@@ -13,6 +13,7 @@ import { readWindowKey, windowKey } from '@/web/hud/is-hud'
 import { effectiveMode, phaseForArea, addTreeMapOnce, addGearOnce, isOldMappingDefault, type LayoutMode, type LayoutPref, type LayoutSlot } from './layout-phase'
 import { PLAY_SESSION_KEY, loadPlaySession } from '../companion/play-session'
 import { gameKey } from '../game-storage'
+import { pushUndo, popUndo } from './layout-undo'
 
 export { ALL_PANELS, PRESETS, type AllPanelId, type AllPanelDef, type AllLayout, type LayoutCol, type LayoutItem, type PresetId }
 const IDS = ALL_PANEL_IDS
@@ -142,21 +143,36 @@ export function saveLayout () {
   try { localStorage.setItem(windowKey(slotKey(shownMode)), JSON.stringify(layout.value)) } catch {}
 }
 
+// 100 ideas #74: undo the last change made in Edit layout
+const undoStack = ref<string[]>([])
+export const canUndoLayout = computed(() => undoStack.value.length > 0)
+function remember () { undoStack.value = pushUndo(undoStack.value, JSON.stringify(layout.value)) }
+export function undoLayout () {
+  const r = popUndo(undoStack.value)
+  undoStack.value = r.stack
+  if (!r.snapshot) return
+  try { layout.value = JSON.parse(r.snapshot) as AllLayout } catch { return }
+  saveLayout()
+}
+
 // game switched (PoE1 ↔ PoE2): that game's Auto phase and layout
 watch(game, () => {
   phase.value = readPhase()
   shownMode = layoutMode()
   layout.value = load(shownMode)
+  undoStack.value = []
 })
 
 // Edit layout → Layout: put a ready-made layout in place of the one shown (the
 // Levelling, Mapping or Trader slot, whichever is showing)
 export function applyPreset (preset: PresetId) {
+  remember()
   layout.value = presetLayout(preset, game())
   saveLayout()
 }
 
 export function resetLayout () {
+  remember()
   layout.value = defaultFor(shownMode)
   saveLayout()
 }
@@ -166,6 +182,7 @@ function showMode () {
   if (m === shownMode) return
   shownMode = m
   layout.value = load(m)
+  undoStack.value = []
 }
 
 export function setLayoutPref (p: LayoutPref) {
@@ -217,6 +234,7 @@ function take (l: AllLayout, id: AllPanelId): LayoutItem | undefined {
 }
 
 export function removePanel (id: AllPanelId) {
+  remember()
   const l = layout.value
   take(l, id)
   if (!l.cols.some(c => c.items.length)) { resetLayout(); return }
@@ -228,6 +246,7 @@ export function removePanel (id: AllPanelId) {
 export function addPanel (id: AllPanelId) {
   const l = layout.value
   if (inLayout(id)) return
+  remember()
   const col = l.cols.reduce((a, c) => c.items.length < a.items.length ? c : a, l.cols[0])
   col.items.push({ id, h: 1 / col.items.length })
   normalise(l)
@@ -245,6 +264,7 @@ export function movePanel (id: AllPanelId, to: DropTarget) {
   l.cols.forEach((c, ci) => { const i = c.items.findIndex(it => it.id === id); if (i >= 0) { fromCol = ci; fromIdx = i } })
   if (fromCol < 0) return
   if ('newCol' in to && l.cols.length >= MAX_COLS && l.cols[fromCol].items.length > 1) return
+  remember()
   const item = l.cols[fromCol].items.splice(fromIdx, 1)[0]
   if ('newCol' in to) {
     const emptied = !l.cols[fromCol].items.length
