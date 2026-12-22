@@ -154,6 +154,9 @@ test('coaching cards: the right tip for the moment, once, per game', () => {
   assert.equal(C.coachFor({ type: 'area', level: 68, code: 'MapHideoutFelled' }, 'poe1', none, 'Me'), null, 'a hideout is no map')
   assert.equal(C.coachFor({ type: 'trialDone' }, 'poe1', none, 'Me').id, 'trial')
   assert.equal(C.coachFor({ type: 'death', char: 'Me' }, 'poe1', none, 'Me').id, 'death')
+  // review 22 Dec 2026: PoE1 takes XP from act 6 on, PoE2 only in the endgame
+  assert.match(C.coachFor({ type: 'death', char: 'Me' }, 'poe1', none, 'Me').text, /from act 6 on/)
+  assert.match(C.coachFor({ type: 'death', char: 'Me' }, 'poe2', none, 'Me').text, /in the endgame you lose some XP/)
   assert.equal(C.coachFor({ type: 'trade', direction: 'from', char: 'x', item: 'y', price: '1 chaos', league: 'L', bulk: false }, 'poe1', none, 'Me').id, 'whisper')
   assert.equal(C.coachFor({ type: 'trade', direction: 'to', char: 'x', item: 'y', price: '1 chaos', league: 'L', bulk: false }, 'poe1', none, 'Me'), null)
   assert.deepEqual([...C.parseSeen('["map"]')], ['map'])

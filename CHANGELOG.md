@@ -115,6 +115,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Learn → Tours (both games): short "do it" tours that open the real place and ring the real button: the Orbhoarder window, your first price check, set up your build, the Levelling guide and trading. Some steps wait until you have done it in game (a price check, a loaded build, a level up, a trade) and tick by themselves; Skip moves on anyway. Done ticks per game (#642)
 - Coaching cards over the game (both games, Learning mode only): a short card the first time something new happens in game: your first passive point, support gems, the resistance drop (numbers per game), a Labyrinth trial (PoE1), your first map or waystone, your first death, your first trade whisper. Each shows once per game; switch them off in Settings → General → Tips or Panels and layouts (#643)
 - Removed the PoE1 Item search widget (the overlay search icon, hidden from the menu since 16 Nov) with its settings page and its Heist gem scan key. Market search and the Trade button on a price check do the same job (#644)
+- Fix: the first-death coaching card says PoE1 deaths cost XP from act 6 on (PoE2: only in the endgame) (#645)
 
 ## [1.0.111] - 2026-12-17
 
