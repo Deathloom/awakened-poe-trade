@@ -428,6 +428,21 @@ export const LEVEL_PING_SPEC = {
   })
 } satisfies WidgetSpec
 
+// learn/WidgetCoachCard.vue (new-player mode, 22 Dec 2026)
+export const COACH_CARD_SPEC = {
+  type: 'coach-card',
+  instances: 'single',
+  initInstance: (): WidgetT & { anchor: Anchor } => ({
+    wmId: 0,
+    wmType: 'coach-card',
+    wmTitle: '{icon=fa-graduation-cap}',
+    wmWants: 'hide',
+    wmZorder: null,
+    wmFlags: ['menu::skip'],
+    anchor: { pos: 'tl', x: 2, y: 55 }
+  })
+} satisfies WidgetSpec
+
 // pob/WidgetTreeOverlay.vue
 export const TREE_OVERLAY_SPEC = {
   type: 'tree-overlay',
@@ -503,6 +518,8 @@ export const WIDGET_SPECS: readonly WidgetSpec[] = [
   ESSENCE_SCAN_SPEC,
   CONQUERORS_CARD_SPEC,
   HIDEOUT_NEWS_SPEC,
+  // new-player mode (22 Dec 2026): after the older cards, so existing numbering stays
+  COACH_CARD_SPEC,
   ...panelWidgetSpecs()
 ]
 
