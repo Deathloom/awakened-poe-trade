@@ -465,6 +465,11 @@ app.on('ready', async () => {
           return
         }
         if (e.action === 'open-window-view') {
+          // 100 ideas #76: a sub-tab's "Open in window 2"
+          if (e.window === 2 && window2On) {
+            desktop2.openView(e.view, (view) => { eventPipe.sendEventTo('broadcast', { name: 'MAIN->CLIENT::desktop-view', payload: { view, window: 2 } }) }, true)
+            return
+          }
           shortcuts.openWindowView?.(e.view)
           return
         }

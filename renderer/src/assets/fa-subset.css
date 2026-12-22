@@ -397,6 +397,10 @@
   --fa: "\f14e";
   --fa--fa: "\f14e\f14e"; }
 
+.fa-external-link-square-alt {
+  --fa: "\f360";
+  --fa--fa: "\f360\f360"; }
+
 .fa-lightbulb {
   --fa: "\f0eb";
   --fa--fa: "\f0eb\f0eb"; }
