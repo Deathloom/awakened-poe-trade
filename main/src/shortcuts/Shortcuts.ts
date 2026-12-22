@@ -10,7 +10,7 @@ import type { ShortcutAction, HudPanel } from '../../../ipc/types'
 
 // Deathloom fork: Orbhoarder window tab for a panel that's in neither the overlay nor in game
 const WINDOW_VIEW: Record<string, string> = {
-  gear: 'build', guide: 'levelling', trades: 'trades', search: 'search', board: 'board', tree: 'build', atlas: 'atlas', session: 'session', market: 'market', overview: 'market', cheats: 'cheats', money: 'profit', progress: 'progress'
+  gear: 'build', guide: 'levelling', trades: 'trades', search: 'search', tree: 'build', atlas: 'atlas', session: 'session', market: 'market', overview: 'market', cheats: 'cheats', money: 'profit', progress: 'progress'
 }
 const EXTRA = new Set(['tree', 'atlas', 'session', 'market', 'overview', 'cheats', 'money', 'progress'])
 import type { Logger } from '../RemoteLogger'
@@ -261,15 +261,14 @@ export class Shortcuts {
           const hudPanel: HudPanel | null = entry.action.target === 'campaign-guide' ? 'guide'
             : entry.action.target === 'trade-companion' ? 'trades'
               : entry.action.target === 'pob-gear' ? 'gear'
-                : entry.action.target === 'market-search' ? 'search'
-                  : entry.action.target === 'trade-board' ? 'board' : extraPanel
+                : entry.action.target === 'market-search' ? 'search' : extraPanel
           if (hudPanel && this.hud?.isPinned(hudPanel)) {
             this.hud.togglePanel(hudPanel)
             return
           }
           // Deathloom fork: panel set to not show in the overlay: the hotkey opens
           // the Orbhoarder window on its tab instead (the game keeps focus)
-          const placeKey = hudPanel ?? (entry.action.target === 'market-search' ? 'search' : entry.action.target === 'trade-board' ? 'board' : null)
+          const placeKey = hudPanel ?? (entry.action.target === 'market-search' ? 'search' : null)
           // Build progress has no overlay panel: unpinned, its hotkey always opens the window
           if (placeKey && (placeKey === 'progress' || this.panelOverlayOff?.(placeKey))) {
             this.openWindowView?.(WINDOW_VIEW[placeKey] ?? placeKey)
@@ -277,7 +276,7 @@ export class Shortcuts {
           }
           // Deathloom fork: the build gear panel has buttons, so it needs the overlay focused;
           // unpinned guide / companion only show with the overlay active
-          if (entry.action.target === 'pob-gear' || entry.action.target === 'market-search' || entry.action.target === 'trade-board' || hudPanel) {
+          if (entry.action.target === 'pob-gear' || entry.action.target === 'market-search' || hudPanel) {
             this.areaTracker.removeListeners()
             this.overlay.assertOverlayActive()
           }

@@ -12,7 +12,11 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   retries: 0,
-  timeout: 45_000,
+  timeout: 30_000,
+  // the whole run stops after 20 minutes, under the job's 30
+  globalTimeout: 20 * 60_000,
+  // a broken page shell fails every screen the same way: stop early
+  maxFailures: 10,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'report' }]],
   outputDir: 'results',
   use: {

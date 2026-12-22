@@ -99,7 +99,6 @@ function hintFor (type: string): string | undefined {
     case 'campaign-guide': return named('guide', pob?.guideKey)
     case 'trade-companion': return named('trades', pob?.tradesKey)
     case 'market-search': return named('search', pob?.marketSearchKey)
-    case 'trade-board': return named('board', pob?.boardKey)
     case 'stash-search': return 'Stash search'
     case 'image-strip': return 'Image strip'
     case 'delve-grid': return 'Delve grid'

@@ -183,7 +183,10 @@ test('sub-tab hover text per game, and the sub-tab actually shown', () => {
   const label = (v) => tabs.VIEWS.find(x => x.key === v).label
   assert.equal(label('overview'), 'Dashboard')
   assert.ok(tabs.allSubTabs('market').some(t => t.label === 'poe.ninja'))
-  assert.ok(tabs.allSubTabs('friends').some(t => t.label === 'League race'))
+  // 22 Dec 2026: the Friends tab went; build sync is Build → Build sync
+  assert.ok(!tabs.VIEWS.some(v => v.key === 'friends'))
+  assert.ok(tabs.allSubTabs('build').some(t => t.id === 'sync' && t.label === 'Build sync'))
+  assert.deepEqual(tabs.movedSubTab('friends', 'sharing'), { view: 'build', sub: 'sync' })
   assert.ok(tabs.allSubTabs('market').some(t => t.label === 'Flips'))
 })
 

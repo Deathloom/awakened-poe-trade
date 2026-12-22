@@ -90,3 +90,15 @@ Workers & Pages → orbhoarder-login → Settings → Delete. Orbhoarder falls b
 Private sharing only: comment out `[[d1_databases]]` again and deploy; Orbhoarder goes back to
 the GitHub-backed sync (`LEGACY_GITHUB` must be `on`). The D1 database stays until you delete it
 (Storage & Databases → D1 → orbhoarder-private → Delete), which deletes everyone's uploads.
+
+## Problem reports (22 Dec 2026)
+
+Automatic problem reports from players who turned them on come in at `POST /v2/report` (signed in
+only) and land in the D1 tables `reports`, `report_seen` and `report_limits` (migration 0002). One
+row per problem, kept 30 days; at most 20 reports per account a day and 500 problems at once. Read
+them in the Cloudflare dashboard → D1 → orbhoarder-private → Console:
+
+```sql
+SELECT key, count, players, version, datetime(last, 'unixepoch') AS last, title FROM reports ORDER BY last DESC;
+SELECT body FROM reports WHERE key = '<key>';
+```

@@ -106,7 +106,9 @@ test('Dashboard panels and commands are in the list', () => {
   assert.equal(p.routeOf('do/nope'), null)
   assert.equal(p.routeOf('do'), null)
   // a switched-off module hides its panels too
-  assert.ok(!p.buildPalette('poe1', ['friends'], PAGES).some(x => x.kind === 'panel' && x.label === 'Trade board'))
+  assert.ok(!p.buildPalette('poe1', ['mapping'], PAGES).some(x => x.kind === 'panel' && x.label === 'Atlas tree'))
+  // 22 Dec 2026: the friends' Trade board is gone
+  assert.ok(!p.buildPalette('poe1', [], PAGES).some(x => x.label === 'Trade board'))
 })
 
 test('tools carry each game\'s name and only show in their game', () => {

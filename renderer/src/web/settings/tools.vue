@@ -34,7 +34,7 @@
         <!-- 22 Dec ideas #30: a friend's welcome pack -->
         <div v-if="pick.summary.welcome" class="mb-1 p-1 rounded bg-gray-900">
           <div class="text-green-300"><i class="fas fa-gift mr-1" />Welcome pack{{ pick.summary.welcome.from ? ` from ${pick.summary.welcome.from}` : '' }}.</div>
-          <div class="text-gray-400">After restoring, ask for access to their builds in Friends → Build sharing → Ask a player for access, with their share code <span class="font-mono text-gray-200 select-all">{{ pick.summary.welcome.shareCode }}</span>.</div>
+          <div class="text-gray-400">After restoring, ask for access to their builds in Build → Build sync → Ask a player for access, with their share code <span class="font-mono text-gray-200 select-all">{{ pick.summary.welcome.shareCode }}</span>.</div>
         </div>
         <ui-checkbox v-model="pick.settings">Settings, hotkeys and panel layouts</ui-checkbox>
         <ui-checkbox v-model="pick.panelData" class="mt-1">Panel data (notes, ticks, watchlist, session and the like). Replaces this PC's copy straight away.</ui-checkbox>

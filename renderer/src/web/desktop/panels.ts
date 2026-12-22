@@ -21,7 +21,6 @@ export const PANELS: Array<{ key: PanelKey, label: string, hint: string, hud?: H
   { key: 'money', label: PANEL_NAMES.money, hint: PANEL_HINTS.money, hud: 'money', overlay: true, window: true, view: 'mapping', tab: 'Mapping' },
   { key: 'trades', label: PANEL_NAMES.trades, hint: PANEL_HINTS.trades, hud: 'trades', overlay: true, window: true, view: 'trades', tab: 'Trade' },
   { key: 'search', label: PANEL_NAMES.search, hint: PANEL_HINTS.search, hud: 'search', overlay: true, window: true, view: 'search', tab: 'Trade' },
-  { key: 'board', label: PANEL_NAMES.board, hint: PANEL_HINTS.board, hud: 'board', overlay: true, window: true, view: 'board', tab: 'Friends' },
   { key: 'cheats', label: PANEL_NAMES.cheats, hint: PANEL_HINTS.cheats, hud: 'cheats', overlay: true, window: true, view: 'league', tab: 'League' }
 ]
 

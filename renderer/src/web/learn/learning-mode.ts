@@ -40,7 +40,7 @@ export function saveLearning (s: LearningState) {
 // 100 ideas #50 (layout question 4): while Learning mode is on, Mapping, League, Craft and
 // Friends wait until your first map or waystone, so a new player starts with fewer tabs.
 // Show all tabs (allTabs) brings them back for good.
-export const LATER_TABS: readonly string[] = ['mapping', 'league', 'craft', 'friends']
+export const LATER_TABS: readonly string[] = ['mapping', 'league', 'craft']
 export function tabsWaiting (s: LearningState, maps: number): string[] {
   return s.on && !s.allTabs && maps <= 0 ? [...LATER_TABS] : []
 }

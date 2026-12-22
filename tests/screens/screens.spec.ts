@@ -26,12 +26,12 @@ async function appErrors (request: APIRequestContext): Promise<Array<{ message: 
   return await res.json()
 }
 
-// the app is up: its root has content and the loading has settled
+// the app is up: the window's top bar (its Help button) shows, then a moment to settle.
+// Not 'networkidle': the app keeps polling, so the page is never idle.
 async function opened (page: Page, path: string) {
-  await page.goto(path)
-  await expect(page.locator('#app').first()).not.toBeEmpty({ timeout: 20_000 })
-  await page.waitForLoadState('networkidle')
-  await page.waitForTimeout(400)
+  await page.goto(path, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('[data-tour="alerts"]').first()).toBeVisible({ timeout: 20_000 })
+  await page.waitForTimeout(800)
 }
 
 function watchPage (page: Page): string[] {

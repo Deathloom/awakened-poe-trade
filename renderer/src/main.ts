@@ -8,8 +8,7 @@ import { initConfig, AppConfig } from './web/Config'
 import { Host } from './web/background/IPC'
 import { startLevelRecorder } from './web/companion/char-level'
 import { startPatchNotesWatch } from './web/patch-notes/patch-notes-store'
-import { startBoardPing } from './web/trade-board/board'
-import { startGroupSharePublisher } from './web/trade-board/group-share-store'
+import { startFriendsCleanup } from './web/friends-cleanup'
 import { urlWithoutKey } from './web/strip-key'
 import { iconUrl, currencyIcon, installIconFallback } from './web/ui/icons'
 import { recordStartup } from './web/startup/startup-timing'
@@ -55,10 +54,8 @@ import { recordStartup } from './web/startup/startup-timing'
     startLevelRecorder()
     // and checks GGG's forum for new patch notes (one window only)
     startPatchNotesWatch()
-    // Deathloom fork (Q23): tells you once about friends' board matches
-    startBoardPing()
-    // Deathloom fork (N12, N14): race card / Shopping list shared with your group (when on)
-    startGroupSharePublisher()
+    // 22 Dec 2026: the friends features were removed; clear what they kept, once
+    startFriendsCleanup()
   }
 
   // Deathloom fork: GGG CDN icons that can't load show our own glyph

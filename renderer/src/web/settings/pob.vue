@@ -72,7 +72,7 @@
         </div>
         <div class="setting-help">
           Your own folder inside the builds folder; its <code>active.txt</code> names the build to compare against.
-          Leave empty to use Player folder from build sharing (Friends → Build sharing), or the builds folder itself if you don't share builds.
+          Leave empty to use Player folder from build sharing (Build → Build sync), or the builds folder itself if you don't share builds.
         </div>
       </div>
 
@@ -143,7 +143,7 @@
         <div class="mb-1">Player folder</div>
         <input :value="defaults.poe2.player || '(not set)'" readonly class="w-full rounded bg-gray-800 px-1 font-sans text-gray-400">
         <div class="setting-help">
-          Your own folder inside the builds folder. Set it with Player folder in Friends → Build sharing while playing PoE2.
+          Your own folder inside the builds folder. Set it with Player folder in Build → Build sync while playing PoE2.
           Until it has a build, the builds folder itself is used.
         </div>
       </div>
