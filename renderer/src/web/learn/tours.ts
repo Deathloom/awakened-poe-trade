@@ -69,7 +69,7 @@ export function tourList (game: Game, k: TourKeys): TourDef[] {
       icon: 'fa-handshake',
       what: 'Buy an item safely and keep track of it.',
       steps: [
-        { title: 'Search', go: 'trade/site', target: 'trade-site', body: 'GGG\'s trade site, inside this window. Search for an item and press the whisper button to copy a message to the seller.' },
+        { title: 'Search', go: 'trade/search', target: 'trade-search', body: 'Market search finds who sells an item, cheapest first. A price check\'s Trade button opens GGG\'s trade site in your browser; press the whisper button there to copy a message to the seller.' },
         { title: 'Whispers and ledger', go: 'trade/whispers', target: 'trade-whispers', body: `Your trade whispers land here, and each trade you make is kept with its price in ${money}.` },
         { title: 'Trade once', go: 'trade/whispers', body: 'Make a trade in game. This step ticks by itself when the trade shows in your ledger.', wait: 'trades' },
         { title: 'Stay safe', body: 'Only trade in the game\'s trade window. Check the item and the price in the window before you accept; nobody real asks for your account or a payment outside the game.' }

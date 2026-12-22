@@ -8,10 +8,9 @@
       <CraftSimulatorPoe2 v-if="tab === 'craft' && isPoe2" />
       <CraftSimulator v-else-if="tab === 'craft'" />
       <!-- Codex tools 1/3: Divine Orb re-roll odds (PoE2 too) -->
-      <DivineReroll v-else-if="tab === 'divine'" />
-      <!-- wave R (1 Dec 2026): Crafting costs moved here from Profit -->
-      <!-- layout review 22 Dec 2026 (step 5): Timeless jewels and Jewel finders are Build → Jewels -->
-      <div v-else class="h-full min-h-0 overflow-hidden"><MarketCrafting /></div>
+      <!-- layout review 22 Dec 2026 (step 5): Timeless jewels and Jewel finders are Build → Jewels;
+           cut list 22 Dec 2026: Crafting costs went (the simulator shows the cost per hit) -->
+      <DivineReroll v-else />
     </div>
   </div>
 </template>
@@ -27,15 +26,13 @@ import SubTabBar from '../desktop/SubTabBar.vue'
 
 const CraftSimulatorPoe2 = defineAsyncComponent(async () => await import('./CraftSimulatorPoe2.vue'))
 const DivineReroll = defineAsyncComponent(async () => await import('./DivineReroll.vue'))
-const MarketCrafting = defineAsyncComponent(async () => await import('../market-history/MarketCrafting.vue'))
 
 const TABS = CRAFT_TABS
 type Tab = typeof TABS[number]['id']
 // UI review 13 Dec 2026: the window's shared sub-tab (view-route.ts; the old
 // 'deathloom.craft-tab.v1' choice moved over once), so Ctrl+K, Help links and the ? open it
 const saved = useSubTab('craft', TABS.map(t => t.id), 'craft')
-// PoE2: crafting costs (PoE1 crafting currency) and timeless jewels use PoE1 data;
-// the simulator (own PoE2 version), Divine re-roll and the jewel finders work in both
+// the simulator has its own PoE2 version; Divine re-roll works in both
 const isPoe2 = computed(() => AppConfig().game === 'poe2')
 const shownTabs = computed(() => shownSubTabs(TABS, isPoe2.value ? 'poe2' : 'poe1'))
 // a PoE1-only tab while PoE2 is played: the first one PoE2 has (the saved tab is kept for PoE1)

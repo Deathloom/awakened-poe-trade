@@ -45,7 +45,7 @@ These calls carry no account or personal data, but each site sees your IP addres
 | web.poecdn.com | Item and currency icons | Which icon |
 | A build site you paste a link from (pobb.in, poe.ninja, maxroll.gg, pastebin.com, rentry.co, pob.codes, poedb.tw) | Only when you import that link | The link |
 
-The Trade site tab and the poe.ninja tab show those sites' own pages, signed in on their own pages. Orbhoarder never reads those sign-ins.
+The Lab page (Levelling → Trials) shows poelab.com's own page in its own session. Orbhoarder never reads it. Trade buttons open GGG's trade site in your browser. The Trade site and poe.ninja tabs inside the window were removed on 22 Dec 2026, and their old sign-ins are cleared from this PC on the next start.
 
 ## Build sharing and the login service
 

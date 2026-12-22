@@ -77,10 +77,10 @@ export const LEGACY_VIEWS: Record<string, [string, string?]> = {
   // layout review 22 Dec 2026 (step 4): Profit and poe.ninja are no longer tabs
   money: ['mapping', 'advisor'],
   profit: ['mapping', 'advisor'],
-  web: ['market', 'ninja'],
+  web: ['market', 'watched'],
   trades: ['trade', 'whispers'],
   search: ['trade', 'search'],
-  site: ['trade', 'site'],
+  site: ['trade', 'search'],
   // 22 Dec 2026: the Friends tab went; its places open Build → Build sync
   friends: ['build', 'sync'],
   board: ['build', 'sync'],
@@ -94,7 +94,7 @@ export const LEGACY_VIEWS: Record<string, [string, string?]> = {
   // UI review 13 Dec 2026: older buttons asked for 'shop' (Market → Shopping)
   shop: ['market', 'shop'],
   // app review wave R (1 Dec 2026): tools that moved out of Profit
-  split: ['mapping', 'split'],
+  split: ['mapping', 'session'],
   crafting: ['craft'],
   // layout review 22 Dec 2026: 'league' is a tab of its own now
   planners: ['league', 'this']

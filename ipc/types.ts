@@ -642,7 +642,6 @@ export type IpcEvent =
   IpcHudHover |
   IpcHudPos |
   IpcHudState |
-  IpcOpenTradeTab |
   IpcPobManageBuild |
   IpcPobEdit |
   IpcPobEditResult |
@@ -1041,11 +1040,6 @@ type IpcUserAction =
     action: 'chat-command'
     text: string
   } | {
-    // Deathloom fork: open a page of GGG's trade site in the Orbhoarder
-    // window's Trade site tab (opens the window if needed, without focus)
-    action: 'open-trade-tab'
-    url: string
-  } | {
     // Deathloom fork: open the Orbhoarder window on a tab (e.g. Help)
     action: 'open-window-view'
     view: string
@@ -1053,17 +1047,12 @@ type IpcUserAction =
     window?: 2
   }>
 
-// Deathloom fork: main → Orbhoarder window: show this trade site page
+// Deathloom fork: main → Orbhoarder window: show this tab
 type IpcDesktopView =
   Event<'MAIN->CLIENT::desktop-view', {
     view: string
     // 100 ideas #76: for window 2 only (window 1 leaves it)
     window?: 2
-  }>
-
-type IpcOpenTradeTab =
-  Event<'MAIN->CLIENT::open-trade-tab', {
-    url: string
   }>
 
 // Deathloom fork: Path of Building build impact

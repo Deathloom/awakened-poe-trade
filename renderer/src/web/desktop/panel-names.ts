@@ -32,7 +32,7 @@ export const PANEL_HINTS: Record<NamedPanel, string> = {
   progress: 'Tree step, gem and gear ticks, Upgrade finder, Jewel finders, Boss readiness',
   market: 'Watched items, all prices, shopping and sell lists, bulk sell',
   overview: 'All poe.ninja prices',
-  money: 'Strategy advisor, Content value, Currency counter, Gem levelling, Div card flips, Disenchant, Loot split, Farming',
+  money: 'Strategy advisor, Content value, Currency counter, Gem levelling, Div card flips, Disenchant, Farming',
   trades: 'Trade whispers and your ledger',
   search: 'Who sells an item, cheapest first',
   cheats: 'League mechanics, recipes, league planners'
@@ -43,7 +43,7 @@ export const PANEL_HINTS_POE2: Partial<Record<NamedPanel, string>> = {
   guide: 'PoE2 campaign guide: acts and interludes, moving on as you enter zones',
   session: 'Waystone timer, maps run and loot this session',
   progress: 'Tree step, gem and gear ticks, Upgrade finder, Jewel finders (Megalomaniac), Boss readiness',
-  money: 'Strategy advisor, Content value, Currency counter, Loot split, Farming',
+  money: 'Strategy advisor, Content value, Currency counter, Farming',
   cheats: 'PoE2 cheat sheets: ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss, atlas'
 }
 

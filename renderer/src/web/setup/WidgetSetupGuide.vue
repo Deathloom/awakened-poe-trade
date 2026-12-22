@@ -185,10 +185,6 @@
             <div class="mt-3 mb-1"><i class="fas fa-search-dollar mr-1" />Buying</div>
             <div class="text-gray-400 text-sm mb-2">Market search (overlay menu) finds an item by name; its Whisper and Hideout
               buttons work the same way as these. Instant buyout uses GGG's own Travel to Hideout on the trade site.</div>
-            <ui-toggle :modelValue="pob.tradeLinksInWindow !== false" @update:modelValue="pob.tradeLinksInWindow = $event">
-              Open Trade buttons in the Orbhoarder window (Trade → Trade site)</ui-toggle>
-            <div class="text-gray-500 text-sm mt-1">GGG's own trade site, signed in separately from your browser (you sign in on
-              GGG's page; Orbhoarder never sees your login). Off: Trade buttons open your browser.</div>
             <div class="text-gray-500 text-sm mt-1">Only applies when Whispers and ledger is pinned (previous step).
               Its ledger keeps your sales and buys per league.</div>
           </template>

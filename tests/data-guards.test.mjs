@@ -82,16 +82,6 @@ test('price check data: sane size, every line parses, trade tags unique', () => 
   }
 })
 
-test('Market → Crafting lists the 3.30.0d Exalted orbs, all priced from price check data', async () => {
-  const mt = await import('./.build/market-tools.mjs')
-  for (const n of ["Originator's Exalted Orb", 'Primordial Exalted Orb']) {
-    assert.ok(mt.CRAFT_CURRENCY.includes(n), n)
-  }
-  assert.equal(new Set(mt.CRAFT_CURRENCY).size, mt.CRAFT_CURRENCY.length, 'duplicate in CRAFT_CURRENCY')
-  const names = new Set(ITEMS.filter(o => o.namespace === 'ITEM').map(o => o.name))
-  assert.deepEqual(mt.CRAFT_CURRENCY.filter(n => !names.has(n)), [], 'crafting currency not in price check data')
-})
-
 // ---- atlas tree --------------------------------------------------------------
 
 test('atlas tree: 3.30.0c layout with its new notables', () => {
@@ -178,17 +168,9 @@ test('league checklist: ticks per league, old league-start ticks carried over on
   localStorage.clear()
 })
 
-test('market: saved crafting and sell lists ignore broken rows', async () => {
+test('market: saved sell lists ignore broken rows', async () => {
   const mt = await import('./.build/market-tools.mjs')
   localStorage.clear()
-  assert.deepEqual(mt.loadCraftRows(), [])
-  localStorage.setItem(mt.CRAFT_COST_KEY, '{oops')
-  assert.deepEqual(mt.loadCraftRows(), [])
-  localStorage.setItem(mt.CRAFT_COST_KEY, JSON.stringify([{ name: 'Chaos Orb', count: 2 }, null, { name: 5 }, 'x']))
-  assert.deepEqual(mt.loadCraftRows(), [{ name: 'Chaos Orb', count: 2 }])
-  mt.saveCraftRows(Array.from({ length: 50 }, (_, i) => ({ name: `R${i}`, count: i })))
-  assert.equal(mt.loadCraftRows().length, 40)
-
   localStorage.setItem(mt.SELL_KEY, JSON.stringify([{ ns: 'ITEM', name: 'Divine Orb', label: 'Divine Orb', qty: 1 }, { name: 'no ns' }, 7]))
   assert.deepEqual(mt.loadSellList().map(e => e.name), ['Divine Orb'])
   localStorage.setItem(mt.SELL_KEY, JSON.stringify({ not: 'a list' }))
