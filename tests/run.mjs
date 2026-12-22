@@ -58,6 +58,7 @@ const MODULES = {
   'check-bundle': 'tools/check-bundle.mjs',
   'session-reminder': 'renderer/src/web/companion/session-reminder.ts',
   'last-checked': 'renderer/src/web/price-check/trade/last-checked.ts',
+  'check-history': 'renderer/src/web/price-check/trade/check-history.ts',
   'csv-export': 'renderer/src/web/settings/csv-export.ts',
   'card-stack': 'renderer/src/web/overlay/card-stack.ts',
   'new-features': 'renderer/src/web/desktop/new-features.ts',

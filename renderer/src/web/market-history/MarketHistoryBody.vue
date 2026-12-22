@@ -17,6 +17,7 @@
       <market-sell v-if="curTab === 'shop' && poe2" key="buy" mode="buy" />
       <market-shopping v-else-if="curTab === 'shop'" />
       <market-sell v-else-if="curTab === 'sell'" key="sell" />
+      <MarketChecked v-else-if="curTab === 'checked'" />
       <!-- layout review 22 Dec 2026 (step 4): from Profit; Bulk sell went to Trade (the panel keeps it) -->
       <MoneyToolsBody v-else-if="curTab === 'counter'" key="counter" :only="['counter']" label="Currency counter" icon="fa-calculator" />
       <MoneyToolsBody v-else-if="curTab === 'flips'" key="flips" :only="['gems', 'cards', 'dust']" label="Flips" icon="fa-exchange-alt" />
@@ -28,7 +29,13 @@
       <div v-if="!items.length" class="p-1 text-gray-500">
         Nothing watched yet. Press the <i class="far fa-star" /> next to an item in the market list<template v-if="!poe2">, or next to its poe.ninja price in a price check</template>.
       </div>
-      <div v-for="w of items" :key="w.key" class="rounded bg-gray-900 mb-1 p-1">
+      <!-- 100 ideas #6: watched groups, each folds -->
+      <template v-for="g of groups" :key="g.name">
+      <button v-if="showGroupHeads" class="w-full flex items-center gap-x-2 px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200" :aria-expanded="!g.folded" @click="toggleFold(g.name)">
+        <i class="fas w-3" :class="g.folded ? 'fa-chevron-right' : 'fa-chevron-down'" />
+        <span class="font-semibold">{{ g.label }}</span><span class="text-gray-500">{{ g.items.length }}</span>
+      </button>
+      <div v-for="w of (g.folded ? [] : g.items)" :key="w.key" class="rounded bg-gray-900 mb-1 p-1">
         <div class="flex items-center gap-x-2">
           <item-icon :icon="w.icon" :name="w.name" size="w-6 h-6" />
           <span class="truncate flex-1" :title="w.label">{{ w.label }}</span>
@@ -42,6 +49,11 @@
             @click="toggleAlert(w.key)"><i class="fas fa-bell mr-1" />{{ alertCount(w) || 'Alert' }}</button>
           <ui-menu :items="rowMenu(w)" align-right title="More: compare leagues, open on poe.ninja, stop watching" button-class="ui-btn-quiet" />
         </div>
+        <form v-if="newGroup === w.key" class="flex items-center gap-1 text-xs py-1" @submit.prevent="saveNewGroup(w.key)">
+          <input v-model="newGroupName" class="flex-1 px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700" maxlength="40" placeholder="New group name, e.g. Mapping" aria-label="New group name">
+          <button class="ui-btn px-1 py-0" type="submit" :disabled="!newGroupName.trim()">Save</button>
+          <button class="ui-btn ui-btn-quiet px-1 py-0" type="button" @click="newGroup = null">Cancel</button>
+        </form>
         <price-alert-form v-if="alertOpen === w.key && w.now" :item="{ type: w.now.type, name: w.name, variant: w.variant, label: w.label }" :chaos="w.now.chaos" />
         <league-compare v-if="compareOpen === w.key && w.now" :type="w.now.type" :details-id="detailsIdOf(w.now.url)" />
         <div class="flex gap-x-2 items-end pt-1">
@@ -62,6 +74,7 @@
           </div>
         </div>
       </div>
+      </template>
     </div>
   </div>
 </template>
@@ -81,6 +94,7 @@ import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import VueApexcharts from '../ui/LazyChart'
 import { usePoeninja } from '@/web/background/Prices'
+import MarketChecked from './MarketChecked.vue'
 import { MARKET_TABS } from '../desktop/tabs'
 import { LazyMoneyToolsBody as MoneyToolsBody } from '../ui/LazyBodies'
 import { useSubTab } from '../desktop/view-route'
@@ -88,8 +102,9 @@ import SubTabBar from '../desktop/SubTabBar.vue'
 import { AppConfig } from '@/web/Config'
 import { coreUnitFor } from './core-unit'
 import { useLeagues } from '@/web/background/Leagues'
-import { watchlist, removeWatch, recordPrices, dropOldAlerts, watchNotice, type WatchedItem } from './watchlist'
-import { oldAlertMove } from './watchlist-store'
+import { watchlist, removeWatch, recordPrices, dropOldAlerts, watchNotice, setWatchGroup, type WatchedItem } from './watchlist'
+import { oldAlertMove, groupWatched, WATCH_GROUPS, WATCH_FOLDED_KEY } from './watchlist-store'
+import { gameKey } from '../game-storage'
 
 // active: the panel is on screen; fill: take the whole space (desktop window)
 const props = defineProps<{ active?: boolean, fill?: boolean, tabs?: boolean }>()
@@ -194,8 +209,35 @@ function open (url: string) { window.open(url) }
 // Deathloom fork (backlog #32): league compare under a watched row
 const compareOpen = ref<string | null>(null)
 function detailsIdOf (url: string) { return url.split('/').pop() ?? '' }
-function rowMenu (w: { key: string, now: { url: string } | null }): UiMenuItem[] {
+// 100 ideas #6: watched groups
+const folded = ref<string[]>([])
+function loadFolded () {
+  try { const v = JSON.parse(localStorage.getItem(gameKey(WATCH_FOLDED_KEY)) ?? '[]'); folded.value = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 50) : [] } catch { folded.value = [] }
+}
+loadFolded()
+watch(() => AppConfig().game, loadFolded)
+function toggleFold (name: string) {
+  folded.value = folded.value.includes(name) ? folded.value.filter(n => n !== name) : [...folded.value, name]
+  try { localStorage.setItem(gameKey(WATCH_FOLDED_KEY), JSON.stringify(folded.value)) } catch {}
+}
+const groups = computed(() => groupWatched(items.value, folded.value))
+const showGroupHeads = computed(() => groups.value.length > 1 || groups.value.some(g => g.name !== ''))
+const groupNames = computed(() => [...new Set([...WATCH_GROUPS, ...watchlist.value.map(w => w.group).filter((g): g is string => !!g)])])
+// the row whose "new group" box is open
+const newGroup = ref<string | null>(null)
+const newGroupName = ref('')
+function askGroup (key: string) { newGroup.value = key; newGroupName.value = '' }
+function saveNewGroup (key: string) {
+  if (newGroupName.value.trim()) setWatchGroup(key, newGroupName.value)
+  newGroup.value = null
+}
+
+function rowMenu (w: { key: string, now: { url: string } | null, group?: string }): UiMenuItem[] {
   return [
+    ...groupNames.value.map((g): UiMenuItem => ({ label: `Group: ${g}`, icon: 'fas fa-folder', checked: w.group === g, action: () => { setWatchGroup(w.key, w.group === g ? undefined : g) } })),
+    { label: 'Group: new…', icon: 'fas fa-folder-plus', action: () => { askGroup(w.key) } },
+    ...(w.group ? [{ label: 'No group', icon: 'fas fa-folder-minus', action: () => { setWatchGroup(w.key, undefined) } } as UiMenuItem] : []),
+    { divider: true },
     { label: 'Compare with past leagues', icon: 'fas fa-history', disabled: !w.now, hint: 'This league\'s day N price against past leagues on their day N (poe.ninja history)', action: () => { compareOpen.value = compareOpen.value === w.key ? null : w.key } },
     { label: 'Open on poe.ninja (full history)', icon: 'fas fa-external-link-alt', disabled: !w.now, action: () => { if (w.now) open(w.now.url) } },
     { divider: true },

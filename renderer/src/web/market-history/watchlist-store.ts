@@ -20,6 +20,27 @@ export interface WatchedItem {
   // Old % move alert (before there was one alert type). Only read once, to turn it
   // into price alerts (oldAlertMove), then dropped from the list.
   alert?: { pct: number, base: number }
+  // 100 ideas #6: which group it's in (none = Other)
+  group?: string
+}
+
+// 100 ideas #6: watched groups. Three ready names; the order on the page is theirs,
+// then any other name A to Z, then the items in no group ("Other").
+export const WATCH_GROUPS = ['League start', 'Crafting', 'To sell'] as const
+export const WATCH_FOLDED_KEY = 'orbhoarder-local.watch-folded.v1'
+export interface WatchGroup<T> { name: string, label: string, items: T[], folded: boolean }
+export function groupWatched<T extends { group?: string }> (items: readonly T[], folded: readonly string[]): Array<WatchGroup<T>> {
+  const by = new Map<string, T[]>()
+  for (const it of items) {
+    const g = typeof it.group === 'string' ? it.group.trim().slice(0, 40) : ''
+    const list = by.get(g) ?? []
+    list.push(it)
+    by.set(g, list)
+  }
+  const rank = (n: string) => n === '' ? 99 : (WATCH_GROUPS as readonly string[]).includes(n) ? (WATCH_GROUPS as readonly string[]).indexOf(n) : 50
+  return [...by.entries()]
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+    .map(([name, list]) => ({ name, label: name || 'Other', items: list, folded: folded.includes(name) }))
 }
 
 export const MAX_ITEMS = 50

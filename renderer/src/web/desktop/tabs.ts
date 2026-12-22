@@ -83,6 +83,8 @@ export const MARKET_TABS = [
   { id: 'all', label: PANEL_NAMES.overview, icon: 'fa-coins', title: 'Every poe.ninja price: risers, fallers, outlook', panelOnly: true },
   { id: 'shop', label: 'Shopping', icon: 'fa-shopping-cart', title: 'What your build still needs (uniques and gems) and what it costs', titlePoe2: "Things you want to buy (From build adds your PoE2 build's uniques): price now, a week of prices, buy now or wait" },
   { id: 'sell', label: 'Sell list', icon: 'fa-tags', title: 'What you plan to sell: value now and whether to wait' },
+  // 100 ideas #1, #10: your price checks and the trade searches you opened
+  { id: 'checked', label: 'Checked', icon: 'fa-history', title: 'Items you price checked, with what each was worth, and the trade searches you opened from a price check' },
   // layout review 22 Dec 2026 (step 4): from Profit (Currency counter, Flips) and the poe.ninja tab;
   // Bulk sell went to Trade
   { id: 'counter', label: 'Currency counter', icon: 'fa-calculator', title: "What your typed stash counts are worth at today's poe.ninja prices" },

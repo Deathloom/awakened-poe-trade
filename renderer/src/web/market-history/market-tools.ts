@@ -140,6 +140,25 @@ export function loadSellList (key: string = SELL_KEY): SellEntry[] {
 export function saveSellList (list: SellEntry[], key: string = SELL_KEY) {
   try { localStorage.setItem(gameKey(key), JSON.stringify(list)) } catch {}
 }
+// 100 ideas #2: a trade went through where someone bought from you: the Sell list entry it
+// names (whole words, "10 Chaos Orb" counts 10) loses that many; at 0 it comes off.
+// The longest matching name wins ("Orb of Alteration" over "Alteration").
+export function tickSold (list: SellEntry[], item: string): { list: SellEntry[], ticked: SellEntry | null, left: number } {
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const text = ` ${norm(item)} `
+  let hit: SellEntry | null = null
+  for (const e of list) {
+    const n = norm(e.name)
+    if (n.length >= 3 && text.includes(` ${n} `) && (!hit || n.length > norm(hit.name).length)) hit = e
+  }
+  if (!hit) return { list, ticked: null, left: 0 }
+  const m = item.trim().match(/^(\d+)\s+\D/)
+  const qty = m ? Math.max(1, Math.min(99999, Number(m[1]))) : 1
+  const left = Math.max(0, (hit.qty || 1) - qty)
+  const next = left > 0 ? list.map(e => e === hit ? { ...e, qty: left } : e) : list.filter(e => e !== hit)
+  return { list: next, ticked: hit, left }
+}
+
 export function sellTotal (list: SellEntry[], price: (e: SellEntry) => number | null): { chaos: number, missing: number } {
   let chaos = 0
   let missing = 0

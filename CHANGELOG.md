@@ -82,6 +82,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #5, #12: Trade → Whispers and ledger → Ledger: By week (per week and league) and By kind (currency, uniques, gems, cards, maps, other) totals of sold, bought and net at today's poe.ninja rates.
 - 100 ideas #13, #14: Settings → Notifications and sounds → Valuable items line: a price check worth at least that many divines turns the price line gold, with an optional sound or callout (off by default).
 - 100 ideas #15: a price check shows what you paid for the same item in the last 30 days, from your ledger.
+- 100 ideas #1, #10: Market → Checked: every item you price checked (newest 300) with what it was worth, searchable, and the last 20 trade site searches you opened from a price check, to open again.
+- 100 ideas #2: when someone buys an item on your Sell list and the trade goes through, it comes off the list (or that many come off), with a note in Recent alerts.
+- 100 ideas #6: Market → Watched: put watched items in groups (League start, Crafting, To sell or your own) from the row's ⋯ menu; each group folds.
 
 ## [1.0.112] - 2026-12-18
 

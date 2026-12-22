@@ -82,6 +82,6 @@ test('Profit out: its tools open on Mapping, Market and Trade', () => {
   assert.deepEqual(tabs.movedSubTab('profit', 'cards'), { view: 'market', sub: 'flips' })
   assert.deepEqual(tabs.movedSubTab('market', 'bulk'), { view: 'trade', sub: 'bulk' })
   assert.ok(tabs.allSubTabs('mapping').some(t => t.id === 'advisor'))
-  assert.deepEqual(tabs.subTabsFor('market', 'poe2').map(t => t.id), ['watched', 'shop', 'sell', 'counter', 'ninja'])
+  assert.deepEqual(tabs.subTabsFor('market', 'poe2').map(t => t.id), ['watched', 'shop', 'sell', 'checked', 'counter', 'ninja'], '100 ideas #1: Checked after Sell list')
   assert.ok(tabs.allSubTabs('trade').some(t => t.id === 'bulk'))
 })
