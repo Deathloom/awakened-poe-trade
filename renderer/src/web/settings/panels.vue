@@ -82,6 +82,18 @@
          switch was only on the tab the card belongs to -->
     <SettingsCard title="Cards over the game" game="both" icon="fa-clone">
       <SavedNow text="These switches are saved straight away (no need to press Save) and are the same as the ones on their tabs." />
+      <!-- 22 Dec idea 35: snap grid when moving panels and cards over the game -->
+      <div>
+        <div class="flex items-center gap-2">
+          <span>Snap to a grid when you move a panel or card</span>
+          <select v-model.number="snap" class="p-1 rounded bg-gray-700 ml-auto" aria-label="Snap grid">
+            <option :value="0">Off</option>
+            <option :value="2.5">Fine (every 2.5 % of the screen)</option>
+            <option :value="5">Coarse (every 5 %)</option>
+          </select>
+        </div>
+        <div class="setting-help">While you drag one (Move, or its drag bar) a faint grid shows and it lines up on it, anywhere on screen; the middle of the screen always counts as a line.</div>
+      </div>
       <div>
         <ui-toggle :modelValue="cards.zone" @update:modelValue="v => setCard('zone', v)">Cheat sheet card when you enter {{ poe2 ? 'an ascendancy trial' : 'Delve, Heist, the Temple, the Lab or the Sanctum' }}</ui-toggle>
         <div class="setting-help">The matching cheat sheet, top right. Also on Cheat sheets, at the bottom.</div>
@@ -95,6 +107,27 @@
       <div>
         <ui-toggle :modelValue="cards.level" @update:modelValue="v => setCard('level', v)">Level-up card</ui-toggle>
         <div class="setting-help">When you level up and there is something to do (passive points left, a gem you can use now, a new levelling tree), for 15 seconds. Also on the Levelling tab.</div>
+      </div>
+      <div>
+        <ui-toggle :modelValue="cards.coach" @update:modelValue="v => setCard('coach', v)">Coaching cards (Learning mode)</ui-toggle>
+        <div class="setting-help">Only while Learning mode is on: a short tip the first time something new happens in game, once per tip and game. Also in Settings → General → Tips.</div>
+      </div>
+      <!-- layout review 22 Dec 2026 (step 5): the full list of cards (instant price card, break reminder, Conquerors card) -->
+      <div v-if="priceCheck">
+        <ui-toggle :modelValue="priceCheck.instantCard !== false" @update:modelValue="v => { priceCheck!.instantCard = v }">Instant price card</ui-toggle>
+        <div class="setting-help">A small poe.ninja price card the moment you press the Check key, before the trade results. Also in Settings → Price check. Press Save to keep it.</div>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span>Break reminder card</span>
+          <select :value="breakHours" class="p-1 rounded bg-gray-700 ml-auto" aria-label="Break reminder" @change="setBreak(Number(($event.target as HTMLSelectElement).value))">
+            <option v-for="h of BREAK_HOURS" :key="h" :value="h">{{ h ? `Every ${h} hour${h === 1 ? '' : 's'} of play` : 'Off' }}</option>
+          </select>
+        </div>
+        <div class="setting-help">A short card (and a Windows notification) after each span of play in one session. Also in Mapping → This session. Saved straight away.</div>
+      </div>
+      <div class="setting-help mt-0">
+        <b>Conquerors card</b> (PoE2): opens with its key in <button class="text-blue-400 hover:underline" @click="openPage('hotkeys')">Hotkeys</button>; nothing opens it by itself.
       </div>
       <!-- idea 30: how see-through each card is (saved with Save, like the rest of Settings) -->
       <div>
@@ -137,6 +170,8 @@
 </template>
 
 <script lang="ts">
+import { loadReminder, saveReminder, REMINDER_HOURS } from '@/web/companion/session-reminder'
+import { loadSnap, saveSnap, type SnapStep } from '@/web/overlay/snap-grid'
 import { defineComponent, computed, ref } from 'vue'
 import { capturePreset, applyPreset, readPresets, savePreset, sortForScreen, screenLabel, type LayoutPreset, type LayoutConfig } from './layout-presets'
 import UiToggle from '@/web/ui/UiToggle.vue'
@@ -152,6 +187,7 @@ import { zoneCardOn, setZoneCardOn } from '../cheats/zone-sheet'
 import { deathRecapOn, setDeathRecapOn } from '../companion/death-recap'
 import { hideoutCardOn, setHideoutCardOn } from '../companion/hideout-news'
 import { levelPingOn, setLevelPingOn } from '../companion/level-ping'
+import { coachOn, setCoachOn } from '../learn/coach-store'
 import { defaultHudConfig } from '@/web/Config'
 import { PANELS } from '@/web/desktop/panels'
 import type { PanelKey, PanelPlacement } from '@ipc/types'
@@ -176,13 +212,25 @@ export default defineComponent({
     const hidden = computed(() => PANELS.filter(p => POE1_ONLY_PANELS.has(p.key)).map(p => p.label))
     const pinned = computed(() => HUD_PANELS.filter(p => pob.value.hud[p.key] && !(poe2.value && POE1_ONLY_PANELS.has(p.key))))
     // the cards over the game: their own switches (this PC's storage, saved straight away)
-    const cards = ref({ zone: zoneCardOn(), death: deathRecapOn(), level: levelPingOn(), hideout: hideoutCardOn() })
-    function setCard (k: 'zone' | 'death' | 'level' | 'hideout', on: boolean) {
+    const cards = ref({ zone: zoneCardOn(), death: deathRecapOn(), level: levelPingOn(), hideout: hideoutCardOn(), coach: coachOn() })
+    const snapValue = ref<SnapStep>(loadSnap())
+    const snap = computed({ get: () => snapValue.value, set: (v: SnapStep) => { snapValue.value = v; saveSnap(v) } })
+    function setCard (k: 'zone' | 'death' | 'level' | 'hideout' | 'coach', on: boolean) {
       if (k === 'zone') setZoneCardOn(on)
+      else if (k === 'coach') setCoachOn(on)
       else if (k === 'death') setDeathRecapOn(on)
       else if (k === 'hideout') setHideoutCardOn(on)
       else setLevelPingOn(on)
       cards.value = { ...cards.value, [k]: on }
+    }
+    // layout review 22 Dec 2026 (step 5): instant price card (price check widget, saved with Save)
+    // and the break reminder (this PC, saved straight away)
+    const priceCheck = computed(() => (props.config.widgets as Array<{ wmType: string, instantCard?: boolean }>).find(w => w.wmType === 'price-check'))
+    const breakHours = ref(loadReminder().hours)
+    function setBreak (h: number) {
+      const st = loadReminder()
+      saveReminder({ ...st, hours: h, shown: 0 })
+      breakHours.value = loadReminder().hours
     }
     // idea 30: per-card see-through
     const CARD_TYPES = [
@@ -190,13 +238,19 @@ export default defineComponent({
       { type: 'zone-sheet', label: 'Cheat sheet card' },
       { type: 'death-recap', label: 'Death recap card' },
       { type: 'hideout-news', label: 'Hideout card' },
-      { type: 'level-ping', label: 'Level-up card' }
+      { type: 'level-ping', label: 'Level-up card' },
+      { type: 'coach-card', label: 'Coaching card' }
     ]
     const opacityOf = (type: string) => Math.round(cardOpacity(props.config.cardOpacity?.[type]) * 100)
     function setOpacity (type: string, pct: number) {
       props.config.cardOpacity = { ...(props.config.cardOpacity ?? {}), [type]: Math.round(cardOpacity(pct) * 100) }
     }
     return {
+      priceCheck,
+      breakHours,
+      setBreak,
+      BREAK_HOURS: REMINDER_HOURS,
+      snap,
       CARD_TYPES,
       CARD_OPACITY_MIN,
       opacityOf,

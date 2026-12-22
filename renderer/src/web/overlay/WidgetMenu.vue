@@ -95,7 +95,6 @@ function hintFor (type: string): string | undefined {
   const named = (p: NamedPanel, k: string | null | undefined) => `${PANEL_NAMES[p]}: ${panelHint(p, AppConfig().game)}${key(k)}`
   switch (type) {
     case 'settings': return 'Settings'
-    case 'item-search': return 'Item search (PoE1): look up an item or Heist target by name and see its price'
     case 'pob-gear': return named('gear', pob?.gearPanelKey)
     case 'campaign-guide': return named('guide', pob?.guideKey)
     case 'trade-companion': return named('trades', pob?.tradesKey)
@@ -158,7 +157,7 @@ export default defineComponent({
 
     const showHelp = ref(false)
     function openFullHelp () {
-      Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'reference/help' } })
+      Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'learn/help' } })
     }
     // the window on the tab it had ('window' names no tab, so it stays where it was)
     function openWindow () {

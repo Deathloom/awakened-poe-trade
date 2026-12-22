@@ -80,3 +80,22 @@ test('warnNow: crash, timeout, slow start, very slow answer only', () => {
   assert.equal(hw.warnNow(s('trade-search', 60000)), null)
   assert.equal(hw.warnNow(s('pob-call', 500, { ok: false })), null)
 })
+
+// 22 Dec ideas #42: memory watch
+test('memory: report from samples, climbing only after an hour of real growth', () => {
+  assert.equal(hw.memoryReport([]), null)
+  let list = []
+  for (let i = 0; i < 7; i++) list = hw.addMem(list, { at: i * hw.MEM_EVERY_MS, mb: 400 + i * 10 })
+  const flat = hw.memoryReport(list)
+  assert.equal(flat.climbing, false)
+  assert.equal(flat.startMb, 400)
+  assert.equal(flat.hours, 1)
+  let grow = []
+  for (let i = 0; i < 7; i++) grow = hw.addMem(grow, { at: i * hw.MEM_EVERY_MS, mb: 400 + i * 80 })
+  assert.equal(hw.memoryReport(grow).climbing, true)
+  // bad readings are ignored, only the last 36 are kept
+  assert.equal(hw.addMem(grow, { at: 1, mb: NaN }).length, 7)
+  let many = []
+  for (let i = 0; i < 40; i++) many = hw.addMem(many, { at: i, mb: 100 })
+  assert.equal(many.length, 36)
+})

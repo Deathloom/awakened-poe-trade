@@ -1,0 +1,1326 @@
+{
+ "v": 1,
+ "game": "poe1",
+ "rev": 2,
+ "checked": "3.30",
+ "glossary": [
+  {
+   "term": "Act",
+   "meaning": "One chapter of the campaign, with its own town and final boss.",
+   "topic": "campaign",
+   "plain": true
+  },
+  {
+   "term": "Affix",
+   "meaning": "Either a prefix or a suffix.",
+   "also": [
+    "affixes"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Ailment",
+   "meaning": "A bad effect from a hit, such as ignite, shock, freeze, bleeding or poison.",
+   "also": [
+    "ailments"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Area level",
+   "meaning": "How strong a zone is. It sets the monsters, the item level of drops and the XP you get.",
+   "topic": "campaign"
+  },
+  {
+   "term": "Area of effect",
+   "meaning": "How big the area is that a skill hits.",
+   "also": [
+    "AoE"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Armour",
+   "meaning": "Lowers physical damage from hits, most against small hits.",
+   "topic": "defence"
+  },
+  {
+   "term": "Armourer's Scrap",
+   "meaning": "Adds quality to armour.",
+   "also": [
+    "Armourer's"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Ascendancy",
+   "meaning": "A specialised class you unlock later, with its own small passive tree.",
+   "topic": "classes"
+  },
+  {
+   "term": "Ascendancy points",
+   "meaning": "Points for the ascendancy tree, earned in ascendancy trials.",
+   "topic": "classes"
+  },
+  {
+   "term": "Atlas",
+   "meaning": "The world map of the endgame, where you choose which maps to run.",
+   "topic": "endgame"
+  },
+  {
+   "term": "Atlas passive tree",
+   "meaning": "A separate tree that changes your maps and what drops in them.",
+   "also": [
+    "Atlas tree"
+   ],
+   "topic": "endgame"
+  },
+  {
+   "term": "Attack speed",
+   "meaning": "How fast you use attack skills.",
+   "topic": "skills"
+  },
+  {
+   "term": "Aura",
+   "meaning": "An always-on buff for you and allies, paid for by reserving mana or Spirit.",
+   "topic": "skills"
+  },
+  {
+   "term": "Bandits",
+   "meaning": "Act 2 choice: help one bandit for a bonus, or kill all three for two extra passive points.",
+   "topic": "campaign"
+  },
+  {
+   "term": "Base type",
+   "meaning": "What the item is before modifiers, like \"Vaal Regalia\". It sets the defences and the implicit.",
+   "also": [
+    "item base"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Blacksmith's Whetstone",
+   "meaning": "Adds quality to a weapon.",
+   "also": [
+    "Whetstone"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Bleeding",
+   "meaning": "Physical damage over time that gets worse while the enemy moves.",
+   "also": [
+    "bleed"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Block",
+   "meaning": "Chance to stop a hit, usually with a shield.",
+   "topic": "defence",
+   "plain": true
+  },
+  {
+   "term": "Bossing",
+   "meaning": "How well a build kills bosses.",
+   "topic": "builds"
+  },
+  {
+   "term": "Breach",
+   "meaning": "League content: hands in the ground open into a breach full of monsters.",
+   "topic": "endgame"
+  },
+  {
+   "term": "Build",
+   "meaning": "Your choice of class, skills, passives and gear, often from a guide.",
+   "topic": "builds",
+   "plain": true
+  },
+  {
+   "term": "Buyout",
+   "meaning": "The price a seller listed. Items without one are open to offers.",
+   "topic": "trading"
+  },
+  {
+   "term": "Campaign",
+   "meaning": "The story acts you play first, zone by zone, before the endgame.",
+   "topic": "campaign",
+   "plain": true
+  },
+  {
+   "term": "Cast speed",
+   "meaning": "How fast you use spells.",
+   "topic": "skills"
+  },
+  {
+   "term": "Chaos damage",
+   "meaning": "Damage that chaos resistance lowers. Poison deals it.",
+   "topic": "skills"
+  },
+  {
+   "term": "Chaos Orb",
+   "meaning": "Changes a rare item's modifiers. Rerolls all modifiers. The main trade money for cheap items.",
+   "also": [
+    "Chaos Orbs"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Chaos resistance",
+   "meaning": "Lowers chaos damage. It starts low and is often the last one people raise.",
+   "topic": "defence"
+  },
+  {
+   "term": "Checkpoint",
+   "meaning": "A spot where you come back to life after dying in that zone.",
+   "topic": "campaign"
+  },
+  {
+   "term": "Chill",
+   "meaning": "Cold ailment: the enemy acts more slowly.",
+   "also": [
+    "chilled"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Chromatic Orb",
+   "meaning": "Rerolls the colours of an item's sockets.",
+   "also": [
+    "Chromatic",
+    "chromes"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Clear speed",
+   "meaning": "How fast you kill packs and finish maps.",
+   "topic": "builds"
+  },
+  {
+   "term": "Corrupted",
+   "meaning": "Changed by a Vaal Orb or similar. Most currency can't change it any more.",
+   "also": [
+    "corruption"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Critical strike",
+   "meaning": "A hit that deals extra damage. Crit chance and crit multiplier make it stronger.",
+   "also": [
+    "crit",
+    "crits",
+    "critical hit"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Currency",
+   "meaning": "Orbs and scrolls that change items. They are also the money players trade with.",
+   "topic": "currency"
+  },
+  {
+   "term": "Currency Exchange",
+   "meaning": "In-game market to swap one currency for another at a ratio, without whispers. Faustus runs it.",
+   "topic": "trading"
+  },
+  {
+   "term": "Curse",
+   "meaning": "A skill that weakens enemies, for example lowering their resistances.",
+   "topic": "skills"
+  },
+  {
+   "term": "Delirium",
+   "meaning": "League content: a fog that makes monsters harder and adds rewards.",
+   "topic": "endgame"
+  },
+  {
+   "term": "Delve",
+   "meaning": "Endless mine with Niko. Go deeper for harder monsters and fossils.",
+   "topic": "endgame"
+  },
+  {
+   "term": "Divination card",
+   "meaning": "Collect the full set and hand it in for the item on the card.",
+   "also": [
+    "div card",
+    "div cards",
+    "Divination cards"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Divine Orb",
+   "meaning": "Rerolls the numbers of an item's modifiers. Prized: big trades are priced in Divines.",
+   "also": [
+    "Divines",
+    "div"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "DPS",
+   "meaning": "Damage per second: how fast you kill. Path of Building works it out for your build.",
+   "topic": "builds"
+  },
+  {
+   "term": "Effective health",
+   "meaning": "How much damage you can really take once your defences are counted.",
+   "also": [
+    "EHP",
+    "effective HP"
+   ],
+   "topic": "defence"
+  },
+  {
+   "term": "Elemental damage",
+   "meaning": "Fire, cold and lightning damage. Resistances lower it.",
+   "also": [
+    "elemental"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Endgame",
+   "meaning": "Everything after the campaign: maps or waystones on the Atlas, bosses and league content.",
+   "topic": "endgame"
+  },
+  {
+   "term": "Endurance charge",
+   "meaning": "A short-lived buff orb: more physical damage reduction and resistances.",
+   "also": [
+    "Endurance charges"
+   ],
+   "topic": "defence"
+  },
+  {
+   "term": "Energy shield",
+   "meaning": "A blue bar on top of life that soaks damage first and refills if you stop taking hits.",
+   "also": [
+    "ES"
+   ],
+   "topic": "defence"
+  },
+  {
+   "term": "Essence",
+   "meaning": "Crafting item that makes a rare with one modifier you can count on.",
+   "also": [
+    "essences"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Evasion",
+   "meaning": "Chance to avoid enemy attacks completely.",
+   "topic": "defence"
+  },
+  {
+   "term": "Exalted Orb",
+   "meaning": "Adds a new modifier to a rare item.",
+   "also": [
+    "Exalted",
+    "Exalt",
+    "Exalts",
+    "ex"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Expedition",
+   "meaning": "League content: place explosives to dig up monsters, chests and relics.",
+   "topic": "endgame"
+  },
+  {
+   "term": "Flask",
+   "meaning": "A potion you refill by killing monsters. Life, mana and utility flasks.",
+   "also": [
+    "flasks"
+   ],
+   "topic": "flasks"
+  },
+  {
+   "term": "Freeze",
+   "meaning": "Cold ailment: the enemy can't move or act for a moment.",
+   "also": [
+    "frozen"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Frenzy charge",
+   "meaning": "A short-lived buff orb: more attack and cast speed and more damage.",
+   "also": [
+    "Frenzy charges"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Gemcutter's Prism",
+   "meaning": "Adds quality to a gem.",
+   "also": [
+    "Gemcutter",
+    "GCP"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Glassblower's Bauble",
+   "meaning": "Adds quality to a flask.",
+   "also": [
+    "Glassblower's"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Hardcore",
+   "meaning": "If you die, the character moves to Standard. More risk, different economy.",
+   "topic": "leagues"
+  },
+  {
+   "term": "Hideout",
+   "meaning": "Your own private town. Masters, your stash and the map device can live there.",
+   "topic": "campaign"
+  },
+  {
+   "term": "Ignite",
+   "meaning": "Fire ailment: burns the enemy for a while.",
+   "also": [
+    "ignited"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Implicit",
+   "meaning": "A modifier that comes with the base type, shown above the line on the item.",
+   "also": [
+    "implicits",
+    "implicit modifier"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Item level",
+   "meaning": "Where the item dropped. Higher item levels can roll stronger modifiers.",
+   "also": [
+    "ilvl"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Jewel",
+   "meaning": "Goes in a jewel socket on the passive tree and adds modifiers.",
+   "also": [
+    "jewels"
+   ],
+   "topic": "tree"
+  },
+  {
+   "term": "Jeweller's Orb",
+   "meaning": "Changes the sockets on an item. Rerolls how many sockets the item has.",
+   "also": [
+    "Jeweller's",
+    "jewellers"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Juice",
+   "meaning": "Spending on maps (scarabs, map modifiers, atlas passives) for more and better loot.",
+   "also": [
+    "juicing",
+    "juiced"
+   ],
+   "topic": "endgame"
+  },
+  {
+   "term": "Keystone",
+   "meaning": "A big passive that changes how your character works, often with a downside.",
+   "topic": "tree"
+  },
+  {
+   "term": "Kirac",
+   "meaning": "Endgame master who gives map missions and sells maps.",
+   "topic": "endgame"
+  },
+  {
+   "term": "Kitava",
+   "meaning": "Act 5 and Act 10 boss. Beating him lowers your resistances (the resistance penalty).",
+   "topic": "defence"
+  },
+  {
+   "term": "Labyrinth",
+   "meaning": "A trap-filled dungeon. Each run gives ascendancy points.",
+   "also": [
+    "Lab"
+   ],
+   "topic": "classes"
+  },
+  {
+   "term": "League",
+   "meaning": "A fresh economy that starts every few months with new content. Everyone starts from zero.",
+   "topic": "leagues"
+  },
+  {
+   "term": "League start",
+   "meaning": "The first days of a league. Prices move fast and cheap builds do best.",
+   "topic": "leagues"
+  },
+  {
+   "term": "League starter",
+   "meaning": "A build that works with cheap gear, for the first days of a league.",
+   "topic": "builds"
+  },
+  {
+   "term": "Leech",
+   "meaning": "Gets life or mana back from the damage you deal.",
+   "topic": "defence"
+  },
+  {
+   "term": "Life",
+   "meaning": "Your health. At zero you die.",
+   "topic": "defence",
+   "plain": true
+  },
+  {
+   "term": "Link",
+   "meaning": "Sockets joined by a line. Supports only work on skills in linked sockets.",
+   "also": [
+    "links",
+    "linked sockets"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Loot filter",
+   "meaning": "A file that decides which drops show and how they look.",
+   "also": [
+    "filter",
+    "filters"
+   ],
+   "topic": "filters"
+  },
+  {
+   "term": "Magic item",
+   "meaning": "Blue item with up to one prefix and one suffix.",
+   "also": [
+    "magic items"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Mana",
+   "meaning": "What most skills cost to use.",
+   "topic": "defence",
+   "plain": true
+  },
+  {
+   "term": "Map",
+   "meaning": "An item that opens an endgame area in the map device. Tier 1 to 16 (and 17).",
+   "also": [
+    "maps"
+   ],
+   "topic": "endgame",
+   "plain": true
+  },
+  {
+   "term": "Map device",
+   "meaning": "Where you put a map or waystone to open it.",
+   "topic": "endgame"
+  },
+  {
+   "term": "Map tier",
+   "meaning": "How hard a map is. Higher tiers drop better loot.",
+   "also": [
+    "tier 16",
+    "T16"
+   ],
+   "topic": "endgame"
+  },
+  {
+   "term": "Max hit",
+   "meaning": "The biggest single hit of each damage type you can survive. Path of Building shows it.",
+   "topic": "defence"
+  },
+  {
+   "term": "Meta",
+   "meaning": "What most players are doing right now because it works best.",
+   "topic": "builds",
+   "plain": true
+  },
+  {
+   "term": "Minion",
+   "meaning": "A creature that fights for you, like a skeleton or zombie.",
+   "topic": "skills"
+  },
+  {
+   "term": "Mirror of Kalandra",
+   "meaning": "Makes a copy of an item. The rarest currency in the game.",
+   "also": [
+    "Mirrors of Kalandra"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Mirrored",
+   "meaning": "A copy made with a Mirror of Kalandra. It can't be changed.",
+   "topic": "items"
+  },
+  {
+   "term": "Mod tier",
+   "meaning": "How strong a roll of a modifier is. Tier 1 is the best.",
+   "also": [
+    "tier",
+    "tiers"
+   ],
+   "topic": "items",
+   "plain": true
+  },
+  {
+   "term": "Modifier",
+   "meaning": "One line of bonus on an item, like \"+40 to maximum Life\".",
+   "also": [
+    "modifiers",
+    "mod",
+    "mods"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Normal item",
+   "meaning": "White item with no modifiers.",
+   "also": [
+    "normal items"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Notable",
+   "meaning": "A larger passive node with a name and a strong bonus.",
+   "topic": "tree"
+  },
+  {
+   "term": "Orb of Alchemy",
+   "meaning": "Turns a normal item into a rare item.",
+   "also": [
+    "Alchemy"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Orb of Annulment",
+   "meaning": "Takes one random modifier off an item.",
+   "also": [
+    "Annulment",
+    "Annul"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Orb of Augmentation",
+   "meaning": "Adds a modifier to a magic item that has only one.",
+   "also": [
+    "Augmentation"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Orb of Chance",
+   "meaning": "Turns a normal item into a random rarity, sometimes unique.",
+   "topic": "currency"
+  },
+  {
+   "term": "Orb of Fusing",
+   "meaning": "Rerolls the links between an item's sockets.",
+   "also": [
+    "Fusing",
+    "fusings"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Orb of Regret",
+   "meaning": "Refunds one passive point so you can spend it somewhere else.",
+   "topic": "tree"
+  },
+  {
+   "term": "Orb of Scouring",
+   "meaning": "Takes all modifiers off an item, leaving it normal.",
+   "also": [
+    "Scouring"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Orb of Transmutation",
+   "meaning": "Turns a normal item into a magic item.",
+   "also": [
+    "Transmutation"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Pantheon",
+   "meaning": "God powers you unlock in the campaign and swap in town. Each gives a defensive bonus.",
+   "topic": "defence"
+  },
+  {
+   "term": "Passive point",
+   "meaning": "One point to spend on the passive tree. Levels and some quests give them.",
+   "also": [
+    "passive points",
+    "passive skill point",
+    "passive skill points"
+   ],
+   "topic": "tree"
+  },
+  {
+   "term": "Passive tree",
+   "meaning": "The big web of bonuses. You get points from levels and quests and spend them on it.",
+   "also": [
+    "passive skill tree",
+    "skill tree"
+   ],
+   "topic": "tree"
+  },
+  {
+   "term": "Path of Building",
+   "meaning": "Free program to plan and test a build. Orbhoarder ships it (Build tab).",
+   "also": [
+    "PoB"
+   ],
+   "topic": "builds"
+  },
+  {
+   "term": "Physical damage",
+   "meaning": "Damage that armour lowers. Bleeding comes from it.",
+   "also": [
+    "phys"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Pinnacle boss",
+   "meaning": "The hardest endgame bosses, with the best rewards.",
+   "also": [
+    "pinnacle bosses"
+   ],
+   "topic": "endgame"
+  },
+  {
+   "term": "Poison",
+   "meaning": "Chaos damage over time that stacks.",
+   "also": [
+    "poisoned"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Portal Scroll",
+   "meaning": "Opens a portal to town and back to where you were. Cheap: always carry a stack.",
+   "also": [
+    "Portal Scrolls"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Power charge",
+   "meaning": "A short-lived buff orb: more critical strike chance.",
+   "also": [
+    "Power charges"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Prefix",
+   "meaning": "One kind of modifier slot. Life, energy shield and flat damage are prefixes.",
+   "also": [
+    "prefixes"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Price check",
+   "meaning": "Looking up what an item sells for. Orbhoarder does it from the item text.",
+   "also": [
+    "price checks"
+   ],
+   "topic": "trading"
+  },
+  {
+   "term": "Quality",
+   "meaning": "Up to 20% (more in special cases) that boosts an item's defences, damage or a gem.",
+   "topic": "items",
+   "plain": true
+  },
+  {
+   "term": "Rare item",
+   "meaning": "Yellow item with up to three prefixes and three suffixes. Most good gear is rare.",
+   "also": [
+    "rare items",
+    "rares"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Rarity",
+   "meaning": "How many modifiers an item can have: normal (white), magic (blue), rare (yellow) or unique (orange).",
+   "topic": "items"
+  },
+  {
+   "term": "Regal Orb",
+   "meaning": "Turns a magic item into a rare item and adds one modifier.",
+   "also": [
+    "Regal"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Regeneration",
+   "meaning": "Life or mana that comes back by itself every second.",
+   "also": [
+    "regen"
+   ],
+   "topic": "defence"
+  },
+  {
+   "term": "Requirements",
+   "meaning": "Level, Strength, Dexterity or Intelligence you need to use an item or gem.",
+   "topic": "items",
+   "plain": true
+  },
+  {
+   "term": "Resistance cap",
+   "meaning": "The most a resistance can be, normally 75%. Getting there is called capping.",
+   "also": [
+    "res cap",
+    "capped resistances",
+    "capped"
+   ],
+   "topic": "defence"
+  },
+  {
+   "term": "Resistance penalty",
+   "meaning": "Your resistances drop as you finish parts of the campaign. Gear has to make up for it. −30% after Act 5 and again after Act 10 (−60% in all).",
+   "topic": "defence"
+  },
+  {
+   "term": "Resistances",
+   "meaning": "Lower fire, cold, lightning and chaos damage taken. The usual cap is 75%.",
+   "also": [
+    "resistance",
+    "resists",
+    "res"
+   ],
+   "topic": "defence"
+  },
+  {
+   "term": "Respec",
+   "meaning": "Changing passive points you already spent. Each Orb of Regret refunds one point; quests give some free.",
+   "topic": "tree"
+  },
+  {
+   "term": "Ritual",
+   "meaning": "League content: altars that summon monsters; tribute buys rewards afterwards.",
+   "topic": "endgame"
+  },
+  {
+   "term": "Scarab",
+   "meaning": "Put in the map device with a map to add content to it.",
+   "also": [
+    "scarabs"
+   ],
+   "topic": "endgame"
+  },
+  {
+   "term": "Scroll of Wisdom",
+   "meaning": "Shows the modifiers of an unidentified item.",
+   "also": [
+    "Scrolls of Wisdom",
+    "wisdom scroll"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Shock",
+   "meaning": "Lightning ailment: the enemy takes more damage for a short time.",
+   "also": [
+    "shocked"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Six-link",
+   "meaning": "Body armour or a two-handed weapon with six linked sockets: a skill with five supports.",
+   "also": [
+    "6-link",
+    "6L"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Skill gem",
+   "meaning": "A gem that gives you a skill. It levels up as you gain XP.",
+   "also": [
+    "skill gems"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Socket",
+   "meaning": "A slot for a gem (PoE1) or a rune or soul core (PoE2). Gems go in sockets on your gear; the colour must match the gem.",
+   "topic": "items"
+  },
+  {
+   "term": "Solo Self-Found",
+   "meaning": "A league mode with no trading and no parties: you use only what you find.",
+   "also": [
+    "SSF"
+   ],
+   "topic": "leagues"
+  },
+  {
+   "term": "Spell suppression",
+   "meaning": "Chance to take less damage from spells and shorten their bad effects.",
+   "topic": "defence"
+  },
+  {
+   "term": "Standard",
+   "meaning": "The permanent league. League characters and items move there when a league ends.",
+   "topic": "leagues"
+  },
+  {
+   "term": "Stun",
+   "meaning": "Interrupts what a character is doing for a moment.",
+   "also": [
+    "stunned"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Suffix",
+   "meaning": "The other kind of modifier slot. Resistances and attack speed are suffixes.",
+   "also": [
+    "suffixes"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Support gem",
+   "meaning": "A gem that changes or boosts the skill it supports.",
+   "also": [
+    "support gems",
+    "supports"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Totem",
+   "meaning": "A stationary object that uses a skill for you.",
+   "topic": "skills"
+  },
+  {
+   "term": "Town",
+   "meaning": "The safe hub of each act, with vendors, your stash and a waypoint.",
+   "topic": "campaign",
+   "plain": true
+  },
+  {
+   "term": "Trade site",
+   "meaning": "GGG's official site to search for items other players sell.",
+   "topic": "trading"
+  },
+  {
+   "term": "Unidentified",
+   "meaning": "An item whose modifiers are hidden until you use a Scroll of Wisdom on it.",
+   "also": [
+    "unid",
+    "unidentified items"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Unique",
+   "meaning": "Orange item with fixed, often build-changing modifiers.",
+   "also": [
+    "unique item",
+    "unique items",
+    "uniques"
+   ],
+   "topic": "items"
+  },
+  {
+   "term": "Vaal Orb",
+   "meaning": "Corrupts an item with an unpredictable result. Afterwards most currency can't change it.",
+   "also": [
+    "Vaal Orbs"
+   ],
+   "topic": "currency"
+  },
+  {
+   "term": "Vaal skill",
+   "meaning": "A strong version of a skill that needs souls from kills before you can use it.",
+   "also": [
+    "Vaal skills"
+   ],
+   "topic": "skills"
+  },
+  {
+   "term": "Waypoint",
+   "meaning": "A teleport point. Touch it once and you can travel back to it from any other waypoint.",
+   "topic": "campaign"
+  },
+  {
+   "term": "Whisper",
+   "meaning": "A private chat message. Trades start with a whisper the trade site copies for you.",
+   "also": [
+    "whispers"
+   ],
+   "topic": "trading"
+  },
+  {
+   "term": "XP",
+   "meaning": "Experience. Fill the bar to level up. Dying in the endgame loses some.",
+   "also": [
+    "experience"
+   ],
+   "topic": "campaign"
+  },
+  {
+   "term": "Zone",
+   "meaning": "One area of the game. Each zone has an area level that sets how strong monsters are.",
+   "topic": "campaign",
+   "plain": true
+  }
+ ],
+ "lessons": [
+  {
+   "id": "classes",
+   "title": "Classes and ascendancy",
+   "sum": "Pick a class to start; later you choose a specialisation.",
+   "parts": [
+    {
+     "p": "There are seven classes. Each starts at a different spot on the shared passive tree: Marauder (strength), Ranger (dexterity), Witch (intelligence), and the mixes Duelist, Templar and Shadow, plus Scion in the middle. Any class can use any skill; the class only sets where you start on the tree."
+    },
+    {
+     "h": "Ascendancy",
+     "p": "In act 3 you can run the Labyrinth for the first time. Finishing it lets you pick one of your class's ascendancies, a specialisation with its own small tree. Each later Labyrinth (Cruel, Merciless, Eternal) gives two more ascendancy points."
+    },
+    {
+     "h": "What to pick",
+     "p": "For your first character, pick a build guide first and take the class it uses. A league starter guide tells you the class, the ascendancy and the order to take things in."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Get a build",
+     "go": "build/get"
+    }
+   ],
+   "wiki": "Character class"
+  },
+  {
+   "id": "skills",
+   "title": "Skills and support gems",
+   "sum": "Your skills come from gems, and support gems make them better.",
+   "parts": [
+    {
+     "p": "Skill gems give you skills. Put one in a socket on your gear and the skill shows up on your skill bar. Gems gain levels from your XP; level them up in the gem panel when they glow."
+    },
+    {
+     "h": "Sockets and links",
+     "p": "Sockets have colours: red (strength gems), green (dexterity) and blue (intelligence). Support gems only boost skills in sockets joined by links. A body armour with six linked sockets (a six-link) can hold your main skill and five supports."
+    },
+    {
+     "h": "Getting gems",
+     "p": "Quests give gems as rewards and town vendors sell more after each quest. The Levelling guide shows which gem to take for your build at each quest."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Levelling guide",
+     "go": "levelling/guide"
+    },
+    {
+     "label": "Your gems",
+     "go": "build/build"
+    }
+   ],
+   "wiki": "Skill gem"
+  },
+  {
+   "id": "tree",
+   "title": "The passive tree",
+   "sum": "Spend points from levels and quests on a big web of bonuses.",
+   "parts": [
+    {
+     "p": "Each level gives one passive point and some quests give more. Spend them on the passive tree, next to nodes you already have. Small nodes give a little each; notables (bigger, with names) give a lot; keystones change how your character works."
+    },
+    {
+     "h": "Plan it",
+     "p": "Don't spend points at random. A build guide or Path of Building shows the path to take. Orbhoarder ships Path of Building and shows your next points in the Levelling tab."
+    },
+    {
+     "h": "Changing your mind",
+     "p": "You can take points back (a respec), so a mistake early on is cheap to fix."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Next passives",
+     "go": "levelling/guide"
+    },
+    {
+     "label": "Passive tree",
+     "go": "build/build"
+    }
+   ],
+   "wiki": "Passive skill"
+  },
+  {
+   "id": "defence",
+   "title": "Defences and resistances",
+   "sum": "Most deaths come from low resistances or too little life.",
+   "parts": [
+    {
+     "p": "Life is your health; energy shield is a bar on top of it that soaks hits first. Armour lowers physical hits, evasion lets you avoid attacks, and block stops some hits completely. Most builds pick one or two of these, not all."
+    },
+    {
+     "h": "Resistances",
+     "p": "Fire, cold and lightning resistance lower that kind of damage. The cap is 75%, and you should be there by the end of the campaign. The campaign lowers your resistances as you go, so gear has to make up for it. Chaos resistance matters later."
+    },
+    {
+     "h": "Check yourself",
+     "p": "If you keep dying, check resistances first, then life. Path of Building shows your biggest hit you can survive."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Build progress",
+     "go": "build/progress"
+    }
+   ],
+   "wiki": "Resistance"
+  },
+  {
+   "id": "items",
+   "title": "Items: rarity, modifiers, item level",
+   "sum": "What the colours mean and which lines on an item matter.",
+   "parts": [
+    {
+     "p": "Item names are coloured by rarity: white (normal, no modifiers), blue (magic, up to two), yellow (rare, up to six) and orange (unique, fixed modifiers). Most good gear is rare."
+    },
+    {
+     "h": "Modifiers",
+     "p": "Each line is a modifier. Prefixes are things like life and flat damage; suffixes are things like resistances and attack speed. A rare item can have three of each. The line above the divider is the implicit, which comes with the base type."
+    },
+    {
+     "h": "Item level",
+     "p": "Item level is where the item dropped. Higher item levels can roll stronger modifiers. The level you need to wear it is a different number."
+    },
+    {
+     "h": "Checking items",
+     "p": "Hover an item and press Orbhoarder's Check key (Ctrl+D) to see its price, the tier of each modifier and how it compares to your gear."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Price check settings",
+     "go": "settings/price"
+    }
+   ],
+   "wiki": "Rarity"
+  },
+  {
+   "id": "currency",
+   "title": "Currency",
+   "sum": "Orbs change items, and players use them as money.",
+   "parts": [
+    {
+     "p": "There are no gold coins for trading: orbs are the money. Each orb also does something to an item. Transmutation makes a normal item magic, Alchemy makes it rare, Chaos rerolls a rare, Exalted adds a modifier, Divine rerolls the numbers."
+    },
+    {
+     "h": "What it is worth",
+     "p": "Chaos Orbs are small change and Divine Orbs are big money; most prices are in one or the other. Prices move during a league. Orbhoarder follows them for you."
+    },
+    {
+     "h": "Don't waste them",
+     "p": "Early on, keep your Chaos and Divine Orbs for buying gear rather than crafting."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Watched prices",
+     "go": "market/watched"
+    },
+    {
+     "label": "Currency counter",
+     "go": "market/counter"
+    }
+   ],
+   "wiki": "Currency"
+  },
+  {
+   "id": "flasks",
+   "title": "Flasks",
+   "sum": "Potions that refill as you kill.",
+   "parts": [
+    {
+     "p": "You have five flask slots. Life flasks heal, mana flasks give mana back, and utility flasks give a short buff such as more armour or quicker movement. Flasks refill as you kill monsters."
+    },
+    {
+     "h": "Fix bad effects",
+     "p": "Flask modifiers can remove bleeding, freeze or ignite when you drink. Getting one of each on your flasks saves a lot of deaths."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Levelling guide",
+     "go": "levelling/guide"
+    }
+   ],
+   "wiki": "Flask"
+  },
+  {
+   "id": "campaign",
+   "title": "The campaign",
+   "sum": "The story acts come first, then the endgame.",
+   "parts": [
+    {
+     "p": "The campaign is a series of acts. Each has a town, zones to fight through and a boss at the end. Follow the quest markers; waypoints let you travel back to any zone you have visited."
+    },
+    {
+     "h": "Don't rush blind",
+     "p": "Some quests give passive points or skill gems; skipping them makes your character weaker. The Levelling guide moves on by itself as you enter zones and shows what each zone has."
+    },
+    {
+     "h": "Pace",
+     "p": "Your level should stay close to the area level of the zone. If enemies feel too strong, check your gear and resistances before you push on."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Levelling guide",
+     "go": "levelling/guide"
+    },
+    {
+     "label": "Trials",
+     "go": "levelling/trials"
+    }
+   ],
+   "wiki": "Act"
+  },
+  {
+   "id": "endgame",
+   "title": "The endgame",
+   "sum": "After the campaign, you run maps on the Atlas.",
+   "parts": [
+    {
+     "p": "After act 10 you reach the Atlas. Maps are items: put one in the map device to open its area. Finishing maps unlocks higher tiers, and higher tiers drop better loot."
+    },
+    {
+     "h": "The Atlas tree",
+     "p": "The Atlas has its own passive tree that changes your maps and what drops in them. Most players pick a few kinds of content and spend points on them."
+    },
+    {
+     "h": "Going further",
+     "p": "Scarabs and map modifiers make maps harder and more rewarding (juicing). Pinnacle bosses are the hardest fights."
+    }
+   ],
+   "helps": [
+    {
+     "label": "This session",
+     "go": "mapping/session"
+    },
+    {
+     "label": "Strategy advisor",
+     "go": "mapping/advisor"
+    }
+   ],
+   "wiki": "Atlas"
+  },
+  {
+   "id": "trading",
+   "title": "Trading safely",
+   "sum": "Buy and sell with other players without getting scammed.",
+   "parts": [
+    {
+     "p": "Search GGG's trade site for an item, then copy the whisper and send it in game. The seller invites you to their hideout, and you trade in the trade window. The Currency Exchange swaps currency without whispers."
+    },
+    {
+     "h": "Stay safe",
+     "p": "Only trade in the game's trade window, never anywhere else. Check the item and the price in the window before you accept: scammers swap items or currency at the last second. Real trades never ask for your account or a payment outside the game."
+    },
+    {
+     "h": "Prices",
+     "p": "Price check before you sell: Orbhoarder shows what similar items are listed for. Very low prices on the trade site are often fake listings."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Whispers and ledger",
+     "go": "trade/whispers"
+    },
+    {
+     "label": "Trade site",
+     "go": "trade/site"
+    }
+   ],
+   "wiki": "Trade"
+  },
+  {
+   "id": "leagues",
+   "title": "Leagues and Standard",
+   "sum": "Leagues are fresh starts; Standard is forever.",
+   "parts": [
+    {
+     "p": "A league starts every few months with new content. Everyone starts from level 1 with nothing, so the economy is fresh. When the league ends, your characters and items move to Standard, the permanent league."
+    },
+    {
+     "h": "Modes",
+     "p": "Hardcore: if you die, the character moves to Standard. Solo Self-Found: no trading, you use only what you find. Most new players start in the normal trade league."
+    },
+    {
+     "h": "League start",
+     "p": "The first days of a league move fast. Pick a league starter build: one that works with cheap gear."
+    }
+   ],
+   "helps": [
+    {
+     "label": "This league",
+     "go": "league/this"
+    },
+    {
+     "label": "Pick the league",
+     "go": "settings/general"
+    }
+   ],
+   "wiki": "League"
+  },
+  {
+   "id": "filters",
+   "title": "Loot filters",
+   "sum": "Hide the junk and make good drops stand out.",
+   "parts": [
+    {
+     "p": "Lots of items drop, and most are worthless. A loot filter is a file that decides which drops show and how they look. Almost every player uses one."
+    },
+    {
+     "h": "Getting one",
+     "p": "NeverSink's filters are the most used; FilterBlade lets you pick a strictness and change colours. Start soft while levelling and go stricter in the endgame."
+    },
+    {
+     "h": "In Orbhoarder",
+     "p": "Settings → Loot filter can set one up and keep it current, and the price check can add an item to your filter."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Loot filter",
+     "go": "settings/filter"
+    }
+   ],
+   "wiki": "Item filter"
+  }
+ ]
+}

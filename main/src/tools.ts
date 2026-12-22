@@ -111,6 +111,26 @@ export async function saveBackup (text: string): Promise<{ ok: boolean, path?: s
   }
 }
 
+// Deathloom fork (22 Dec ideas, #9): Settings → Backup and troubleshooting → Export to CSV.
+// The window builds the text (csv-export.ts); main only asks where to save it.
+const MAX_CSV_BYTES = 10 * 1024 * 1024
+export async function saveCsv (text: string, name: string): Promise<{ ok: boolean, path?: string, error?: string }> {
+  const safe = /^Orbhoarder-[a-z0-9-]{1,60}\.csv$/.test(name) ? name : 'Orbhoarder-export.csv'
+  if (Buffer.byteLength(text, 'utf8') > MAX_CSV_BYTES) return { ok: false, error: 'That export is too large.' }
+  const res = await dialog.showSaveDialog({
+    title: 'Save as CSV',
+    defaultPath: path.join(app.getPath('documents'), safe),
+    filters: [{ name: 'CSV file', extensions: ['csv'] }]
+  })
+  if (res.canceled || !res.filePath) return { ok: false }
+  try {
+    await fs.promises.writeFile(res.filePath, text, 'utf8')
+    return { ok: true, path: res.filePath }
+  } catch (e) {
+    return { ok: false, error: (e as Error).message }
+  }
+}
+
 export async function openBackup (): Promise<{ ok: boolean, text?: string, error?: string }> {
   const res = await dialog.showOpenDialog({
     title: 'Restore Orbhoarder settings',

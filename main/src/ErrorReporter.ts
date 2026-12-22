@@ -65,7 +65,7 @@ export function issueUrl (kind: UserReportKind, title: string, text: string): st
     '',
     text.trim() || (kind === 'bug' ? '**What happened?**\n\n\n**What did you expect?**\n' : '**What would you like Orbhoarder to do?**\n'),
     '',
-    kind === 'bug' ? '_Logs: Settings → Backup and troubleshooting → Save diagnostics, then attach the .zip here (or a screenshot)._' : ''
+    kind === 'bug' ? '_Logs: Settings → Troubleshooting → Save diagnostics, then attach the .zip here (or a screenshot)._' : ''
   ].join('\n')
   return 'https://github.com/Deathloom/awakened-poe-trade/issues/new?labels=' + (kind === 'bug' ? 'bug' : 'enhancement') +
     '&title=' + encodeURIComponent(title.trim() ? `[${kind}] ${title.trim()}` : '') +

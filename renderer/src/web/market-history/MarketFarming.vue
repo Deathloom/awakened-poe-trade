@@ -33,6 +33,10 @@
           <input :value="setup.extra || ''" type="number" min="0" step="any" class="w-12 bg-gray-900 rounded px-1 text-right" placeholder="0" @change="setExtra(($event.target as HTMLInputElement).valueAsNumber)">{{ unit.short }}</label>
         <span class="ml-auto font-mono text-yellow-300" :title="setupNow.missing.length ? `Not priced: ${setupNow.missing.join(', ')}` : 'Cost per map at today\'s poe.ninja prices'">= {{ money(setupNow.chaos) }}</span>
       </div>
+      <!-- 22 Dec ideas #14: the set got dearer (or cheaper) since you set it up -->
+      <div v-if="drift" class="text-xs mt-0.5" :class="drift.up ? 'text-yellow-400' : 'text-green-400'">
+        This set costs {{ drift.pct }}% {{ drift.up ? 'more' : 'less' }} per map than when you last changed it ({{ money(setup.chaos) }} then, {{ money(setupNow.chaos) }} now at poe.ninja prices).
+      </div>
       <!-- Deathloom fork (backlog #25): start from another strategy's set, and break-even -->
       <div v-if="!setup.items.length && !setup.extra && presets.length" class="flex items-center gap-1 mt-0.5">
         <span class="text-gray-400">Start from a saved set:</span>
@@ -57,6 +61,16 @@
     <div class="flex-1 min-h-0 overflow-y-auto px-2">
       <!-- Deathloom fork (Q19): weekly report card + profit-drop nudge -->
       <farm-nudge class="py-1" :runs="allRuns" :strategy="strategy" />
+      <!-- 22 Dec ideas #10: profit per hour by what you put into each map -->
+      <div v-if="juice.length" class="my-1 p-1.5 rounded border border-gray-700 bg-gray-900">
+        <div class="text-gray-300" title="Your runs split by cost per map into groups of about the same size (this list's filter applies)">Spending per map vs profit</div>
+        <div v-for="j of juice" :key="j.from" class="flex items-baseline gap-2" :class="j === bestJuice ? 'text-yellow-300' : 'text-gray-400'">
+          <span class="w-32">{{ j.from === j.to ? money(j.from) : `${money(j.from)} to ${money(j.to)}` }}/map</span>
+          <span class="text-gray-500">{{ j.maps }} maps</span>
+          <span class="ml-auto font-mono" :class="j.perHour < 0 ? 'text-red-400' : ''">{{ money(j.perHour) }}/h</span>
+        </div>
+        <div v-if="bestJuice" class="text-gray-500 text-xs">Best per hour so far: {{ bestJuice.from === bestJuice.to ? money(bestJuice.from) : `${money(bestJuice.from)} to ${money(bestJuice.to)}` }} per map.</div>
+      </div>
       <div v-if="week" class="my-1 p-1.5 rounded border border-gray-700 bg-gray-900 space-y-0.5">
         <div class="flex items-baseline gap-2">
           <span class="text-gray-300">Last 7 days</span>
@@ -111,8 +125,8 @@ import { useMarket } from './use-market'
 import FarmNudge from './FarmNudge.vue'
 import {
   weeklyReport, FARM_RUNS_KEY, FARM_STRATEGY_KEY, FARM_SETUPS_KEY, farmingStats, loadFarmRuns, loadStrategy, mergeRuns, runsFromSession, saveStrategy,
-  loadSetups, saveSetups, setupCost, MAX_SETUP_ITEMS, type StrategySetup,
-  breakEven, otherSets, BREAK_EVEN_FEW
+  loadSetups, saveSetups, setupCost, setupDrift, MAX_SETUP_ITEMS, type StrategySetup,
+  breakEven, otherSets, BREAK_EVEN_FEW, juiceCurve, type JuiceStep
 } from './market-tools'
 import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '../companion/play-session'
 import { AppConfig } from '@/web/Config'
@@ -140,6 +154,7 @@ const setups = shallowRef<Record<string, StrategySetup>>(loadSetups())
 const EMPTY: StrategySetup = { items: [], extra: 0, chaos: 0, at: 0 }
 const setup = computed(() => setups.value[strategy.value.trim()] ?? EMPTY)
 const setupNow = computed(() => setupCost(setup.value, itemPrice))
+const drift = computed(() => setupDrift(setup.value.chaos, setupNow.value.chaos, setupNow.value.missing.length))
 // exchange items poe.ninja prices (currency, scarabs, fragments…), for the picker
 const itemNames = computed(() => [...new Set(all.value.filter(i => i.ns === 'ITEM' && !i.variant).map(i => i.name))].sort())
 function putSetup (next: Omit<StrategySetup, 'chaos' | 'at'>) {
@@ -219,6 +234,9 @@ const runs = computed(() => {
 // recomputed with the 30 s reload (session changes), so "now" moves along
 const week = computed(() => weeklyReport(allRuns.value, Date.now()))
 const stats = computed(() => farmingStats(runs.value, by.value))
+// 22 Dec ideas #10
+const juice = computed(() => juiceCurve(runs.value))
+const bestJuice = computed(() => juice.value.reduce<JuiceStep | null>((b, j) => !b || j.perHour > b.perHour ? j : b, null))
 const few = computed(() => stats.value.some(s => s.maps < 10))
 const known = computed(() => [...new Set(archived.value.map(r => r.strategy).filter(s => s && s !== 'No strategy set'))].sort())
 </script>

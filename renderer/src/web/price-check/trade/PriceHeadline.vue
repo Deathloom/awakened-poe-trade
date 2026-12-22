@@ -9,20 +9,63 @@
       </div>
     </template>
     <div v-else class="text-gray-500">{{ waiting ? 'Working out the price…' : (emptyText ?? 'No sellers to price it from yet.') }}</div>
+    <!-- 22 Dec ideas #3: what this line said the last time you checked the same item -->
+    <div v-if="before" class="ml-auto text-xs text-gray-500 text-right leading-tight shrink-0" title="What this price line said the last time you checked this same item (kept on this PC)">
+      <div>Last time ({{ before.when }})</div>
+      <div class="text-gray-400">{{ before.text }}</div>
+    </div>
+  </div>
+  <!-- 22 Dec ideas #2: three prices to list your own item at, each copies its ~price note -->
+  <div v-if="ladder && ladder.length" class="-mt-1 mb-2 mx-2 px-2 flex flex-wrap items-center gap-1 text-xs">
+    <span class="text-gray-500">Selling one? List at</span>
+    <button v-for="st of ladder" :key="st.label" class="px-1.5 rounded border border-gray-700 bg-gray-900 hover:border-gray-500 text-gray-300"
+      :title="`${st.label}: ${st.hint}. Click to copy “${st.note}” for the item's note.`" @click="copyNote(st.note)">
+      {{ st.label }} <span class="text-gray-100">{{ st.text }}</span></button>
+    <span v-if="copied" class="text-green-400" role="status">Copied {{ copied }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { currencyIcon } from '@/web/ui/icons'
-import type { Headline } from './price-headline'
+import type { Headline, LadderStep } from './price-headline'
+import { Host } from '@/web/background/IPC'
+import { loadMemos, earlier, saveMemo, ago } from './last-checked'
 
 const props = defineProps<{
   headline: Headline | null
   game: 1 | 2
   waiting?: boolean
   emptyText?: string
+  // 22 Dec ideas #3: which item this is (itemMemoKey); none = nothing remembered
+  memoKey?: string | null
+  // 22 Dec ideas #2: sell prices (listings only, not bulk)
+  ladder?: LadderStep[]
 }>()
+
+const copied = ref('')
+let copiedTimer: ReturnType<typeof setTimeout> | null = null
+function copyNote (note: string) {
+  Host.sendEvent({ name: 'CLIENT->MAIN::write-clipboard', payload: { text: note } })
+  copied.value = note
+  if (copiedTimer) clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => { copied.value = '' }, 1500)
+}
+
+// The earlier check is read once per item, before this check's line is saved over it.
+const before = ref<{ text: string, when: string } | null>(null)
+let saved = ''
+watch(() => props.memoKey, (key) => {
+  saved = ''
+  const now = Date.now()
+  const m = key ? earlier(loadMemos(), key, now) : null
+  before.value = m ? { text: m.text, when: ago(m.at, now) } : null
+}, { immediate: true })
+watch(() => [props.memoKey, props.headline?.text] as const, ([key, text]) => {
+  if (!key || !text || saved === key) return
+  saved = key
+  saveMemo(key, text)
+}, { immediate: true })
 
 const icon = computed(() => {
   const c = props.headline?.currency

@@ -361,6 +361,10 @@
   --fa: "\f103";
   --fa--fa: "\f103\f103"; }
 
+.fa-file-csv {
+  --fa: "\f6dd";
+  --fa--fa: "\f6dd\f6dd"; }
+
 .fa-caret-right {
   --fa: "\f0da";
   --fa--fa: "\f0da\f0da"; }
@@ -404,6 +408,10 @@
 .fa-check-square {
   --fa: "\f14a";
   --fa--fa: "\f14a\f14a"; }
+
+.fa-ghost {
+  --fa: "\f6e2";
+  --fa--fa: "\f6e2\f6e2"; }
 
 .fa-list {
   --fa: "\f03a";
@@ -497,6 +505,10 @@
   --fa: "\f70c";
   --fa--fa: "\f70c\f70c"; }
 
+.fa-spell-check {
+  --fa: "\f891";
+  --fa--fa: "\f891\f891"; }
+
 .fa-heartbeat {
   --fa: "\f21e";
   --fa--fa: "\f21e\f21e"; }
@@ -532,6 +544,10 @@
 .fa-gift {
   --fa: "\f06b";
   --fa--fa: "\f06b\f06b"; }
+
+.fa-chart-bar {
+  --fa: "\f080";
+  --fa--fa: "\f080\f080"; }
 
 .fa-window-restore {
   --fa: "\f2d2";
@@ -624,6 +640,10 @@
 .fa-code {
   --fa: "\f121";
   --fa--fa: "\f121\f121"; }
+
+.fa-chart-pie {
+  --fa: "\f200";
+  --fa--fa: "\f200\f200"; }
 
 .fa-chart-line {
   --fa: "\f201";
@@ -836,6 +856,10 @@
 .fa-grip-lines {
   --fa: "\f7a4";
   --fa--fa: "\f7a4\f7a4"; }
+
+.fa-thumbs-down {
+  --fa: "\f165";
+  --fa--fa: "\f165\f165"; }
 
 .fa-ellipsis-h {
   --fa: "\f141";
@@ -1069,6 +1093,10 @@
   --fa: "\f00e";
   --fa--fa: "\f00e\f00e"; }
 
+.fa-thumbs-up {
+  --fa: "\f164";
+  --fa--fa: "\f164\f164"; }
+
 .fa-sticky-note {
   --fa: "\f249";
   --fa--fa: "\f249\f249"; }
@@ -1076,6 +1104,10 @@
 .fa-search-dollar {
   --fa: "\f688";
   --fa--fa: "\f688\f688"; }
+
+.fa-graduation-cap {
+  --fa: "\f19d";
+  --fa--fa: "\f19d\f19d"; }
 
 .fa-level-up-alt {
   --fa: "\f3bf";

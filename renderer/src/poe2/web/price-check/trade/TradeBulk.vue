@@ -1,6 +1,6 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
-    <price-headline :headline="headline" :game="2" :waiting="!result || !ready" />
+    <price-headline :memo-key="memoKey" :headline="headline" :game="2" :waiting="!result || !ready" />
     <!-- @TODO: fix "Matched" text jumping (min-height: 22px) -->
     <div
       class="mb-2 flex pl-2 justify-between items-baseline"
@@ -53,6 +53,8 @@
       </div>
       <trade-links v-if="result" :get-link="makeTradeLink" />
     </div>
+    <!-- 22 Dec idea 6: need N? split across the cheapest sellers -->
+    <bulk-splitter v-if="result && ready" :offers="result[selectedCurr].listedLazy.value" :item="item.info.name" :currency="currencyId" :league="filters.trade.league" />
     <div class="layout-column overflow-y-auto overflow-x-hidden">
       <table class="table-stripped w-full">
         <thead>
@@ -160,6 +162,7 @@
 </template>
 
 <script lang="ts">
+import BulkSplitter from "@/web/price-check/trade/BulkSplitter.vue";
 import {
   defineComponent,
   PropType,
@@ -182,6 +185,7 @@ import TradeLinks from "./TradeLinks.vue";
 import { Host } from "@/web/background/IPC";
 import { useBulkApi } from "./bulk-api";
 import PriceHeadline from "@/web/price-check/trade/PriceHeadline.vue";
+import { itemMemoKey } from "@/web/price-check/trade/last-checked"
 import { bulkHeadline, currencyWord } from "@/web/price-check/trade/price-headline";
 
 type Curr = "xchgExalted" | "xchgChaos" | "xchgStable";
@@ -194,7 +198,7 @@ const CURR_ID: Record<Curr, string> = {
 const slowdown = artificialSlowdown(900);
 
 export default defineComponent({
-  components: { OnlineFilter, TradeLinks, UiErrorBox, PriceHeadline },
+  components: { BulkSplitter, OnlineFilter, TradeLinks, UiErrorBox, PriceHeadline },
   props: {
     filters: {
       type: Object as PropType<ItemFilters>,
@@ -275,6 +279,9 @@ export default defineComponent({
 
     // Deathloom fork (17 Dec 2026): plain price line and clear labels
     const currWord = computed(() => currencyWord(CURR_ID[selectedCurr.value]));
+    const currencyId = computed(() => CURR_ID[selectedCurr.value]);
+    // 22 Dec ideas #3: last time you checked this item
+    const memoKey = computed(() => itemMemoKey(props.item))
     const headline = computed(() =>
       result.value && slowdown.isReady.value
         ? bulkHeadline(
@@ -303,8 +310,10 @@ export default defineComponent({
       result,
       selectedResults,
       selectedCurr,
+      currencyId,
       currWord,
       headline,
+      memoKey,
       ready: computed(() => slowdown.isReady.value),
       sellerCount,
       sellerTitle,

@@ -3,7 +3,7 @@
        the Lab (poelab.com) that used to be its own tab: you do the lab while
        levelling. The Lab page stays alive once opened; the guide only runs while
        its sub-tab is shown. -->
-  <SubTabView view="levelling" :tabs="TABS" :active="active">
+  <SubTabView view="levelling" :tabs="TABS" :active="active" :split="false">
     <!-- backlog #11: level-up card over the game -->
     <template #bar>
       <label class="ml-auto flex items-center gap-x-1 text-xs text-gray-500 cursor-pointer" data-tour="level-ping"
@@ -14,8 +14,11 @@
     </template>
     <template #default="{ sub: s }">
       <LevellingBody v-if="active && s === 'guide'" />
-      <!-- the Lab is PoE1 only: never loaded while PoE2 is played -->
-      <div v-if="labOpened && !poe2" v-show="s === 'lab'" class="h-full min-h-0"><LabSiteBody /></div>
+      <!-- layout review 22 Dec 2026 (step 3): Trials. PoE1: the Lab page (never loaded while
+           PoE2 is played); PoE2: the ascendancy trials sheet. Recipes (PoE1) was Reference. -->
+      <div v-if="labOpened && !poe2" v-show="s === 'trials'" class="h-full min-h-0"><LabSiteBody /></div>
+      <CheatSheetsBody v-if="poe2 && s === 'trials'" key="trials" only="trials" />
+      <CheatSheetsBody v-if="s === 'recipes'" key="recipes" only="recipes" />
     </template>
   </SubTabView>
 </template>
@@ -27,7 +30,7 @@ import LabSiteBody from './LabSiteBody.vue'
 import { shownSub } from './view-route'
 import { isPoe2 } from './panels'
 import { LEVELLING_TABS } from './tabs'
-import { LazyLevellingBody as LevellingBody } from '../ui/LazyBodies'
+import { LazyLevellingBody as LevellingBody, LazyCheatSheetsBody as CheatSheetsBody } from '../ui/LazyBodies'
 import { levelPingOn, setLevelPingOn } from '../companion/level-ping'
 
 const props = defineProps<{ active: boolean }>()
@@ -35,7 +38,7 @@ const TABS = LEVELLING_TABS
 // UI review 13 Dec 2026: the sub-tab actually shown (a saved Lab is not shown in PoE2),
 // so the Lab page only loads once you really open it, and again after a game switch
 const poe2 = computed(() => isPoe2())
-const labShown = computed(() => props.active && shownSub('levelling') === 'lab')
+const labShown = computed(() => props.active && shownSub('levelling') === 'trials')
 const labOpened = ref(labShown.value)
 watch(labShown, (on) => { if (on) labOpened.value = true })
 const pingOn = ref(levelPingOn())

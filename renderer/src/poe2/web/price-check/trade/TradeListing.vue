@@ -1,6 +1,6 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
-    <price-headline
+    <price-headline :memo-key="memoKey" :ladder="ladder"
       :headline="headline"
       :game="2"
       :waiting="!list || !ready"
@@ -130,6 +130,7 @@
               "
               :repeat-seller="repeatSellers.has(result.accountName)"
               :seller-rows="repeatSellers.get(result.accountName) ?? 0"
+              :quiet-note="quietNote(result.ign)"
               @seller="hoverSeller = $event"
             />
           </template>
@@ -234,7 +235,9 @@ import {
   QualityListing,
 } from "@/web/price-check/trade/listing-quality";
 import PriceHeadline from "@/web/price-check/trade/PriceHeadline.vue";
-import { listingHeadline } from "@/web/price-check/trade/price-headline";
+import { loadSellers, quietSeller, quietTitle } from "@/web/companion/seller-memory";
+import { itemMemoKey } from "@/web/price-check/trade/last-checked"
+import { listingHeadline, sellLadder } from "@/web/price-check/trade/price-headline";
 
 const slowdown = artificialSlowdown(900);
 
@@ -327,10 +330,24 @@ export default defineComponent({
       canValue.value ? priceSpread(listed.value, valueOf, bait.value) : null,
     );
     // Deathloom fork (17 Dec 2026): what it is worth, in one plain line
+    // 22 Dec ideas #5: sellers who didn't answer your whisper (read once per check)
+    const sellers = loadSellers();
+    const quietNote = (char: string | undefined) => {
+      const n = quietSeller(sellers, char, Date.now());
+      return n ? quietTitle(n) : "";
+    };
+    // 22 Dec ideas #3: last time you checked this item
+    const memoKey = computed(() => itemMemoKey(props.item))
     const headline = computed(() =>
       slowdown.isReady.value
         ? listingHeadline(rawSpread.value, xchgRate.value, coreId.value)
         : null,
+    );
+    // 22 Dec ideas #2: prices to list your own item at
+    const ladder = computed(() =>
+      slowdown.isReady.value
+        ? sellLadder(rawSpread.value, xchgRate.value, coreId.value)
+        : [],
     );
     const spread = computed(() => {
       const s = rawSpread.value;
@@ -392,6 +409,9 @@ export default defineComponent({
       bait,
       spread,
       headline,
+      memoKey,
+      ladder,
+      quietNote,
       ready: computed(() => slowdown.isReady.value),
       // Deathloom fork (backlog #28): liquidity chip from the search total and loaded listings
       liquid: computed(() =>

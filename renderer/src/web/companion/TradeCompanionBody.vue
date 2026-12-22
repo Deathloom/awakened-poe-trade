@@ -180,8 +180,8 @@ let lastActiveId: string | null = null
 
 const mode = computed(() => chatMode())
 const modeHelp = computed(() => mode.value === 'send'
-  ? 'Each click sends one command to game chat (Settings → Chat commands → Chat buttons).'
-  : 'Each click copies the command: press Enter in game, Ctrl+V, Enter. To send directly, change Chat buttons in Settings → Chat commands.')
+  ? 'Each click sends one command to game chat (Settings → Chat and search keys → Chat buttons).'
+  : 'Each click copies the command: press Enter in game, Ctrl+V, Enter. To send directly, change Chat buttons in Settings → Chat and search keys.')
 
 const openTrades = computed(() => trades.value.filter(t => !t.done))
 

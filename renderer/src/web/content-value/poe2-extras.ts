@@ -80,7 +80,7 @@ export const CONQUERORS_CONTENT_POE2: ContentDef = {
   farm: [
     'Castle treasuries and Conquerors battles drop them; held castles add item rarity for your faction.',
     'Keep the ones at the top of this list or sell them on the Currency Exchange; use the rest on your own gear.',
-    'More on battles and factions in Reference → League → Conquerors.'
+    'More on battles and factions in League → This league.'
   ],
   sources: [{ label: 'Conquerors of Wraeclast items (poe2db)', url: 'https://poe2db.tw/Conquerors_of_Wraeclast' }],
   updated: '2026-12-17',

@@ -4,7 +4,7 @@
 // fine for a rough "what gets used" view.
 import { ref, watch } from 'vue'
 import type { Game } from '@ipc/game'
-import { USAGE_KEY, USAGE_OFF_KEY, emptyStats, parseStats, recordOpen, type UsageStats } from './usage-stats'
+import { USAGE_KEY, USAGE_OFF_KEY, VOTES_KEY, emptyStats, parseStats, recordOpen, parseVotes, castVote, type UsageStats, type Vote } from './usage-stats'
 import { subTabsFor } from '../desktop/tabs'
 
 function readOff (): boolean {
@@ -68,4 +68,21 @@ export function trackTabUse (view: () => string, sub: (view: string) => string |
     quiet = false
     count(g, v, real)
   })
+}
+
+// 22 Dec ideas #37: panel thumbs (shared by the windows through storage)
+export const panelVotes = ref(loadVotes())
+function loadVotes () {
+  try { return parseVotes(localStorage.getItem(VOTES_KEY)) } catch { return {} }
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => { if (e.key === VOTES_KEY || e.key == null) panelVotes.value = loadVotes() })
+}
+export function votePanel (id: string, v: Vote) {
+  panelVotes.value = castVote(loadVotes(), id, v)
+  try { localStorage.setItem(VOTES_KEY, JSON.stringify(panelVotes.value)) } catch {}
+}
+export function clearVotes () {
+  panelVotes.value = {}
+  try { localStorage.removeItem(VOTES_KEY) } catch {}
 }

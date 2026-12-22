@@ -3,7 +3,7 @@ import type { PriceAlertInput, PriceAlertState, PriceAlertFired } from './price-
 import type { LootFilterWants } from './loot-filter'
 import type { LfEdit } from './loot-filter-edit'
 import type { NsTable } from './neversink-tiers'
-import type { HealthKind, HealthKindSummary, HealthHint, HealthSample } from './health-watch'
+import type { HealthKind, HealthKindSummary, HealthHint, HealthSample, MemReport } from './health-watch'
 
 export interface HostConfig {
   shortcuts: ShortcutAction[]
@@ -123,6 +123,8 @@ export interface PobConfig {
   conquerorsCardKey?: string | null
   // backlog item 5: ticks the next building in the castle plan off, from the card (none by default)
   conquerorsBuiltKey?: string | null
+  // 22 Dec ideas #38: hides every card over the game until pressed again (none by default)
+  hideCardsKey?: string | null
   // Old "Essence scan only" / "Map scan only" keys: only read once, to move them to scanKey (audit 3 Dec 2026)
   essenceScanKey?: string | null
   mapScanKey?: string | null
@@ -509,7 +511,7 @@ export interface ShortcutAction {
     // Deathloom fork: scan = one Scan key: mod lines of the hovered map / waystone,
     // else the essence monster's essences (hotkey consolidation; the separate
     // map-scan / essence-scan keys were folded in, audit 3 Dec 2026)
-    target: 'heist-gems' | 'scan'
+    target: 'scan'
   } | {
     type: 'trigger-event'
     target: string
@@ -786,8 +788,11 @@ type IpcToolsRequest =
     requestId: number
     op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open' |
       // backlog #44: copies made before each update
-      'snapshot-save' | 'snapshot-list' | 'snapshot-open'
+      'snapshot-save' | 'snapshot-list' | 'snapshot-open' |
+      // 22 Dec ideas #9: ledger / farming log as a CSV file (text = the file, name = suggested file name)
+      'csv-save'
     enabled?: boolean
+    name?: string
     // backup-save / snapshot-save: the backup file's text; snapshot-open: the copy's name
     text?: string
     // snapshot-save: the version being installed
@@ -1388,7 +1393,7 @@ export interface AtlasFilesState {
 // player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
 export interface GroupFile {
   player: string
-  kind: 'race' | 'shopping' | 'goals' | 'status' | 'week'
+  kind: 'race' | 'shopping' | 'goals' | 'status' | 'week' | 'drops'
   data: Record<string, unknown>
   at: number
   own: boolean
@@ -1403,7 +1408,7 @@ export interface GroupFilesState {
 type IpcGroupFilesRequest =
   Event<'CLIENT->MAIN::group-files', {
     op: 'list' | 'write' | 'remove'
-    kind?: 'race' | 'shopping' | 'goals' | 'status' | 'week'
+    kind?: 'race' | 'shopping' | 'goals' | 'status' | 'week' | 'drops'
     data?: Record<string, unknown>
   }>
 type IpcGroupFilesState =
@@ -2082,6 +2087,8 @@ type IpcHealthReport =
     summary: HealthKindSummary[]
     hints: HealthHint[]
     recent: HealthSample[]
+    // 22 Dec ideas #42: memory of all Orbhoarder processes this run (null before the first sample)
+    memory?: MemReport | null
   }>
 
 // a crash / PoB timeout / very slow answer just happened (shown over the game)

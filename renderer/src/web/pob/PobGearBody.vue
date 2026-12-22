@@ -40,6 +40,12 @@
       <button class="ml-1 text-blue-400 hover:underline" @click="setTab('notes')">Notes</button>
       <button class="ui-btn ui-btn-quiet ml-1" title="Hide until the build changes" aria-label="Hide until the build changes" @click="hiddenFilterFor = notesState?.build ?? ''"><i class="fas fa-times" /></button>
     </div>
+    <!-- 22 Dec idea 18: this version of the build has weaker defences than the last one you saw -->
+    <div v-if="drift.length" class="shrink-0 px-2 py-1 text-xs bg-gray-900 border-b border-gray-700 flex items-start gap-x-1" role="status">
+      <i class="fas fa-shield-alt text-yellow-400 mt-0.5" />
+      <span class="text-yellow-300 min-w-0" :title="drift.map(fmtDrift).join('\n')">Defences dropped since the last version: <span class="text-gray-200">{{ drift.map(fmtDrift).join(' · ') }}</span></span>
+      <button class="ui-btn ui-btn-quiet ml-auto shrink-0" title="Keep these numbers as the new normal for this build and item set" @click="acceptDrift">OK</button>
+    </div>
     <pob-gems v-if="tab === 'gems'" ref="gemsRef" />
     <pob-tree v-else-if="tab === 'tree'" ref="treeRef" />
     <pob-tree-map v-else-if="tab === 'map'" ref="mapRef" class="flex-1" />
@@ -158,6 +164,7 @@ import type PobTreeMapPanel from './PobTreeMap.vue'
 import { LazyBuildCompare as BuildCompare, LazyPobGems as PobGems, LazyPobTree as PobTree, LazyPobTreeMap as PobTreeMap } from './LazyPobPanels'
 import PobNotes from './PobNotes.vue'
 import { notesState, loadNotes, buildLabel } from './build-notes'
+import { checkDrift, defSnapshot, driftKey, driftPct, fmtDrift, loadDriftStore, putBaseline, saveDriftStore, type DefSnap, type DriftLine } from './defence-drift'
 import { pobText } from './labels'
 import { itemRegexParts, itemRegex, MAX_LEN } from './item-regex'
 import { itemDefences, type ItemDefence } from './item-defences'
@@ -297,6 +304,7 @@ const listener = Host.onEvent('MAIN->CLIENT::pob-gear', (e) => {
     build.value = e.build ?? null
     itemSet.value = e.itemSet ?? ''
     items.value = e.items ?? []
+    checkBuildDrift()
   } else {
     error.value = (e.error ?? 'Unknown error').replace(/^.*ImpactServer\.lua:\d+: /, '')
   }
@@ -305,6 +313,25 @@ const listener = Host.onEvent('MAIN->CLIENT::pob-gear', (e) => {
 onUnmounted(() => {
   listener.abort()
 })
+
+// 22 Dec idea 18: defence drift warning (defence-drift.ts). Threshold in Settings → Path of Building.
+const drift = shallowRef<DriftLine[]>([])
+let driftPending: { key: string, snap: DefSnap } | null = null
+function checkBuildDrift () {
+  const b = build.value
+  if (!b) { drift.value = []; driftPending = null; return }
+  const key = driftKey(b.name, itemSet.value)
+  const snap = defSnapshot(b.stats)
+  const r = checkDrift(loadDriftStore(), key, snap, driftPct(), Date.now())
+  saveDriftStore(r.store)
+  drift.value = r.lines
+  driftPending = r.lines.length ? { key, snap } : null
+}
+function acceptDrift () {
+  if (driftPending) saveDriftStore(putBaseline(loadDriftStore(), driftPending.key, driftPending.snap, Date.now()))
+  driftPending = null
+  drift.value = []
+}
 
 function request () {
   loading.value = true

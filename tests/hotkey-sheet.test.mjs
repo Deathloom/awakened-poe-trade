@@ -56,3 +56,10 @@ test('F5 / F9 (default /hideout and /exit) are not offered; a saved one on a cha
   assert.equal(sheetKeyAfterClash(null, chat), null)
   assert.equal(sheetKeyAfterClash(undefined, chat), undefined)
 })
+
+// 22 Dec ideas #38: Hide all cards key shows on the hotkey card under Overlay
+test('hide all cards key is named on the hotkey card', () => {
+  const l = sheetLine({ shortcut: 'F7', action: { type: 'trigger-event', target: 'hide-cards' } }, () => undefined)
+  assert.equal(l.group, 'Overlay')
+  assert.match(l.what, /Hide or show all cards/)
+})

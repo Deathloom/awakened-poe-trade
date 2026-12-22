@@ -7,6 +7,8 @@
   <SubTabView view="mapping" :tabs="TABS">
     <template #default="{ sub }">
       <div v-if="sub === 'atlas'" class="h-full min-h-0 flex flex-col rounded bg-gray-800"><AtlasTreeMap /></div>
+      <!-- layout review 22 Dec 2026 (step 4): Strategy advisor, was Profit; Start run sets Farming -->
+      <div v-else-if="sub === 'advisor'" class="h-full min-h-0 rounded bg-gray-800 overflow-y-auto text-xs"><StrategyAdvisor /></div>
       <PlaySessionBody v-else-if="sub === 'session'" class="h-full" />
       <MapModsBody v-else-if="sub === 'mods'" />
       <div v-else-if="sub === 'split'" class="h-full min-h-0 rounded bg-gray-800 overflow-y-auto text-xs"><LootSplit /></div>

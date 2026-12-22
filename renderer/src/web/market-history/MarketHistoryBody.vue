@@ -17,6 +17,9 @@
       <market-sell v-if="curTab === 'shop' && poe2" key="buy" mode="buy" />
       <market-shopping v-else-if="curTab === 'shop'" />
       <market-sell v-else-if="curTab === 'sell'" key="sell" />
+      <!-- layout review 22 Dec 2026 (step 4): from Profit; Bulk sell went to Trade (the panel keeps it) -->
+      <MoneyToolsBody v-else-if="curTab === 'counter'" key="counter" :only="['counter']" label="Currency counter" icon="fa-calculator" />
+      <MoneyToolsBody v-else-if="curTab === 'flips'" key="flips" :only="['gems', 'cards', 'dust']" label="Flips" icon="fa-exchange-alt" />
       <market-bulk v-else />
     </div>
     <div v-else class="overflow-y-auto min-h-0 p-1">
@@ -79,6 +82,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import VueApexcharts from '../ui/LazyChart'
 import { usePoeninja } from '@/web/background/Prices'
 import { MARKET_TABS } from '../desktop/tabs'
+import { LazyMoneyToolsBody as MoneyToolsBody } from '../ui/LazyBodies'
 import { useSubTab } from '../desktop/view-route'
 import SubTabBar from '../desktop/SubTabBar.vue'
 import { AppConfig } from '@/web/Config'
@@ -91,20 +95,25 @@ import { oldAlertMove } from './watchlist-store'
 const props = defineProps<{ active?: boolean, fill?: boolean, tabs?: boolean }>()
 const TAB_KEY = 'deathloom.market.tab.v1'
 const TABS = MARKET_TABS
+const poe2 = computed(() => AppConfig().game === 'poe2')
+const PANEL_BULK = { id: 'bulk', label: 'Bulk sell', icon: 'fa-boxes', title: 'Bulk ratios: poe.ninja vs the Currency Exchange, copy a WTS line (also Trade → Bulk sell in the Orbhoarder window)' } as const
 // Deathloom fork (layout review steps 3 and 5): Gems, Crafting and Farming moved to the
 // Profit panel (Farming is on the window's Mapping tab too)
-type Tab = typeof TABS[number]['id']
+type Tab = typeof TABS[number]['id'] | 'bulk'
 // the panel (overlay, in game, Dashboard) keeps its own choice
-const tab = ref<Tab>((() => { try { const v = localStorage.getItem(TAB_KEY); return TABS.some(t => t.id === v) ? v as Tab : 'watched' } catch { return 'watched' } })())
+const tab = ref<Tab>((() => { try { const v = localStorage.getItem(TAB_KEY); return TABS.some(t => t.id === v) || v === 'bulk' ? v as Tab : 'watched' } catch { return 'watched' } })())
 // UI review 13 Dec 2026: the window's Market tab (tabs false) uses the shared sub-tab
 // (view-route.ts; the old choice moved over once), so Ctrl+K, Help links and the ? open it
 const inWindow = computed(() => props.tabs === false)
 const windowTab = useSubTab<Tab>('market', TABS.map(t => t.id), 'watched')
 // the window's Market view shows All prices on the right, so that tab isn't listed there
-const shownTabs = computed(() => TABS.filter(t => !inWindow.value || !('panelOnly' in t && t.panelOnly)))
+// layout review 22 Dec 2026 (step 4): the panel keeps Bulk sell (in the window it is Trade →
+// Bulk sell) and leaves out poe.ninja (a website, window only); PoE1-only Flips hide in PoE2
+const shownTabs = computed(() => [...TABS.filter(t => (!inWindow.value || !('panelOnly' in t && t.panelOnly)) && (inWindow.value || t.id !== 'ninja') && !(poe2.value && 'poe1Only' in t && t.poe1Only)),
+  ...(inWindow.value ? [] : [PANEL_BULK])])
 const curTab = computed<Tab>(() => {
-  const t = inWindow.value ? windowTab.value : tab.value
-  return inWindow.value && t === 'all' ? 'watched' : t
+  const t: Tab = inWindow.value ? windowTab.value : tab.value
+  return shownTabs.value.some(x => x.id === t) ? t : 'watched'
 })
 function setTab (t: Tab) {
   if (inWindow.value) { windowTab.value = t; return }
@@ -113,7 +122,6 @@ function setTab (t: Tab) {
 }
 const { findPriceByQuery, queuePricesFetch } = usePoeninja()
 // Deathloom fork (PoE2 parity P2): PoE2 prices are in exalted
-const poe2 = computed(() => AppConfig().game === 'poe2')
 const unit = computed(() => coreUnitFor(AppConfig().game))
 const leagues = useLeagues()
 const league = computed(() => leagues.selectedId.value)

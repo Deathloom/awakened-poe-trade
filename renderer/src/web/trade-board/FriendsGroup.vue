@@ -4,7 +4,7 @@
   <div class="h-full min-h-0 overflow-y-auto rounded bg-gray-800 text-sm">
     <div class="max-w-3xl p-3 space-y-3">
       <div class="text-gray-400">
-        Share a little with your build-sharing group: a status (Ready, Need a trade, AFK), your week's farming totals, your league race card (character, level, campaign time, deaths,
+        Share a little with your build-sharing group: a status (Ready, Need a trade, AFK), your week's farming totals, your best drops, your league race card (character, level, campaign time, deaths,
         from the game's log) and your Shopping list. Off until you turn it on; it goes only to the people who can see
         your builds, with the next Push. Turning it off removes the file again.
       </div>
@@ -15,6 +15,7 @@
         <label class="flex items-center gap-1"><input type="checkbox" :checked="share.race" :disabled="!files.available" @change="setGroupShare({ race: ($event.target as HTMLInputElement).checked })">Share my league race card</label>
         <label class="flex items-center gap-1"><input type="checkbox" :checked="share.shopping" :disabled="!files.available" @change="setGroupShare({ shopping: ($event.target as HTMLInputElement).checked })">Share my Shopping list</label>
         <label class="flex items-center gap-1" title="Totals of your last 7 days of farming: maps, hours, profit, best strategy"><input type="checkbox" :checked="share.week" :disabled="!files.available" @change="setGroupShare({ week: ($event.target as HTMLInputElement).checked })">Share my week</label>
+        <label class="flex items-center gap-1" title="Your top 5 drops of the league by value, from Mapping → This session's drop counter"><input type="checkbox" :checked="share.drops" :disabled="!files.available" @change="setGroupShare({ drops: ($event.target as HTMLInputElement).checked })">Share my best drops</label>
         <button class="ui-btn ui-btn-quiet ml-auto" title="Read the group's files again (Pull in Build sharing gets new ones)" @click="listGroupFiles"><i class="fas fa-redo mr-1" />Refresh</button>
       </div>
       <div v-if="files.error" class="text-red-400 text-xs">{{ files.error }}</div>
@@ -67,6 +68,24 @@
         </template>
       </div>
 
+      <!-- 22 Dec idea 31: best drops wall -->
+      <div class="rounded bg-gray-900 p-2">
+        <div class="flex items-baseline mb-1">
+          <span class="lg-head"><i class="fas fa-gem mr-1 text-gray-500" />Best drops</span>
+          <span class="text-gray-500 text-xs ml-2">{{ league || 'any league' }}</span>
+        </div>
+        <div v-if="!wall.length" class="text-gray-500 text-xs">No drops yet. Count drops in Mapping → This session (drop counter); the ones with a poe.ninja price land here. Tick Share my best drops to show your top 5 to the group.</div>
+        <table v-else class="w-full text-xs">
+          <tr v-for="(r, i) of wall" :key="i" class="border-t border-gray-800 first:border-t-0" :class="{ 'text-yellow-300': r.own }">
+            <td class="w-5 text-gray-500 tabular-nums">{{ i + 1 }}</td>
+            <td class="truncate max-w-0 w-1/2">{{ r.name }}<span v-if="r.count > 1" class="text-gray-500"> ×{{ r.count }}</span></td>
+            <td class="text-gray-400">{{ r.own ? 'You' : r.player }}</td>
+            <td class="text-right tabular-nums">{{ money(r.value) }}</td>
+          </tr>
+        </table>
+        <div v-if="wall.some(r => r.own) && !share.drops" class="text-gray-500 text-xs mt-1">Only you see your own drops until you tick Share my best drops.</div>
+      </div>
+
       <div class="rounded bg-gray-900 p-2">
         <div class="lg-head mb-1"><i class="fas fa-flag-checkered mr-1 text-gray-500" />League race<span class="text-gray-500 text-xs font-normal ml-2">{{ league || 'any league' }}</span></div>
         <div v-if="!race.length" class="text-gray-500 text-xs">Nobody shares a league race card for this game and league yet.</div>
@@ -89,6 +108,7 @@
         <div v-for="w of wants" :key="w.name" class="flex items-baseline gap-2 text-xs py-0.5 border-t border-gray-800">
           <span class="flex-1 min-w-0 truncate" :class="w.youSell ? 'text-yellow-300' : ''">{{ w.name }}</span>
           <span v-if="w.youSell" class="text-yellow-300" title="On your Sell list: tell them, or post it on the board">on your Sell list</span>
+          <span v-else-if="w.youWant" class="text-orange-300" title="On your Shopping list too: agree who buys it first so you don't both pay for one">you need it too</span>
           <span class="text-gray-400">{{ w.players.join(', ') }}</span>
         </div>
       </div>
@@ -98,11 +118,13 @@
 
 <script setup lang="ts">
 import { useNow } from '@/web/ui/use-now'
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { loadSellList } from '../market-history/market-tools'
 import { groupFiles, groupShare, listGroupFiles, setGroupShare, ownStatus, setOwnStatus } from './group-share-store'
-import { readRace, readShopping, raceTable, groupWants, hms, readStatus, statusList, GROUP_STATUSES, readWeek, groupWeek, groupWeekText, type RaceRow, type GroupStatus } from './group-share'
+import { readRace, readShopping, raceTable, groupWants, hms, readStatus, statusList, GROUP_STATUSES, readWeek, groupWeek, groupWeekText, readDrops, dropsWall, type RaceRow, type GroupStatus, type SharedDrops } from './group-share'
+import { BEST_SHARE, BEST_DROPS_KEY, loadBestDrops } from '../companion/best-drops'
+import { gameKey } from '../game-storage'
 import { Host } from '@/web/background/IPC'
 import { usePoeninja } from '@/web/background/Prices'
 import { agoText } from './friends-feed'
@@ -141,6 +163,22 @@ const week = computed(() => groupWeek(files.value.files.flatMap(f => {
   const w = readWeek(f.data)
   return w ? [{ ...w, player: f.player, own: f.own }] : []
 }), game.value, league.value, now.value))
+// 22 Dec idea 31: best drops wall (your own list shows even before you share it)
+const ownDrops = ref(loadBestDrops())
+const onDropsStorage = (e: StorageEvent) => { if (e.key === gameKey(BEST_DROPS_KEY)) ownDrops.value = loadBestDrops() }
+window.addEventListener('storage', onDropsStorage)
+onUnmounted(() => { window.removeEventListener('storage', onDropsStorage) })
+const wall = computed(() => {
+  const shared = files.value.files.flatMap(f => {
+    if (f.kind !== 'drops' || f.own) return []
+    const d = readDrops(f.data)
+    return d ? [{ ...d, player: f.player, own: false }] : []
+  })
+  const mine: Array<SharedDrops & { player: string, own: boolean }> = ownDrops.value.drops.length && ownDrops.value.league === league.value
+    ? [{ game: game.value, league: ownDrops.value.league, top: ownDrops.value.drops.slice(0, BEST_SHARE), at: 0, player: files.value.own, own: true }]
+    : []
+  return dropsWall([...shared, ...mine], game.value, league.value)
+})
 const { xchgRate } = usePoeninja()
 function money (n: number) {
   const unit = game.value === 'poe2' ? ' ex' : ' c'

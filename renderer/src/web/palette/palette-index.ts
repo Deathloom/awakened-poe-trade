@@ -14,7 +14,7 @@ import { moduleOfPanel, type ModuleId } from '../settings/modules'
 export const DEFAULT_PALETTE_KEY = 'Ctrl + K'
 
 // panel: a Dashboard panel (UI review 13 Dec 2026); command: does something (Show tips again)
-export type PaletteKind = 'tab' | 'tool' | 'setting' | 'panel' | 'command'
+export type PaletteKind = 'tab' | 'tool' | 'setting' | 'panel' | 'command' | 'data'
 
 export interface PaletteEntry {
   // where it goes: 'view', 'view/sub', 'settings/<page>', 'tool/<id>' (Help on that tool)
@@ -137,6 +137,8 @@ export function buildPalette (game: Game, modulesOff: readonly string[] | undefi
   // commands
   out.push({ go: 'do/reset-tips', kind: 'command', label: 'Show tips again', path: 'Command', hint: 'Brings back the short first-time tips, one at a time', words: 'hints tips first time reset help' })
   out.push({ go: 'do/tour', kind: 'command', label: 'Take the tour', path: 'Command', hint: 'A short walk through the tabs (also Settings → About)', words: 'tour onboarding introduction walkthrough' })
+  out.push({ go: 'do/learning', kind: 'command', label: 'Learning mode', path: 'Command', hint: 'Switch Learning mode on or off (Learn → Start here, Learn as the first tab)', words: 'new player beginner learn start here tutorial' })
+  out.push({ go: 'do/alerts', kind: 'command', label: 'Recent alerts', path: 'The bell on the top bar', hint: 'The last 7 days of whispers, price alerts, map warnings and other alerts', words: 'notifications alerts bell missed toast callout history' })
 
   for (const p of settingsPages) {
     out.push({ go: `settings/${p.id}`, kind: 'setting', label: p.label, path: `Settings → ${p.label}`, hint: '', words: p.keywords })
@@ -168,7 +170,7 @@ function wordScore (w: string, e: PaletteEntry): number {
   return 0
 }
 
-const KIND_BONUS: Record<PaletteKind, number> = { tab: 3, tool: 2, command: 2, setting: 1, panel: 0 }
+const KIND_BONUS: Record<PaletteKind, number> = { tab: 3, tool: 2, command: 2, setting: 1, panel: 0, data: 0 }
 
 // entries that have every typed word, best first; empty query: as listed
 export function searchPalette (entries: readonly PaletteEntry[], query: string, limit = 50): PaletteEntry[] {
@@ -214,13 +216,14 @@ export interface PaletteRoute {
   action?: PaletteCommand
 }
 
-export const PALETTE_COMMANDS = ['reset-tips', 'tour'] as const
+// 'alerts' (layout review 22 Dec 2026): opens the bell, Recent alerts
+export const PALETTE_COMMANDS = ['reset-tips', 'tour', 'alerts', 'learning'] as const
 export type PaletteCommand = typeof PALETTE_COMMANDS[number]
 
 export function routeOf (go: string): PaletteRoute | null {
   if (!/^[a-z]+(\/[a-z0-9-]+)?$/.test(go)) return null
   const [top, sub] = go.split('/')
-  if (top === 'tool') return sub ? { view: 'reference', sub: 'help', helpKey: `tool:${sub}` } : null
+  if (top === 'tool') return sub ? { view: 'learn', sub: 'help', helpKey: `tool:${sub}` } : null
   if (top === 'do') return sub && (PALETTE_COMMANDS as readonly string[]).includes(sub) ? { view: '', action: sub as PaletteCommand } : null
   if (top === 'settings') return sub ? { view: 'settings', settingsPage: sub } : { view: 'settings' }
   if (!VIEWS.some(v => v.key === top)) return null

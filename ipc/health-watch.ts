@@ -216,3 +216,26 @@ export function warnNow (s: HealthSample): { text: string, fix: string } | null 
   }
   return null
 }
+
+// Deathloom fork (22 Dec ideas, #42): memory watch. Main adds up the memory of all of
+// Orbhoarder's processes every 10 minutes while it runs (this run only, last 6 hours).
+// Climbing = at least an hour of samples, now 50% and 300 MB or more above the first
+// sample taken after start-up settled.
+export interface MemSample { at: number, mb: number }
+export interface MemReport { nowMb: number, startMb: number, hours: number, climbing: boolean }
+export const MEM_EVERY_MS = 10 * 60_000
+export const MEM_KEEP = 36
+
+export function addMem (list: MemSample[], s: MemSample): MemSample[] {
+  if (!Number.isFinite(s.mb) || s.mb <= 0) return list
+  return [...list, { at: s.at, mb: Math.round(s.mb) }].slice(-MEM_KEEP)
+}
+
+export function memoryReport (list: MemSample[]): MemReport | null {
+  if (!list.length) return null
+  const first = list[0]
+  const last = list[list.length - 1]
+  const hours = (last.at - first.at) / 3600_000
+  const climbing = list.length >= 7 && hours >= 1 && last.mb >= first.mb * 1.5 && last.mb - first.mb >= 300
+  return { nowMb: last.mb, startMb: first.mb, hours: Math.round(hours * 10) / 10, climbing }
+}

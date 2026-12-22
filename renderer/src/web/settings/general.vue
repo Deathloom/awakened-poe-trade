@@ -149,11 +149,22 @@
         <span v-if="tipsReset" class="text-green-400 text-sm" role="status">Tips will show again.</span>
       </div>
       <div class="setting-help mt-0">The short first-time tips you closed come back, in every window. Saved straight away.</div>
+      <!-- new-player mode (22 Dec 2026) -->
+      <div>
+        <ui-toggle :modelValue="learning.on" @update:modelValue="setLearningOn">Learning mode (new to Path of Exile)</ui-toggle>
+        <div class="setting-help">The Orbhoarder window opens on Learn → Start here, a checklist from your first character to your first trade, and Learn is the first tab. Turning it off keeps your progress. Saved straight away.</div>
+      </div>
+      <div>
+        <ui-toggle :modelValue="coach" @update:modelValue="setCoach">Coaching cards over the game (in Learning mode)</ui-toggle>
+        <div class="setting-help">While Learning mode is on, a short card the first time something new happens in game: your first passive point, support gems, the resistance drop, a Labyrinth trial, your first map or waystone, your first death, your first trade whisper. Each shows once per game. Saved straight away.</div>
+      </div>
     </SettingsCard>
   </div>
 </template>
 
 <script lang="ts">
+import { learningState, setLearningOn } from '@/web/learn/learning-store'
+import { coachOn, setCoachOn } from '@/web/learn/coach-store'
 import { defineComponent, computed, ref, onUnmounted } from 'vue'
 import { useI18nNs } from '@/web/i18n'
 import UiRadio from '@/web/ui/UiRadio.vue'
@@ -175,6 +186,8 @@ export default defineComponent({
   components: { UiRadio, UiToggle, GameTag, LeaguePicker, SettingsCard, TestChip },
   props: configProp(),
   setup (props) {
+    // new-player mode: coaching cards switch (this PC, saved straight away)
+    const coachRef = ref(coachOn())
     const { t } = useI18nNs('settings')
 
     // UI review 13 Dec 2026: Show tips again (the same reset as Help → Show tips again)
@@ -189,6 +202,10 @@ export default defineComponent({
     }
 
     return {
+      learning: learningState,
+      coach: coachRef,
+      setCoach (on: boolean) { setCoachOn(on); coachRef.value = coachOn() },
+      setLearningOn,
       t,
       tipsReset,
       showTipsAgain,

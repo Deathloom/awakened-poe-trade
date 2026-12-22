@@ -11,7 +11,8 @@ import type { ServerEvents } from './server'
 import type { Logger } from './RemoteLogger'
 import {
   addSample, cleanSample, readHealthState, summarize, healthHints, warnNow,
-  HEALTH_WARN_GAP_MS, type HealthKind, type HealthSample, type HealthState
+  HEALTH_WARN_GAP_MS, type HealthKind, type HealthSample, type HealthState,
+  addMem, memoryReport, MEM_EVERY_MS, type MemSample
 } from '../../ipc/health-watch'
 
 function file (): string {
@@ -24,6 +25,8 @@ export class HealthWatch {
   private state: HealthState
   private lastWarn = new Map<HealthKind, number>()
   private saveTimer: NodeJS.Timeout | null = null
+  // 22 Dec ideas #42: memory samples this run (not saved)
+  private mem: MemSample[] = []
 
   constructor (
     private server: ServerEvents,
@@ -56,6 +59,17 @@ export class HealthWatch {
     })
 
     app.on('before-quit', () => { this.saveNow() })
+    // first sample after start-up settled, then every 10 minutes
+    setTimeout(() => { this.sampleMemory() }, 5 * 60_000).unref()
+    setInterval(() => { this.sampleMemory() }, MEM_EVERY_MS).unref()
+  }
+
+  private sampleMemory () {
+    try {
+      // workingSetSize is in kB
+      const kb = app.getAppMetrics().reduce((a, m) => a + (m.memory?.workingSetSize ?? 0), 0)
+      this.mem = addMem(this.mem, { at: Date.now(), mb: kb / 1024 })
+    } catch {}
   }
 
   // from PobImpact.onHealth
@@ -83,7 +97,8 @@ export class HealthWatch {
       warn: this.state.warn,
       summary: summarize(this.state.samples),
       hints: healthHints(this.state.samples),
-      recent: this.state.samples.filter(s => !s.ok || s.k === 'pob-crash').slice(-10).reverse()
+      recent: this.state.samples.filter(s => !s.ok || s.k === 'pob-crash').slice(-10).reverse(),
+      memory: memoryReport(this.mem)
     }
   }
 

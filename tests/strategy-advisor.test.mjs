@@ -105,7 +105,9 @@ test('strategy table: PoE1 and PoE2 rows are well formed', () => {
       ids.add(s.id)
       assert.ok(s.effort >= 1 && s.effort <= 5)
       assert.ok(s.mapsPerHour > 0)
-      assert.ok(s.drops.length > 0 || s.divPerMap > 0, `${s.id} has loot`)
+      // a row with no figure for this game version carries no old numbers (20 Dec 2026)
+      if (s.noFigure) assert.ok(!s.drops.length && !s.divPerMap, `${s.id}: no figure means no carried numbers`)
+      else assert.ok(s.drops.length > 0 || s.divPerMap > 0, `${s.id} has loot`)
       assert.ok(s.sources.length > 0 && s.sources.every(u => u.startsWith('https://')), `${s.id} sources`)
       assert.ok(!s.costDivPerMap || s.costNote, `${s.id}: tablet cost says what it is`)
       if (game === 'poe1') assert.ok(/Scarab/.test(JSON.stringify(s)) === false, `${s.id}: 3.30 has no Scarabs`)
@@ -119,6 +121,13 @@ test('strategy table: PoE1 and PoE2 rows are well formed', () => {
   assert.ok(/^PoE2 1\.0/.test(p2.unsure ?? '') && /estimate/.test(p2.unsure) && /10 maps/.test(p2.unsure))
   assert.ok(!/^Unsure/i.test(p2.unsure))
   // every PoE2 row says where its figures come from and how far to trust them
+  // 20 Dec 2026 (Gerhard: "some of them are still on 0.5 … I need accuracy"): no PoE2 row
+  // shows a 0.5 figure or a placeholder; Atlas tree chips are trees, not videos or list pages
+  for (const s of p2.strategies) {
+    assert.doesNotMatch(s.figures.label, /0\.5|placeholder/, `${s.id}: ${s.figures.label}`)
+    assert.doesNotMatch(s.atlas, /names from 0\.5/, `${s.id}: atlas names`)
+    for (const l of s.trees ?? []) assert.match(l.url, /^https:\/\/poeatlasplanner\.com\/poe2\/atlas-tree#p2=/, `${s.id}: ${l.label} is not a tree`)
+  }
   for (const s of p2.strategies) assert.ok(s.figures?.label && /20\d\d/.test(s.figures.note), `${s.id}: figures note`)
   // empty table: own strategies still show
   const rows = m.adviseStrategies({ strategies: [], price, divine: 100, own: [{ name: 'Waystones', maps: 10, perHour: 50, perMap: 5, costPerMap: 1, minutesPerMap: 6 }] })
@@ -171,4 +180,32 @@ test('strategy advisor: PoE2 rows link no 0.5 guides', () => {
     const chips = [...(s.trees ?? []), ...(s.guides ?? [])].map(l => l.url)
     assert.equal(new Set(chips).size, chips.length, `${s.id}: two chips with one link`)
   }
+})
+
+// 20 Dec 2026: a strategy with no figure yet shows without profit, last, and never gets a label
+test('advisor: rows with no figure yet sort last and get no label', () => {
+  const a = def({ id: 'a', name: 'A', divPerMap: 1 })
+  const b = def({ id: 'b', name: 'B', noFigure: true, perMap: [{ name: 'Cheap', qty: 1 }] })
+  const rows = m.adviseStrategies({ strategies: [b, a], price, divine: 100, own: [] })
+  assert.deepEqual(rows.map(r => r.id), ['a', 'b'])
+  assert.equal(rows[1].noFigure, true)
+  assert.equal(rows[1].perHour, 0)
+  assert.deepEqual(rows[1].labels, [])
+  assert.ok(rows[1].cost > 0)
+  assert.deepEqual(m.topThree(rows).map(r => r.id), ['a'])
+  // the player's own 10+ maps give it a figure
+  const own = [{ name: 'B', maps: 10, perHour: 5000, perMap: 500, costPerMap: 1, minutesPerMap: 6 }]
+  const mine = m.adviseStrategies({ strategies: [b, a], price, divine: 100, own })
+  assert.equal(mine[0].id, 'b')
+  assert.equal(mine[0].noFigure, false)
+  assert.equal(mine[0].basis, 'yours')
+})
+
+// Graphify review on #619: a row with no figure never asks for the divine price for loot it
+// doesn't count; its tablet cost in divines still does
+test('advisor: no-figure rows ignore a stray divPerMap when the divine price is missing', () => {
+  const [r] = m.adviseStrategies({ strategies: [def({ noFigure: true, divPerMap: 2 })], price, divine: null, own: [] })
+  assert.ok(!r.missing.includes('Divine Orb'), r.missing.join())
+  const [c] = m.adviseStrategies({ strategies: [def({ noFigure: true, costDivPerMap: 0.1, costNote: 'tablets' })], price, divine: null, own: [] })
+  assert.ok(c.missing.includes('Divine Orb'))
 })

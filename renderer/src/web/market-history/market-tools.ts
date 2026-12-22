@@ -69,7 +69,14 @@ export interface ShopRow {
   owned: boolean
   listing: NinjaListing | null
 }
-export interface ShopList { rows: ShopRow[], total: number, missing: number, rares: number }
+export interface ShopList {
+  rows: ShopRow[]
+  total: number
+  missing: number
+  rares: number
+  // 22 Dec ideas #20: the whole build (ticked rows too), uniques and gems at poe.ninja; rares not counted
+  whole: number
+}
 
 // One row per unique (slots merged), one per gem name; rares are counted only
 // (their price depends on the rolls: use the Build panel's Trade buttons).
@@ -104,12 +111,15 @@ export function shoppingList (gear: ShopGear[], gems: ShopGem[], items: NinjaLis
   const list = [...rows.values()].sort((a, b) => Number(a.owned) - Number(b.owned) || (b.listing?.chaos ?? -1) - (a.listing?.chaos ?? -1))
   let total = 0
   let missing = 0
+  let whole = 0
   for (const r of list) {
+    // a unique in two slots (two rings) is bought twice
+    if (r.kind !== 'rare' && r.listing) whole += r.listing.chaos * (r.kind === 'unique' ? Math.max(1, r.slots.length) : 1)
     if (r.owned || r.kind === 'rare') continue
     if (r.listing) total += r.listing.chaos
     else missing++
   }
-  return { rows: list, total, missing, rares }
+  return { rows: list, total, missing, rares, whole }
 }
 
 // ---- sell list --------------------------------------------------------------
@@ -226,6 +236,16 @@ export function setupCost (setup: Pick<StrategySetup, 'items' | 'extra'>, price:
   return { chaos: Math.round(chaos * 100) / 100, missing }
 }
 
+// Deathloom fork (22 Dec ideas, #14): the set's cost per map today against what it cost
+// when you last changed it. null under DRIFT_MIN either way, or when something isn't priced.
+export const DRIFT_MIN = 0.2
+export function setupDrift (savedChaos: number, nowChaos: number, missing: number): { pct: number, up: boolean } | null {
+  if (missing > 0 || !(savedChaos > 0) || !(nowChaos >= 0)) return null
+  const change = (nowChaos - savedChaos) / savedChaos
+  if (Math.abs(change) < DRIFT_MIN) return null
+  return { pct: Math.round(Math.abs(change) * 100), up: change > 0 }
+}
+
 // Deathloom fork (backlog #25): break-even for a set. The loot a map needs to cover
 // what goes in it, against what your own maps of this strategy brought on average.
 // Under BREAK_EVEN_FEW maps the average is too shaky for a verdict.
@@ -338,6 +358,33 @@ export function farmingStats (runs: FarmRun[], by: 'strategy' | 'mechanic'): Far
       minutesPerMap: ms / g.length / 60_000
     }
   }).sort((a, b) => b.perHour - a.perHour)
+}
+
+// Deathloom fork (22 Dec ideas, #10): juice return curve. Runs split by what went into
+// each map (cost per map) into up to 4 groups of about equal size, with profit per hour
+// for each, so you see where spending more per map stops paying. Needs JUICE_MIN runs
+// with a cost and at least 2 different costs.
+export const JUICE_MIN = 12
+export interface JuiceStep { from: number, to: number, maps: number, perHour: number, perMap: number }
+export function juiceCurve (runs: FarmRun[]): JuiceStep[] {
+  const list = runs.filter(r => r.ms > 60_000 && Number.isFinite(r.cost) && r.cost >= 0 && Number.isFinite(r.loot)).sort((a, b) => a.cost - b.cost)
+  if (list.length < JUICE_MIN || list[0].cost === list[list.length - 1].cost) return []
+  const groups = Math.min(4, Math.floor(list.length / 3))
+  const out: JuiceStep[] = []
+  let i = 0
+  for (let g = 0; g < groups; g++) {
+    let end = Math.round(((g + 1) * list.length) / groups)
+    // runs with the same cost stay in one group
+    while (end < list.length && list[end].cost === list[end - 1].cost) end++
+    const part = list.slice(i, end)
+    if (!part.length) continue
+    const ms = part.reduce((a, r) => a + r.ms, 0)
+    const profit = part.reduce((a, r) => a + r.loot - r.cost, 0)
+    out.push({ from: part[0].cost, to: part[part.length - 1].cost, maps: part.length, perHour: profit / (ms / 3_600_000), perMap: profit / part.length })
+    i = end
+    if (i >= list.length) break
+  }
+  return out.length >= 2 ? out : []
 }
 
 // Deathloom fork (Q19): farming strategy report. A weekly card (last 7 days vs the

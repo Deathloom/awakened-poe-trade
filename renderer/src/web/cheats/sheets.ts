@@ -189,7 +189,7 @@ export const SHEETS: Sheet[] = [
   // N2 (30 Nov 2026): Temple and Lab, so every zone the zone card knows has a sheet
   {
     id: 'temple',
-    // Deathloom fork: not "Temple" alone, next to Reference → League → Temple planner
+    // Deathloom fork: not "Temple" alone, next to League → This league → Temple planner
     label: 'Incursion and Temple',
     intro: 'Alva\'s Incursions build the Temple of Atzoatl: what you upgrade in the past is what you find in the temple.',
     sections: [
@@ -199,7 +199,7 @@ export const SHEETS: Sheet[] = [
           'Open rooms on the way to the Apex (top); the Vaal Omnitect waits there.',
           'Locus of Corruption (tier 3 Corruption room) corrupts an item twice; Doryani\'s Institute (tier 3 Lapidary Lab) does the same for a gem. Both can brick it.',
           'Tier 3 rooms with currency, gems or a full set of chests are what make a temple worth running or selling.',
-          'Room tiers, upgrade order and what a temple is worth: Reference → League → Temple planner.'
+          'Room tiers, upgrade order and what a temple is worth: League → This league → Temple planner.'
         ]
       },
       {

@@ -25,7 +25,7 @@
          in one place (they were buttons at the bottom of its Settings).
          UI review 13 Dec 2026: Help and What's new also in the overlay's Settings (both work there) -->
     <div class="flex flex-wrap justify-center gap-2 mt-4">
-      <button class="btn" title="How to use Orbhoarder, where to get a build, FAQ (Reference → Help)" @click="openHelp"><i class="fas fa-question-circle mr-1" />Help</button>
+      <button class="btn" title="How to use Orbhoarder, where to get a build, FAQ (Learn → Using Orbhoarder)" @click="openHelp"><i class="fas fa-question-circle mr-1" />Help</button>
       <button v-if="!isDesktop2" class="btn" title="Changes in the latest Orbhoarder versions" @click="whatsNew"><i class="fas fa-gift mr-1" />What's new</button>
       <template v-if="isDesktop">
         <button v-if="!isDesktop2" class="btn" title="A one-minute tour of this window's tabs and the in-game hotkeys" @click="tour"><i class="fas fa-route mr-1" />Take the tour</button>

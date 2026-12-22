@@ -33,11 +33,22 @@ function names (list: GlossaryEntry[]) {
   return out.sort((a, b) => b.name.length - a.name.length)
 }
 
+// one regex per word list (a list is reused for every line, so build it once)
+const compiled = new WeakMap<readonly GlossaryEntry[], { all: ReturnType<typeof names>, re: RegExp | null }>()
+function compile (list: readonly GlossaryEntry[]) {
+  let c = compiled.get(list)
+  if (!c) {
+    const all = names(list as GlossaryEntry[])
+    c = { all, re: all.length ? new RegExp(`\\b(${all.map(n => escape(n.name)).join('|')})(e?s)?\\b`, 'g') : null }
+    compiled.set(list, c)
+  }
+  return c
+}
+
 // splits a line into plain text and terms; each term is marked once per line
-export function glossaryParts (text: string, list: GlossaryEntry[] = GLOSSARY): GlossaryPart[] {
-  const all = names(list)
-  if (!text || !all.length) return [{ text }]
-  const re = new RegExp(`\\b(${all.map(n => escape(n.name)).join('|')})(e?s)?\\b`, 'g')
+export function glossaryParts (text: string, list: readonly GlossaryEntry[] = GLOSSARY): GlossaryPart[] {
+  const { all, re } = compile(list)
+  if (!text || !re) return [{ text }]
   const parts: GlossaryPart[] = []
   const seen = new Set<string>()
   let last = 0

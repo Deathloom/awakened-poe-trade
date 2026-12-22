@@ -33,14 +33,19 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
     text: 'Press the star next to an item in All prices (on the right) or next to its poe.ninja price in a price check to watch it here. The bell on a row sets a price alert.',
     poe2: 'Press the star next to an item in All prices (on the right) to watch it here. The bell on a row sets a price alert.'
   },
-  'tab:profit': { text: 'Strategy advisor: Start run sets Farming to that strategy, so your maps count towards it.' },
+  // layout review 22 Dec 2026 (step 4): Profit's tools went to Mapping and Market
+  'sub:mapping/advisor': { text: 'Moved here from Profit. Start run sets Farming to that strategy, so your maps count towards it.' },
+  'sub:market/counter': { text: 'Moved here from Profit: your stash counts at today\'s prices.' },
+  'sub:trade/bulk': { text: 'Moved here from Market: it makes a trade message, so it lives with trading.' },
   'tab:trade': { text: 'A trade whisper opens Whispers and ledger over the game by itself. To keep it in view, switch it on under In game in Settings → Panels and layouts → Where panels show.' },
   'tab:friends': { text: "Sign in under Build sharing (Discord or GitHub) to see your group's builds, board posts and league race." },
-  'tab:web': { text: 'Sign in to poe.ninja on its own page here. Orbhoarder never sees the page or your login.' },
-  'tab:reference': {
-    text: 'Cheat sheets pop up over the game by themselves when you enter a matching zone (the zone card).',
-    poe2: 'The ascendancy trials sheet pops up over the game by itself when you enter a trial (the zone card).'
+  'sub:market/ninja': { text: 'poe.ninja was its own tab. Sign in to poe.ninja on its own page here. Orbhoarder never sees the page or your login.' },
+  // layout review 22 Dec 2026: a one-time note on each moved place
+  'tab:league': {
+    text: 'Moved here: the cheat sheets (Mechanics) and This league from Reference, and Content value (Rewards) from Profit. Cheat sheets still pop up over the game when you enter a matching zone.',
+    poe2: 'Moved here: the Conquerors helper (This league) and cheat sheets (Mechanics) from Reference, and Content value (Rewards) from Profit. The trials sheet still pops up over the game when you enter a trial.'
   },
+  'tab:learn': { text: 'Learn was Reference: the recipes moved to Levelling, Recent alerts to the bell on the top bar, the cheat sheets to League.' },
   'tab:settings': { text: 'Hotkeys → Hold to show all hotkeys: pick a key, then hold it over the game for a card of every hotkey you set.' },
   // sub-tabs with a feature that is easy to miss
   'sub:build/build': { text: "Tree over the game: open the passive tree in game (P), then pick it in the overlay menu ({overlayKey}) to see your next passives on the game's own tree." },
@@ -48,9 +53,9 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
     text: 'To keep the map timer in view while you play, switch This session on under In game in Settings → Panels and layouts → Where panels show.',
     poe2: 'To keep the waystone timer in view while you play, switch This session on under In game in Settings → Panels and layouts → Where panels show.'
   },
-  'sub:levelling/lab': { text: 'Trials tick by themselves from the game log; your run checklist sits next to the layouts.', poe2: null },
+  'sub:levelling/trials': { text: 'Trials tick by themselves from the game log; your run checklist sits next to the layouts.', poe2: 'The ascendancy trials sheet also pops up over the game when you enter a trial.' },
   'sub:trade/search': { text: "Whisper uses GGG's own buy message. Instant buyout listings open in Trade site." },
-  'sub:reference/help': { text: 'Show tips again (top of this page) brings back these first-time tips.' },
+  'sub:learn/help': { text: 'Show tips again (top of this page) brings back these first-time tips.' },
   // the overlay menu (Shift+Space)
   'overlay-menu': { text: 'The window button opens the Orbhoarder window. Hold {sheetKey} over the game for a card of every hotkey.', target: 'open-window' }
 }

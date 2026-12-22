@@ -63,8 +63,9 @@ export const PANEL_SUB_TAB: Partial<Record<NamedPanel, string>> = {
   progress: 'build/progress',
   trades: 'trade/whispers',
   search: 'trade/search',
-  board: 'friends/board',
-  cheats: 'reference/sheets'
+  board: 'friends/board'
+  // layout review 22 Dec 2026: the Cheat sheets panel shows every sheet and league tool in
+  // one; the window splits them over League → This league, Mechanics and Recap
 }
 
 // order of the window's tabs (Levelling, Mapping, Build, Market, Profit, Trade,

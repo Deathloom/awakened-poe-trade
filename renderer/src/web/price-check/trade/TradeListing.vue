@@ -3,7 +3,7 @@
     <div v-if="item.info.exchangeable" :class="$style.legacyMessage">
       {{ t(':legacy_bulk_xchg_msg') }}
     </div>
-    <price-headline :headline="headline" :game="1" :waiting="!list || !ready"
+    <price-headline :memo-key="memoKey" :ladder="ladder" :headline="headline" :game="1" :waiting="!list || !ready"
       :empty-text="canValue ? 'Too few priced listings to say what it is worth.' : 'No poe.ninja rate yet, so the listings below are not added up.'" />
     <div class="mb-2 flex pl-2">
       <div class="flex items-baseline text-gray-500 mr-2">
@@ -63,11 +63,13 @@
               <td colspan="100" class="text-transparent">***</td>
             </tr>
             <tr v-else :key="result.id"
-              :class="{ [$style.sameSeller]: hoverSeller != null && result.accountName === hoverSeller && repeatSellers.has(result.accountName), [$style.bait]: bait.has(result.id) }"
+              :class="{ [$style.sameSeller]: hoverSeller != null && result.accountName === hoverSeller && repeatSellers.has(result.accountName), [$style.bait]: bait.has(result.id), [$style.quiet]: !!quietOf(result.ign) }"
               @mouseenter="hoverSeller = result.accountName" @mouseleave="hoverSeller = null">
               <td class="px-2 whitespace-nowrap">
                 <span :class="{ 'line-through': result.priceCurrency === 'exalted' }">{{ result.priceAmount }} {{ result.priceCurrency }}</span>
                 <span v-if="bait.has(result.id)" :class="$style.baitTag" title="Far under the listings above it (or a whisper-only listing far under the instant buyouts): likely bait from a price fixer">bait?</span>
+                <!-- 22 Dec ideas #5 -->
+                <span v-if="quietOf(result.ign)" :class="$style.baitTag" :title="quietTitle(quietOf(result.ign)!)">quiet</span>
                 <span v-if="result.listedTimes > 2" class="rounded px-1 text-gray-800 bg-gray-400 ml-1 -mr-2"><span class="font-sans">×</span> {{ result.listedTimes }}</span>
                 <span v-else-if="!result.hasFee" :class="$style.stashListing">
                   <img :class="$style.stashIcon" src="/icons/stash.svg">
@@ -126,7 +128,9 @@ import { usePoeninja } from '@/web/background/Prices'
 import { ITEMS_ITERATOR } from '@/assets/data'
 import { ageTone, liquidity, sortByValue, findBait, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
 import PriceHeadline from './PriceHeadline.vue'
-import { listingHeadline } from './price-headline'
+import { loadSellers, quietSeller, quietTitle } from '@/web/companion/seller-memory'
+import { itemMemoKey } from './last-checked'
+import { listingHeadline, sellLadder } from './price-headline'
 
 const slowdown = artificialSlowdown(900)
 
@@ -307,7 +311,14 @@ export default defineComponent({
     })
     const rawSpread = computed(() => canValue.value ? priceSpread(listed.value, valueOf, bait.value) : null)
     // Deathloom fork (17 Dec 2026): what it is worth, in one plain line
+    // 22 Dec ideas #5: sellers who didn't answer your whisper (read once per check)
+    const sellers = loadSellers()
+    const quietOf = (char: string | undefined) => quietSeller(sellers, char, Date.now())
+    // 22 Dec ideas #3: last time you checked this item
+    const memoKey = computed(() => itemMemoKey(props.item))
     const headline = computed(() => slowdown.isReady.value ? listingHeadline(rawSpread.value, xchgRate.value, 'chaos') : null)
+    // 22 Dec ideas #2: prices to list your own item at
+    const ladder = computed(() => slowdown.isReady.value ? sellLadder(rawSpread.value, xchgRate.value, 'chaos') : [])
     const spread = computed(() => {
       const s = rawSpread.value
       if (!s) return null
@@ -340,6 +351,10 @@ export default defineComponent({
       bait,
       spread,
       headline,
+      memoKey,
+      ladder,
+      quietOf,
+      quietTitle,
       ready: computed(() => slowdown.isReady.value),
       // Deathloom fork (backlog #28): liquidity chip from the search total and loaded listings
       liquid: computed(() => searchResult.value && slowdown.isReady.value
@@ -432,6 +447,8 @@ export default defineComponent({
 .liquid-few, .liquid-stale { @apply border-yellow-700 text-yellow-500; }
 
 .bait > td { opacity: 0.55; }
+/* 22 Dec ideas #5: didn't answer your last whisper */
+.quiet > td { opacity: 0.5; }
 
 .baitTag {
   @apply rounded px-1 ml-1 font-sans text-xs;

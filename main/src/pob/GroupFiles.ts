@@ -13,7 +13,8 @@ import type { GroupFile, GroupFilesState } from '../../../ipc/types'
 export const GROUP_DIR = 'Orbhoarder'
 // backlog #39: 'status' = Ready / Need a trade / AFK chip
 // backlog #40: 'week' = your last 7 days of farming, for the group recap
-export const GROUP_KINDS = ['race', 'shopping', 'goals', 'status', 'week'] as const
+// 22 Dec idea 31: 'drops' = your top 5 drops of the league, for the best drops wall
+export const GROUP_KINDS = ['race', 'shopping', 'goals', 'status', 'week', 'drops'] as const
 export type GroupKind = typeof GROUP_KINDS[number]
 export const MAX_GROUP_BYTES = 32 * 1024
 const MAX_PLAYERS = 50

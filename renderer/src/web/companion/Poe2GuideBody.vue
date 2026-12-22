@@ -33,7 +33,7 @@
             <div v-for="(l, li) of s.lines" :key="li" class="text-xs" :class="[l.hint ? 'pl-3 text-gray-500' : 'guide-task', s.i === index ? (l.hint ? '' : 'text-gray-300') : 'text-gray-500']">
               <span v-if="l.optional" class="mr-1 px-1 rounded bg-indigo-900 text-indigo-200" title="Optional: not needed to go on. Switch optional steps off in the ⋯ menu.">optional</span>
               <template v-for="(p, pi) of l.parts" :key="pi">
-                <template v-if="typeof p === 'string'">{{ p }}</template>
+                <LearnText v-if="typeof p === 'string'" :text="p" />
                 <span v-else-if="p.k === 'area'" class="g-area"><i class="fas fa-map-marker-alt" />{{ p.v }}</span>
                 <span v-else-if="p.k === 'quest'" class="g-quest"><i class="fas fa-scroll" />{{ p.v }}</span>
                 <i v-else-if="p.k === 'dir'" class="fas fa-arrow-up text-gray-300 mx-px" :style="{ transform: `rotate(${p.v}deg)` }" :title="DIRS[p.v / 45] ?? ''" />
@@ -68,6 +68,7 @@ import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { AppConfig } from '@/web/Config'
+import LearnText from '../learn/LearnText.vue'
 import { parseLogLine } from './game-log'
 import {
   POE2_OPTS_KEY, POE2_STEP_KEY, actStarts, advance, clampIndex, levelHint, linesFor, loadPoe2Route, parseOpts, stepsFor,

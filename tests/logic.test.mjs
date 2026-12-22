@@ -364,7 +364,7 @@ test('game: a pinned game that is not the window you are on is reported', () => 
   assert.equal(game.gameOfWindow('Path of Exile'), 'poe1')
   assert.equal(game.gameOfWindow('My custom title'), undefined)
   assert.equal(game.gameOfWindow(undefined), undefined)
-  assert.ok(game.POE1_ONLY_WIDGETS.has('delve-grid') && game.POE1_ONLY_WIDGETS.has('item-search') && !game.POE1_ONLY_WIDGETS.has('price-check'))
+  assert.ok(game.POE1_ONLY_WIDGETS.has('delve-grid') && !game.POE1_ONLY_WIDGETS.has('item-search') && !game.POE1_ONLY_WIDGETS.has('price-check'))
 })
 
 const vr = await import('./.build/vendor-regex.mjs')
@@ -1015,6 +1015,9 @@ test('market tools: shopping list, sell list, farming, crafting, divine', async 
   assert.equal(shop.missing, 1)
   assert.equal(shop.rares, 1)
   assert.equal(mt.shoppingList([], [{ name: 'Arc', enabled: true }], items, new Set(['arc'])).total, 0)
+  // 22 Dec ideas #20: the whole build counts ticked rows too, never rares
+  assert.equal(shop.whole, 101) // Wickerman in two slots: bought twice
+  assert.equal(mt.shoppingList([], [{ name: 'Arc', enabled: true }], items, new Set(['arc'])).whole, 1)
 
   assert.equal(mt.priceNote(300, 150), '~price 2 divine')
   assert.equal(mt.priceNote(44.6, 150, '~b/o'), '~b/o 45 chaos')
@@ -2807,4 +2810,30 @@ test('farming setups: break-even and other sets', async () => {
   }
   assert.deepEqual(mt.otherSets(setups, ' Breach ').map(s => s.name), ['Abyss'])
   assert.deepEqual(mt.otherSets(setups, 'New').map(s => `${s.name}:${s.items}:${s.chaos}`), ['Abyss:0:15', 'Breach:1:20'])
+})
+
+// 22 Dec ideas #30: welcome pack for a friend
+test('welcome pack: settings only, no folders, no panel data, share code carried', () => {
+  store['deathloom.private-notes'] = 'my trades'
+  const cfg = { configVersion: 18, clientLog: 'C:/Users/me/Client.txt', overlayKey: 'F1', widgets: [], pob: { pobDir: 'C:/PoB', buildsDir: 'C:/b', gearPanelKey: 'F2', token: 'secret' } }
+  const pack = tools.makeWelcomePack(cfg, 'ABCD-1234', 'Gerhard\n')
+  assert.ok(!pack.includes('my trades'))
+  assert.ok(!pack.includes('C:/Users/me') && !pack.includes('C:/PoB') && !pack.includes('secret'))
+  const s = tools.backupSummary(pack, { configVersion: 18 })
+  assert.equal(s.ok, true)
+  assert.deepEqual(s.welcome, { from: 'Gerhard', shareCode: 'ABCD-1234' })
+  assert.equal(s.panelData, 0)
+  const into = { configVersion: 18, clientLog: 'D:/mine.txt', accountName: 'Friend#1', pob: { pobDir: 'D:/FriendPoB', buildsDir: 'D:/fb' } }
+  assert.equal(tools.readBackup(pack, into, { settings: true, panelData: true, keepPaths: false }).ok, true)
+  assert.equal(into.overlayKey, 'F1')
+  // review 22 Dec 2026: the friend's own folders and account name stay
+  assert.equal(into.pob.pobDir, 'D:/FriendPoB')
+  assert.equal(into.pob.buildsDir, 'D:/fb')
+  assert.equal(into.pob.gearPanelKey, 'F2')
+  assert.equal(into.accountName, 'Friend#1')
+  assert.equal(into.clientLog, 'D:/mine.txt')
+  assert.ok(!tools.makeWelcomePack({ ...cfg, accountName: 'Me#9' }, 'ABCD-1234', 'G').includes('Me#9'))
+  // a pack with a bad share code shows no welcome
+  assert.equal(tools.backupSummary(pack.replace('ABCD-1234', 'x'), { configVersion: 18 }).welcome, undefined)
+  delete store['deathloom.private-notes']
 })
