@@ -9,7 +9,7 @@ const defs = await import('./.build/panel-defs.mjs')
 // the order the overlay registered its widgets in before the split (the default
 // settings number the widgets in this order)
 const CORE_ORDER = [
-  'menu', 'settings', 'item-search', 'stash-search', 'price-check', 'item-check',
+  'menu', 'settings', 'stash-search', 'price-check', 'item-check',
   'image-strip', 'delve-grid', 'pob-gear', 'trade-companion', 'campaign-guide',
   'market-history', 'setup-guide', 'market-search', 'trade-board', 'zone-sheet',
   'death-recap', 'level-ping', 'tree-overlay', 'essence-scan', 'conquerors-card', 'hideout-news',
@@ -39,7 +39,9 @@ test('default widgets: numbered 1, 2, 3… in spec order, each of its own type',
   assert.equal(list.filter(w => w.wmType === 'price-check').length, 1)
   assert.equal(list.filter(w => w.wmType === 'image-strip').length, 1)
   assert.equal(list.length, specs.WIDGET_SPECS.length + 1)
-  assert.deepEqual(list.slice(0, 5).map(w => w.wmType), ['menu', 'settings', 'item-search', 'stash-search', 'stash-search'])
+  assert.deepEqual(list.slice(0, 5).map(w => w.wmType), ['menu', 'settings', 'stash-search', 'stash-search', 'price-check'])
+  // the PoE1 Item search widget was removed (22 Dec 2026)
+  assert.ok(!list.some(w => w.wmType === 'item-search'))
 })
 
 test('default widgets are fresh objects each time (settings edits never leak into the defaults)', () => {

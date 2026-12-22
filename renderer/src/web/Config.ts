@@ -9,7 +9,6 @@ import type * as widget from './overlay/widgets'
 import type { StashSearchWidget } from './stash-search/widget'
 import type { SavedSearchString } from '@ipc/types'
 import type { ItemCheckWidget } from './item-check/widget'
-import type { ItemSearchWidget } from './item-search/widget'
 // review item 8: the specs only, not the widget components (they stay in the overlay's chunk)
 import { defaultWidgets } from './overlay/widget-specs'
 import { PANEL_WIDGET_TYPES } from './desktop/panel-defs'
@@ -360,12 +359,7 @@ function upgradeConfig (_config: Config): Config {
   }
 
   if (config.configVersion < 12) {
-    const afterSettings = config.widgets.findIndex(w => w.wmType === 'settings')
-    config.widgets.splice(afterSettings + 1, 0, {
-      ...defaultConfig().widgets.find(w => w.wmType === 'item-search')!,
-      wmWants: 'show',
-      wmId: Math.max(0, ...config.widgets.map(_ => _.wmId)) + 1
-    })
+    // (upstream added the Item search widget here; removed 22 Dec 2026, see below)
 
     config.realm = 'pc-ggg'
     if (config.language === 'zh_TW' as string) {
@@ -403,9 +397,6 @@ function upgradeConfig (_config: Config): Config {
   if (config.configVersion < 15) {
     const priceCheck = config.widgets.find(w => w.wmType === 'price-check') as widget.PriceCheckWidget
     priceCheck.builtinBrowser = false
-
-    const itemSearch = config.widgets.find(w => w.wmType === 'item-search') as ItemSearchWidget
-    itemSearch.ocrGemsKey = null
 
     const itemCheck = config.widgets.find(w => w.wmType === 'item-check') as ItemCheckWidget
     itemCheck.maps.profile = 1
@@ -474,8 +465,6 @@ function upgradeConfig (_config: Config): Config {
       }
     }
 
-    const itemSearch = config.widgets.find(w => w.wmType === 'item-search') as widget.Widget
-    itemSearch.wmTitle = '{icon=fa-search}'
     const settings = config.widgets.find(w => w.wmType === 'settings') as widget.Widget
     settings.wmTitle = '{icon=fa-cog}'
 
@@ -632,13 +621,10 @@ function upgradeConfig (_config: Config): Config {
     w.wmWants = 'hide'
     if (!w.wmFlags.includes('menu::skip')) w.wmFlags = [...w.wmFlags, 'menu::skip']
   }
-  // Deathloom fork (2026-11-16): Item search hidden from the menu (Market search shows
-  // the same poe.ninja prices and who sells it). Kept in the settings for upstream merges.
-  for (const w of config.widgets) {
-    if (w.wmType !== 'item-search') continue
-    w.wmWants = 'hide'
-    if (!w.wmFlags.includes('menu::skip')) w.wmFlags = [...w.wmFlags, 'menu::skip']
-  }
+  // Deathloom fork: the PoE1 Item search widget (hidden from the menu since 16 Nov 2026;
+  // Market search shows the same poe.ninja prices and who sells it) removed on Gerhard's
+  // word, 22 Dec 2026, with its Heist gem scan key
+  config.widgets = config.widgets.filter(w => w.wmType !== 'item-search')
   if (config.pob.stash) config.pob.stash.enabled = false
   // live character data off (character-window endpoints are outside GGG's official API)
   config.pob.liveGear = false
@@ -867,15 +853,6 @@ export function getConfigForHost (): HostConfig {
             action: { type: 'stash-search', text: entry.text }
           })
         }
-      }
-    } else if (widget.wmType === 'item-search' && !poe2) {
-      const itemSearch = widget as ItemSearchWidget
-      if (itemSearch.ocrGemsKey) {
-        actions.push({
-          shortcut: itemSearch.ocrGemsKey,
-          keepModKeys: true,
-          action: { type: 'ocr-text', target: 'heist-gems' }
-        })
       }
     }
   }

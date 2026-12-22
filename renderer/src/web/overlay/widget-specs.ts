@@ -8,7 +8,6 @@
 import type { WidgetSpec, Widget as WidgetT, Anchor, WidgetMenu, PriceCheckWidget, ImageStripWidget, DelveGridWidget } from './widgets'
 import type { StashSearchWidget } from '../stash-search/widget'
 import type { ItemCheckWidget } from '../item-check/widget'
-import type { ItemSearchWidget } from '../item-search/widget'
 import type { PobGearWidget } from '../pob/widget'
 import { EXTRA_PANELS } from '../desktop/panel-defs'
 
@@ -52,28 +51,6 @@ export const SETTINGS_SPEC = {
       wmWants: 'hide',
       wmZorder: 'exclusive',
       wmFlags: ['invisible-on-blur', 'ignore-ui-visibility']
-    }
-  }
-} satisfies WidgetSpec
-
-// item-search/WidgetItemSearch.vue
-export const ITEM_SEARCH_SPEC = {
-  type: 'item-search',
-  instances: 'single',
-  initInstance: (): ItemSearchWidget => {
-    return {
-      wmId: 0,
-      wmType: 'item-search',
-      wmTitle: '{icon=fa-search}',
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: ['invisible-on-blur'],
-      anchor: {
-        pos: 'tl',
-        x: 10,
-        y: 20
-      },
-      ocrGemsKey: null
     }
   }
 } satisfies WidgetSpec
@@ -497,7 +474,6 @@ export const WIDGET_SPECS: readonly WidgetSpec[] = [
   MENU_SPEC,
   SETTINGS_SPEC,
   // Extra
-  ITEM_SEARCH_SPEC,
   STASH_SEARCH_SPEC,
   PRICE_CHECK_SPEC,
   ITEM_CHECK_SPEC,

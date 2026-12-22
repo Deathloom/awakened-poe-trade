@@ -9,8 +9,8 @@ import path from 'path'
 
 export class OcrWorker {
   // Deathloom fork: the OCR files ship with the app (resources/ocr, from npm, see
-  // build/script.mjs). Only the Heist gem search's heist-lock.bmp (a crop of the
-  // game's UI, so not shipped) still goes in the user's apt-data/cv-ocr folder.
+  // build/script.mjs). (The upstream Heist gem search and its heist-lock.bmp were
+  // removed with the Item search widget, 22 Dec 2026.)
   private binDir = app.isPackaged
     ? path.join(process.resourcesPath, 'ocr')
     : path.join(__dirname, 'ocr')
@@ -88,11 +88,6 @@ export class OcrWorker {
   async readMapMods (image: ImageData, cursor: { x: number, y: number }) {
     return await this.use(async (api) => await api.readMapMods(
       Comlink.transfer(image, [image.data.buffer]), cursor))
-  }
-
-  async findHeistGems (image: ImageData) {
-    return await this.use(async (api) => await api.findHeistGems(
-      Comlink.transfer(image, [image.data.buffer])))
   }
 
   // Deathloom fork: text lines in parts of the game window (essence scan)

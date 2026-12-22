@@ -169,4 +169,4 @@ export const POE1_ONLY_PANELS: ReadonlySet<string> = new Set(['atlas'])
 export const POE1_ONLY_VIEWS: ReadonlySet<string> = new Set<string>()
 // review 12 Dec 2026: overlay widgets that are PoE1 tools (Delve grid; Item search reads
 // PoE1 item names and shows chaos prices). Hidden from the widget menu in PoE2.
-export const POE1_ONLY_WIDGETS: ReadonlySet<string> = new Set(['delve-grid', 'item-search'])
+export const POE1_ONLY_WIDGETS: ReadonlySet<string> = new Set(['delve-grid'])
