@@ -5,10 +5,10 @@
 //   downloaded on first run (PobInstaller).
 //   Older versions shipped it in resources\PathOfBuilding (still used if found).
 // - Builds folder: PoB's build save path as its build sync recorded it in
-//   BuildSync.json, else Documents\Loot Goblin\Builds (the bundled PoB's default
+//   BuildSync.json, else Documents\Orbhoarder\Builds (the bundled PoB's default
 //   build save path; not the install folder, which updates replace).
 // - Player: the player folder set in PoB's build sync (BuildSync.json: in
-//   Documents\Loot Goblin\PathOfBuilding for the bundled copy, in src for a git
+//   Documents\Orbhoarder\PathOfBuilding for the bundled copy, in src for a git
 //   clone). With no player the builds folder itself is used (PoB without build sharing).
 //
 // Settings always win over these defaults; empty settings fields mean "default".
@@ -19,7 +19,7 @@ import * as os from 'os'
 import { isInstalled } from './PobDownload'
 import { safeSegment } from './BuildFiles'
 import type { PobConfig } from '../../../ipc/types'
-import { appLocalDir } from '../app-folders'
+import { appLocalDir, docsFolder } from '../app-folders'
 
 export interface PobDefaults {
   // '' when there is no bundled PoB (dev runs)
@@ -34,9 +34,11 @@ export interface PobDefaultsEnv {
   documents: string
 }
 
-// the app's old name: Documents keeps it (the PoB fork reads Documents\Loot Goblin by name),
-// so builds and PoB's settings stay where they are. The AppData folders moved to Orbhoarder.
-export const APP_DOCS_FOLDER = 'Loot Goblin'
+// Documents\Orbhoarder (Documents\Loot Goblin before 22 Dec 2026, still used while only that one
+// holds PoB's settings): the same rule as the PoB fork (app-folders.ts docsFolder)
+export function appDocsFolder (documents: string): string {
+  return docsFolder(documents)
+}
 
 // Where Orbhoarder keeps its PoB (not the install folder: updates replace that,
 // and not Roaming AppData: it's ~750 MB)
@@ -68,14 +70,14 @@ export function bundledPobDir (_env?: PobDefaultsEnv): string {
 }
 
 export function defaultBuildsDir (env: PobDefaultsEnv): string {
-  return path.join(env.documents, APP_DOCS_FOLDER, 'Builds')
+  return path.join(env.documents, appDocsFolder(env.documents), 'Builds')
 }
 
 // Where PoB keeps its settings and BuildSync.json (same rule as PoB's Main.lua):
-// bundled copy (src\bundled.cfg) -> Documents\Loot Goblin\PathOfBuilding, git clone -> src
+// bundled copy (src\bundled.cfg) -> Documents\Orbhoarder\PathOfBuilding, git clone -> src
 export function pobUserDir (env: PobDefaultsEnv, pobDir: string): string {
   if (!pobDir || fs.existsSync(path.join(pobDir, 'src', 'bundled.cfg'))) {
-    return path.join(env.documents, APP_DOCS_FOLDER, 'PathOfBuilding')
+    return path.join(env.documents, appDocsFolder(env.documents), 'PathOfBuilding')
   }
   return path.join(pobDir, 'src')
 }

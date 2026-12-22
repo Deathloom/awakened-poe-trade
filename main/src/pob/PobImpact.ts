@@ -292,7 +292,7 @@ export class PobImpact {
     }
   }
 
-  // Bundled PoB, Documents\Loot Goblin\Builds and the PoB sync player (see defaults.ts)
+  // Bundled PoB, Documents\Orbhoarder\Builds and the PoB sync player (see defaults.ts)
   defaults (): PobDefaults {
     const d = pobDefaults({
       isPackaged: app.isPackaged,

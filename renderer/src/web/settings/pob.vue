@@ -221,7 +221,7 @@ export default defineComponent({
 
     let nextId = 1
 
-    // What empty fields fall back to (bundled PoB, Documents\Loot Goblin\Builds, PoB's sync player)
+    // What empty fields fall back to (bundled PoB, Documents\Orbhoarder\Builds, PoB's sync player)
     const defaults = ref({ pobDir: '', buildsDir: '', player: '', poe2: { pobDir: '', buildsDir: '', player: '' } })
     {
       const requestId = nextId++
