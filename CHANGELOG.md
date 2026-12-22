@@ -78,6 +78,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Bulk sell: the Currency Exchange ratios you type are kept per item and game, and each row shows the ones you typed before and the change since the first (#626)
 - Price check, PoE1 and PoE2: a seller who didn't answer your buy whisper (from the game log, 15 minutes or more, kept a week) is dimmed with a "quiet" tag that says when you asked; any whisper back from them clears it (#626)
 
+- Settings → Backup and troubleshooting → Speed and crashes: how much memory all of Orbhoarder uses, read every 10 minutes while it runs, with a hint when it keeps climbing (#627)
+- Dashboard: thumbs up or down on any panel (hover it); Settings → Tab usage stats lists what you rated, kept on this PC only (#627)
+- Price check, PoE1 and PoE2: under the price line, three prices to list your own copy at (quick sale, fair, patient), each click copies its ~price note (#627)
+- README: rows for the new price check, farming and CSV features (#627)
+
 ### Changed
 - Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).
 - Smaller app: only the icons the app uses are shipped, and the icon fonts no longer ship a second .ttf copy (about 700 kB less in the installer, and less CSS for every window to load) (#594).

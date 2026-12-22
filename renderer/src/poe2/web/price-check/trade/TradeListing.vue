@@ -1,6 +1,6 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
-    <price-headline :memo-key="memoKey"
+    <price-headline :memo-key="memoKey" :ladder="ladder"
       :headline="headline"
       :game="2"
       :waiting="!list || !ready"
@@ -237,7 +237,7 @@ import {
 import PriceHeadline from "@/web/price-check/trade/PriceHeadline.vue";
 import { loadSellers, quietSeller, quietTitle } from "@/web/companion/seller-memory";
 import { itemMemoKey } from "@/web/price-check/trade/last-checked"
-import { listingHeadline } from "@/web/price-check/trade/price-headline";
+import { listingHeadline, sellLadder } from "@/web/price-check/trade/price-headline";
 
 const slowdown = artificialSlowdown(900);
 
@@ -343,6 +343,12 @@ export default defineComponent({
         ? listingHeadline(rawSpread.value, xchgRate.value, coreId.value)
         : null,
     );
+    // 22 Dec ideas #2: prices to list your own item at
+    const ladder = computed(() =>
+      slowdown.isReady.value
+        ? sellLadder(rawSpread.value, xchgRate.value, coreId.value)
+        : [],
+    );
     const spread = computed(() => {
       const s = rawSpread.value;
       if (!s) return null;
@@ -404,6 +410,7 @@ export default defineComponent({
       spread,
       headline,
       memoKey,
+      ladder,
       quietNote,
       ready: computed(() => slowdown.isReady.value),
       // Deathloom fork (backlog #28): liquidity chip from the search total and loaded listings

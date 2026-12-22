@@ -3,7 +3,7 @@ import type { PriceAlertInput, PriceAlertState, PriceAlertFired } from './price-
 import type { LootFilterWants } from './loot-filter'
 import type { LfEdit } from './loot-filter-edit'
 import type { NsTable } from './neversink-tiers'
-import type { HealthKind, HealthKindSummary, HealthHint, HealthSample } from './health-watch'
+import type { HealthKind, HealthKindSummary, HealthHint, HealthSample, MemReport } from './health-watch'
 
 export interface HostConfig {
   shortcuts: ShortcutAction[]
@@ -2087,6 +2087,8 @@ type IpcHealthReport =
     summary: HealthKindSummary[]
     hints: HealthHint[]
     recent: HealthSample[]
+    // 22 Dec ideas #42: memory of all Orbhoarder processes this run (null before the first sample)
+    memory?: MemReport | null
   }>
 
 // a crash / PoB timeout / very slow answer just happened (shown over the game)

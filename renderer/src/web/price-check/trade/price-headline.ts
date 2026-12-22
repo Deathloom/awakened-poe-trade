@@ -101,3 +101,24 @@ export function listingHeadline (s: SpreadValues | null, divineRate: number | un
     currency
   }
 }
+
+// ---- 22 Dec ideas #2: price ladder for selling ------------------------------------
+// Three list prices from the same spread: a quick sale just under the cheapest
+// listing, a fair price at the middle, a patient price at the top of the cheapest
+// listings. Each comes with the ~price note to paste into the item's note.
+export interface LadderStep { label: string, text: string, note: string, hint: string }
+
+export function sellLadder (s: SpreadValues | null, divineRate: number | undefined, base: string): LadderStep[] {
+  if (!s || !(s.mid > 0) || !(s.low > 0) || s.count < 3) return []
+  const steps: Array<[string, number, string]> = [
+    ['Quick sale', s.low * 0.95, 'just under the cheapest listing'],
+    ['Fair', s.mid, 'the middle of the cheapest listings'],
+    ['Patient', Math.max(s.high, s.mid), 'the top of the cheapest listings; sells slower']
+  ]
+  return steps.map(([label, v, hint]) => {
+    const inDiv = divineRate != null && divineRate > 0 && v >= divineRate * 0.95
+    const word = inDiv ? 'divine' : currencyWord(WORDS[base] ?? base)
+    const n = inDiv ? Math.round((v / divineRate!) * 10) / 10 : Math.max(1, Math.round(v))
+    return { label, text: `${fmtAmount(n)} ${word}`, note: `~price ${n} ${word}`, hint }
+  })
+}

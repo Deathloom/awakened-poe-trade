@@ -68,6 +68,15 @@
               </template>
               <div v-else class="h-full min-h-0 group" :class="wrap(cols[c].items[r].id)"><component :is="body(cols[c].items[r].id)" v-bind="props(cols[c].items[r].id)" />
                 <!-- 22 Dec ideas #36: what this panel is for (hover), click opens the Dashboard's Help -->
+                <!-- 22 Dec ideas #37: what you think of this panel (Settings → Tab usage stats lists them) -->
+                <div class="absolute bottom-1 right-7 z-20 flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                  <button class="w-5 h-5 rounded-full text-xs bg-gray-800/80 hover:text-gray-100" :class="panelVotes[cols[c].items[r].id] === 1 ? 'text-green-400' : 'text-gray-400'"
+                    :aria-pressed="panelVotes[cols[c].items[r].id] === 1" :title="`I like the ${panelDef(cols[c].items[r].id).label} panel (kept on this PC, see Settings → Tab usage stats)`"
+                    @click="votePanel(cols[c].items[r].id, 1)"><i class="fas fa-thumbs-up" /></button>
+                  <button class="w-5 h-5 rounded-full text-xs bg-gray-800/80 hover:text-gray-100" :class="panelVotes[cols[c].items[r].id] === -1 ? 'text-red-400' : 'text-gray-400'"
+                    :aria-pressed="panelVotes[cols[c].items[r].id] === -1" :title="`The ${panelDef(cols[c].items[r].id).label} panel isn't for me (kept on this PC)`"
+                    @click="votePanel(cols[c].items[r].id, -1)"><i class="fas fa-thumbs-down" /></button>
+                </div>
                 <button v-if="panelHelp(cols[c].items[r].id)" class="absolute bottom-1 right-1 z-20 w-5 h-5 rounded-full text-xs text-gray-400 bg-gray-800/80 hover:text-gray-100 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
                   :title="panelHelp(cols[c].items[r].id)" :aria-label="`What the ${panelDef(cols[c].items[r].id).label} panel does`"
                   @click="openHelpFor('overview')"><i class="fas fa-question" /></button>
@@ -112,6 +121,7 @@ import {
 import { panelForGame, needsHiddenPlanner } from './all-panels'
 import { panelHelpText } from '../help/help-index'
 import { openHelpFor } from '../help/help-nav'
+import { panelVotes, votePanel } from '../usage/usage-track'
 
 // wave S2: tools that were only inside a tab, as their own panels (loaded when shown)
 const LevelsPanel = defineAsyncComponent(() => import('./LevelsPanel.vue'))

@@ -40,3 +40,14 @@ test('amounts read cleanly', () => {
   assert.equal(h.fmtAmount(0.0417), '0.042')
   assert.equal(h.currencyWord('ex'), 'exalted')
 })
+
+// 22 Dec ideas #2: price ladder for selling
+test('sell ladder: quick just under the cheapest, fair middle, patient top; divine once it reaches one', () => {
+  const l = h.sellLadder({ low: 10, mid: 14, high: 20, count: 10 }, 200, 'chaos')
+  assert.deepEqual(l.map(s => s.label), ['Quick sale', 'Fair', 'Patient'])
+  assert.deepEqual(l.map(s => s.note), ['~price 10 chaos', '~price 14 chaos', '~price 20 chaos'])
+  const d = h.sellLadder({ low: 300, mid: 420, high: 500, count: 6 }, 200, 'exalted')
+  assert.equal(d[1].note, '~price 2.1 divine')
+  assert.equal(h.sellLadder({ low: 1, mid: 1, high: 1, count: 2 }, 200, 'chaos').length, 0)
+  assert.equal(h.sellLadder(null, 200, 'chaos').length, 0)
+})

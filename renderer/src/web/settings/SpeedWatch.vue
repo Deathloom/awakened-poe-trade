@@ -44,6 +44,14 @@
         <div v-if="startup.slow" class="text-gray-400">Start-up is slow. Closing other programs that load at Windows start, or moving Orbhoarder to an SSD, usually helps.</div>
       </template>
 
+      <!-- 22 Dec ideas #42: memory this run -->
+      <div class="mt-3 mb-1 font-semibold">Memory</div>
+      <div v-if="!report.memory" class="text-gray-400">First reading 5 minutes after Orbhoarder starts, then every 10 minutes.</div>
+      <template v-else>
+        <div :class="{ 'text-yellow-300': report.memory.climbing }">All of Orbhoarder uses {{ report.memory.nowMb }} MB now<template v-if="report.memory.hours > 0">, {{ report.memory.startMb }} MB {{ report.memory.hours }} h ago</template>.</div>
+        <div v-if="report.memory.climbing" class="text-gray-400">It keeps climbing while it runs. Closing and opening Orbhoarder (tray icon → Quit) frees it; if it happens every session, save diagnostics and report it as a bug.</div>
+      </template>
+
       <template v-if="report.recent.length">
         <div class="mt-3 mb-1 font-semibold">Recent problems</div>
         <div v-for="r of report.recent" :key="r.at + r.k" class="text-gray-400">
