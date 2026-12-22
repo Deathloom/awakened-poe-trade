@@ -1,8 +1,9 @@
 <template>
   <!-- Deathloom fork: health check (idea 13), settings backup (idea 14).
-       UI review 13 Dec 2026: "Backup and troubleshooting" (was Tools), in cards; the phone link has its own page -->
+       UI review 13 Dec 2026: "Backup and troubleshooting" (was Tools), in cards; the phone link has its own page.
+       Layout review 22 Dec: shown as two pages, Your data (part data) and Troubleshooting (part trouble) -->
   <div class="max-w-2xl p-2 text-sm flex flex-col gap-4">
-    <SettingsCard title="Health check" game="both" icon="fa-stethoscope">
+    <SettingsCard v-if="shows('trouble')" title="Health check" game="both" icon="fa-stethoscope">
       <template #header>
         <button class="ml-auto ui-btn" :disabled="busy === 'health'" @click="runHealth">
           <i class="fas fa-stethoscope mr-1" :class="{ 'fa-spin': busy === 'health' }" />{{ health ? 'Check again' : 'Check now' }}</button>
@@ -14,14 +15,14 @@
       </div>
     </SettingsCard>
     <!-- Deathloom fork (Q26): crash and slowness watch -->
-    <SettingsCard title="Speed and crashes" game="both" icon="fa-tachometer-alt">
+    <SettingsCard v-if="shows('trouble')" title="Speed and crashes" game="both" icon="fa-tachometer-alt">
       <speed-watch />
     </SettingsCard>
-    <SettingsCard title="Saved data" game="both" icon="fa-database">
+    <SettingsCard v-if="shows('data')" title="Saved data" game="both" icon="fa-database">
       <saved-data-use />
     </SettingsCard>
 
-    <SettingsCard title="Settings backup" game="both" icon="fa-save">
+    <SettingsCard v-if="shows('data')" title="Settings backup" game="both" icon="fa-save">
       <div class="setting-help mt-0">One file with all settings, hotkeys, panel layouts, notes, ticks and session data, to move to a new PC or share your setup with a friend. Your builds stay in their folder (build sync shares those). Sign-ins and keys are never in the file. On restore you pick what to take, and this PC's folders are kept unless you say otherwise.</div>
       <div class="flex gap-2">
         <button class="ui-btn" :disabled="busy === 'backup'" @click="saveBackup"><i class="fas fa-file-export mr-1" />Save backup…</button>
@@ -58,7 +59,7 @@
     </SettingsCard>
 
     <!-- Deathloom fork (22 Dec ideas, #9): ledger and farming log as CSV for a spreadsheet -->
-    <SettingsCard title="Export to CSV" game="both" icon="fa-file-csv">
+    <SettingsCard v-if="shows('data')" title="Export to CSV" game="both" icon="fa-file-csv">
       <div class="setting-help mt-0">Saves your trade ledger or farming log as a CSV file that Excel or Google Sheets can open. It exports the game you're on now ({{ gameName }}); switch game to export the other one.</div>
       <div class="flex gap-2">
         <button class="ui-btn" :disabled="busy === 'csv'" @click="exportCsv('ledger')"><i class="fas fa-file-csv mr-1" />Trade ledger…</button>
@@ -68,23 +69,23 @@
     </SettingsCard>
 
     <!-- Deathloom fork (N4): redacted diagnostics zip for bug reports -->
-    <SettingsCard title="Diagnostics for a bug report" game="both" icon="fa-file-archive">
+    <SettingsCard v-if="shows('trouble')" title="Diagnostics for a bug report" game="both" icon="fa-file-archive">
       <div class="setting-help mt-0">Saves one .zip with the app log, system info, the health check and your settings, to attach to a bug report. Your Windows user name, account and character names, sign-in tokens, the phone key and LAN addresses are taken out first. Nothing is sent: you choose where to save it and who gets it.</div>
       <button class="ui-btn" :disabled="busy === 'diagnostics'" @click="saveDiagnostics"><i class="fas fa-file-archive mr-1" />{{ busy === 'diagnostics' ? 'Collecting…' : 'Save diagnostics…' }}</button>
       <div v-if="diagMsg" :class="diagErr ? 'text-red-400' : 'text-green-400'">{{ diagMsg }}</div>
     </SettingsCard>
     <!-- Deathloom fork (error log): where errors and scan misreads are written -->
-    <SettingsCard title="Error log" game="both" icon="fa-bug">
+    <SettingsCard v-if="shows('trouble')" title="Error log" game="both" icon="fa-bug">
       <div class="setting-help mt-0">Errors, warnings and lines a map, waystone or essence scan couldn't read are also written to a log file, so a bug can be looked at later. It is capped at about 3 MB (the oldest part is dropped) and stays on this PC. Save diagnostics adds it to the .zip.</div>
       <div v-if="logPath" class="font-mono text-xs text-gray-400 break-all">{{ logPath }}</div>
       <div><button class="ui-btn" @click="openLogFolder"><i class="fas fa-folder-open mr-1" />Open log folder</button></div>
     </SettingsCard>
-    <div class="setting-help">The phone link moved to <button class="text-blue-400 hover:underline" @click="openPage('phone')">Phone and other devices</button>.</div>
+    <div v-if="part === 'all'" class="setting-help">The phone link moved to <button class="text-blue-400 hover:underline" @click="openPage('phone')">Phone and other devices</button>.</div>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, ref, onUnmounted } from 'vue'
+import { defineComponent, computed, ref, onUnmounted, type PropType } from 'vue'
 import type { HealthItem, IpcEventPayload } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import type { Config } from '@/web/Config'
@@ -103,8 +104,9 @@ import { storageGame } from '../game-storage'
 export default defineComponent({
   name: 'Backup and troubleshooting',
   components: { UiCheckbox, SpeedWatch, SettingsCard, SavedDataUse },
-  props: configProp(),
+  props: { ...configProp(), part: { type: String as PropType<'all' | 'data' | 'trouble'>, default: 'all' } },
   setup (props) {
+    const shows = (p: 'data' | 'trouble') => props.part === 'all' || props.part === p
     const busy = ref<'health' | 'backup' | 'diagnostics' | 'csv' | null>(null)
     const diagMsg = ref('')
     const diagErr = ref(false)
@@ -224,7 +226,7 @@ export default defineComponent({
 
     function openPage (id: string) { settingsPageRequest.value = id }
 
-    return { csvMsg, csvErr, gameName, exportCsv, busy, health, allHealth, runHealth, openPage, saveBackup, openBackup, saveDiagnostics, diagMsg, diagErr, logPath, openLogFolder, backupMsg, backupErr, pick, restorePicked, snapshots, snapshotDate, openSnapshot }
+    return { shows, csvMsg, csvErr, gameName, exportCsv, busy, health, allHealth, runHealth, openPage, saveBackup, openBackup, saveDiagnostics, diagMsg, diagErr, logPath, openLogFolder, backupMsg, backupErr, pick, restorePicked, snapshots, snapshotDate, openSnapshot }
   }
 })
 </script>

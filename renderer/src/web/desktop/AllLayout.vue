@@ -71,7 +71,7 @@
                 <!-- 22 Dec ideas #37: what you think of this panel (Settings → Tab usage stats lists them) -->
                 <div class="absolute bottom-1 right-7 z-20 flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                   <button class="w-5 h-5 rounded-full text-xs bg-gray-800/80 hover:text-gray-100" :class="panelVotes[cols[c].items[r].id] === 1 ? 'text-green-400' : 'text-gray-400'"
-                    :aria-pressed="panelVotes[cols[c].items[r].id] === 1" :title="`I like the ${panelDef(cols[c].items[r].id).label} panel (kept on this PC, see Settings → Tab usage stats)`"
+                    :aria-pressed="panelVotes[cols[c].items[r].id] === 1" :title="`I like the ${panelDef(cols[c].items[r].id).label} panel (kept on this PC, see Settings → Your data → Tab usage stats)`"
                     @click="votePanel(cols[c].items[r].id, 1)"><i class="fas fa-thumbs-up" /></button>
                   <button class="w-5 h-5 rounded-full text-xs bg-gray-800/80 hover:text-gray-100" :class="panelVotes[cols[c].items[r].id] === -1 ? 'text-red-400' : 'text-gray-400'"
                     :aria-pressed="panelVotes[cols[c].items[r].id] === -1" :title="`The ${panelDef(cols[c].items[r].id).label} panel isn't for me (kept on this PC)`"

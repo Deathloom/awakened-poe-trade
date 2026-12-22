@@ -541,6 +541,10 @@
   --fa: "\f06b";
   --fa--fa: "\f06b\f06b"; }
 
+.fa-chart-bar {
+  --fa: "\f080";
+  --fa--fa: "\f080\f080"; }
+
 .fa-window-restore {
   --fa: "\f2d2";
   --fa--fa: "\f2d2\f2d2"; }

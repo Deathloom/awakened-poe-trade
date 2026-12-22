@@ -7,8 +7,9 @@ const tabs = await import('./.build/desktop-tabs.mjs')
 
 const PAGES = [
   { id: 'hotkeys', label: 'Hotkeys', keywords: 'keys shortcut keyboard' },
-  { id: 'callouts', label: 'Alerts and sounds', keywords: 'voice tts' },
-  { id: 'tools', label: 'Backup and troubleshooting', keywords: 'backup diagnostics' }
+  { id: 'callouts', label: 'Notifications and sounds', keywords: 'voice tts' },
+  { id: 'tools', label: 'Troubleshooting', keywords: 'diagnostics' },
+  { id: 'data', label: 'Your data', keywords: 'backup' }
 ]
 
 test('every tab and sub-tab of each game is in the list and routes', () => {

@@ -55,7 +55,7 @@
               Drag them by the top bar, resize from the bottom-right corner. A panel set to click-through can't be dragged while you play: press Shift+Space first.</li>
             <li><b>Panels in the overlay</b>: the overlay menu lists them in the same order as the window's tabs. Hover a panel, click <b>Move</b> and drag one of the corner squares. A panel's hotkey pressed in game shows only that panel; Shift+Space shows the menu and every open panel.</li>
             <li><b>Post to the friends' board</b>: check an item, then Open as… → Post to friends' board (or set a Direct shortcut in Settings → Hotkeys). The board opens in the overlay with the item filled in.</li>
-            <li><b>Chat buttons</b> (Whispers and ledger, Market search, Trade board) copy the command, or send one chat message per click (Settings → Chat commands → Chat buttons). Nothing is ever sent by itself.</li>
+            <li><b>Chat buttons</b> (Whispers and ledger, Market search, Trade board) copy the command, or send one chat message per click (Settings → Chat and search keys → Chat buttons). Nothing is ever sent by itself.</li>
             <template v-if="!poe2">
               <li><b>Fate reward values</b> (button at the bottom of the Covens cheat sheet): Fate reward types with their poe.ninja price per item, dearest first, and how many copies of a Fate pay.
                 GGG doesn't say how many items most rewards give, so the star only means "highest price per item".</li>
