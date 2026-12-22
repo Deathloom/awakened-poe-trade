@@ -14,6 +14,21 @@
       </div>
     </div>
 
+    <!-- 22 Dec idea 18: defence drift warning on the Build panel -->
+    <div>
+      <div class="flex items-center gap-2">
+        <span>Warn when a new version of a build has weaker defences</span>
+        <GameTag game="both" />
+        <select v-model.number="driftPct" class="p-1 rounded bg-gray-700 ml-auto" aria-label="Warn when defences drop by">
+          <option v-for="c of driftChoices" :key="c" :value="c">{{ c ? `${c}% or more` : 'Off' }}</option>
+        </select>
+      </div>
+      <div class="setting-help">
+        When a build you load again in Path of Building has less life, energy shield, effective HP or max hit by this much
+        (or resistances by this many points, or a capped resistance falls below 75%), the Build panel says what dropped.
+      </div>
+    </div>
+
     <!-- ===== PoE1 ===== -->
     <section class="rounded bg-gray-900 p-2 flex flex-col gap-3" aria-label="Path of Building (PoE1)">
       <header class="flex items-center gap-2">
@@ -183,6 +198,7 @@ import { isPoe2 } from '@/web/desktop/panels'
 import { configProp } from './utils'
 import { Host } from '@/web/background/IPC'
 import { usePobConfig } from './pob-config'
+import { DRIFT_PCT_CHOICES, DRIFT_PCT_KEY, driftPct as readDriftPct } from '@/web/pob/defence-drift'
 
 export default defineComponent({
   name: 'Path of Building',
@@ -190,6 +206,13 @@ export default defineComponent({
   props: configProp(),
   setup (props) {
     const pob = usePobConfig(() => props.config)
+
+    const driftValue = ref(readDriftPct())
+    const driftPct = computed({
+      get: () => driftValue.value,
+      set: (v: number) => { driftValue.value = v; try { localStorage.setItem(DRIFT_PCT_KEY, String(v)) } catch {} }
+    })
+    const driftChoices = DRIFT_PCT_CHOICES
 
     let nextId = 1
 
@@ -267,6 +290,8 @@ export default defineComponent({
     const pasted = ref('')
 
     return {
+      driftPct,
+      driftChoices,
       // the "playing now" note on the card of the game being played
       poe2: computed(() => isPoe2()),
       pob2,

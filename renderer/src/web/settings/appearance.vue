@@ -151,6 +151,16 @@
       <div class="text-gray-500 text-sm mt-1">Compact puts less space between rows and around panels, so more fits on a 1080p screen. Text stays the size you set above.</div>
     </div>
 
+    <!-- 22 Dec idea 40 -->
+    <div class="mb-4">
+      <div class="mb-1 flex items-center gap-2">Large screens <GameTag game="both" /></div>
+      <div class="flex gap-x-4">
+        <ui-radio v-model="sideBySide" value="off">One sub-tab at a time</ui-radio>
+        <ui-radio v-model="sideBySide" value="wide">Two side by side on a wide window</ui-radio>
+      </div>
+      <div class="text-gray-500 text-sm mt-1">On a 1440p or 4K screen (Orbhoarder window at least {{ SIDE_BY_SIDE_MIN_PX }} pixels wide), tabs with sub-tabs show a second one on the right, with its own picker. Trade and Levelling stay one at a time (their websites can't show twice).</div>
+    </div>
+
     <div class="mb-4">
       <div class="mb-1">Card text size <span class="text-gray-500">{{ cardFontSize ? `${cardFontSize} px` : 'same as the app' }}</span></div>
       <div class="flex items-center gap-2">
@@ -219,6 +229,7 @@
 </template>
 
 <script lang="ts">
+import { SIDE_BY_SIDE_MIN_PX } from '@/web/desktop/side-by-side'
 import { defineComponent, computed, watch, onUnmounted, shallowRef, type PropType } from 'vue'
 import UiRadio from '@/web/ui/UiRadio.vue'
 import UiToggle from '@/web/ui/UiToggle.vue'
@@ -349,6 +360,11 @@ export default defineComponent({
         get: () => a.value.density === 'compact' ? 'compact' : 'normal',
         set: (v: 'normal' | 'compact') => { a.value.density = v }
       }),
+      sideBySide: computed({
+        get: () => a.value.sideBySide === 'wide' ? 'wide' : 'off',
+        set: (v: 'off' | 'wide') => { a.value.sideBySide = v }
+      }),
+      SIDE_BY_SIDE_MIN_PX,
       cardFontSize: computed(() => props.config.cardFontSize ?? 0),
       // fully left (one below the smallest size) = same as the app
       setCardSize (px: number) { props.config.cardFontSize = px < FONT_MIN ? 0 : Math.min(FONT_MAX, px) },

@@ -44,6 +44,9 @@ export interface AppearanceConfig {
   // Deathloom fork (22 Dec ideas, #39): a thin strip along the top of the Orbhoarder window
   // in the game's colour (orange PoE1, teal PoE2, as on the game tags)
   gameStrip: boolean
+  // Deathloom fork (22 Dec ideas, #40): wide = on a wide window (1440p, 4K), tabs with
+  // sub-tabs show two of them side by side
+  sideBySide?: 'off' | 'wide'
   // Deathloom fork (27 Nov 2026, Q25): red/green (bad/good, down/up) become
   // orange/blue everywhere, so red-green colour blindness can tell them apart
   colorBlind: boolean
@@ -87,6 +90,7 @@ export const defaultAppearance = (): AppearanceConfig => ({
   readableText: true,
   density: 'normal',
   gameStrip: true,
+  sideBySide: 'off',
   colorBlind: false,
   motion: 'full',
   glass: true,

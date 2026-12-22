@@ -140,6 +140,14 @@ function openPoe2TradeSearch (text: string, upgrade: boolean): string | null {
   return null
 }
 
+// 22 Dec idea 22: a ready-made PoE2 trade query (Spirit check); returns an error message or null
+export function openPoe2Query (query: unknown): string | null {
+  const league = useLeagues().selectedId.value
+  if (!league) return 'Pick a league first (price check window title).'
+  openTradeLink(`${tradeSitePages('poe2', league).search}?q=${encodeURIComponent(JSON.stringify(query))}`)
+  return null
+}
+
 // Deathloom fork (20 Nov 2026, Market → Shopping): trade search by item type only
 // (gems), cheapest first, instant buyout. Returns an error message or null.
 export function openTradeByType (type: string): string | null {
