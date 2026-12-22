@@ -70,7 +70,9 @@ export function useSubTab<T extends string> (view: string, ids: readonly T[], de
 export const LEGACY_VIEWS: Record<string, [string, string?]> = {
   guide: ['levelling', 'guide'],
   next: ['levelling', 'guide'],
-  help: ['reference', 'help'],
+  help: ['learn', 'help'],
+  // layout review 22 Dec 2026: Reference became Learn
+  reference: ['learn', 'help'],
   cheats: ['league', 'mechanics'],
   money: ['profit'],
   trades: ['trade', 'whispers'],
@@ -82,7 +84,7 @@ export const LEGACY_VIEWS: Record<string, [string, string?]> = {
   session: ['mapping', 'session'],
   farm: ['mapping', 'farm'],
   mods: ['mapping', 'mods'],
-  lab: ['levelling', 'lab'],
+  lab: ['levelling', 'trials'],
   progress: ['build', 'progress'],
   // UI review 13 Dec 2026: older buttons asked for 'shop' (Market → Shopping)
   shop: ['market', 'shop'],

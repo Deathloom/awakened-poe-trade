@@ -16,7 +16,7 @@ const src = {
 test('needs 3 letters; matches every word, opens the right tab', () => {
   assert.deepEqual(p.dataEntries(src, 'he'), [])
   const r = p.dataEntries(src, 'headhunter')
-  assert.deepEqual(r.map(e => e.go), ['trade/whispers', 'reference/alerts'])
+  assert.deepEqual(r.map(e => e.go), ['trade/whispers', 'do/alerts'])
   assert.match(r[0].path, /sold to Buyer1/)
   assert.equal(r[0].kind, 'data')
   assert.deepEqual(p.dataEntries(src, 'essence').map(e => [e.go, e.hint]), [['mapping/farm', '12 maps in the Farming log']])

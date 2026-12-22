@@ -49,7 +49,7 @@ export function dataEntries (src: PaletteDataSource, query: string): PaletteEntr
     go: 'mapping/session', kind: 'data', label: n.map, path: 'Your map note', hint: n.text, words: ''
   }))
   take([...src.alerts].sort((a, b) => b.at - a.at), a => hit(q, a.text), a => ({
-    go: 'reference/alerts', kind: 'data', label: a.text, path: `Recent alert${day(a.at) ? `, ${day(a.at)}` : ''}`, hint: '', words: ''
+    go: 'do/alerts', kind: 'data', label: a.text, path: `Recent alert${day(a.at) ? `, ${day(a.at)}` : ''}`, hint: '', words: ''
   }))
   return out
 }

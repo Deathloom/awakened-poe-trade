@@ -44,8 +44,9 @@ test('Show tips again and the tour', () => {
 })
 
 test('game-aware texts, keys filled in', () => {
-  assert.equal(h.hintFor('sub:levelling/lab', 'poe2'), null, 'no Lab hint in PoE2')
-  assert.ok(h.hintFor('sub:levelling/lab', 'poe1'))
+  // layout review 22 Dec 2026: Lab layouts is Levelling → Trials, with its own PoE2 text
+  assert.match(h.hintFor('sub:levelling/trials', 'poe2').text, /ascendancy trials/)
+  assert.match(h.hintFor('sub:levelling/trials', 'poe1').text, /run checklist/)
   assert.match(h.hintFor('tab:mapping', 'poe2').text, /waystone/)
   assert.doesNotMatch(h.hintFor('tab:mapping', 'poe1').text, /waystone/)
   assert.equal(h.hintFor('nope', 'poe1'), null)

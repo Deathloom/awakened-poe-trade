@@ -1101,6 +1101,10 @@
   --fa: "\f688";
   --fa--fa: "\f688\f688"; }
 
+.fa-graduation-cap {
+  --fa: "\f19d";
+  --fa--fa: "\f19d\f19d"; }
+
 .fa-level-up-alt {
   --fa: "\f3bf";
   --fa--fa: "\f3bf\f3bf"; }

@@ -158,7 +158,7 @@ export default defineComponent({
 
     const showHelp = ref(false)
     function openFullHelp () {
-      Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'reference/help' } })
+      Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'learn/help' } })
     }
     // the window on the tab it had ('window' names no tab, so it stays where it was)
     function openWindow () {

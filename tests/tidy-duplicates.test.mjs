@@ -8,16 +8,18 @@ const search = await import('./.build/settings-search.mjs')
 
 test('Levelling → Bench recipes went; a link to it opens Reference → Recipes', () => {
   assert.ok(!tabs.LEVELLING_TABS.some(t => t.id === 'bench'))
-  assert.deepEqual(tabs.movedSubTab('levelling', 'bench'), { view: 'reference', sub: 'recipes' })
-  assert.ok(tabs.allSubTabs('reference').some(t => t.id === 'recipes'), 'Reference → Recipes still there')
+  assert.deepEqual(tabs.movedSubTab('levelling', 'bench'), { view: 'levelling', sub: 'recipes' })
+  assert.ok(tabs.allSubTabs('levelling').some(t => t.id === 'recipes'), 'Levelling → Recipes there (was Reference, 22 Dec)')
   // a saved Levelling sub-tab of "bench" falls back to the first one (the guide)
   assert.equal(tabs.LEVELLING_TABS[0].id, 'guide')
   // everything else goes where it was asked
-  assert.deepEqual(tabs.movedSubTab('levelling', 'lab'), { view: 'levelling', sub: 'lab' })
+  assert.deepEqual(tabs.movedSubTab('levelling', 'guide'), { view: 'levelling', sub: 'guide' })
   assert.deepEqual(tabs.movedSubTab('mapping', undefined), { view: 'mapping', sub: undefined })
   for (const [from, [view, sub]] of Object.entries(tabs.MOVED_SUBS)) {
     const [v, s] = from.split('/')
     assert.ok(!tabs.allSubTabs(v).some(t => t.id === s), `${from} is gone`)
+    // 'alerts' (22 Dec 2026): Recent alerts is the bell on the top bar, not a tab
+    if (view === 'alerts') continue
     assert.ok(tabs.allSubTabs(view).some(t => t.id === sub), `${view}/${sub} exists`)
   }
 })
@@ -54,6 +56,16 @@ test('League tab: old cheat sheet, This league and Content value places open the
   assert.deepEqual(tabs.movedSubTab('reference', 'tracking'), { view: 'league', sub: 'this' })
   assert.deepEqual(tabs.movedSubTab('profit', 'content'), { view: 'league', sub: 'rewards' })
   assert.deepEqual(tabs.allSubTabs('league').map(t => t.id), ['this', 'mechanics', 'rewards', 'recap'])
-  assert.ok(!tabs.allSubTabs('reference').some(t => t.id === 'sheets' || t.id === 'tracking'))
   assert.ok(!tabs.allSubTabs('profit').some(t => t.id === 'content'))
+})
+
+// layout review 22 Dec 2026, step 3: Learn replaces Reference
+test('Learn tab: Reference places open where they are now', () => {
+  assert.ok(!tabs.VIEWS.some(v => v.key === 'reference'))
+  assert.deepEqual(tabs.allSubTabs('learn').map(t => t.id), ['guides', 'help'])
+  assert.deepEqual(tabs.movedSubTab('reference', 'help'), { view: 'learn', sub: 'help' })
+  assert.deepEqual(tabs.movedSubTab('reference', 'recipes'), { view: 'levelling', sub: 'recipes' })
+  assert.deepEqual(tabs.movedSubTab('reference', 'alerts'), { view: 'alerts', sub: 'list' })
+  assert.deepEqual(tabs.movedSubTab('levelling', 'lab'), { view: 'levelling', sub: 'trials' })
+  assert.deepEqual(tabs.allSubTabs('levelling').map(t => t.id), ['guide', 'trials', 'recipes'])
 })
