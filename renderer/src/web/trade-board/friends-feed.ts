@@ -11,7 +11,7 @@ export interface FeedListing {
   created: number
   mine: boolean
   price?: { amount: number, currency: string }
-  comments: Array<{ author: string, created: number, type: 'claim' | 'have' | 'note' }>
+  comments: Array<{ author: string, created: number, type: 'claim' | 'have' | 'note' | 'reserve' | 'release' }>
 }
 export interface FeedBuild { player: string, name: string, kind: 'changed' | 'new', time: number }
 
@@ -45,7 +45,7 @@ export function friendsFeed (listings: FeedListing[], builds: FeedBuild[], login
     for (const c of l.comments) {
       if (!(c.created > 0)) continue
       const by = who(c.author)
-      const verb = c.type === 'claim' ? 'claimed' : c.type === 'have' ? `ha${by === 'You' ? 've' : 's'} one for` : 'replied on'
+      const verb = c.type === 'claim' ? 'claimed' : c.type === 'have' ? `ha${by === 'You' ? 've' : 's'} one for` : c.type === 'reserve' ? 'set aside' : c.type === 'release' ? 'released' : 'replied on'
       const whose = l.mine ? 'your' : author === by ? (by === 'You' ? 'your' : 'their') : `${author}'s`
       out.push({ at: c.created, who: by, text: `${verb} ${whose} ${l.name}`, icon: 'fa-comment', listing: l.number })
     }

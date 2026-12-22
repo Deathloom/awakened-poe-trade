@@ -108,3 +108,16 @@ export function pingText (fresh: Array<BoardMatch & { name: string, kind: string
   }
   return { title: `Friends' board: ${fresh.length} matches for you`, body: fresh.slice(0, 4).map(m => m.name).join(', ') + (fresh.length > 4 ? ', …' : '') }
 }
+
+// 100 ideas #67: who the poster keeps this listing for (their own latest Keep / Release
+// wins; anyone else's comment of that kind counts for nothing). Wanted listings: never.
+export function keptFor (l: { kind: 'give' | 'sell' | 'wanted', author: string, comments: Array<{ type: string, author: string, character?: string }> }): string | null {
+  if (l.kind === 'wanted') return null
+  let who: string | null = null
+  for (const c of l.comments) {
+    if (c.author.toLowerCase() !== l.author.toLowerCase()) continue
+    if (c.type === 'reserve') who = c.character ?? null
+    else if (c.type === 'release') who = null
+  }
+  return who
+}

@@ -123,3 +123,14 @@ test('board per game (PoE2 parity P1): old listings are PoE1, PoE2 ones only in 
   assert.deepEqual(forGame(ls, 'poe1').map(l => l.number), [1, 3])
   assert.deepEqual(forGame(ls, 'poe2').map(l => l.number), [2])
 })
+
+test('100 ideas #67: a listing kept for a friend (the poster\'s own latest word wins)', async () => {
+  const bm = await import('./.build/board-matching.mjs')
+  const c = (type, author, character) => ({ type, author, character })
+  const l = { kind: 'give', author: 'Gerhard', comments: [c('claim', 'Bo', 'BoChar'), c('reserve', 'gerhard', 'BoChar')] }
+  assert.equal(bm.keptFor(l), 'BoChar')
+  assert.equal(bm.keptFor({ ...l, comments: [...l.comments, c('reserve', 'Mallory', 'MalChar')] }), 'BoChar', 'only the poster can keep it')
+  assert.equal(bm.keptFor({ ...l, comments: [...l.comments, c('release', 'Gerhard')] }), null, 'released')
+  assert.equal(bm.keptFor({ ...l, comments: [...l.comments, c('release', 'Gerhard'), c('reserve', 'Gerhard', 'Al')] }), 'Al')
+  assert.equal(bm.keptFor({ ...l, kind: 'wanted' }), null, 'Wanted listings are never kept')
+})

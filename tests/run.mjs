@@ -110,6 +110,7 @@ const MODULES = {
   'offer-value': 'renderer/src/web/companion/offer-value.ts',
   'session-goal': 'renderer/src/web/companion/session-goal.ts',
   'group-share': 'renderer/src/web/trade-board/group-share.ts',
+  'kept-for': 'renderer/src/web/trade-board/kept-for.ts',
   'goal-board': 'renderer/src/web/trade-board/goal-board.ts',
   'build-sites': 'renderer/src/web/help/build-sites.ts',
   'play-session': 'renderer/src/web/companion/play-session.ts',

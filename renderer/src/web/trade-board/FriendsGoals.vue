@@ -49,6 +49,11 @@
           <button class="ui-btn" type="submit" :disabled="!newText.trim() || full"><i class="fas fa-plus mr-1" />Add</button>
         </form>
         <div class="flex flex-wrap gap-1 mt-1 text-xs">
+          <span class="text-gray-500">Sets:</span>
+          <button v-for="s of sets" :key="s.set.name" class="ui-btn ui-btn-quiet px-1 py-0" :disabled="full || !s.missing" :title="`${s.set.hint}: ${s.set.goals.map(g => g.text).join(', ')}`" @click="addSet(s.set)">
+            <i class="fas fa-layer-group mr-1" />{{ s.set.name }}<span v-if="s.missing && s.missing < s.set.goals.length" class="text-gray-500"> (+{{ s.missing }})</span><span v-if="!s.missing" class="text-gray-500"> ✓</span></button>
+        </div>
+        <div class="flex flex-wrap gap-1 mt-1 text-xs">
           <span class="text-gray-500">Ideas:</span>
           <button v-for="i of ideas" :key="i.text" class="ui-btn ui-btn-quiet px-1 py-0" :disabled="full" @click="add(i.text, i.target)">{{ i.text }}{{ i.target > 1 ? ` (${i.target})` : '' }}</button>
         </div>
@@ -93,7 +98,7 @@ import { groupFiles, groupShare, listGroupFiles, setGroupShare } from './group-s
 import { goalBoard, reloadGoalBoard, saveGoalBoard, goalGame, goalLeague, goalName, setGoalName, currentGoalShare, GOAL_BOARD_KEY } from './goal-board-store'
 import {
   addGoal, removeGoal, setProgress, forgetPlayer, encodeShare, decodeShare, importShare, readShare, goalTable, pct,
-  GOAL_IDEAS, MAX_GOALS, MAX_TEXT, MAX_TARGET, SHARE_PREFIX, type Goal, type GoalShare
+  GOAL_IDEAS, GOAL_SETS, addGoalSet, setMissing, type GoalSet, MAX_GOALS, MAX_TEXT, MAX_TARGET, SHARE_PREFIX, type Goal, type GoalShare
 } from './goal-board'
 import { agoText } from './friends-feed'
 
@@ -110,6 +115,12 @@ watch(league, reloadGoalBoard)
 const gameLabel = computed(() => game.value === 'poe2' ? 'PoE2' : 'PoE1')
 const ideas = computed(() => GOAL_IDEAS[game.value].filter(i => !board.value.goals.some(g => g.text.toLowerCase() === i.text.toLowerCase())))
 const full = computed(() => board.value.goals.length >= MAX_GOALS)
+// 100 ideas #66: one click adds a whole set
+const sets = computed(() => GOAL_SETS[game.value].map(set => ({ set, missing: setMissing(board.value, set) })))
+function addSet (set: GoalSet) {
+  const next = addGoalSet(board.value, set)
+  if (next !== board.value) saveGoalBoard(next)
+}
 
 // the group's goal files; the player folder name is who it is
 const shares = computed(() => files.value.files.flatMap((f): Array<GoalShare & { own: boolean }> => {
