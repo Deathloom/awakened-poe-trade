@@ -2874,3 +2874,11 @@ test('100 ideas #2: a sale ticks the item off the Sell list', async () => {
   assert.equal(r.ticked, null)
   assert.equal(r.list, list, 'nothing changed')
 })
+
+test('100 ideas #47, #49: PoE2 Market lists for runes and soul cores, omens and essences', async () => {
+  const mt = await import('./.build/market-trends.mjs')
+  const g = Object.fromEntries(mt.marketGroupsFor('poe2').map(x => [x.id, x]))
+  assert.ok(g.runes.match('runes') && g.runes.match('soul-cores') && !g.runes.match('omens'))
+  assert.ok(g.omens.match('omens') && g.omens.match('essences') && !g.omens.match('runes'))
+  assert.ok(!mt.marketGroupsFor('poe1').some(x => x.id === 'runes'), 'PoE2 only')
+})

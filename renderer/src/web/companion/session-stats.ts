@@ -72,3 +72,23 @@ export function sparkPoints (values: number[], w: number, h: number): string {
     return `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`
   }).join(' ')
 }
+
+// 100 ideas #18: where this session's time went, in four parts: maps, hideout and
+// town, loading screens (count × the average of the last ones) and the rest
+// (campaign zones, lab, delve…). From the area times This session already keeps.
+const TOWNS = /hideout|encampment|lioneye's watch|highgate|overseer's tower|oriath|kingsmarch|rogue harbour|karui shores|ardura caravan|the refuge|sanctum of the ancients/i
+export interface TimeSplit { maps: number, town: number, loading: number, other: number }
+export function timeSplit (zones: Record<string, number>, mapMs: number, loads: readonly number[], loadCount: number): TimeSplit | null {
+  let town = 0
+  let all = 0
+  for (const [name, ms] of Object.entries(zones)) {
+    if (!(ms > 0)) continue
+    all += ms
+    if (TOWNS.test(name)) town += ms
+  }
+  const avgLoad = loads.length ? loads.reduce((a, b) => a + b, 0) / loads.length : 0
+  const loading = Math.round(avgLoad * 1000 * Math.max(0, loadCount))
+  const maps = Math.max(0, mapMs)
+  const other = Math.max(0, all - town - maps)
+  return maps + town + loading + other > 60_000 ? { maps, town, loading, other } : null
+}
