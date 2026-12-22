@@ -83,6 +83,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Price check, PoE1 and PoE2: under the price line, three prices to list your own copy at (quick sale, fair, patient), each click copies its ~price note (#627)
 - README: rows for the new price check, farming and CSV features (#627)
 
+- Jump to anything (Ctrl+K): with 3 or more letters it also finds your own trades in the ledger, farming strategies, map notes and recent alerts, and opens the tab each lives on (#628)
+- Friends → Build sharing: "Save welcome pack…" makes one file with your settings, hotkeys and panel layouts plus your share code for a new friend; restoring it says whose it is and how to ask for access. Your trades, notes, logs, folders and sign-ins are left out (#628)
+
 ### Changed
 - Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).
 - Smaller app: only the icons the app uses are shipped, and the icon fonts no longer ship a second .ttf copy (about 700 kB less in the installer, and less CSS for every window to load) (#594).

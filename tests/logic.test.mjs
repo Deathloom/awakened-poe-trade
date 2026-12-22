@@ -2811,3 +2811,22 @@ test('farming setups: break-even and other sets', async () => {
   assert.deepEqual(mt.otherSets(setups, ' Breach ').map(s => s.name), ['Abyss'])
   assert.deepEqual(mt.otherSets(setups, 'New').map(s => `${s.name}:${s.items}:${s.chaos}`), ['Abyss:0:15', 'Breach:1:20'])
 })
+
+// 22 Dec ideas #30: welcome pack for a friend
+test('welcome pack: settings only, no folders, no panel data, share code carried', () => {
+  store['deathloom.private-notes'] = 'my trades'
+  const cfg = { configVersion: 18, clientLog: 'C:/Users/me/Client.txt', overlayKey: 'F1', widgets: [], pob: { pobDir: 'C:/PoB', buildsDir: 'C:/b', gearPanelKey: 'F2', token: 'secret' } }
+  const pack = tools.makeWelcomePack(cfg, 'ABCD-1234', 'Gerhard\n')
+  assert.ok(!pack.includes('my trades'))
+  assert.ok(!pack.includes('C:/Users/me') && !pack.includes('C:/PoB') && !pack.includes('secret'))
+  const s = tools.backupSummary(pack, { configVersion: 18 })
+  assert.equal(s.ok, true)
+  assert.deepEqual(s.welcome, { from: 'Gerhard', shareCode: 'ABCD-1234' })
+  assert.equal(s.panelData, 0)
+  const into = { configVersion: 18, clientLog: 'D:/mine.txt' }
+  assert.equal(tools.readBackup(pack, into, { settings: true, panelData: true, keepPaths: false }).ok, true)
+  assert.equal(into.overlayKey, 'F1')
+  // a pack with a bad share code shows no welcome
+  assert.equal(tools.backupSummary(pack.replace('ABCD-1234', 'x'), { configVersion: 18 }).welcome, undefined)
+  delete store['deathloom.private-notes']
+})

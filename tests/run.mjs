@@ -28,6 +28,7 @@ const MODULES = {
   'trade-cache': 'renderer/src/web/price-check/trade/Cache.ts',
   'listing-quality': 'renderer/src/web/price-check/trade/listing-quality.ts',
   'price-headline': 'renderer/src/web/price-check/trade/price-headline.ts',
+  'palette-data': 'renderer/src/web/palette/palette-data.ts',
   'seller-memory': 'renderer/src/web/companion/seller-memory.ts',
   'exchange-history': 'renderer/src/web/market-history/exchange-history.ts',
   'card-stack-store': 'renderer/src/web/overlay/card-stack-store.ts',

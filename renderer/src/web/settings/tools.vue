@@ -30,6 +30,11 @@
       <!-- Q24: what's in the file, and what to take from it -->
       <div v-if="pick" class="p-2 rounded border border-gray-700 bg-gray-800">
         <div class="mb-1">Backup from <b>{{ pick.summary.createdAt || 'an unknown date' }}</b>: {{ pick.summary.settings }} settings, {{ pick.summary.panelData }} panel data items.</div>
+        <!-- 22 Dec ideas #30: a friend's welcome pack -->
+        <div v-if="pick.summary.welcome" class="mb-1 p-1 rounded bg-gray-900">
+          <div class="text-green-300"><i class="fas fa-gift mr-1" />Welcome pack{{ pick.summary.welcome.from ? ` from ${pick.summary.welcome.from}` : '' }}.</div>
+          <div class="text-gray-400">After restoring, ask for access to their builds in Friends → Build sharing → Ask a player for access, with their share code <span class="font-mono text-gray-200 select-all">{{ pick.summary.welcome.shareCode }}</span>.</div>
+        </div>
         <ui-checkbox v-model="pick.settings">Settings, hotkeys and panel layouts</ui-checkbox>
         <ui-checkbox v-model="pick.panelData" class="mt-1">Panel data (notes, ticks, watchlist, session and the like). Replaces this PC's copy straight away.</ui-checkbox>
         <ui-checkbox v-if="pick.settings && pick.summary.otherPaths?.length" v-model="pick.keepPaths" class="mt-1">Keep this PC's folders (game files, Path of Building, builds): the backup has other ones</ui-checkbox>
