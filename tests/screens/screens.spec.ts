@@ -54,6 +54,8 @@ for (const game of ['poe1', 'poe2'] as const) {
       await opened(page, '/?desktop&view=settings/general')
       // the first-run setup guide may cover the page, so the click goes to the button itself
       await page.getByRole('button', { name: /Path of Exile 2/ }).first().dispatchEvent('click')
+      // the window's settings are saved with its Save button
+      await page.getByRole('button', { name: 'Save', exact: true }).first().dispatchEvent('click')
       await expect.poll(async () => {
         const cfg = await (await request.get('/config')).json() as { contents: string | null }
         return cfg.contents?.includes('"game":"poe2"') ?? false
