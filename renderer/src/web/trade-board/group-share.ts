@@ -167,3 +167,29 @@ export function hms (ms: number): string {
   const m = Math.floor(ms / 60_000)
   return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
 }
+
+// 22 Dec idea 31: best drops wall. Each friend who opts in shares their top 5 drops
+// of the league by value (Mapping → This session's drop counter, priced when counted).
+export interface SharedDrops { game: 'poe1' | 'poe2', league: string, top: Array<{ name: string, value: number, count: number }>, at: number }
+
+export function readDrops (d: Record<string, unknown>): SharedDrops | null {
+  const top = (Array.isArray(d.top) ? d.top as unknown[] : []).flatMap((x) => {
+    const o = (x ?? {}) as Record<string, unknown>
+    const name = str(o.name, 60)
+    const value = num(o.value)
+    return name && value > 0 ? [{ name, value: Math.min(value, 1e9), count: Math.max(1, Math.min(9999, Math.floor(num(o.count)) || 1)) }] : []
+  }).slice(0, 5)
+  if (!top.length) return null
+  return { game: game(d.game), league: str(d.league, 60), top, at: num(d.at) }
+}
+
+export interface DropWallRow { player: string, own: boolean, name: string, value: number, count: number }
+
+// Everyone's shared drops for this game and league, most valuable first (top 15)
+export function dropsWall (list: Array<SharedDrops & { player: string, own: boolean }>, g: 'poe1' | 'poe2', league: string): DropWallRow[] {
+  return list
+    .filter(x => x.game === g && (!league || !x.league || x.league === league))
+    .flatMap(x => x.top.map(t => ({ player: x.player, own: x.own, ...t })))
+    .sort((a, b) => b.value - a.value || a.player.localeCompare(b.player))
+    .slice(0, 15)
+}

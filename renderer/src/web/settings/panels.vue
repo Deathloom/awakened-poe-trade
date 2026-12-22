@@ -82,6 +82,18 @@
          switch was only on the tab the card belongs to -->
     <SettingsCard title="Cards over the game" game="both" icon="fa-clone">
       <SavedNow text="These switches are saved straight away (no need to press Save) and are the same as the ones on their tabs." />
+      <!-- 22 Dec idea 35: snap grid when moving panels and cards over the game -->
+      <div>
+        <div class="flex items-center gap-2">
+          <span>Snap to a grid when you move a panel or card</span>
+          <select v-model.number="snap" class="p-1 rounded bg-gray-700 ml-auto" aria-label="Snap grid">
+            <option :value="0">Off</option>
+            <option :value="2.5">Fine (every 2.5 % of the screen)</option>
+            <option :value="5">Coarse (every 5 %)</option>
+          </select>
+        </div>
+        <div class="setting-help">While you drag one (Move, or its drag bar) a faint grid shows and it lines up on it, anywhere on screen; the middle of the screen always counts as a line.</div>
+      </div>
       <div>
         <ui-toggle :modelValue="cards.zone" @update:modelValue="v => setCard('zone', v)">Cheat sheet card when you enter {{ poe2 ? 'an ascendancy trial' : 'Delve, Heist, the Temple, the Lab or the Sanctum' }}</ui-toggle>
         <div class="setting-help">The matching cheat sheet, top right. Also on Cheat sheets, at the bottom.</div>
@@ -137,6 +149,7 @@
 </template>
 
 <script lang="ts">
+import { loadSnap, saveSnap, type SnapStep } from '@/web/overlay/snap-grid'
 import { defineComponent, computed, ref } from 'vue'
 import { capturePreset, applyPreset, readPresets, savePreset, sortForScreen, screenLabel, type LayoutPreset, type LayoutConfig } from './layout-presets'
 import UiToggle from '@/web/ui/UiToggle.vue'
@@ -177,6 +190,8 @@ export default defineComponent({
     const pinned = computed(() => HUD_PANELS.filter(p => pob.value.hud[p.key] && !(poe2.value && POE1_ONLY_PANELS.has(p.key))))
     // the cards over the game: their own switches (this PC's storage, saved straight away)
     const cards = ref({ zone: zoneCardOn(), death: deathRecapOn(), level: levelPingOn(), hideout: hideoutCardOn() })
+    const snapValue = ref<SnapStep>(loadSnap())
+    const snap = computed({ get: () => snapValue.value, set: (v: SnapStep) => { snapValue.value = v; saveSnap(v) } })
     function setCard (k: 'zone' | 'death' | 'level' | 'hideout', on: boolean) {
       if (k === 'zone') setZoneCardOn(on)
       else if (k === 'death') setDeathRecapOn(on)
@@ -197,6 +212,7 @@ export default defineComponent({
       props.config.cardOpacity = { ...(props.config.cardOpacity ?? {}), [type]: Math.round(cardOpacity(pct) * 100) }
     }
     return {
+      snap,
       CARD_TYPES,
       CARD_OPACITY_MIN,
       opacityOf,
