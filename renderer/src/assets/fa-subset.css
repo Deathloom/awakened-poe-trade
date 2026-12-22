@@ -401,6 +401,10 @@
   --fa: "\f0eb";
   --fa--fa: "\f0eb\f0eb"; }
 
+.fa-exclamation-circle {
+  --fa: "\f06a";
+  --fa--fa: "\f06a\f06a"; }
+
 .fa-flag {
   --fa: "\f024";
   --fa--fa: "\f024\f024"; }

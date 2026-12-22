@@ -14,6 +14,7 @@ import { promises as fs } from 'fs'
 import { app, net } from 'electron'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
+import { noteData, registerData } from '../data-status'
 import type { PobTreeMapLayout } from '../../../ipc/types'
 import { GGG_ART_URL, artBytesOk, GGG_TREE_URLS, atlasLayout, passiveLayout, type GggAtlasLayout, type GggTreeKind } from './ggg-tree'
 
@@ -31,6 +32,8 @@ export interface GggAtlasArtImages { background?: string, group?: string }
 
 const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }
 
+const treeName = (k: GggTreeKind) => k === 'atlas' ? 'Atlas tree (GGG)' : `Passive tree (GGG, ${k === 'poe2' ? 'PoE2' : 'PoE1'})`
+
 export class GggTrees {
   private cache = new Map<GggTreeKind, Cached | null>()
   private running = new Map<GggTreeKind, Promise<void>>()
@@ -39,6 +42,7 @@ export class GggTrees {
   private dir = path.join(app.getPath('userData'), 'apt-data', 'ggg-trees')
 
   constructor (private server: ServerEvents, private logger: Logger) {
+    for (const k of ['poe1', 'poe2', 'atlas'] as const) registerData(treeName(k), 'GGG\'s tree export on GitHub (read when a tree is opened)')
     this.server.onEventAnyClient('CLIENT->MAIN::ggg-tree', ({ requestId, kind }) => {
       const send = this.server.replyTo()
       if (kind === 'atlas-art') {
@@ -175,6 +179,7 @@ export class GggTrees {
       let next: Cached
       if (res.status === 304 && old) {
         next = { ...old, checkedAt: Date.now() }
+        noteData(treeName(kind), { ok: true })
       } else if (res.ok) {
         const size = Number(res.headers.get('content-length') ?? 0)
         if (size > MAX_BYTES) throw new Error(`too big (${size} bytes)`)
@@ -188,6 +193,7 @@ export class GggTrees {
         if (layout.nodes.length < 100) throw new Error('too few nodes')
         next = { format: FORMAT, etag: res.headers.get('etag') ?? undefined, fetchedAt: now, checkedAt: now, layout }
         this.logger.write(`info [GGG trees] ${kind}: ${layout.nodes.length} nodes`)
+        noteData(treeName(kind), { ok: true, version: `${layout.nodes.length} nodes` })
       } else {
         throw new Error(`HTTP ${res.status}`)
       }
@@ -196,6 +202,7 @@ export class GggTrees {
       await fs.writeFile(this.file(kind), JSON.stringify(next))
     } catch (e) {
       this.logger.write(`warn [GGG trees] ${kind}: ${(e as Error).message}`)
+      noteData(treeName(kind), { ok: false, error: (e as Error).message })
       // try again tomorrow, keep what we have
       if (old) this.cache.set(kind, { ...old, checkedAt: Date.now() })
       else this.failedAt.set(kind, Date.now())

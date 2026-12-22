@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, promises as fsp, readFileSync } from 'fs'
 import { join } from 'path'
 import type { ServerEvents } from './server'
 import type { Logger } from './RemoteLogger'
+import { noteData, registerData } from './data-status'
 import { asGame } from '../../ipc/game'
 import { NS_FILTER_URL, isNsTable, looksComplete, parseNeverSink, type NsGame, type NsTable } from '../../ipc/neversink-tiers'
 
@@ -20,6 +21,8 @@ const NS_RETRY_MS = 60 * 60 * 1000
 const NS_MAX_BYTES = 8 * 1024 * 1024
 
 interface Stored { table: NsTable, checkedAt: number, etag?: string }
+
+const nsName = (g: NsGame) => `NeverSink item tiers (${g === 'poe2' ? 'PoE2' : 'PoE1'})`
 
 export class NeverSinkTiers {
   private mem = new Map<NsGame, Stored>()
@@ -31,6 +34,10 @@ export class NeverSinkTiers {
     private server: ServerEvents,
     private logger: Logger
   ) {
+    // 100 ideas #86 / #99: listed under Data files; Refresh now downloads both again
+    for (const g of ['poe1', 'poe2'] as const) {
+      registerData(nsName(g), 'NeverSink\'s loot filter on GitHub', async () => { await this.refresh(g, this.mem.get(g) ?? this.readDisk(g)) })
+    }
     this.server.onEventAnyClient('CLIENT->MAIN::neversink-tiers', (req) => {
       const send = this.server.replyTo()
       const game = asGame(req.game)
@@ -92,11 +99,13 @@ export class NeverSinkTiers {
       }
       this.mem.set(game, next)
       this.failedAt.delete(game)
+      noteData(nsName(game), { ok: true, version: next.table.version || undefined })
       mkdirSync(this.dir(), { recursive: true })
       await fsp.writeFile(join(this.dir(), game + '.json'), JSON.stringify(next))
       return next
     } catch (e) {
       this.failedAt.set(game, Date.now())
+      noteData(nsName(game), { ok: false, error: (e as Error).message })
       this.logger.write(`warn [neversink] ${game}: ${(e as Error).message}; using the last copy`)
       return null
     }

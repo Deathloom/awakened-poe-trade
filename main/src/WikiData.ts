@@ -10,6 +10,7 @@ import type { Server } from 'http'
 import { existsSync, mkdirSync, statSync, promises as fsp, createReadStream } from 'fs'
 import { join } from 'path'
 import type { Logger } from './RemoteLogger'
+import { noteData, registerData } from './data-status'
 import { UA, buildWikiDrops, buildWikiContent, type WikiGame } from '../../tools/wiki-data.mjs'
 
 const FILES = ['wiki-drops.json', 'wiki-content.json'] as const
@@ -36,6 +37,8 @@ async function get (url: string): Promise<unknown> {
   return JSON.parse(text)
 }
 
+const wikiName = (g: WikiGame) => `Wiki drop data (${g === 'poe2' ? 'PoE2' : 'PoE1'})`
+
 export class WikiData {
   private dir = join(app.getPath('userData'), 'wiki-data')
   private running = false
@@ -56,6 +59,7 @@ export class WikiData {
         .on('error', () => { if (!res.headersSent) res.statusCode = 404; res.end() })
         .pipe(res)
     })
+    for (const g of ['poe1', 'poe2'] as const) registerData(wikiName(g), 'the community wiki (Cargo API)', async () => { await this.check(true) })
     setTimeout(() => { void this.check() }, FIRST_CHECK_MS)
     setInterval(() => { void this.check() }, CHECK_EVERY_MS)
   }
@@ -69,12 +73,12 @@ export class WikiData {
     return Date.now() - oldest
   }
 
-  async check () {
+  async check (force = false) {
     if (this.running) return
     this.running = true
     try {
       for (const game of ['poe1', 'poe2'] as const) {
-        if (this.age(game) < MAX_AGE_MS) continue
+        if (!force && this.age(game) < MAX_AGE_MS) continue
         try {
           const drops = await buildWikiDrops(game, get)
           const content = await buildWikiContent(game, get)
@@ -85,9 +89,11 @@ export class WikiData {
             await fsp.writeFile(tmp, JSON.stringify(data))
             await fsp.rename(tmp, join(out, file))
           }
+          noteData(wikiName(game), { ok: true })
           this.logger.write(`info [wiki-data] ${game} drop data refreshed from the wiki`)
         } catch (err) {
           // keep the last good copy (or the bundled one); tried again in 6 hours
+          noteData(wikiName(game), { ok: false, error: (err as Error).message })
           this.logger.write(`warn [wiki-data] ${game} refresh failed: ${(err as Error).message}`)
         }
       }

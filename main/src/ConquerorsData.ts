@@ -11,6 +11,9 @@ import path from 'path'
 import { cqDataUrl, keepRemote, looksLikeCq } from './conquerors-refresh'
 import { lootGoblinUserAgent } from './proxy'
 import type { Logger } from './RemoteLogger'
+import { noteData, registerData } from './data-status'
+
+const NAME = 'Conquerors data (PoE2)'
 
 const BUNDLED = 'data/poe2/conquerors.json'
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -43,6 +46,7 @@ export class ConquerorsData {
         })
         .catch(() => { res.statusCode = 404; res.end() })
     })
+    registerData(NAME, 'this repo on GitHub (renderer/public/data/poe2/conquerors.json)', async () => { await this.check() })
     setTimeout(() => { void this.check() }, FIRST_CHECK_MS)
     setInterval(() => { void this.check() }, DAY_MS)
   }
@@ -59,6 +63,7 @@ export class ConquerorsData {
       const text = await this.getText(cqDataUrl(app.getVersion()))
       const d: unknown = JSON.parse(text)
       if (!looksLikeCq(d)) throw new Error('downloaded data failed the checks, kept the old copy')
+      noteData(NAME, { ok: true, version: `patch ${d.patch}` })
       if (!keepRemote(d.patch, bundled)) return
       const old = existsSync(this.file) ? await fsp.readFile(this.file, 'utf8') : null
       if (old === text) return
@@ -67,6 +72,7 @@ export class ConquerorsData {
       await fsp.rename(this.file + '.tmp', this.file)
       this.logger.write(`info [Conquerors] data updated (patch ${d.patch})`)
     } catch (e) {
+      noteData(NAME, { ok: false, error: (e as Error).message })
       this.logger.write(`warn [Conquerors] ${(e as Error).message}`)
     } finally { this.busy = false }
   }
