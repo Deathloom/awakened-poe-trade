@@ -2823,9 +2823,16 @@ test('welcome pack: settings only, no folders, no panel data, share code carried
   assert.equal(s.ok, true)
   assert.deepEqual(s.welcome, { from: 'Gerhard', shareCode: 'ABCD-1234' })
   assert.equal(s.panelData, 0)
-  const into = { configVersion: 18, clientLog: 'D:/mine.txt' }
+  const into = { configVersion: 18, clientLog: 'D:/mine.txt', accountName: 'Friend#1', pob: { pobDir: 'D:/FriendPoB', buildsDir: 'D:/fb' } }
   assert.equal(tools.readBackup(pack, into, { settings: true, panelData: true, keepPaths: false }).ok, true)
   assert.equal(into.overlayKey, 'F1')
+  // review 22 Dec 2026: the friend's own folders and account name stay
+  assert.equal(into.pob.pobDir, 'D:/FriendPoB')
+  assert.equal(into.pob.buildsDir, 'D:/fb')
+  assert.equal(into.pob.gearPanelKey, 'F2')
+  assert.equal(into.accountName, 'Friend#1')
+  assert.equal(into.clientLog, 'D:/mine.txt')
+  assert.ok(!tools.makeWelcomePack({ ...cfg, accountName: 'Me#9' }, 'ABCD-1234', 'G').includes('Me#9'))
   // a pack with a bad share code shows no welcome
   assert.equal(tools.backupSummary(pack.replace('ABCD-1234', 'x'), { configVersion: 18 }).welcome, undefined)
   delete store['deathloom.private-notes']

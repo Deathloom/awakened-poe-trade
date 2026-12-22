@@ -71,6 +71,9 @@ export function makeWelcomePack (config: Config, shareCode: string | undefined, 
     if (parent != null && typeof parent === 'object') Reflect.deleteProperty(parent, p[p.length - 1])
     else if (p.length === 1) Reflect.deleteProperty(clean, p[0])
   }
+  // your PoE account name stays yours: restored on a friend's PC it would mark your
+  // listings as theirs in price checks (review 22 Dec 2026)
+  Reflect.deleteProperty(clean, 'accountName')
   const welcome = { from: from.replace(/[\r\n\t]/g, ' ').trim().slice(0, 40), shareCode: (shareCode ?? '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64) }
   return JSON.stringify({ kind: BACKUP_KIND, v: 1, createdAt: new Date().toISOString(), config: clean, local: {}, welcome }, null, 1)
 }
@@ -171,7 +174,9 @@ export function readBackup (text: string, into: Config, opts: RestoreOptions = {
   if (!data) return { ok: false, message: error! }
   const cur = into as unknown as Record<string, unknown>
   if (opts.settings) {
-    const kept = opts.keepPaths ? PC_PATHS.map(p => [p, getPath(into, p)] as const) : []
+    // review 22 Dec 2026: a folder the backup doesn't have (a welcome pack has none) is
+    // always kept, so restoring a pack's `pob` settings can't blank this PC's PoB folders
+    const kept = PC_PATHS.filter(p => opts.keepPaths || getPath(data.config, p) === undefined).map(p => [p, getPath(into, p)] as const)
     for (const k of settingKeys(data, into)) cur[k] = data.config![k]
     // put this PC's folders back (only where the backup's object has the same shape)
     for (const [p, v] of kept) {
