@@ -89,6 +89,7 @@
         <div v-for="w of wants" :key="w.name" class="flex items-baseline gap-2 text-xs py-0.5 border-t border-gray-800">
           <span class="flex-1 min-w-0 truncate" :class="w.youSell ? 'text-yellow-300' : ''">{{ w.name }}</span>
           <span v-if="w.youSell" class="text-yellow-300" title="On your Sell list: tell them, or post it on the board">on your Sell list</span>
+          <span v-else-if="w.youWant" class="text-orange-300" title="On your Shopping list too: agree who buys it first so you don't both pay for one">you need it too</span>
           <span class="text-gray-400">{{ w.players.join(', ') }}</span>
         </div>
       </div>

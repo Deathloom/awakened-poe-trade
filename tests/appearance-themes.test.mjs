@@ -162,3 +162,13 @@ test('new default: Match the current league; untouched defaults move once, picks
 })
 
 function pick (look) { return [look.theme, look.themeMode] }
+
+// 22 Dec ideas #39: game colour strip
+test('game colour strip: on by default, Orbhoarder window only, one switch turns it off', () => {
+  assert.equal(a.defaultAppearance().gameStrip, true)
+  assert.equal(a.gameStripOn(a.defaultAppearance(), 'desktop'), true)
+  assert.equal(a.gameStripOn(undefined, 'desktop'), true)
+  assert.equal(a.gameStripOn(a.defaultAppearance(), 'overlay'), false)
+  assert.equal(a.gameStripOn(a.defaultAppearance(), 'hud'), false)
+  assert.equal(a.gameStripOn({ ...a.defaultAppearance(), gameStrip: false }, 'desktop'), false)
+})

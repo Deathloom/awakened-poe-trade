@@ -183,3 +183,11 @@ test('sub-tab hover text per game, and the sub-tab actually shown', () => {
   assert.ok(tabs.allSubTabs('friends').some(t => t.label === 'League race'))
   assert.ok(tabs.allSubTabs('profit').some(t => t.label === 'Div card flips'))
 })
+
+// 22 Dec ideas #36: the ? on a Dashboard panel
+test('panel help text: plain text, per game, empty for an unknown panel', () => {
+  assert.match(help.panelHelpText('session', 'poe2'), /waystone timer/)
+  assert.match(help.panelHelpText('session', 'poe1'), /map timer/)
+  assert.doesNotMatch(help.panelHelpText('session', 'poe1'), /</)
+  assert.equal(help.panelHelpText('nope', 'poe1'), '')
+})

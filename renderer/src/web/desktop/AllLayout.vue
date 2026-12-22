@@ -110,7 +110,7 @@ import {
   removePanel, addPanel, movePanel, resize, useSettingsSync, type AllPanelId, type DropTarget, type PresetId
 } from './all-layout'
 import { panelForGame, needsHiddenPlanner } from './all-panels'
-import { PANEL_HELP, helpText } from '../help/help-index'
+import { panelHelpText } from '../help/help-index'
 import { openHelpFor } from '../help/help-nav'
 
 // wave S2: tools that were only inside a tab, as their own panels (loaded when shown)
@@ -160,8 +160,7 @@ const BODIES: Record<AllPanelId, Component> = {
 function body (id: AllPanelId) { return BODIES[id] }
 // 22 Dec ideas #36: the panel's one-line Help text, as plain text for the hover
 function panelHelp (id: AllPanelId): string {
-  const h = PANEL_HELP[id]
-  return h ? helpText(h, AppConfig().game === 'poe2' ? 'poe2' : 'poe1').replace(/<[^>]+>/g, '') : ''
+  return panelHelpText(id, AppConfig().game === 'poe2' ? 'poe2' : 'poe1')
 }
 function props (id: AllPanelId): Record<string, unknown> {
   switch (id) {

@@ -41,6 +41,10 @@ test('shared shopping: merged by name, your sell list first, own list left out',
     ['Arc', ['anna'], false]
   ])
   assert.equal(m.readShopping({ names: 'x' }), null)
+  // 22 Dec ideas #33: an item on your own list too is marked
+  const both = m.groupWants([...lists, { ...m.readShopping({ names: ['Arc'] }), player: 'me', own: true }], 'poe1', [])
+  assert.equal(both.find(x => x.name === 'Arc').youWant, true)
+  assert.equal(both.find(x => x.name === 'Tabula Rasa').youWant, false)
 })
 
 // Deathloom fork (backlog #39): status chips

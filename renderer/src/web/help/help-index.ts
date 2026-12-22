@@ -13,6 +13,12 @@ export function helpText (h: HelpText, game: Game): string {
   return game === 'poe2' && h.poe2 != null ? h.poe2 : h.text
 }
 
+// 22 Dec ideas #36: a Dashboard panel's Help line as plain text (hover text of its ?)
+export function panelHelpText (id: string, game: Game): string {
+  const h = PANEL_HELP[id]
+  return h ? helpText(h, game).replace(/<[^>]+>/g, '') : ''
+}
+
 // key: a top tab ('mapping') or a sub-tab ('mapping/split')
 export const TAB_HELP: Record<string, HelpText> = {
   'overview': {

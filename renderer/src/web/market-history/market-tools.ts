@@ -113,7 +113,8 @@ export function shoppingList (gear: ShopGear[], gems: ShopGem[], items: NinjaLis
   let missing = 0
   let whole = 0
   for (const r of list) {
-    if (r.kind !== 'rare' && r.listing) whole += r.listing.chaos
+    // a unique in two slots (two rings) is bought twice
+    if (r.kind !== 'rare' && r.listing) whole += r.listing.chaos * (r.kind === 'unique' ? Math.max(1, r.slots.length) : 1)
     if (r.owned || r.kind === 'rare') continue
     if (r.listing) total += r.listing.chaos
     else missing++
@@ -357,6 +358,33 @@ export function farmingStats (runs: FarmRun[], by: 'strategy' | 'mechanic'): Far
       minutesPerMap: ms / g.length / 60_000
     }
   }).sort((a, b) => b.perHour - a.perHour)
+}
+
+// Deathloom fork (22 Dec ideas, #10): juice return curve. Runs split by what went into
+// each map (cost per map) into up to 4 groups of about equal size, with profit per hour
+// for each, so you see where spending more per map stops paying. Needs JUICE_MIN runs
+// with a cost and at least 2 different costs.
+export const JUICE_MIN = 12
+export interface JuiceStep { from: number, to: number, maps: number, perHour: number, perMap: number }
+export function juiceCurve (runs: FarmRun[]): JuiceStep[] {
+  const list = runs.filter(r => r.ms > 60_000 && Number.isFinite(r.cost) && r.cost >= 0 && Number.isFinite(r.loot)).sort((a, b) => a.cost - b.cost)
+  if (list.length < JUICE_MIN || list[0].cost === list[list.length - 1].cost) return []
+  const groups = Math.min(4, Math.floor(list.length / 3))
+  const out: JuiceStep[] = []
+  let i = 0
+  for (let g = 0; g < groups; g++) {
+    let end = Math.round(((g + 1) * list.length) / groups)
+    // runs with the same cost stay in one group
+    while (end < list.length && list[end].cost === list[end - 1].cost) end++
+    const part = list.slice(i, end)
+    if (!part.length) continue
+    const ms = part.reduce((a, r) => a + r.ms, 0)
+    const profit = part.reduce((a, r) => a + r.loot - r.cost, 0)
+    out.push({ from: part[0].cost, to: part[part.length - 1].cost, maps: part.length, perHour: profit / (ms / 3_600_000), perMap: profit / part.length })
+    i = end
+    if (i >= list.length) break
+  }
+  return out.length >= 2 ? out : []
 }
 
 // Deathloom fork (Q19): farming strategy report. A weekly card (last 7 days vs the
