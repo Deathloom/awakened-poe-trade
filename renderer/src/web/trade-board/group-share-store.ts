@@ -8,7 +8,9 @@ import { AppConfig, moduleEnabled } from '@/web/Config'
 import { gameKey } from '../game-storage'
 import { loadCharLevels, currentChar, progressOf, campaignMs, CHAR_LEVELS_KEY } from '../companion/char-level'
 import { parseWants, BOARD_WANTS_KEY } from './matching'
-import type { GroupStatus, RaceCard, SharedDrops, SharedLearn, SharedShopping, SharedStatus, SharedWeek } from './group-share'
+import type { GroupStatus, RaceCard, SharedDrops, SharedLearn, SharedShopping, SharedStatus, SharedWatch, SharedWeek } from './group-share'
+import { watchlist, WATCHLIST_KEY } from '../market-history/watchlist'
+import { usePriceAlerts } from '../market-history/price-alerts-store'
 import { BEST_DROPS_KEY, BEST_SHARE, loadBestDrops } from '../companion/best-drops'
 import { FARM_RUNS_KEY, loadFarmRuns, loadSetups, mergeRuns, runsFromSession, weeklyReport } from '../market-history/market-tools'
 import { loadMapCost, loadPlaySession } from '../companion/play-session'
@@ -18,13 +20,13 @@ import { START_TICKS_KEY, startSteps, stepStates } from '../learn/start-here'
 import { currentCharName, loadStartTicks, readStartFacts } from '../learn/learn-facts'
 
 export const GROUP_SHARE_KEY = 'deathloom.group-share.v1'
-export interface GroupShareSettings { race: boolean, shopping: boolean, goals: boolean, week: boolean, drops: boolean, learn: boolean }
+export interface GroupShareSettings { race: boolean, shopping: boolean, goals: boolean, week: boolean, drops: boolean, learn: boolean, watch: boolean }
 
 function readSettings (): GroupShareSettings {
   try {
     const v = JSON.parse(localStorage.getItem(GROUP_SHARE_KEY) ?? 'null')
-    return { race: v?.race === true, shopping: v?.shopping === true, goals: v?.goals === true, week: v?.week === true, drops: v?.drops === true, learn: v?.learn === true }
-  } catch { return { race: false, shopping: false, goals: false, week: false, drops: false, learn: false } }
+    return { race: v?.race === true, shopping: v?.shopping === true, goals: v?.goals === true, week: v?.week === true, drops: v?.drops === true, learn: v?.learn === true, watch: v?.watch === true }
+  } catch { return { race: false, shopping: false, goals: false, week: false, drops: false, learn: false, watch: false } }
 }
 export const groupShare = shallowRef<GroupShareSettings>(readSettings())
 export const groupFiles = shallowRef<GroupFilesState>({ available: false, own: '', files: [] })
@@ -119,7 +121,22 @@ export function currentLearn (now = Date.now()): SharedLearn {
   return { game: gameOf(), char: currentCharName() ?? '', done, total: states.length, next: states.find(s => !s.done)?.label ?? '', at: now }
 }
 
-function send (kind: 'race' | 'shopping' | 'goals' | 'status' | 'week' | 'drops' | 'learn', data: (RaceCard | SharedShopping | GoalShare | SharedStatus | SharedWeek | SharedDrops | SharedLearn) | null) {
+// 100 ideas #69: the items you watch in this league, with your price alert lines on them
+export function currentWatch (now = Date.now()): SharedWatch | null {
+  const league = leagueOf()
+  const rules = usePriceAlerts().state.value.rules
+  const g2 = gameOf() === 'poe2' ? 'poe2' : undefined
+  const items = watchlist.value.filter(w => w.league === league).slice(0, 50).map(w => ({
+    ns: w.ns,
+    name: w.name,
+    ...(w.variant ? { variant: w.variant } : {}),
+    label: w.label,
+    lines: rules.filter(r => r.league === league && r.game === g2 && r.name === w.name && (r.variant ?? '') === (w.variant ?? '')).slice(0, 4).map(r => ({ dir: r.dir, value: r.value, unit: r.unit }))
+  }))
+  return items.length ? { game: gameOf(), league, items, at: now } : null
+}
+
+function send (kind: 'race' | 'shopping' | 'goals' | 'status' | 'week' | 'drops' | 'learn' | 'watch', data: (RaceCard | SharedShopping | GoalShare | SharedStatus | SharedWeek | SharedDrops | SharedLearn | SharedWatch) | null) {
   if (!data) return
   // a status set again counts as new (its time is what friends see)
   const sig = JSON.stringify(kind === 'status' ? data : { ...data, at: 0 })
@@ -142,6 +159,14 @@ export function publishNow () {
     }
   }
   if (s.learn) send('learn', currentLearn())
+  if (s.watch) {
+    const w = currentWatch()
+    if (w) send('watch', w)
+    else if (lastSent.get('watch') !== 'none') {
+      lastSent.set('watch', 'none')
+      Host.sendEvent({ name: 'CLIENT->MAIN::group-files', payload: { op: 'remove', kind: 'watch' } })
+    }
+  }
   if (s.drops) {
     const d = currentDrops()
     if (d) send('drops', d)
@@ -156,7 +181,7 @@ export function setGroupShare (patch: Partial<GroupShareSettings>) {
   const next = { ...groupShare.value, ...patch }
   groupShare.value = next
   try { localStorage.setItem(GROUP_SHARE_KEY, JSON.stringify(next)) } catch {}
-  for (const kind of ['race', 'shopping', 'goals', 'week', 'drops', 'learn'] as const) {
+  for (const kind of ['race', 'shopping', 'goals', 'week', 'drops', 'learn', 'watch'] as const) {
     if (patch[kind] === false) {
       lastSent.delete(kind)
       Host.sendEvent({ name: 'CLIENT->MAIN::group-files', payload: { op: 'remove', kind } })
@@ -170,7 +195,7 @@ export function startGroupSharePublisher () {
   listen()
   // the Shopping list changed in another window, or a setting changed there
   window.addEventListener('storage', (e) => {
-    if (e.key === gameKey(BOARD_WANTS_KEY) || e.key === gameKey(GOAL_BOARD_KEY) || e.key === GROUP_SHARE_KEY || e.key === gameKey(CHAR_LEVELS_KEY) || e.key === gameKey(FARM_RUNS_KEY) || e.key === gameKey(BEST_DROPS_KEY) || e.key?.startsWith(gameKey(START_TICKS_KEY))) publishNow()
+    if (e.key === gameKey(BOARD_WANTS_KEY) || e.key === gameKey(GOAL_BOARD_KEY) || e.key === GROUP_SHARE_KEY || e.key === gameKey(CHAR_LEVELS_KEY) || e.key === gameKey(FARM_RUNS_KEY) || e.key === gameKey(BEST_DROPS_KEY) || e.key?.startsWith(gameKey(START_TICKS_KEY)) || e.key === gameKey(WATCHLIST_KEY)) publishNow()
   })
   // levels are recorded in this window: check now and then (a send only when something changed)
   // W15: not while Friends is switched off in Settings → Switchboard

@@ -260,6 +260,8 @@ export function buildMapProfile (sum: PobBuildSummary): BuildMapProfile {
     ...(sum.resPenalty != null ? { resPenalty: sum.resPenalty } : {}),
     // 100 ideas #32, #33
     flasks: sum.items.filter(it => /^Flask \d$/.test(it.slot)).slice(0, 5).map(it => ({ name: (it.name || it.base).slice(0, 80), mods: it.mods.slice(0, 10).map(m => m.slice(0, 120)) })),
+    // 100 ideas #46 (PoE2): the charms' base types
+    charms: sum.items.filter(it => /^Charm \d$/.test(it.slot)).slice(0, 3).map(it => (it.base || it.name).slice(0, 80)),
     gemLevels: sum.groups.filter(g => g.enabled).flatMap(g => g.gems.filter(x => x.enabled)).slice(0, MAX_PROFILE_GEMS)
       .map(x => ({ name: x.name.slice(0, 80), ...(x.level ? { level: x.level } : {}), ...(x.quality != null ? { quality: x.quality } : {}) }))
   }

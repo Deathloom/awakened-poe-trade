@@ -24,6 +24,17 @@ export function flaskGaps (flasks: BuildMapProfile['flasks']): Array<{ label: st
   return FLASK_FIXES.filter(f => !f.re.test(text)).map(f => ({ label: f.label, suffix: f.suffix }))
 }
 
+// #46 (PoE2): charms against freeze, stun and ignite, by base type
+const CHARM_FIXES: Array<{ label: string, re: RegExp, charm: string }> = [
+  { label: 'freeze', re: /thawing/i, charm: 'Thawing Charm' },
+  { label: 'stun', re: /stone/i, charm: 'Stone Charm' },
+  { label: 'ignite', re: /dousing/i, charm: 'Dousing Charm' }
+]
+export function charmGaps (charms: readonly string[] | undefined): Array<{ label: string, charm: string }> {
+  const all = (charms ?? []).join('\n')
+  return CHARM_FIXES.filter(c => !c.re.test(all)).map(c => ({ label: c.label, charm: c.charm }))
+}
+
 // #33: gems under level 20 or quality 20 (gems that stop lower are left out), lowest first
 const LOW_MAX = /^(Enlighten|Empower|Enhance|Awakened |Portal|Brand Recall|Detonate Mines)/
 export function gemGaps (gems: BuildMapProfile['gemLevels'], game: 'poe1' | 'poe2'): Array<{ name: string, level: number, quality: number }> {
@@ -84,6 +95,11 @@ export function buildChecks (p: BuildMapProfile, game: 'poe1' | 'poe2', playing?
   if (game === 'poe1' && p.flasks?.length) {
     const gaps = flaskGaps(p.flasks)
     out.push({ id: 'flasks', label: 'Flasks', tone: gaps.length ? 'warn' : 'good', text: gaps.length ? `Nothing removes ${gaps.map(g => g.label).join(', ')}. Flask suffixes: ${gaps.map(g => `${g.label} ${g.suffix}`).join(', ')} (or immunity from your tree or gear).` : 'Bleeding, freeze, ignite and curses are covered.' })
+  }
+  // #46 charms (PoE2)
+  if (game === 'poe2' && p.charms != null) {
+    const gaps = charmGaps(p.charms)
+    out.push({ id: 'charms', label: 'Charms', tone: gaps.length ? 'warn' : 'good', text: !p.charms.length ? `No charms in the build. A ${CHARM_FIXES.map(c => c.charm).join(', ')} answer freeze, stun and ignite.` : gaps.length ? `Nothing for ${gaps.map(g => g.label).join(', ')}: ${gaps.map(g => g.charm).join(', ')} would cover it.` : 'Freeze, stun and ignite are covered.' })
   }
   // #39 curse or exposure
   if (p.gems.length) {

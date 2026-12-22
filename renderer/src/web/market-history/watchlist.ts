@@ -10,7 +10,9 @@ import { gameKey } from '../game-storage'
 export type { WatchedItem }
 export { MAX_ITEMS }
 
-const KEY = 'deathloom.market-history.v1'
+// exported for 100 ideas #69 (the group watch file follows it)
+export const WATCHLIST_KEY = 'deathloom.market-history.v1'
+const KEY = WATCHLIST_KEY
 
 function load (): WatchedItem[] {
   try {
