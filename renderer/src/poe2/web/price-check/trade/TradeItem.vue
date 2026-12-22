@@ -2,7 +2,7 @@
   <!-- Render nothing directly, all behavior is applied to the element passed via ref -->
   <tr
     ref="target"
-    :class="{ 'w2-same-seller': sameSeller, 'w2-bait': bait }"
+    :class="{ 'w2-same-seller': sameSeller, 'w2-bait': bait, 'w2-quiet': !!quietNote }"
     @mouseenter="
       isHovered = true;
       $emit('seller', result.accountName);
@@ -36,7 +36,7 @@
         class="w2-bait-tag"
         title="Far under the listings above it (or a whisper-only listing far under the instant buyouts): likely bait from a price fixer"
         >bait?</span
-      >
+      ><span v-if="quietNote" class="w2-bait-tag" :title="quietNote">quiet</span>
     </td>
     <td v-if="item.stackSize" class="px-2 text-right">
       {{ result.stackSize }}
@@ -178,6 +178,8 @@ export default defineComponent({
     },
     // Deathloom fork (W2): listing quality marks
     bait: { type: Boolean, default: false },
+    // 22 Dec ideas #5: the seller didn't answer your last whisper (its hover text), '' = no
+    quietNote: { type: String, default: '' },
     ageTone: { type: String as PropType<string | null>, default: null },
     sameSeller: { type: Boolean, default: false },
     repeatSeller: { type: Boolean, default: false },
@@ -267,6 +269,10 @@ export default defineComponent({
 
 <style lang="postcss">
 /* Deathloom fork (W2) */
+/* 22 Dec ideas #5 */
+tr.w2-quiet > td {
+  opacity: 0.5;
+}
 tr.w2-bait > td {
   opacity: 0.55;
 }

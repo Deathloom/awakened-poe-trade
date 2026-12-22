@@ -23,6 +23,8 @@ const TARGETS: Record<string, string> = {
   'open-pob': 'Open Path of Building',
   'tree-overlay': 'Your build\'s tree over the game',
   'conquerors-card': 'Conquerors card',
+  // 22 Dec ideas #38
+  'hide-cards': 'Hide or show all cards over the game',
   'market-search': 'Market search',
   'trade-board': 'Trade board',
   'trade-companion': 'Whispers and ledger',
@@ -58,7 +60,7 @@ export function sheetLine (a: ShortcutAction, panelName: (panel: string) => stri
       }
       const what = TARGETS[act.target]
       if (!what) return null
-      return { key, what, group: act.target === 'command-palette' ? 'Overlay' : 'Panels' }
+      return { key, what, group: act.target === 'command-palette' || act.target === 'hide-cards' ? 'Overlay' : 'Panels' }
     }
   }
   return null

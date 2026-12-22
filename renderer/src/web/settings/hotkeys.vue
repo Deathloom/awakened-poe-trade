@@ -89,6 +89,11 @@
           <span class="flex-1">Tree over the game: your build's passives over the game's passive tree <span class="text-gray-500 text-sm">(optional)</span></span>
           <hotkey-input :game="config.game" :modelValue="pob.treeOverlayKey ?? null" class="w-48" @update:modelValue="v => { pob.treeOverlayKey = v }" />
         </div>
+        <!-- 22 Dec ideas #38 -->
+        <div class="flex items-center gap-x-2">
+          <span class="flex-1 flex items-center gap-1">Hide all cards over the game <span class="text-gray-500 text-sm">(optional; press again to bring them back. New cards stay hidden too until you do)</span> <GameTag game="both" /></span>
+          <hotkey-input :game="config.game" :modelValue="pob.hideCardsKey ?? null" class="w-48" @update:modelValue="v => { pob.hideCardsKey = v }" />
+        </div>
         <div v-if="poe2" class="flex items-center gap-x-2">
           <span class="flex-1 flex items-center gap-1">Conquerors card over the game: your faction, army, next buildings and what to do <span class="text-gray-500 text-sm">(optional; press it when you open your stronghold, again for the second page, a third time to hide it)</span> <GameTag game="poe2" /></span>
           <hotkey-input :game="config.game" :modelValue="pob.conquerorsCardKey ?? null" class="w-48" @update:modelValue="v => { pob.conquerorsCardKey = v }" />

@@ -1,6 +1,7 @@
 // Deathloom fork (idea 29): the open cards over the game, for card-stack.ts
-import { reactive, computed } from 'vue'
+import { reactive, computed, ref } from 'vue'
 import { stackOffsets, type StackCard } from './card-stack'
+import { Host } from '@/web/background/IPC'
 
 const open = reactive(new Map<number, StackCard>())
 
@@ -16,3 +17,14 @@ export function dropCard (id: number): void {
 }
 
 export const cardOffsets = computed(() => stackOffsets([...open.values()]))
+
+// 22 Dec ideas #38: Settings → Hotkeys → Hide all cards over the game. One press hides
+// every card (they keep their state), the next brings them back.
+export const cardsHidden = ref(false)
+export function toggleCardsHidden (): boolean {
+  cardsHidden.value = !cardsHidden.value
+  return cardsHidden.value
+}
+Host.onEvent('MAIN->CLIENT::widget-action', (e) => {
+  if (e.target === 'hide-cards') toggleCardsHidden()
+})

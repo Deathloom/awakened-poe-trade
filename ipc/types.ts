@@ -123,6 +123,8 @@ export interface PobConfig {
   conquerorsCardKey?: string | null
   // backlog item 5: ticks the next building in the castle plan off, from the card (none by default)
   conquerorsBuiltKey?: string | null
+  // 22 Dec ideas #38: hides every card over the game until pressed again (none by default)
+  hideCardsKey?: string | null
   // Old "Essence scan only" / "Map scan only" keys: only read once, to move them to scanKey (audit 3 Dec 2026)
   essenceScanKey?: string | null
   mapScanKey?: string | null
