@@ -105,6 +105,8 @@
       <div class="flex items-center gap-1 px-1 pb-1 text-xs">
         <button v-for="v of LEDGER_VIEWS" :key="v.key" class="ui-btn ui-btn-quiet px-1 py-0" :class="{ 'ui-btn-on': ledgerView === v.key }" :title="v.hint" @click="ledgerView = v.key">{{ v.label }}</button>
         <span v-if="ledgerView !== 'list'" class="ml-auto text-gray-500" title="Each trade's price at today's poe.ninja rates">in {{ baseUnit }}, today's rates</span>
+        <!-- 100 ideas #72 -->
+        <button class="ui-btn ui-btn-quiet px-1 py-0" :class="{ 'ml-auto': ledgerView === 'list' }" title="Copy this view as a table (tab-separated) for Discord, Excel or Sheets" @click="copyLedger"><i class="fas mr-1" :class="ledgerCopied ? 'fa-check text-green-400' : 'fa-copy'" />{{ ledgerCopied ? 'Copied' : 'Copy' }}</button>
       </div>
       <table v-if="ledgerView === 'week'" class="w-full text-xs px-1">
         <tr class="text-gray-500"><th class="text-left font-normal pl-1">Week</th><th class="text-left font-normal">League</th><th class="text-right font-normal">Trades</th><th class="text-right font-normal">Sold</th><th class="text-right font-normal">Bought</th><th class="text-right font-normal pr-1">Net</th></tr>
@@ -153,6 +155,7 @@ import { cleanQuick, fillQuick, QUICK_EXAMPLES, MAX_QUICK, MAX_TEXT, type QuickW
 import { IS_HUD } from '@/web/hud/is-hud'
 import { addPrice, type TradeEntry, loadLedger, saveLedger, appendToLedger, onLedgerChange } from './ledger'
 import { ledgerByKind, ledgerByWeek, kindOfType, type LedgerKind } from './ledger-summary'
+import { toTsv } from '../format/numbers'
 import { loadSellList, saveSellList, tickSold } from '../market-history/market-tools'
 import { logNotice } from '../notice-log/notice-log'
 import { usePoeninja } from '@/web/background/Prices'
@@ -394,6 +397,20 @@ function money (n: number) {
   const d = rateOf('Divine Orb')
   if (d && Math.abs(n) >= d) return `${(n / d).toFixed(1)} div`
   return `${Math.round(n)}`
+}
+
+// 100 ideas #72: the shown view as a table
+const ledgerCopied = ref(false)
+function copyLedger () {
+  const r = (n: number) => Math.round(n * 100) / 100
+  const rows: Array<Array<string | number>> = ledgerView.value === 'week'
+    ? [['Week', 'League', 'Trades', `Sold (${baseUnit.value})`, `Bought (${baseUnit.value})`, `Net (${baseUnit.value})`], ...ledgerWeeks.value.map(w => [w.week, w.league, w.trades, r(w.sold), r(w.bought), r(w.net)])]
+    : ledgerView.value === 'kind'
+      ? [['Kind', 'Trades', `Sold (${baseUnit.value})`, `Bought (${baseUnit.value})`, `Net (${baseUnit.value})`], ...ledgerKinds.value.map(k => [k.label, k.trades, r(k.sold), r(k.bought), r(k.net)])]
+      : [['Date', 'Sold or bought', 'Item', 'Price', 'Player', 'League'], ...ledgerForLeague.value.map(e => [new Date(e.at).toLocaleString(), e.direction === 'from' ? 'Sold' : 'Bought', e.item, e.price, e.char, e.league])]
+  Host.sendEvent({ name: 'CLIENT->MAIN::write-clipboard', payload: { text: toTsv(rows) } })
+  ledgerCopied.value = true
+  setTimeout(() => { ledgerCopied.value = false }, 1500)
 }
 
 function removeLedger (id: string) {

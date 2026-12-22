@@ -11,7 +11,9 @@ export type AllPanelId =
   // wave S2: tools that were only reachable inside a tab
   'pace' | 'lab' | 'bench' | 'farm' | 'mods' | 'boss' | 'split' | 'alerts' | 'divine' | 'bulk' |
   // 100 ideas #55: Learn progress for new players
-  'learn'
+  'learn' |
+  // 100 ideas #85: your own notes per league
+  'notes'
 
 export interface AllPanelDef {
   id: AllPanelId
@@ -49,7 +51,8 @@ export const ALL_PANELS: AllPanelDef[] = [
   { id: 'search', label: PANEL_NAMES.search, icon: 'fa-search', settingsKey: 'search' },
   { id: 'board', label: PANEL_NAMES.board, icon: 'fa-people-carry', settingsKey: 'board' },
   { id: 'cheats', label: PANEL_NAMES.cheats, icon: 'fa-book', settingsKey: 'cheats' },
-  { id: 'learn', label: 'Learn progress', icon: 'fa-graduation-cap' }
+  { id: 'learn', label: 'Learn progress', icon: 'fa-graduation-cap' },
+  { id: 'notes', label: 'League notes', icon: 'fa-sticky-note' }
 ]
 export const ALL_PANEL_IDS: ReadonlySet<string> = new Set(ALL_PANELS.map(p => p.id))
 
