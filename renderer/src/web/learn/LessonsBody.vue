@@ -8,12 +8,15 @@
         <span class="text-gray-400">{{ readCount }} of {{ lessons.length }} read</span>
         <GameTag :game="game" />
       </div>
-      <button v-for="(l, i) of lessons" :key="l.id" class="w-full text-left px-2 py-1 rounded flex items-baseline gap-x-1.5"
-        :class="l.id === cur?.id ? 'bg-gray-700 text-gray-100' : 'text-gray-300 hover:bg-gray-700/60'" @click="pick(l.id)">
-        <span class="text-gray-500 w-4 text-right shrink-0">{{ i + 1 }}</span>
-        <span class="flex-1">{{ l.title }}</span>
-        <i v-if="read.has(l.id)" class="fas fa-check text-green-500 text-xs" title="Read" />
+      <!-- 100 ideas #58: search the lessons -->
+      <input v-model="q" type="search" class="w-full mb-1 px-2 py-0.5 rounded bg-gray-900 border border-gray-700 text-xs" placeholder="Search the lessons" aria-label="Search the lessons">
+      <button v-for="r of found" :key="r.lesson.id" class="w-full text-left px-2 py-1 rounded flex items-baseline gap-x-1.5"
+        :class="r.lesson.id === cur?.id ? 'bg-gray-700 text-gray-100' : 'text-gray-300 hover:bg-gray-700/60'" @click="pick(r.lesson.id)">
+        <span class="text-gray-500 w-4 text-right shrink-0">{{ lessons.indexOf(r.lesson) + 1 }}</span>
+        <span class="flex-1">{{ r.lesson.title }}<span v-if="r.line" class="block text-xs text-gray-500">{{ r.line }}</span></span>
+        <i v-if="read.has(r.lesson.id)" class="fas fa-check text-green-500 text-xs" title="Read" />
       </button>
+      <div v-if="q && !found.length" class="px-2 text-xs text-gray-500">No lesson has "{{ q }}". The Glossary may.</div>
     </div>
     <div class="flex-1 min-w-0 overflow-y-auto p-3">
       <div v-if="!data" class="text-gray-500">Loading…</div>
@@ -52,7 +55,7 @@ import { openView, settingsPageRequest } from '../help/help-nav'
 import { patchNotes } from '../patch-notes/patch-notes-store'
 import LearnText from './LearnText.vue'
 import { useLearnData } from './learn-store'
-import { LESSONS_READ_KEY, markRead, mayBeStale, parseRead, wikiUrl } from './lessons'
+import { LESSONS_READ_KEY, markRead, mayBeStale, parseRead, searchLessons, wikiUrl } from './lessons'
 
 const game = computed(() => AppConfig().game === 'poe2' ? 'poe2' as const : 'poe1' as const)
 const data = computed(() => useLearnData(game.value).value)
@@ -66,6 +69,8 @@ const next = computed(() => {
   const i = lessons.value.findIndex(l => l.id === cur.value?.id)
   return i >= 0 ? lessons.value[i + 1] : undefined
 })
+const q = ref('')
+const found = computed(() => searchLessons(lessons.value, q.value))
 const readCount = computed(() => lessons.value.filter(l => read.value.has(l.id)).length)
 const newestTitle = computed(() => patchNotes.value.known?.title)
 const stale = computed(() => data.value ? mayBeStale(data.value.checked, newestTitle.value) : false)

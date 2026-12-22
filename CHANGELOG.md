@@ -70,6 +70,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Coaching cards over the game (both games, Learning mode only): a short card the first time something new happens in game: your first passive point, support gems, the resistance drop (numbers per game), a Labyrinth trial (PoE1), your first map or waystone, your first death, your first trade whisper. Each shows once per game; switch them off in Settings → General → Tips or Panels and layouts (#643)
 - Removed the PoE1 Item search widget (the overlay search icon, hidden from the menu since 16 Nov) with its settings page and its Heist gem scan key. Market search and the Trade button on a price check do the same job (#644)
 - Fix: the first-death coaching card says PoE1 deaths cost XP from act 6 on (PoE2: only in the endgame) (#645)
+- 100 ideas, batch 1: Jump to anything (Ctrl+K) finds game words and opens the Glossary at them; the Glossary keeps the words you looked up and now has this league's words (Covens of Umbra, Conquerors); Game basics has a search box and links to League → Mechanics; Ctrl+1–9 and Ctrl+Tab pick sub-tabs, and ? lists the window's keys; the sell ladder suggests clean prices (135, not 137; quick sale rounds down); a test keeps every "Tab → Sub-tab" in Help and hover texts pointing at a real place (#646)
 
 ## [1.0.112] - 2026-12-18
 

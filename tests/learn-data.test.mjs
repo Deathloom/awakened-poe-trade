@@ -161,3 +161,22 @@ test('coaching cards: the right tip for the moment, once, per game', () => {
   assert.equal(C.coachFor({ type: 'trade', direction: 'to', char: 'x', item: 'y', price: '1 chaos', league: 'L', bulk: false }, 'poe1', none, 'Me'), null)
   assert.deepEqual([...C.parseSeen('["map"]')], ['map'])
 })
+
+test('100 ideas: glossary in Jump to anything, words looked up, lesson search, league words', async () => {
+  const P = await import('./.build/palette-data.mjs')
+  const src = { trades: [], strategies: [], mapNotes: [], alerts: [], glossary: data.poe1.glossary }
+  const hits = P.dataEntries(src, 'wicker')
+  assert.equal(hits[0].label, 'Wickerman'); assert.equal(hits[0].go, 'learn/glossary')
+  assert.equal(P.dataEntries({ ...src, glossary: undefined }, 'wicker').length, 0)
+  assert.deepEqual(L.pushLooked(['a', 'b'], 'b'), ['b', 'a'])
+  assert.equal(L.pushLooked(Array.from({ length: 40 }, (_, i) => String(i)), 'x').length, 30)
+  assert.deepEqual(L.parseLooked('{'), [])
+  const r = LS.searchLessons(data.poe1.lessons, 'resistance cap')
+  assert.ok(r.some(x => x.lesson.id === 'defence') && r[0].line.length > 0)
+  assert.equal(LS.searchLessons(data.poe1.lessons, '').length, 12)
+  assert.equal(LS.searchLessons(data.poe1.lessons, 'zzzz').length, 0)
+  const league2 = data.poe2.glossary.filter(t => t.topic === 'league').map(t => t.term)
+  assert.ok(league2.includes('Forgemark') && !data.poe1.glossary.some(t => t.term === 'Forgemark'))
+  assert.ok(data.poe1.glossary.some(t => t.term === 'Wickerman' && t.topic === 'league'))
+  assert.ok(data.poe1.lessons.find(l => l.id === 'endgame').helps.some(h => h.go === 'league/mechanics'))
+})

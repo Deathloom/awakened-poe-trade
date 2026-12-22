@@ -1,7 +1,7 @@
 {
  "v": 1,
  "game": "poe2",
- "rev": 2,
+ "rev": 3,
  "checked": "1.0.0c",
  "glossary": [
   {
@@ -121,6 +121,16 @@
    "plain": true
   },
   {
+   "term": "Bloodmark",
+   "meaning": "Conquerors: adds one exclusive Bloodforged modifier to an item (one per item).",
+   "topic": "league"
+  },
+  {
+   "term": "Bloodvial",
+   "meaning": "Conquerors: dropped by Sanguar bosses. Puts a Bloodforged modifier in place of a suffix you choose.",
+   "topic": "league"
+  },
+  {
    "term": "Bossing",
    "meaning": "How well a build kills bosses.",
    "topic": "builds"
@@ -195,6 +205,11 @@
    "term": "Clear speed",
    "meaning": "How fast you kill packs and finish maps.",
    "topic": "builds"
+  },
+  {
+   "term": "Commander",
+   "meaning": "Conquerors: takes your troops on Atlas runs and brings the loot back, without the gold.",
+   "topic": "league"
   },
   {
    "term": "Corrupted",
@@ -327,6 +342,16 @@
     "flasks"
    ],
    "topic": "flasks"
+  },
+  {
+   "term": "Forgemark",
+   "meaning": "Conquerors: adds a modifier to an item. Greater ones give level 35+, Perfect ones level 50+.",
+   "also": [
+    "Greater Forgemark",
+    "Perfect Forgemark",
+    "Upgrading Forgemark"
+   ],
+   "topic": "league"
   },
   {
    "term": "Freeze",
@@ -852,6 +877,11 @@
    "topic": "items"
   },
   {
+   "term": "Supplies",
+   "meaning": "Conquerors: what castle buildings cost. War caches and overrun camps give them.",
+   "topic": "league"
+  },
+  {
    "term": "Support gem",
    "meaning": "A gem that changes or boosts the skill it supports.",
    "also": [
@@ -859,6 +889,15 @@
     "supports"
    ],
    "topic": "skills"
+  },
+  {
+   "term": "Tablet",
+   "meaning": "Atlas item that adds effects to maps.",
+   "also": [
+    "Precursor Tablet",
+    "tablets"
+   ],
+   "topic": "endgame"
   },
   {
    "term": "Totem",
@@ -931,6 +970,14 @@
    "term": "Waypoint",
    "meaning": "A teleport point. Touch it once and you can travel back to it from any other waypoint.",
    "topic": "campaign"
+  },
+  {
+   "term": "Waystone",
+   "meaning": "The PoE2 map item. It opens a map on the Atlas.",
+   "also": [
+    "waystones"
+   ],
+   "topic": "endgame"
   },
   {
    "term": "Weapon set",
@@ -1206,6 +1253,10 @@
     {
      "label": "Strategy advisor",
      "go": "mapping/advisor"
+    },
+    {
+     "label": "League mechanics",
+     "go": "league/mechanics"
     }
    ],
    "wiki": "Atlas"
@@ -1260,6 +1311,10 @@
     {
      "label": "This league",
      "go": "league/this"
+    },
+    {
+     "label": "League mechanics",
+     "go": "league/mechanics"
     },
     {
      "label": "Pick the league",

@@ -103,6 +103,15 @@
     <WhatsNew v-if="!IS_DESKTOP2" :active="!desktopSetupShown" />
     <!-- Deathloom fork (Q27): first-run tour (own chunk, loaded when it opens) -->
     <OnboardingTour v-if="tourOpen && !IS_DESKTOP2" @view="viewFromHotkey" />
+    <!-- 100 ideas #84: the window's keys (press ?) -->
+    <div v-if="keysHelpOpen" class="fixed inset-0 z-40 flex items-center justify-center bg-black/40" @click.self="keysHelpOpen = false">
+      <div class="bg-gray-800 border border-gray-600 rounded shadow-lg p-3 text-sm w-96" role="dialog" aria-label="Keys in this window">
+        <div class="flex items-center mb-2"><span class="text-gray-100 font-semibold">Keys in this window</span>
+          <button class="ml-auto text-gray-400 hover:text-gray-100" aria-label="Close" @click="keysHelpOpen = false"><i class="fas fa-times" /></button></div>
+        <div v-for="k of keysHelp" :key="k.keys" class="flex gap-3 py-0.5"><span class="w-28 shrink-0 text-gray-100 font-mono text-xs pt-px">{{ k.keys }}</span><span class="text-gray-300">{{ k.what }}</span></div>
+        <div class="text-gray-500 text-xs mt-2">Keys over the game are in Settings → Hotkeys.</div>
+      </div>
+    </div>
     <!-- new-player mode (22 Dec 2026): a "do it" tour from Learn → Tours -->
     <GuidedTour v-if="guidedTour && !tourOpen && !IS_DESKTOP2" :key="guidedTour" />
     <FeedbackDialog v-if="feedback" :initial="feedback" @close="feedback = null" />
@@ -157,6 +166,7 @@ import LearnBody from './LearnBody.vue'
 import RecentAlertsBody from '../notice-log/RecentAlertsBody.vue'
 import { VIEWS, TAB_ART, titleFor, type ViewKey } from './tabs'
 import { currentSub, hasSavedSub, resolveView, setSub, shownSub } from './view-route'
+import { isHelpKey, isTypingTarget, subForKey, windowKeys } from './window-keys'
 import FirstTimeHint from '../ui/FirstTimeHint.vue'
 import { resetHints } from '../onboarding/hints'
 import { openHelpFor, settingsPageRequest, viewRequest } from '../help/help-nav'
@@ -274,6 +284,21 @@ function onPaletteKey (e: KeyboardEvent) {
 }
 window.addEventListener('keydown', onPaletteKey)
 onUnmounted(() => { window.removeEventListener('keydown', onPaletteKey) })
+// 100 ideas #70, #84: Ctrl+1–9 / Ctrl+Tab pick a sub-tab of the open tab; ? lists the window's keys
+const keysHelpOpen = ref(false)
+const keysHelp = computed(() => windowKeys(paletteKey.value || null))
+function onWindowKey (e: KeyboardEvent) {
+  if (e.repeat) return
+  const target = e.target as HTMLElement | null
+  if (target?.classList?.contains('hk-input')) return
+  if (keysHelpOpen.value && e.key === 'Escape') { keysHelpOpen.value = false; e.preventDefault(); return }
+  if (isHelpKey(e, isTypingTarget(target as unknown as { tagName?: string, isContentEditable?: boolean, type?: string }))) { keysHelpOpen.value = !keysHelpOpen.value; e.preventDefault(); return }
+  const ids = subTabsFor(view.value, AppConfig().game === 'poe2' ? 'poe2' : 'poe1').map(t => t.id)
+  const next = subForKey(ids, shownSub(view.value), e)
+  if (next) { setSub(view.value, next); e.preventDefault() }
+}
+window.addEventListener('keydown', onWindowKey)
+onUnmounted(() => { window.removeEventListener('keydown', onWindowKey) })
 watch(viewRequest, (v) => {
   if (!v) return
   viewRequest.value = null

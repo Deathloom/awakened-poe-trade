@@ -43,6 +43,8 @@ import { loadLedger } from '../companion/ledger'
 import { loadFarmRuns } from '../market-history/market-tools'
 import { loadNotes } from '../companion/map-notes'
 import { loadNotices } from '../notice-log/notice-log'
+import { glossaryOpen, useLearnData } from '../learn/learn-store'
+import { GLOSSARY_OPEN_KEY } from '../learn/learn-data'
 import { DEFAULT_PALETTE_KEY, buildPalette, pushRecent, searchPalette, withRecentFirst, type PaletteEntry, type PaletteKind } from './palette-index'
 
 const props = defineProps<{ open: boolean, overGame?: boolean }>()
@@ -81,6 +83,8 @@ const entries = computed(() => {
 })
 const recentSet = computed(() => new Set(recent.value))
 // 22 Dec ideas #34: your own data (ledger, farming, map notes, recent alerts), read when the palette opens
+// 100 ideas #54: game words (loaded once; the first open may come before they arrive)
+const glossaryData = computed(() => useLearnData(AppConfig().game === 'poe2' ? 'poe2' : 'poe1').value)
 const dataSrc = ref<PaletteDataSource>({ trades: [], strategies: [], mapNotes: [], alerts: [] })
 function loadData (): PaletteDataSource {
   const byStrategy = new Map<string, number>()
@@ -89,7 +93,8 @@ function loadData (): PaletteDataSource {
     trades: loadLedger().map(e => ({ item: e.item, char: e.char, price: e.price, direction: e.direction, at: e.at })),
     strategies: [...byStrategy].filter(([n]) => n).map(([name, maps]) => ({ name, maps })),
     mapNotes: Object.entries(loadNotes()).map(([map, n]) => ({ map, text: n.text })),
-    alerts: loadNotices().map(n => ({ text: n.text, at: n.at }))
+    alerts: loadNotices().map(n => ({ text: n.text, at: n.at })),
+    glossary: (glossaryData.value?.glossary ?? []).map(g => ({ term: g.term, meaning: g.meaning, also: g.also }))
   }
 }
 const shown = computed(() => query.value.trim()
@@ -121,6 +126,11 @@ function pickAt (i: number) {
   const e = shown.value[i]
   if (!e) return
   recent.value = pushRecent(recent.value, e.go)
+  // a game word: the Glossary opens at it (read by GlossaryBody, in this or the other window)
+  if (e.kind === 'data' && e.go === 'learn/glossary') {
+    glossaryOpen.value = { term: e.label, at: Date.now() }
+    try { localStorage.setItem(GLOSSARY_OPEN_KEY, e.label) } catch {}
+  }
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent.value)) } catch {}
   emit('pick', e)
   close()
