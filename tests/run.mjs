@@ -41,6 +41,7 @@ const MODULES = {
   'learn-data': 'renderer/src/web/learn/learn-data.ts',
   'learn-refresh': 'main/src/learn-refresh.ts',
   'lessons': 'renderer/src/web/learn/lessons.ts',
+  'tours': 'renderer/src/web/learn/tours.ts',
   'learning-mode': 'renderer/src/web/learn/learning-mode.ts',
   'start-here': 'renderer/src/web/learn/start-here.ts',
   'exchange-history': 'renderer/src/web/market-history/exchange-history.ts',
