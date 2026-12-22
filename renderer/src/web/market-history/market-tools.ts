@@ -182,6 +182,9 @@ export interface FarmRun {
   cost: number
   ms: number
   at: number
+  // 100 ideas #16, #20: the map's name and area level (runs saved since 22 Dec 2026)
+  name?: string
+  level?: number
 }
 export const FARM_RUNS_KEY = 'deathloom.farming-runs.v1'
 export const FARM_STRATEGY_KEY = 'deathloom.farming-strategy.v1'
@@ -309,7 +312,7 @@ export function costOf (strategy: string | undefined, fallback: number, setups: 
 }
 
 // Map runs from a play session that count: finished (time spent) and loot typed in
-export function runsFromSession (maps: Array<{ seed: string, code: string, start: number, ms: number, mechanics: string[], loot?: number, strategy?: string, league?: string }>,
+export function runsFromSession (maps: Array<{ seed: string, code: string, start: number, ms: number, mechanics: string[], loot?: number, strategy?: string, league?: string, name?: string, level?: number }>,
   cost: number, league?: string, setups: Record<string, StrategySetup> = {}): FarmRun[] {
   return maps
     .filter(m => m.ms > 0 && m.loot != null)
@@ -321,7 +324,9 @@ export function runsFromSession (maps: Array<{ seed: string, code: string, start
       loot: m.loot ?? 0,
       cost: costOf(m.strategy, cost, setups),
       ms: m.ms,
-      at: m.start
+      at: m.start,
+      ...(m.name ? { name: m.name } : {}),
+      ...(m.level ? { level: m.level } : {})
     }))
 }
 

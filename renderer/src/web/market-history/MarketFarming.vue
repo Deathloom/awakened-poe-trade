@@ -71,6 +71,32 @@
         </div>
         <div v-if="bestJuice" class="text-gray-500 text-xs">Best per hour so far: {{ bestJuice.from === bestJuice.to ? money(bestJuice.from) : `${money(bestJuice.from)} to ${money(bestJuice.to)}` }} per map.</div>
       </div>
+      <!-- 100 ideas #16, #19, #20, #29: your maps by name (runs saved since 22 Dec 2026) -->
+      <div class="my-1 p-1.5 rounded border border-gray-700 bg-gray-900">
+        <div class="flex flex-wrap items-baseline gap-2">
+          <span class="text-gray-300" :title="`Each ${mapWord} name from your runs (this list's filter applies): profit per hour from the loot you added, average and best time`">Your {{ mapWord }}s</span>
+          <span v-if="topLevel" class="text-gray-500" title="The highest area level among these runs">highest area level {{ topLevel }}</span>
+          <div class="ml-auto flex gap-px">
+            <button v-for="v of MAP_VIEWS" :key="v.key" class="ui-tab" :class="{ 'ui-tab-on': mapView === v.key }" @click="mapView = v.key">{{ v.label }}</button>
+          </div>
+        </div>
+        <div v-if="!mapRows.length" class="text-gray-500">No {{ mapWord }} names yet: runs keep their {{ mapWord }}'s name from 22 Dec 2026 on, once you add loot in This session.</div>
+        <div v-else-if="mapView !== 'all' && !shownMaps.length" class="text-gray-500">{{ mapView === 'fav' ? `No favourites yet: star a ${mapWord} under All.` : `Best and worst need ${FEW_RUNS} runs of a ${mapWord}.` }}</div>
+        <table v-else class="w-full">
+          <tr class="text-gray-500"><th class="w-4" /><th class="text-left font-normal">{{ poe2 ? 'Waystone' : 'Map' }}</th><th class="text-right font-normal">Runs</th><th class="text-right font-normal">Avg time</th><th class="text-right font-normal">Best</th><th class="text-right font-normal">Per hour</th></tr>
+          <template v-for="(r, i) of shownMaps" :key="r.name">
+            <tr v-if="mapView === 'bw' && i === bw.best.length && bw.worst.length" class="text-gray-500"><td colspan="6" class="pt-1">Worst</td></tr>
+            <tr class="border-t border-gray-800">
+              <td><button class="ui-btn ui-btn-quiet px-0 py-0" :title="r.fav ? 'Remove from favourites' : 'Add to favourites'" :aria-label="r.fav ? `Unstar ${r.name}` : `Star ${r.name}`" @click="starMap(r.name)"><i :class="r.fav ? 'fas fa-star text-yellow-400' : 'far fa-star text-gray-500'" /></button></td>
+              <td class="truncate max-w-0 w-1/3">{{ r.name }}<span v-if="r.level" class="text-gray-500"> · {{ r.level }}</span></td>
+              <td class="text-right">{{ r.runs }}</td>
+              <td class="text-right font-mono">{{ mmss(r.avgMs) }}</td>
+              <td class="text-right font-mono">{{ mmss(r.bestMs) }}</td>
+              <td class="text-right font-mono" :class="r.perHour < 0 ? 'text-red-400' : 'text-yellow-300'">{{ money(r.perHour) }}/h</td>
+            </tr>
+          </template>
+        </table>
+      </div>
       <div v-if="week" class="my-1 p-1.5 rounded border border-gray-700 bg-gray-900 space-y-0.5">
         <div class="flex items-baseline gap-2">
           <span class="text-gray-300">Last 7 days</span>
@@ -119,6 +145,7 @@
 </template>
 
 <script setup lang="ts">
+import { yourMaps, bestAndWorst, highestLevel, parseFavs, toggleFav, MAP_FAVS_KEY, FEW_RUNS } from './your-maps'
 import { gameKey } from '../game-storage'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useMarket } from './use-market'
@@ -236,6 +263,24 @@ const week = computed(() => weeklyReport(allRuns.value, Date.now()))
 const stats = computed(() => farmingStats(runs.value, by.value))
 // 22 Dec ideas #10
 const juice = computed(() => juiceCurve(runs.value))
+// 100 ideas #16, #19, #20, #29
+const mapWord = computed(() => poe2.value ? 'waystone' : 'map')
+const MAP_VIEWS = [{ key: 'bw', label: 'Best and worst' }, { key: 'fav', label: 'Favourites' }, { key: 'all', label: 'All' }] as const
+const mapView = ref<'bw' | 'fav' | 'all'>('bw')
+const favs = ref<string[]>(parseFavs(localStorage.getItem(gameKey(MAP_FAVS_KEY))))
+watch(() => AppConfig().game, () => { favs.value = parseFavs(localStorage.getItem(gameKey(MAP_FAVS_KEY))) })
+function starMap (name: string) {
+  favs.value = toggleFav(favs.value, name)
+  try { localStorage.setItem(gameKey(MAP_FAVS_KEY), JSON.stringify(favs.value)) } catch {}
+}
+const mapRows = computed(() => yourMaps(runs.value, favs.value))
+const bw = computed(() => bestAndWorst(mapRows.value))
+const shownMaps = computed(() => mapView.value === 'all' ? mapRows.value : mapView.value === 'fav' ? mapRows.value.filter(r => r.fav) : [...bw.value.best, ...bw.value.worst])
+const topLevel = computed(() => highestLevel(runs.value))
+function mmss (ms: number) {
+  const s = Math.round(ms / 1000)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
 const bestJuice = computed(() => juice.value.reduce<JuiceStep | null>((b, j) => !b || j.perHour > b.perHour ? j : b, null))
 const few = computed(() => stats.value.some(s => s.maps < 10))
 const known = computed(() => [...new Set(archived.value.map(r => r.strategy).filter(s => s && s !== 'No strategy set'))].sort())
