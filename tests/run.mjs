@@ -183,6 +183,7 @@ const MODULES = {
   'rune-planner': 'renderer/src/web/pob/rune-planner.ts',
   'jewel-finders': 'renderer/src/web/pob/jewel-finders.ts',
   'boss-readiness': 'renderer/src/web/pob/boss-readiness.ts',
+  'build-checks': 'renderer/src/web/pob/build-checks.ts',
   'league-recap': 'renderer/src/web/cheats/league-recap.ts',
   'conquerors': 'renderer/src/web/cheats/conquerors.ts',
   'conquerors-refresh': 'main/src/conquerors-refresh.ts',

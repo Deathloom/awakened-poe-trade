@@ -143,6 +143,7 @@
       <JewelFinders v-else />
 
       <!-- Q21: boss readiness (the build's saved PoB stats vs a rule-of-thumb bar) -->
+      <BuildChecks />
       <BossReadiness />
 
       <div class="px-1 text-xs text-gray-600">
@@ -167,6 +168,7 @@ import { myCharacterHint } from './use-my-character'
 import { useCopyFeedback } from './market'
 import { Host } from '@/web/background/IPC'
 import BossReadiness from './BossReadiness.vue'
+import BuildChecks from './BuildChecks.vue'
 import JewelFinders from './JewelFinders.vue'
 import { IS_DESKTOP } from '@/web/hud/is-hud'
 import { openView } from '../help/help-nav'

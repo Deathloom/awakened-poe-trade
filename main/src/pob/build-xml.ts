@@ -257,7 +257,11 @@ export function buildMapProfile (sum: PobBuildSummary): BuildMapProfile {
     className: sum.className?.slice(0, 40),
     ascendancy: sum.ascendancy?.slice(0, 40),
     treeNodes: sum.tree.nodes.filter(n => Number.isInteger(n)).slice(0, MAX_PROFILE_NODES),
-    ...(sum.resPenalty != null ? { resPenalty: sum.resPenalty } : {})
+    ...(sum.resPenalty != null ? { resPenalty: sum.resPenalty } : {}),
+    // 100 ideas #32, #33
+    flasks: sum.items.filter(it => /^Flask \d$/.test(it.slot)).slice(0, 5).map(it => ({ name: (it.name || it.base).slice(0, 80), mods: it.mods.slice(0, 10).map(m => m.slice(0, 120)) })),
+    gemLevels: sum.groups.filter(g => g.enabled).flatMap(g => g.gems.filter(x => x.enabled)).slice(0, MAX_PROFILE_GEMS)
+      .map(x => ({ name: x.name.slice(0, 80), ...(x.level ? { level: x.level } : {}), ...(x.quality != null ? { quality: x.quality } : {}) }))
   }
 }
 
