@@ -233,7 +233,7 @@
                 Dashboard: pick the Levelling, Mapping or Trader layout; <b>Edit layout</b> adds, removes and moves panels.
                 <b>Ctrl+K</b> there (or 🔍) jumps to any tab, tool or setting.
                 Build tab → ⋯: Compare, Edit loadouts, Manage builds.</li>
-              <li><i class="fas fa-question-circle" /> on the top bar is a short how-to; the window's <b>Reference → Help</b> has the full help,
+              <li><i class="fas fa-question-circle" /> on the top bar is a short how-to; the window's <b>Learn → Using Orbhoarder</b> has the full help,
                 an FAQ and links to build guides. <i class="fas fa-magic" /> runs this guide again.</li>
               <li>Something wrong? Tray icon → Report a problem…</li>
             </ul>
