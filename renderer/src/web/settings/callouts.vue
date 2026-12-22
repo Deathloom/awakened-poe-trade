@@ -51,6 +51,14 @@
           <button class="ui-btn px-2" :disabled="s.sounds[c.k] === 'none'" :title="`Play the ${c.label} sound`" :aria-label="`Play the ${c.label} sound`" @click="playAlertSound(s.sounds[c.k], s.volume)"><i class="fas fa-play" /></button>
         </div>
       </div>
+      <!-- 100 ideas #13, #14 -->
+      <div class="flex items-center gap-2 mt-1">
+        <span>Valuable items line</span>
+        <input type="number" min="0" step="0.5" class="w-20 p-1 rounded bg-gray-800 border border-gray-700 text-right" :value="s.valuableDiv"
+          aria-label="Valuable items line in divines" @change="set({ valuableDiv: Number(($event.target as HTMLInputElement).value) || 0 })">
+        <span class="text-gray-400">divine <span class="text-gray-500">(0 = off)</span></span>
+      </div>
+      <div class="setting-help mt-0">A price check worth at least this much turns the price line gold, and plays the Valuable items sound or callout above (once per item). Off until you set it.</div>
       <div class="setting-help mt-0">
         Sounds play even with the voice off; pick No sound to mute one. They are Orbhoarder's own short tones.
         At most one callout every few seconds; the same words aren't repeated within 30 seconds. Heard from the overlay, so the game must be running with Orbhoarder.

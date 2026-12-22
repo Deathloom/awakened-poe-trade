@@ -4,6 +4,7 @@
     <div v-for="r of rules" :key="r.id" class="flex items-center gap-2 py-px">
       <i class="fas fa-bell text-gray-500 w-4 text-center" />
       <span class="flex-1 text-gray-300">Alert when {{ coreOnly ? '1 div goes ' : '' }}{{ ruleText(r) }}<span v-if="r.armed === false" class="text-gray-500"> · fired, waits for the price to come back</span></span>
+      <AlertSnooze :rule="r" />
       <button v-if="!IS_OTHER_DEVICE" class="ui-btn ui-btn-quiet" title="Remove this alert" aria-label="Remove this alert" @click="alerts.remove(r.id)"><i class="fas fa-times" /></button>
     </div>
     <div v-if="IS_OTHER_DEVICE" class="text-gray-500 py-px">Add or remove price alerts on the PC.</div>
@@ -34,6 +35,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import AlertSnooze from './AlertSnooze.vue'
 import { usePoeninja } from '@/web/background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
 import { ruleText, fmtAlertPrice, type PriceAlertDir, type PriceAlertUnit } from '@ipc/price-alerts'

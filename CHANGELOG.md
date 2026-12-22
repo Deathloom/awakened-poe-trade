@@ -78,6 +78,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #66: Friends → League goals → Sets add a group of goals in one click (League start, Endgame, Rich), plus a Find your first Divine Orb goal.
 - 100 ideas #67: Trade board: on your own Give or Sell listing, Keep for them next to a claim marks it as kept for that friend; Release takes it back.
 - 100 ideas #68: Friends → League race → Saving for a friend: a list on this PC of items you put aside for someone, with a note and a Whisper button.
+- 100 ideas #4: Market → Watched: snooze a price alert for 1 hour or 1 day (it stays armed and can fire as soon as the snooze ends); Wake ends it early.
+- 100 ideas #5, #12: Trade → Whispers and ledger → Ledger: By week (per week and league) and By kind (currency, uniques, gems, cards, maps, other) totals of sold, bought and net at today's poe.ninja rates.
+- 100 ideas #13, #14: Settings → Notifications and sounds → Valuable items line: a price check worth at least that many divines turns the price line gold, with an optional sound or callout (off by default).
+- 100 ideas #15: a price check shows what you paid for the same item in the last 30 days, from your ledger.
 
 ## [1.0.112] - 2026-12-18
 

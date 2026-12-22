@@ -7,7 +7,7 @@
 
 import { readAlertSound, type AlertSound } from './alert-sounds'
 
-export type CalloutKind = 'whisper' | 'priceAlert' | 'map' | 'health'
+export type CalloutKind = 'whisper' | 'priceAlert' | 'map' | 'health' | 'valuable'
 
 export interface CalloutSettings {
   on: boolean
@@ -20,13 +20,17 @@ export interface CalloutSettings {
   kinds: Record<CalloutKind, boolean>
   // backlog #50: a sound per alert type, also when the voice is off ('none' = muted)
   sounds: Record<CalloutKind, AlertSound>
+  // 100 ideas #13, #14: a price check worth at least this many divines turns the price
+  // line gold, with the Valuable items sound or callout (0 = off)
+  valuableDiv: number
 }
 
 export const CALLOUT_KINDS: Array<{ k: CalloutKind, label: string, help: string }> = [
   { k: 'whisper', label: 'Trade whispers', help: 'Someone wants to buy: item and price.' },
   { k: 'priceAlert', label: 'Price alerts', help: 'One of your price alerts fired.' },
   { k: 'map', label: 'Map warnings', help: 'A map or waystone you check has mods that are bad for your build.' },
-  { k: 'health', label: 'Path of Building problems', help: 'PoB crashed, timed out or is very slow.' }
+  { k: 'health', label: 'Path of Building problems', help: 'PoB crashed, timed out or is very slow.' },
+  { k: 'valuable', label: 'Valuable items', help: 'A price check finds an item worth at least your line (set it below).' }
 ]
 
 export const CALLOUTS_KEY = 'deathloom.callouts.v1'
@@ -37,7 +41,7 @@ export const ANY_GAP_MS = 3_000
 export const MAX_CALLOUT_CHARS = 120
 
 export function defaultCalloutSettings (): CalloutSettings {
-  return { on: false, voice: '', rate: 1, volume: 0.8, kinds: { whisper: true, priceAlert: true, map: true, health: true }, sounds: { whisper: 'none', priceAlert: 'none', map: 'none', health: 'none' } }
+  return { on: false, voice: '', rate: 1, volume: 0.8, kinds: { whisper: true, priceAlert: true, map: true, health: true, valuable: true }, sounds: { whisper: 'none', priceAlert: 'none', map: 'none', health: 'none', valuable: 'none' }, valuableDiv: 0 }
 }
 
 function clamp (n: unknown, lo: number, hi: number, dflt: number): number {
@@ -60,15 +64,23 @@ export function readCalloutSettings (raw: unknown): CalloutSettings {
       whisper: kinds.whisper !== false,
       priceAlert: kinds.priceAlert !== false,
       map: kinds.map !== false,
-      health: kinds.health !== false
+      health: kinds.health !== false,
+      valuable: kinds.valuable !== false
     },
     sounds: {
       whisper: readAlertSound(sounds.whisper),
       priceAlert: readAlertSound(sounds.priceAlert),
       map: readAlertSound(sounds.map),
-      health: readAlertSound(sounds.health)
-    }
+      health: readAlertSound(sounds.health),
+      valuable: readAlertSound(sounds.valuable)
+    },
+    valuableDiv: clamp(r.valuableDiv, 0, 100_000, 0)
   }
+}
+
+// 100 ideas #13, #14: worth at least the line (in divines); off while the line is 0
+export function isValuable (divs: number | undefined, line: number): boolean {
+  return line > 0 && divs != null && Number.isFinite(divs) && divs >= line
 }
 
 // What the voice may say: letters, digits and plain punctuation, short. Whispers

@@ -2837,3 +2837,21 @@ test('welcome pack: settings only, no folders, no panel data, share code carried
   assert.equal(tools.backupSummary(pack.replace('ABCD-1234', 'x'), { configVersion: 18 }).welcome, undefined)
   delete store['deathloom.private-notes']
 })
+
+test('100 ideas #4: a snoozed alert stays quiet, stays armed, fires once the snooze ends', () => {
+  const M = 60_000
+  const armed = { id: 'r', league: 'L', type: 'Currency', name: 'X', label: 'X', dir: 'above', value: 100, unit: 'chaos', createdAt: 0, armed: true, last: 90 }
+  const sn = alerts.snoozeRule(armed, 60, 0)
+  assert.equal(sn.snoozedUntil, 60 * M)
+  assert.ok(alerts.isSnoozed(sn, 59 * M)); assert.ok(!alerts.isSnoozed(sn, 60 * M))
+  let s = alerts.stepRule(sn, 120, 30 * M)
+  assert.equal(s.fire, false); assert.equal(s.rule.armed, true, 'still armed under the snooze')
+  s = alerts.stepRule(s.rule, 121, 61 * M)
+  assert.equal(s.fire, true, 'fires right after the snooze')
+  assert.equal(alerts.snoozeRule(sn, 0, 5).snoozedUntil, undefined, 'woken')
+  assert.equal(alerts.snoozeRule(armed, 7, 5).snoozedUntil, undefined, 'only 1 hour or 1 day')
+  assert.equal(alerts.snoozeRule(armed, 1440, 0).snoozedUntil, 1440 * M)
+  // kept when the file is read back
+  const st = alerts.readAlertState({ rules: [sn], fired: [] })
+  assert.equal(st.rules[0].snoozedUntil, 60 * M)
+})

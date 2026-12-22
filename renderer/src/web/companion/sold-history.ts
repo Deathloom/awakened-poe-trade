@@ -39,11 +39,28 @@ export function itemQty (item: string): number {
 
 // your sales (someone bought from you) whose item text names `name` as whole words
 export function soldStats (ledger: TradeEntry[], name: string): SoldStat | null {
+  return tradeStats(ledger, name, 'from')
+}
+
+// 100 ideas #15: what you paid for it (your buys) in the last BOUGHT_RECENT_MS
+export const BOUGHT_RECENT_MS = 30 * 24 * 60 * 60 * 1000
+export function boughtStats (ledger: TradeEntry[], name: string, now: number): SoldStat | null {
+  return tradeStats(ledger, name, 'to', now - BOUGHT_RECENT_MS)
+}
+export function boughtText (s: SoldStat): string {
+  const range = s.low !== s.high ? ` (${s.low}–${s.high})` : ''
+  return s.count === 1
+    ? `You paid ${s.median} ${s.currency} each last time`
+    : `You paid ${s.median} ${s.currency} each in your last ${s.count} buys (middle price)${range}`
+}
+
+function tradeStats (ledger: TradeEntry[], name: string, direction: 'from' | 'to', since = 0): SoldStat | null {
   const want = norm(name)
   if (want.length < 3) return null
   const byCur = new Map<string, Array<{ each: number, at: number }>>()
   for (const e of ledger) {
-    if (e.direction !== 'from' || typeof e.item !== 'string' || typeof e.price !== 'string') continue
+    if (e.direction !== direction || typeof e.item !== 'string' || typeof e.price !== 'string') continue
+    if (!(e.at >= since)) continue
     if (!` ${norm(e.item)} `.includes(` ${want} `)) continue
     const p = parsePrice(e.price)
     if (!p) continue

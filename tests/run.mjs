@@ -107,6 +107,7 @@ const MODULES = {
   modules: 'renderer/src/web/settings/modules.ts',
   'friends-feed': 'renderer/src/web/trade-board/friends-feed.ts',
   'sold-history': 'renderer/src/web/companion/sold-history.ts',
+  'ledger-summary': 'renderer/src/web/companion/ledger-summary.ts',
   'offer-value': 'renderer/src/web/companion/offer-value.ts',
   'session-goal': 'renderer/src/web/companion/session-goal.ts',
   'group-share': 'renderer/src/web/trade-board/group-share.ts',
