@@ -4,7 +4,8 @@
   <div class="desktop-root relative flex flex-col h-full text-gray-200">
     <div class="desktop-topbar flex items-center gap-x-1 px-2 py-1 bg-gray-800 border-b border-gray-700 shrink-0 whitespace-nowrap overflow-x-auto">
       <span class="text-gray-300 mr-3 flex items-center shrink-0 font-semibold"><img src="/images/orbhoarder.svg" class="w-6 h-6 mr-1.5 lg-logo" alt="" /><span class="hidden 2xl:inline">Orbhoarder</span><span v-if="IS_DESKTOP2" class="text-gray-500" title="Second window: its own tabs, layout and look"> 2</span></span>
-      <button v-for="v of shownViews" :key="v.key" class="shrink-0 px-2 py-1 rounded-md text-sm"
+      <!-- layout review 22 Dec 2026 (step 6): Learn and Settings are buttons on the right of the bar -->
+      <button v-for="v of tabViews" :key="v.key" class="shrink-0 px-2 py-1 rounded-md text-sm"
         :class="view === v.key ? 'bg-blue-600/25 text-blue-100 lg-tab-active' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
         :title="`${v.label}: ${titleFor(v, game)}${nf.newFor(v.key) ? `\nNew in this update: ${nf.newFor(v.key)!.what}` : ''}`" :aria-label="v.label" :data-tour="v.key" @click="setView(v.key)">
         <!-- UI review 13 Dec 2026: names show from medium width (icons alone on a narrow window) -->
@@ -28,6 +29,10 @@
       <!-- 4 Dec 2026: Jump to anything (Ctrl+K) -->
       <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         :title="`Jump to any tab, tool or setting (${paletteKey || 'no key: Settings → Hotkeys'})`" aria-label="Jump to anything" data-tour="palette" @click="paletteOpen = true"><i class="fas fa-search" /></button>
+      <!-- layout review 22 Dec 2026 (step 6): Learn, labelled, first of the right-hand buttons -->
+      <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs" :class="view === 'learn' ? 'bg-blue-600/25 text-blue-100 lg-tab-active' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
+        :title="`Learn: ${titleFor(learnView, game)}`" aria-label="Learn" data-tour="learn" @click="setView('learn')">
+        <i class="fas fa-graduation-cap mr-1" />Learn<span v-if="nf.newFor('learn')" class="inline-block w-1.5 h-1.5 ml-1 rounded-full bg-blue-400 align-top" aria-label="new in this update" /></button>
       <!-- wave S1: this tab's part of Help -->
       <!-- layout review 22 Dec 2026 (step 3): Recent alerts, was Reference → Recent alerts -->
       <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs" :class="bellOpen ? 'bg-blue-600/25 text-blue-100' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
@@ -37,6 +42,9 @@
       <button class="shrink-0 ml-1 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         title="Report a bug or suggest a feature" data-tour="feedback" @click="feedback = 'bug'">
         <i class="fas fa-bug mr-1" />Bug<span class="text-gray-600 mx-1">/</span><i class="fas fa-lightbulb mr-1" />Idea</button>
+      <!-- layout review 22 Dec 2026 (step 6): Settings, last on the bar -->
+      <button class="shrink-0 ml-1 px-2 py-1 rounded-md text-xs" :class="view === 'settings' ? 'bg-blue-600/25 text-blue-100 lg-tab-active' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
+        :title="`Settings: ${titleFor(settingsView, game)}`" aria-label="Settings" data-tour="settings" @click="setView('settings')"><i class="fas fa-cog" /></button>
     </div>
 
     <!-- an update is downloaded: install from here (it also installs by itself once the game is closed) -->
@@ -277,6 +285,11 @@ function setView (v: View) {
 }
 // Deathloom fork (wave 6): PoE1-only tabs are hidden while PoE2 is the active game
 const shownViews = computed(() => isPoe2() ? VIEWS.filter(v => !POE1_ONLY_VIEWS.has(v.key)) : VIEWS)
+// layout review 22 Dec 2026 (step 6): the tab row; Learn and Settings sit on the right as buttons
+const RIGHT_VIEWS = new Set(['learn', 'settings'])
+const tabViews = computed(() => shownViews.value.filter(v => !RIGHT_VIEWS.has(v.key)))
+const learnView = VIEWS.find(v => v.key === 'learn')!
+const settingsView = VIEWS.find(v => v.key === 'settings')!
 const poe2 = computed(() => isPoe2())
 const game = computed(() => poe2.value ? 'poe2' as const : 'poe1' as const)
 watch(() => isPoe2(), (nowPoe2) => {

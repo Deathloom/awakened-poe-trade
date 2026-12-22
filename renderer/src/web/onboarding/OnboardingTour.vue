@@ -67,6 +67,8 @@ const steps: Step[] = [
   }),
   // UI review 13 Dec 2026: Jump to anything (Ctrl+K)
   { target: 'palette', icon: 'fa-search', title: 'Jump to anything', body: `Press <b>${paletteKey}</b> (or click 🔍) and type a few letters to go to any tab, tool, panel or setting. It works over the game too.` },
+  // layout review 22 Dec 2026 (step 6): the bell (Recent alerts) on the right of the bar
+  { target: 'alerts', icon: 'fa-bell', title: 'Recent alerts', body: 'The last 7 days of whispers, price alerts, map warnings and other alerts, so nothing you missed is lost.' },
   { target: 'help', icon: 'fa-question-circle', title: 'Help for this tab', body: 'Opens the part of Help about the tab you are on.' },
   { target: 'feedback', icon: 'fa-bug', title: 'Bug / Idea', body: 'Something broken or a wish? Tell us here.' },
   {
