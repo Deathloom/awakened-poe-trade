@@ -89,6 +89,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Build → Gems (PoE2): Spirit used and free from Path of Building, what each Spirit skill costs, whether one more skill fits, and if not, which skill to drop or a trade search for the missing Spirit (#629)
 - Build → Gems (PoE2): which Uncut Skill or Spirit Gem level your character can use, the next unlock, and poe.ninja prices for the top three levels (#629)
 - Settings → Appearance → Large screens: on a wide window (1440p, 4K) tabs with sub-tabs can show two side by side, each with its own picker (#629)
+- Friends → Group: Best drops. The drops you count in Mapping → This session with a poe.ninja price make your top 10 of the league; tick "Share my best drops" to show your top 5 to your build-sharing group, everyone ranked by value (#630)
+- Price check, bulk sellers (PoE1 and PoE2): type how many you need and it splits them across the cheapest online sellers (whole trades only), with the total and a Whisper button per seller (#630)
+- Settings → Panels and layouts → Cards over the game: snap to a grid (fine or coarse) when you move a panel or card over the game; a faint grid shows while you drag (#630)
 
 ### Changed
 - Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).

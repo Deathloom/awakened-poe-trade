@@ -57,7 +57,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Look and panels',
     pages: [
       { id: 'appearance', component: SettingsAppearance, src: './appearance.vue', keywords: 'theme colour color font text size background accessibility colour-blind contrast look league theme league themes poe1 themes poe2 themes classic themes seasonal large screen side by side two columns 1440p 4k wide' },
-      { id: 'panels', component: SettingsPanels, src: './panels.vue', keywords: 'where panels show overlay in game hud window all tab layout presets positions monitor resolution reset pinned click through cards over the game zone cheat sheet death recap level-up card' }
+      { id: 'panels', component: SettingsPanels, src: './panels.vue', keywords: 'where panels show overlay in game hud window all tab layout presets positions monitor resolution reset pinned click through cards over the game zone cheat sheet death recap level-up card snap grid move cards line up' }
     ]
   },
   {

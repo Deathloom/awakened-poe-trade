@@ -1,5 +1,7 @@
 <template>
   <div @mousedown="handleMouseDown">
+    <!-- 22 Dec idea 35: the snap grid, only while dragging with snapping on -->
+    <div v-if="dragStep" class="fixed inset-0 pointer-events-none" :style="gridStyle" aria-hidden="true" />
     <div ref="boxRef" :class="[$style.widget, { 'opacity-75': isMoving }]" :style="widgetPosition">
       <!-- Deathloom fork: drag bar on top (same as the pinned panels); offset kept, no jump -->
       <div v-if="grip" class="flex flex-col min-h-0">
@@ -45,6 +47,7 @@ import { Widget, Anchor, WidgetManager } from './interfaces'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import { anchorKey, stackSign, cardScale, cardOpacity } from './card-stack'
+import { gridBackground, loadSnap, snapPct } from './snap-grid'
 import { putCard, dropCard, cardOffsets, cardsHidden } from './card-stack-store'
 
 function useRemovable (remove: () => void) {
@@ -248,33 +251,39 @@ export default defineComponent({
       return []
     })
 
+    // 22 Dec idea 35: snap to a grid while moving (Settings → Panels and layouts), grid shown while dragging
+    const dragStep = ref(0)
+    const gridStyle = computed(() => ({ background: gridBackground(dragStep.value) }))
     function startMove (pos: string, e: MouseEvent) {
       props.config.anchor.pos = pos
+      dragStep.value = loadSnap()
       updatePosition(e)
       document.addEventListener('mousemove', updatePosition)
       document.addEventListener('mouseup', endMove)
 
       function endMove () {
+        dragStep.value = 0
         document.removeEventListener('mousemove', updatePosition)
         document.removeEventListener('mouseup', endMove)
       }
     }
 
     function updatePosition (e: MouseEvent) {
-      props.config.anchor.x = Math.min(Math.max(e.clientX / window.innerWidth, 0), 1) * 100
-      props.config.anchor.y = Math.min(Math.max(e.clientY / window.innerHeight, 0), 1) * 100
+      props.config.anchor.x = snapPct(e.clientX / window.innerWidth * 100, dragStep.value)
+      props.config.anchor.y = snapPct(e.clientY / window.innerHeight * 100, dragStep.value)
     }
 
     const isEditing = ref(false)
 
     function startGripDrag (e: MouseEvent) {
       const start = { cx: e.clientX, cy: e.clientY, x: props.config.anchor.x, y: props.config.anchor.y }
-      const clamp = (v: number) => Math.min(Math.max(v, 0), 100)
+      dragStep.value = loadSnap()
       function onMove (ev: MouseEvent) {
-        props.config.anchor.x = clamp(start.x + (ev.clientX - start.cx) / window.innerWidth * 100)
-        props.config.anchor.y = clamp(start.y + (ev.clientY - start.cy) / window.innerHeight * 100)
+        props.config.anchor.x = snapPct(start.x + (ev.clientX - start.cx) / window.innerWidth * 100, dragStep.value)
+        props.config.anchor.y = snapPct(start.y + (ev.clientY - start.cy) / window.innerHeight * 100, dragStep.value)
       }
       function onUp () {
+        dragStep.value = 0
         document.removeEventListener('mousemove', onMove)
         document.removeEventListener('mouseup', onUp)
       }
@@ -299,6 +308,8 @@ export default defineComponent({
       },
       startMove,
       startGripDrag,
+      dragStep,
+      gridStyle,
       isMoving,
       isEditing,
       isHandleShown (pos: string) {

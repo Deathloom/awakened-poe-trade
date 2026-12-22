@@ -179,6 +179,7 @@
 </template>
 
 <script setup lang="ts">
+import { addBestDrop, loadBestDrops, saveBestDrops, takeBestDrop } from './best-drops'
 import { gameKey } from '../game-storage'
 import { computed, onUnmounted, ref, watch as vueWatch } from 'vue'
 import {
@@ -424,6 +425,9 @@ function countOne (name: string, qty: number) {
   s.value = addDrop(n, qty)
   const p = dropPrice(n)
   if (!p || (s.value.drops?.[n] ?? 0) === before) return
+  // 22 Dec idea 31: your best drops this league (Friends → Group, best drops wall)
+  const league = AppConfig().leagueId ?? ''
+  saveBestDrops(qty > 0 ? addBestDrop(loadBestDrops(), league, n, p, Date.now()) : takeBestDrop(loadBestDrops(), league, n))
   if (qty > 0) addLoot(p)
   else takeLoot(p)
 }
