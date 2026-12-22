@@ -60,7 +60,23 @@ export function makeBackup (config: Config): string {
   return JSON.stringify({ kind: BACKUP_KIND, v: 1, createdAt: new Date().toISOString(), config: clean, local }, null, 1)
 }
 
+// Deathloom fork (22 Dec ideas, #30): welcome pack for a friend. Settings, hotkeys and
+// panel layouts only: no panel data (your trades, notes and logs stay yours), none of
+// this PC's folders, no sign-ins; plus your share code and the name you give, so the
+// friend can ask for access to your builds straight after restoring it.
+export function makeWelcomePack (config: Config, shareCode: string | undefined, from: string): string {
+  const clean = JSON.parse(JSON.stringify(config, (k, v) => SKIP_CONFIG.test(k) ? undefined : v))
+  for (const p of PC_PATHS) {
+    const parent = getPath(clean, p.slice(0, -1))
+    if (parent != null && typeof parent === 'object') Reflect.deleteProperty(parent, p[p.length - 1])
+    else if (p.length === 1) Reflect.deleteProperty(clean, p[0])
+  }
+  const welcome = { from: from.replace(/[\r\n\t]/g, ' ').trim().slice(0, 40), shareCode: (shareCode ?? '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64) }
+  return JSON.stringify({ kind: BACKUP_KIND, v: 1, createdAt: new Date().toISOString(), config: clean, local: {}, welcome }, null, 1)
+}
+
 interface BackupData {
+  welcome?: { from?: unknown, shareCode?: unknown }
   kind?: string
   createdAt?: string
   config?: Record<string, unknown> & { configVersion?: unknown }
@@ -76,6 +92,8 @@ export interface BackupSummary {
   panelData?: number
   // folders set in the file that differ from this PC's
   otherPaths?: string[]
+  // 22 Dec ideas #30: a friend's welcome pack
+  welcome?: { from: string, shareCode: string }
 }
 
 function parseBackup (text: string, into: Config): { data?: BackupData, error?: string } {
@@ -128,6 +146,9 @@ export function backupSummary (text: string, into: Config): BackupSummary {
     ok: true,
     message: '',
     createdAt: String(data.createdAt ?? '').slice(0, 10),
+    welcome: data.welcome && typeof data.welcome === 'object' && typeof data.welcome.shareCode === 'string' && /^[A-Za-z0-9-]{4,64}$/.test(data.welcome.shareCode)
+      ? { from: typeof data.welcome.from === 'string' ? data.welcome.from.slice(0, 40) : '', shareCode: data.welcome.shareCode }
+      : undefined,
     settings: settingKeys(data, into).length,
     panelData: localItems(data).length,
     otherPaths

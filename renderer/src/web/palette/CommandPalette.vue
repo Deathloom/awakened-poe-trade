@@ -5,7 +5,7 @@
       <div class="flex items-center gap-x-2 px-3 py-2 border-b border-gray-700">
         <i class="fas fa-search text-gray-500" />
         <input ref="inputEl" v-model="query" class="cp-input" type="text" spellcheck="false"
-          placeholder="Jump to a tab, tool or setting…"
+          placeholder="Jump to a tab, tool or setting, or find a trade, strategy or note…"
           @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
           @keydown.enter.prevent="pickAt(active)" @keydown.esc.prevent="close"
           @keydown.tab.prevent="move($event.shiftKey ? -1 : 1)">
@@ -13,7 +13,7 @@
       </div>
       <div ref="listEl" class="cp-list">
         <div v-if="!shown.length" class="px-3 py-4 text-gray-500 text-sm">Nothing matches “{{ query }}”.</div>
-        <div v-for="(e, i) of shown" :key="e.kind + e.go + e.label" :data-i="i"
+        <div v-for="(e, i) of shown" :key="e.kind + e.go + e.label + i" :data-i="i"
           class="cp-row" :class="{ 'cp-active': i === active }"
           @mousemove="active = i" @click="pickAt(i)">
           <i class="fas w-4 text-center text-gray-500" :class="ICON[e.kind]" />
@@ -38,13 +38,18 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import { SETTINGS_PAGES, settingsPageLabel, settingsPageShown } from '../settings/settings-groups'
+import { dataEntries, type PaletteDataSource } from './palette-data'
+import { loadLedger } from '../companion/ledger'
+import { loadFarmRuns } from '../market-history/market-tools'
+import { loadNotes } from '../companion/map-notes'
+import { loadNotices } from '../notice-log/notice-log'
 import { DEFAULT_PALETTE_KEY, buildPalette, pushRecent, searchPalette, withRecentFirst, type PaletteEntry, type PaletteKind } from './palette-index'
 
 const props = defineProps<{ open: boolean, overGame?: boolean }>()
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void, (e: 'pick', entry: PaletteEntry): void }>()
 
 const { t } = useI18n()
-const ICON: Record<PaletteKind, string> = { tab: 'fa-window-maximize', tool: 'fa-tools', setting: 'fa-cog', panel: 'fa-th-large', command: 'fa-bolt' }
+const ICON: Record<PaletteKind, string> = { tab: 'fa-window-maximize', tool: 'fa-tools', setting: 'fa-cog', panel: 'fa-th-large', command: 'fa-bolt', data: 'fa-database' }
 const RECENT_KEY = 'deathloom.palette-recent.v1'
 
 const query = ref('')
@@ -75,8 +80,20 @@ const entries = computed(() => {
   return buildPalette(cfg.game, cfg.pob?.modulesOff, pages)
 })
 const recentSet = computed(() => new Set(recent.value))
+// 22 Dec ideas #34: your own data (ledger, farming, map notes, recent alerts), read when the palette opens
+const dataSrc = ref<PaletteDataSource>({ trades: [], strategies: [], mapNotes: [], alerts: [] })
+function loadData (): PaletteDataSource {
+  const byStrategy = new Map<string, number>()
+  for (const r of loadFarmRuns()) byStrategy.set(r.strategy, (byStrategy.get(r.strategy) ?? 0) + 1)
+  return {
+    trades: loadLedger().map(e => ({ item: e.item, char: e.char, price: e.price, direction: e.direction, at: e.at })),
+    strategies: [...byStrategy].filter(([n]) => n).map(([name, maps]) => ({ name, maps })),
+    mapNotes: Object.entries(loadNotes()).map(([map, n]) => ({ map, text: n.text })),
+    alerts: loadNotices().map(n => ({ text: n.text, at: n.at }))
+  }
+}
 const shown = computed(() => query.value.trim()
-  ? searchPalette(entries.value, query.value)
+  ? [...searchPalette(entries.value, query.value), ...dataEntries(dataSrc.value, query.value)]
   : withRecentFirst(entries.value, recent.value).slice(0, 50))
 
 watch(query, () => { active.value = 0 })
@@ -85,6 +102,7 @@ watch(() => props.open, (o) => {
   query.value = ''
   active.value = 0
   recent.value = loadRecent()
+  try { dataSrc.value = loadData() } catch {}
   nextTick(() => { inputEl.value?.focus() }).catch(() => {})
 }, { immediate: true })
 

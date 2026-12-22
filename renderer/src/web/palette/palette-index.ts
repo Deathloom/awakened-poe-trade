@@ -14,7 +14,7 @@ import { moduleOfPanel, type ModuleId } from '../settings/modules'
 export const DEFAULT_PALETTE_KEY = 'Ctrl + K'
 
 // panel: a Dashboard panel (UI review 13 Dec 2026); command: does something (Show tips again)
-export type PaletteKind = 'tab' | 'tool' | 'setting' | 'panel' | 'command'
+export type PaletteKind = 'tab' | 'tool' | 'setting' | 'panel' | 'command' | 'data'
 
 export interface PaletteEntry {
   // where it goes: 'view', 'view/sub', 'settings/<page>', 'tool/<id>' (Help on that tool)
@@ -168,7 +168,7 @@ function wordScore (w: string, e: PaletteEntry): number {
   return 0
 }
 
-const KIND_BONUS: Record<PaletteKind, number> = { tab: 3, tool: 2, command: 2, setting: 1, panel: 0 }
+const KIND_BONUS: Record<PaletteKind, number> = { tab: 3, tool: 2, command: 2, setting: 1, panel: 0, data: 0 }
 
 // entries that have every typed word, best first; empty query: as listed
 export function searchPalette (entries: readonly PaletteEntry[], query: string, limit = 50): PaletteEntry[] {
