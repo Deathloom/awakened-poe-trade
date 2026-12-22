@@ -158,13 +158,18 @@
         <ui-toggle :modelValue="coach" @update:modelValue="setCoach">Coaching cards over the game (in Learning mode)</ui-toggle>
         <div class="setting-help">While Learning mode is on, a short card the first time something new happens in game: your first passive point, support gems, the resistance drop, a Labyrinth trial, your first map or waystone, your first death, your first trade whisper. Each shows once per game. Saved straight away.</div>
       </div>
+      <!-- 100 ideas #25, #31 -->
+      <div>
+        <ui-toggle :modelValue="mapCheck" @update:modelValue="setMapCheck">First map checklist over the game</ui-toggle>
+        <div class="setting-help">The first map or waystone of each play session shows a short card: flasks (charms in PoE2), the map device and the map's mods, and once per league a reminder to use a stricter loot filter. Any mode, not only Learning mode. Off until you turn it on; saved straight away.</div>
+      </div>
     </SettingsCard>
   </div>
 </template>
 
 <script lang="ts">
 import { learningState, setLearningOn } from '@/web/learn/learning-store'
-import { coachOn, setCoachOn } from '@/web/learn/coach-store'
+import { coachOn, setCoachOn, mapCheckOn, setMapCheckOn } from '@/web/learn/coach-store'
 import { defineComponent, computed, ref, onUnmounted } from 'vue'
 import { useI18nNs } from '@/web/i18n'
 import UiRadio from '@/web/ui/UiRadio.vue'
@@ -188,6 +193,7 @@ export default defineComponent({
   setup (props) {
     // new-player mode: coaching cards switch (this PC, saved straight away)
     const coachRef = ref(coachOn())
+    const mapCheckRef = ref(mapCheckOn())
     const { t } = useI18nNs('settings')
 
     // UI review 13 Dec 2026: Show tips again (the same reset as Help → Show tips again)
@@ -205,6 +211,8 @@ export default defineComponent({
       learning: learningState,
       coach: coachRef,
       setCoach (on: boolean) { setCoachOn(on); coachRef.value = coachOn() },
+      mapCheck: mapCheckRef,
+      setMapCheck (on: boolean) { setMapCheckOn(on); mapCheckRef.value = mapCheckOn() },
       setLearningOn,
       t,
       tipsReset,

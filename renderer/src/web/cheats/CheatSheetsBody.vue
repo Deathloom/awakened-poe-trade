@@ -46,6 +46,8 @@
           <button class="ui-btn ui-btn-quiet" @click="toggleFate">{{ fateOpen ? 'Hide Fate reward values' : 'Fate reward values (poe.ninja)' }}</button>
         </template>
         <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />{{ sheet.check }} GGG changes mechanics now and then.</div>
+        <!-- 100 ideas #83: print it, or save it as a PDF -->
+        <button v-if="canPrint" class="ui-btn ui-btn-quiet" title="Open this sheet as a clean page in the print dialog (pick Microsoft Print to PDF to save a PDF)" @click="printSheet"><i class="fas fa-print mr-1" />Print or save as PDF</button>
         <!-- N2: card over the game on zone entry (WidgetZoneSheet.vue) -->
         <label class="flex items-baseline gap-x-1.5 cursor-pointer text-gray-400">
           <input type="checkbox" :checked="zoneCard" @change="toggleZoneCard">
@@ -80,7 +82,8 @@ import LearnText from '../learn/LearnText.vue'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
 import { PROGRESS, loadProgress, saveProgress } from './progress'
-import { SHEETS, OWN_TABS, POE2_OWN_TABS, POE2_ONLY_TABS, sectionsFor } from './sheets'
+import { SHEETS, OWN_TABS, POE2_OWN_TABS, POE2_ONLY_TABS, sectionsFor, printableSheet } from './sheets'
+import { IS_DESKTOP } from '@/web/hud/is-hud'
 import { POE2_SHEETS } from './sheets-poe2'
 import { gameKey } from '../game-storage'
 import ChallengeTracker from './ChallengeTracker.vue'
@@ -206,6 +209,24 @@ const curFocus = computed(() => {
   return s.focuses.some(x => x.id === f) ? f : s.focuses[0].id
 })
 const shownSections = computed(() => sheet.value ? sectionsFor(sheet.value, curFocus.value) : [])
+// 100 ideas #83: printed from a hidden frame (the Orbhoarder window only, not over the game)
+const canPrint = IS_DESKTOP
+function printSheet () {
+  const s = sheet.value
+  if (!s) return
+  const frame = document.createElement('iframe')
+  frame.setAttribute('sandbox', 'allow-modals allow-same-origin')
+  frame.style.position = 'fixed'
+  frame.style.width = '0'
+  frame.style.height = '0'
+  frame.style.border = '0'
+  frame.srcdoc = printableSheet(`${s.label} (${poe2.value ? 'PoE2' : 'PoE1'})`, s.intro, shownSections.value, `${s.check} From Orbhoarder's cheat sheets, ${new Date().toLocaleDateString()}.`)
+  frame.onload = () => {
+    try { frame.contentWindow?.print() } catch {}
+    setTimeout(() => { frame.remove() }, 60_000)
+  }
+  document.body.appendChild(frame)
+}
 function setFocus (id: string) {
   if (!sheet.value) return
   focusBySheet.value = { ...focusBySheet.value, [sheet.value.id]: id }

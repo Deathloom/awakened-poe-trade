@@ -2882,3 +2882,12 @@ test('100 ideas #47, #49: PoE2 Market lists for runes and soul cores, omens and 
   assert.ok(g.omens.match('omens') && g.omens.match('essences') && !g.omens.match('runes'))
   assert.ok(!mt.marketGroupsFor('poe1').some(x => x.id === 'runes'), 'PoE2 only')
 })
+
+test('100 ideas #83: a cheat sheet as a clean, escaped page to print', () => {
+  const html = sheets.printableSheet('Delve <x>', 'Go deep & stay lit', [{ title: 'Darkness', lines: ['Stay in the light', '<script>alert(1)</script>'] }], 'Checked 3.27.')
+  assert.match(html, /<h1>Delve &lt;x&gt;<\/h1>/)
+  assert.match(html, /Go deep &amp; stay lit/)
+  assert.match(html, /<li>&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/li>/)
+  assert.ok(!/<script>/.test(html), 'no script in the page')
+  assert.match(html, /default-src 'none'/)
+})

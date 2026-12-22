@@ -96,6 +96,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #18: This session shows a time split: maps, hideout and town, loading screens and the rest.
 - 100 ideas #47, #49: Market → All prices (PoE2): Runes and soul cores, and Omens and essences, as lists of their own.
 - 100 ideas #76: with window 2 switched on, a Window 2 button on each tab's sub-tab bar opens that sub-tab in window 2.
+- 100 ideas #25, #31: Settings → General → Tips → First map checklist: the first map or waystone of each play session shows a short card (flasks or charms, the map device and mods), and once per league a reminder to use a stricter loot filter. Off until you turn it on.
+- 100 ideas #83: cheat sheets in the Orbhoarder window have Print or save as PDF (a clean page; pick Microsoft Print to PDF to save it).
+- 100 ideas #98: Settings → Your data → saved panel data lists everything saved, biggest first, with Clear per list (click twice; Undo for 10 seconds). Sign-ins and pairing are left alone.
 
 ## [1.0.112] - 2026-12-18
 

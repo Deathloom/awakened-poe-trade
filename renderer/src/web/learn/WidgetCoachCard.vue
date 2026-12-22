@@ -6,7 +6,7 @@
     <div v-if="tip" class="widget-default-style p-2 text-xs leading-snug overflow-hidden" style="width: 19rem;">
       <div class="text-gray-100 font-semibold mb-1"><i class="fas mr-1 text-accent" :class="tip.icon" />{{ tip.title }}</div>
       <div class="text-gray-300">{{ tip.text }}</div>
-      <div class="text-gray-600 mt-1">Learning mode tip, shown once. Off: Settings → General → Tips.</div>
+      <div class="text-gray-600 mt-1">{{ tip.foot ?? 'Learning mode tip, shown once. Off: Settings → General → Tips.' }}</div>
     </div>
   </Widget>
 </template>
@@ -30,8 +30,9 @@ import { currentChar, loadCharLevels } from '../companion/char-level'
 import Widget from '../overlay/Widget.vue'
 import type { WidgetManager } from '../overlay/interfaces'
 import { loadLearning } from './learning-mode'
-import { COACH_SEEN_KEY, coachFor, parseSeen, type CoachTip } from './coach'
-import { coachOn } from './coach-store'
+import { COACH_SEEN_KEY, MAP_CHECK_KEY, coachFor, mapCheckFor, parseMapCheck, parseSeen, type CoachTip } from './coach'
+import { coachOn, mapCheckOn } from './coach-store'
+import { loadPlaySession } from '../companion/play-session'
 
 const props = defineProps<{ config: WidgetT & { anchor: Anchor } }>()
 const wm = inject<WidgetManager>('wm')!
@@ -59,7 +60,31 @@ watch([() => props.config, () => props.config.wmWants], ([config, wants], [oldCo
 const game = () => AppConfig().game === 'poe2' ? 'poe2' as const : 'poe1' as const
 function me (): string | null { try { return currentChar(loadCharLevels())?.name ?? null } catch { return null } }
 
+function show (t: CoachTip) {
+  tip.value = t
+  set('show')
+  clearTimeout(hideTimer)
+  hideTimer = setTimeout(() => { if (applied === 'show') set('hide') }, SHOW_MS)
+}
+// 100 ideas #25, #31: the first map of each play session (its own switch)
+function mapCheck (lines: string[]): boolean {
+  if (!mapCheckOn()) return false
+  for (const line of lines) {
+    const ev = parseLogLine(line, AppConfig().language, game())
+    if (!ev || ev.type !== 'area') continue
+    const state = parseMapCheck(localStorage.getItem(gameKey(MAP_CHECK_KEY)))
+    // This session updates from the same lines: give it a moment to start a new session
+    const r = mapCheckFor(ev, game(), state, loadPlaySession().start, AppConfig().leagueId ?? '')
+    if (!r) continue
+    try { localStorage.setItem(gameKey(MAP_CHECK_KEY), JSON.stringify(r.state)) } catch {}
+    show(r.tip)
+    return true
+  }
+  return false
+}
+
 const sub = Host.onEvent('MAIN->CLIENT::game-log', (e) => {
+  if (mapCheck(e.lines)) return
   // Learning mode is read fresh: the switch can change in the Orbhoarder window
   if (!loadLearning().on || !coachOn()) return
   const seen = parseSeen(localStorage.getItem(gameKey(COACH_SEEN_KEY)))
@@ -70,10 +95,7 @@ const sub = Host.onEvent('MAIN->CLIENT::game-log', (e) => {
     if (!t) continue
     seen.add(t.id)
     try { localStorage.setItem(gameKey(COACH_SEEN_KEY), JSON.stringify([...seen])) } catch {}
-    tip.value = t
-    set('show')
-    clearTimeout(hideTimer)
-    hideTimer = setTimeout(() => { if (applied === 'show') set('hide') }, SHOW_MS)
+    show(t)
     break
   }
 })

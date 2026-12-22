@@ -33,7 +33,7 @@ test('panel: price headline says what the item is worth (idea 46)', async () => 
 test('panel: saved data meter lists the biggest saved items', async () => {
   const t = text(await renderPanel('SavedDataUse'))
   assert.match(t, /Saved panel data on this PC: [\d.]+ kB of about 5\.0 MB \(0%\)/)
-  assert.match(t, /farm runs [\d.]+ kB small 12 B Check again/)
+  assert.match(t, /farm runs [\d.]+ kB Clear small 12 B Clear Check again Show all \(2\)/, '100 ideas #98: Clear per list, Show all')
   assert.doesNotMatch(t, /close to the limit/)
 })
 
