@@ -1,0 +1,12 @@
+{
+  "name": "orbhoarder-screen-tests",
+  "private": true,
+  "description": "Deathloom fork: Playwright screen tests for the Orbhoarder window (run in GitHub's checks)",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

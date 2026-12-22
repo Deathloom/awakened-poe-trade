@@ -49,6 +49,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Price check, bulk sellers (PoE1 and PoE2): type how many you need and it splits them across the cheapest online sellers (whole trades only), with the total and a Whisper button per seller (#630)
 - Settings → Panels and layouts → Cards over the game: snap to a grid (fine or coarse) when you move a panel or card over the game; a faint grid shows while you drag (#630)
 - Automatic problem reports work again: with Send problem reports automatically on (off by default) and signed in to build sync, a crash or code error goes to the login service (POST /v2/report, D1, kept 30 days, one row per problem with a count), scrubbed on the PC and again on the service. Report a bug still opens a GitHub issue.
+- Screen tests: every tab and sub-tab of the Orbhoarder window opens in a real browser (Playwright) in PoE1 and PoE2 on every PR, and a picture of each screen is in the run's download (tests/screens).
 
 ### Changed
 - Trade from builds opens on instant buyout: PoE2 build gear Trade and Upgrade, and both games' Market → Shopping gem rows, searched in person before (PoE1 build gear already follows the price check's instant buyout setting). Build gear Trade and Upgrade also leave the Miscellaneous filters at Any in both games, so a build item that isn't corrupted no longer adds Corrupted, Mirrored or Sanctified: No (#616).
