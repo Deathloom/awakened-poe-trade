@@ -134,7 +134,6 @@ const AlertsPanel = defineAsyncComponent(() => import('./AlertsPanel.vue'))
 const BenchRecipes = defineAsyncComponent(() => import('../cheats/BenchRecipes.vue'))
 const MapModsBody = defineAsyncComponent(() => import('./MapModsBody.vue'))
 const MarketFarming = defineAsyncComponent(() => import('../market-history/MarketFarming.vue'))
-const LootSplit = defineAsyncComponent(() => import('../money/LootSplit.vue'))
 const BossReadiness = defineAsyncComponent(() => import('../pob/BossReadiness.vue'))
 const DivineReroll = defineAsyncComponent(() => import('../craft/DivineReroll.vue'))
 const MarketBulk = defineAsyncComponent(() => import('../market-history/MarketBulk.vue'))
@@ -167,7 +166,6 @@ const BODIES: Record<AllPanelId, Component> = {
   bench: BenchRecipes,
   mods: MapModsBody,
   farm: MarketFarming,
-  split: LootSplit,
   boss: BossReadiness,
   alerts: AlertsPanel,
   divine: DivineReroll,
@@ -194,7 +192,7 @@ function props (id: AllPanelId): Record<string, unknown> {
 }
 
 // scrolling box for the tool panels that are normally a sub-tab's content
-const BOXED: ReadonlySet<AllPanelId> = new Set(['bench', 'split', 'boss', 'divine'])
+const BOXED: ReadonlySet<AllPanelId> = new Set(['bench', 'boss', 'divine'])
 function wrap (id: AllPanelId) {
   if (id === 'tree' || id === 'atlas') return 'flex flex-col rounded bg-gray-800'
   if (BOXED.has(id)) return 'overflow-y-auto rounded bg-gray-800 px-2 py-1 text-sm leading-snug'

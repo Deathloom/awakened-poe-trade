@@ -15,10 +15,10 @@
     <template #default="{ sub: s }">
       <LevellingBody v-if="active && s === 'guide'" />
       <!-- layout review 22 Dec 2026 (step 3): Trials. PoE1: the Lab page (never loaded while
-           PoE2 is played); PoE2: the ascendancy trials sheet. Recipes (PoE1) was Reference. -->
+           PoE2 is played); PoE2: the ascendancy trials sheet. Cut list 22 Dec 2026: Recipes went
+           (the vendor and bench recipes are in League → Mechanics and the Cheat sheets panel). -->
       <div v-if="labOpened && !poe2" v-show="s === 'trials'" class="h-full min-h-0"><LabSiteBody /></div>
       <CheatSheetsBody v-if="poe2 && s === 'trials'" key="trials" only="trials" />
-      <CheatSheetsBody v-if="s === 'recipes'" key="recipes" only="recipes" />
     </template>
   </SubTabView>
 </template>

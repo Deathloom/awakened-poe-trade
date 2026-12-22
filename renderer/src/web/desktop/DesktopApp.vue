@@ -65,7 +65,7 @@
 
     <!-- All: customisable (Edit layout in the top bar) -->
     <AllLayout v-if="view === 'overview'" class="lg-view lg-all" :editing="editLayout" @done="editLayout = false" />
-    <div v-else-if="view !== 'trade' && view !== 'levelling' && !marketNinja" class="flex-1 min-h-0 p-2">
+    <div v-else-if="view !== 'trade' && view !== 'levelling'" class="flex-1 min-h-0 p-2">
       <div :key="view" class="h-full min-h-0 lg-view">
         <BuildTab v-if="view === 'build'" />
         <MappingBody v-else-if="view === 'mapping'" />
@@ -81,23 +81,14 @@
         <LearnBody v-else-if="view === 'learn'" />
       </div>
     </div>
-    <!-- Trade (whispers, search, trade site): kept alive once opened, so the trade
-         site stays signed in and keeps its page -->
+    <!-- Trade (whispers, search, bulk sell): kept once opened -->
     <div v-if="tradeOpened" v-show="view === 'trade'" class="flex-1 min-h-0 p-2">
       <TradeBody :active="view === 'trade'" />
     </div>
     <!-- Levelling (guide, Lab): kept once opened so the Lab page (poelab.com) stays
-         alive like the Trade site; the guide itself only runs while it's shown -->
+         alive; the guide itself only runs while it's shown -->
     <div v-if="levellingOpened" v-show="view === 'levelling'" class="flex-1 min-h-0 p-2">
       <LevellingTab :active="view === 'levelling'" />
-    </div>
-    <!-- Web (poe.ninja: stash tracker, builds, economy): kept once opened so the
-         page stays signed in, like the Trade site -->
-    <!-- layout review 22 Dec 2026 (step 4): poe.ninja is Market → poe.ninja, full width, with
-         Market's sub-tabs above it; still kept once opened so it stays signed in -->
-    <div v-if="webOpened" v-show="marketNinja" class="flex-1 min-h-0 p-2 flex flex-col gap-1">
-      <SubTabBar :tabs="marketSubs" active="ninja" view="market" class="shrink-0" @pick="setSub('market', $event)" />
-      <div class="flex-1 min-h-0"><NinjaSiteBody /></div>
     </div>
     <!-- first-run setup (opens by itself on a new install) -->
     <WidgetSetupGuide v-if="!IS_DESKTOP2" desktop />
@@ -153,23 +144,20 @@ import { learningState, setLearningOn, showAllTabs } from '../learn/learning-sto
 import { useNow } from '../ui/use-now'
 import { orderTabs, tabsWaiting } from '../learn/learning-mode'
 import { readStartFacts } from '../learn/learn-facts'
-import SubTabBar from './SubTabBar.vue'
 import { useSplit } from './split'
 import DesktopSettings from './DesktopSettings.vue'
 import FeedbackDialog from './FeedbackDialog.vue'
 import TradeBody from './TradeBody.vue'
 import LevellingTab from './LevellingTab.vue'
-import NinjaSiteBody from './NinjaSiteBody.vue'
 import BuildTab from './BuildTab.vue'
 import MappingBody from './MappingBody.vue'
-import { tradeTabRequest } from './trade-tab'
 import { IS_DESKTOP2, readWindowKey, windowKey } from '@/web/hud/is-hud'
 import AllLayout from './AllLayout.vue'
 import { isPoe2, POE1_ONLY_VIEWS } from './panels'
 import LearnBody from './LearnBody.vue'
 import RecentAlertsBody from '../notice-log/RecentAlertsBody.vue'
 import { VIEWS, TAB_ART, titleFor, type ViewKey } from './tabs'
-import { currentSub, hasSavedSub, resolveView, setSub, shownSub } from './view-route'
+import { currentSub, resolveView, setSub, shownSub } from './view-route'
 import { isHelpKey, isTypingTarget, subForKey, windowKeys, viewForThisWindow } from './window-keys'
 import FirstTimeHint from '../ui/FirstTimeHint.vue'
 import { resetHints } from '../onboarding/hints'
@@ -213,8 +201,6 @@ const VIEW_KEY = 'deathloom.desktop-view.v1'
 function loadView (): View {
   try {
     const v = readWindowKey(VIEW_KEY)
-    // the Trade site tab was called 'trade' too: a window left there opens on Trade → Trade site
-    if (v === 'trade' && !hasSavedSub('trade')) setSub('trade', 'site')
     // old tab names (before 1.0.30, and before the 27 Nov 2026 layout) keep your place
     const r = v ? resolveView(v, isView) : null
     if (r?.sub) setSub(r.view, r.sub)
@@ -295,7 +281,7 @@ function onWindowKey (e: KeyboardEvent) {
   if (target?.classList?.contains('hk-input')) return
   if (keysHelpOpen.value && e.key === 'Escape') { keysHelpOpen.value = false; e.preventDefault(); return }
   if (isHelpKey(e, isTypingTarget(target as unknown as { tagName?: string, isContentEditable?: boolean, type?: string }))) { keysHelpOpen.value = !keysHelpOpen.value; e.preventDefault(); return }
-  const ids = subTabsFor(view.value, AppConfig().game === 'poe2' ? 'poe2' : 'poe1').map(t => t.id)
+  const ids = subTabsFor(view.value, AppConfig().game === 'poe2' ? 'poe2' : 'poe1', learningState.value.on).map(t => t.id)
   const next = subForKey(ids, shownSub(view.value), e)
   if (next) { setSub(view.value, next); e.preventDefault() }
 }
@@ -362,24 +348,15 @@ if (!IS_DESKTOP2 && autoTourWanted(AppConfig().pob?.setupDone)) {
   })
 }
 
-// Trade site tab: mounted the first time it's shown, then kept
-const tradeOpened = ref(view.value === 'trade' || tradeTabRequest.value > 0)
-if (tradeTabRequest.value > 0) { setSub('trade', 'site'); view.value = 'trade' }
+// Trade tab: mounted the first time it's shown, then kept
+const tradeOpened = ref(view.value === 'trade')
 watch(view, (v) => { if (v === 'trade') tradeOpened.value = true })
 // idea 26: dots on tabs that gained something in this update, cleared on visit
 const nf = useNewFeatures(() => Host.version.value)
 watch(view, (v) => { nf.markSeen(v) }, { immediate: true })
-watch(tradeTabRequest, () => { setSub('trade', 'site'); setView('trade') })
 // Levelling tab: same, mounted the first time it's shown
 const levellingOpened = ref(view.value === 'levelling')
 watch(view, (v) => { if (v === 'levelling') levellingOpened.value = true })
-
-// Web tab: same, mounted the first time it's shown
-// layout review 22 Dec 2026 (step 4): poe.ninja is a Market sub-tab
-const marketNinja = computed(() => view.value === 'market' && shownSub('market') === 'ninja')
-const marketSubs = computed(() => subTabsFor('market', game.value))
-const webOpened = ref(marketNinja.value)
-watch(marketNinja, (v) => { if (v) webOpened.value = true })
 
 // in game or not (from the HUD state main sends to every window)
 const playing = ref<boolean | null>(null)

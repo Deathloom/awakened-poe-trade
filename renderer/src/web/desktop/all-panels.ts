@@ -9,7 +9,7 @@ import { PANEL_NAMES } from './panel-names'
 export type AllPanelId =
   'gear' | 'guide' | 'trades' | 'market' | 'overview' | 'search' | 'tree' | 'atlas' | 'session' | 'cheats' | 'money' | 'progress' |
   // wave S2: tools that were only reachable inside a tab
-  'pace' | 'lab' | 'bench' | 'farm' | 'mods' | 'boss' | 'split' | 'alerts' | 'divine' | 'bulk' |
+  'pace' | 'lab' | 'bench' | 'farm' | 'mods' | 'boss' | 'alerts' | 'divine' | 'bulk' |
   // 100 ideas #55: Learn progress for new players
   'learn' |
   // 100 ideas #85: your own notes per league
@@ -25,8 +25,7 @@ export interface AllPanelDef {
   poe1Only?: boolean
 }
 
-// Trade site is left out on purpose: it is one live page (stays signed in and
-// keeps its place), so it lives on its own tab. In the order of the window's tabs.
+// In the order of the window's tabs.
 export const ALL_PANELS: AllPanelDef[] = [
   { id: 'guide', label: PANEL_NAMES.guide, icon: 'fa-route', settingsKey: 'guide' },
   { id: 'pace', label: 'Levelling pace', icon: 'fa-flag-checkered', poe1Only: true },
@@ -36,7 +35,6 @@ export const ALL_PANELS: AllPanelDef[] = [
   { id: 'session', label: PANEL_NAMES.session, icon: 'fa-stopwatch', settingsKey: 'session' },
   { id: 'mods', label: 'Map mods', icon: 'fa-skull-crossbones', poe1Only: true },
   { id: 'farm', label: 'Farming', icon: 'fa-seedling' },
-  { id: 'split', label: 'Loot split', icon: 'fa-users' },
   { id: 'gear', label: PANEL_NAMES.gear, icon: 'fa-hammer', settingsKey: 'gear' },
   { id: 'tree', label: PANEL_NAMES.tree, icon: 'fa-project-diagram', settingsKey: 'tree' },
   // Q17: tree step + gems + gear ticks, Upgrade finder, Jewel finders, Boss readiness
@@ -116,7 +114,7 @@ const LEVELLING: Record<Game, Spec> = {
 // and cheat sheets on the right. Middle picks: Map mods (is this map safe for my
 // build) and Farming (profit per map, what this strategy makes) in PoE1; PoE2 has
 // no Map mods or atlas tree panel yet, so Farming and Boss readiness (is the
-// build ready for this tier's bosses). Trades, alerts and Loot split are one
+// build ready for this tier's bosses). Trades and alerts are one
 // click away (Add panel). Saved Mapping layouts are not touched.
 // 11 Dec (Gerhard agreed): the trees taller (maps you look at), Map mods shorter
 // (mostly a set-up list), and a thin Price alerts strip under the cheat sheets.

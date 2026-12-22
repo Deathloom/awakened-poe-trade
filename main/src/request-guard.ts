@@ -189,7 +189,7 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // Deathloom fork: private sharing keys, recovery code and approvals stay on this PC
   'CLIENT->MAIN::pob-private'
 ])
-const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-trade-tab', 'open-window-view'])
+const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-window-view'])
 const POB_SYNC_FROM_OTHER_DEVICES = new Set(['status', 'pull', 'push', 'syncNow'])
 // Deathloom fork (Q6): a phone sees price alerts but only the PC adds or removes them
 const PRICE_ALERTS_FROM_OTHER_DEVICES = new Set(['list', 'ack'])

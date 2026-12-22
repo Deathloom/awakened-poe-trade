@@ -106,10 +106,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #22: This session compares maps, profit and deaths per hour with the average of your last few sessions (the last 5 are kept from now on).
 - 100 ideas #30: Levelling → Trials (PoE1): your last and best Labyrinth run time per difficulty, from the first room to Izaro, read from the game log.
 - PoE2 Path of Building updated to 0.27.0 (fork release 22197e5): the 6 missing 1.0 gems and the 1.0 armour base names, so PoE2 build prices and checks come out right.
+- Learn → Game basics, Tours and Glossary show only while Learning mode is on (a link to one still opens it).
 
 ### Removed
 
 - Friends features, on Gerhard's word: the Friends tab with Trade board, League race, League goals and Activity, the Trade board panel, overlay widget and its two hotkeys, the friends module in Turn tools on/off, and the group-shared extras (status chips, best drops, Learn progress, watched items, Keep for them, Saving for a friend). On first start the app clears what they kept on this PC and your own old group files. Discord sign-in and build sync stay: Build → Build sync (old links to Friends open it).
+- Cut list (Gerhard's picks): Loot split, Craft → Crafting costs, Levelling → Recipes, and GGG's trade site and poe.ninja inside the window. Trade buttons now open the trade site in your browser; the vendor and bench recipes are in League → Mechanics and the Cheat sheets panel. Old links open the nearest tab, and the removed tools' saved data and old site sign-ins are cleared on first start.
 
 ## [1.0.112] - 2026-12-18
 

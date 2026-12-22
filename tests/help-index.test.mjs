@@ -43,7 +43,7 @@ test('PoE2 text never mentions a PoE1-only sub-tab as if it were there', () => {
 test('tools: required ones listed, each points at a real place', () => {
   const ids = new Set(help.TOOL_HELP.map(t => t.id))
   assert.equal(ids.size, help.TOOL_HELP.length, 'no duplicate tools')
-  for (const id of ['loot-filter-editor', 'divine-reroll', 'loot-split', 'div-cards', 'disenchant', 'death-recap', 'upgrade-finder',
+  for (const id of ['loot-filter-editor', 'divine-reroll', 'div-cards', 'disenchant', 'death-recap', 'upgrade-finder',
     'jewel-finders', 'zone-card', 'get-a-build', 'jewel-sockets', 'instant-card', 'listing-quality', 'mod-tiers', 'unid-gamble',
     'divine-font', 'diagnostics']) {
     assert.ok(ids.has(id), `Help lists tool ${id}`)
@@ -169,11 +169,10 @@ test('sub-tab hover text per game, and the sub-tab actually shown', () => {
   assert.notEqual(tabs.titleFor(craft, 'poe2'), tabs.titleFor(craft, 'poe1'))
   assert.equal(tabs.titleFor({ title: 'a' }, 'poe2'), 'a')
   // a saved PoE1-only sub-tab shows the first PoE2 one
-  assert.equal(tabs.shownSubTab('levelling', 'recipes', 'poe2'), 'guide')
-  assert.equal(tabs.shownSubTab('levelling', 'recipes', 'poe1'), 'recipes')
+  assert.equal(tabs.shownSubTab('mapping', 'atlas', 'poe2'), 'advisor')
+  assert.equal(tabs.shownSubTab('mapping', 'atlas', 'poe1'), 'atlas')
   // layout review 22 Dec 2026: Trials is in both games (PoE2: the ascendancy trials sheet)
   assert.equal(tabs.shownSubTab('levelling', 'trials', 'poe2'), 'trials')
-  assert.equal(tabs.shownSubTab('craft', 'costs', 'poe2'), 'craft')
   // layout review 22 Dec 2026 (step 4): Flips (PoE1) under Market; PoE2 shows Watched
   assert.equal(tabs.shownSubTab('market', 'flips', 'poe2'), 'watched')
   assert.equal(tabs.shownSubTab('market', undefined, 'poe1'), 'watched')
@@ -182,7 +181,8 @@ test('sub-tab hover text per game, and the sub-tab actually shown', () => {
   // canonical names
   const label = (v) => tabs.VIEWS.find(x => x.key === v).label
   assert.equal(label('overview'), 'Dashboard')
-  assert.ok(tabs.allSubTabs('market').some(t => t.label === 'poe.ninja'))
+  // cut list 22 Dec 2026: poe.ninja inside the window went
+  assert.ok(!tabs.allSubTabs('market').some(t => t.label === 'poe.ninja'))
   // 22 Dec 2026: the Friends tab went; build sync is Build → Build sync
   assert.ok(!tabs.VIEWS.some(v => v.key === 'friends'))
   assert.ok(tabs.allSubTabs('build').some(t => t.id === 'sync' && t.label === 'Build sync'))

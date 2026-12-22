@@ -1,6 +1,8 @@
 // Deathloom fork (22 Dec 2026): the friends features (trade board, League race, League
 // goals, Activity and the group-shared extras) were removed on Gerhard's word; Discord
 // sign-in and build sync stay. This clears what those features kept on this PC, once.
+// The cut list (22 Dec 2026, Gerhard) adds the tools that went with it: Loot split, Crafting
+// costs and the Trade site tab's saved searches.
 // Pure apart from localStorage (tested in tests/friends-cleanup.test.mjs).
 
 export const FRIENDS_CLEANUP_KEY = 'orbhoarder-local.friends-removed.v1'
@@ -17,7 +19,11 @@ export const REMOVED_KEYS = [
   'deathloom.group-status.v1',
   'orbhoarder-local.kept-for.v1',
   // the best drops wall (only Friends → Group showed it)
-  'orbhoarder-local.best-drops.v1'
+  'orbhoarder-local.best-drops.v1',
+  // cut list: Loot split's party, Crafting costs' rows, the Trade site tab's saved searches
+  'deathloom.loot-split.v1',
+  'deathloom.craft-cost.v1',
+  'deathloom.trade-saved.v1'
 ] as const
 
 export interface KeyStore {

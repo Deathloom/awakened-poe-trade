@@ -8,7 +8,7 @@
 import type { Game } from '@ipc/game'
 
 export interface ProfitTabDef {
-  id: 'advisor' | 'content' | 'gems' | 'counter' | 'cards' | 'dust' | 'split' | 'farm'
+  id: 'advisor' | 'content' | 'gems' | 'counter' | 'cards' | 'dust' | 'farm'
   label: string
   title: string
   // UI review 13 Dec 2026: hover text while PoE2 is played, where it differs
@@ -33,7 +33,7 @@ export const PROFIT_TABS: readonly ProfitTabDef[] = [
   { id: 'counter', label: 'Currency counter', icon: 'fa-calculator', title: "What your typed stash counts are worth at today's poe.ninja prices" },
   { id: 'cards', label: 'Div card flips', icon: 'fa-clone', title: 'Divination card sets vs their reward (poe.ninja)', poe1Only: true },
   { id: 'dust', label: 'Disenchant', icon: 'fa-magic', title: 'Uniques by Thaumaturgic Dust per chaos', poe1Only: true },
-  { id: 'split', label: 'Loot split', icon: 'fa-users', title: 'Party loot split (also Mapping → Loot split in the Orbhoarder window)', panelOnly: true },
+  // cut list 22 Dec 2026 (Gerhard): Loot split went (a group tool)
   { id: 'farm', label: 'Farming', icon: 'fa-seedling', title: "Profit per map and per hour (also Mapping → Farming in the Orbhoarder window, with the Strategy advisor's Top 3)", panelOnly: true }
 ]
 

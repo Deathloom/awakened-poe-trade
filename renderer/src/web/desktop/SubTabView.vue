@@ -34,6 +34,7 @@ import { parseSideSaved, secondSub, sideBySideOn, SIDE_KEY } from './side-by-sid
 import { useSubTab } from './view-route'
 import { isPoe2 } from './panels'
 import { shownSubTabs, type SubTabDef } from './tabs'
+import { learningState } from '../learn/learning-store'
 import SubTabBar from './SubTabBar.vue'
 import FirstTimeHint from '../ui/FirstTimeHint.vue'
 import { Host } from '@/web/background/IPC'
@@ -46,7 +47,9 @@ export type SubTab = SubTabDef
 // split: false for tabs that hold a website (Trade, Levelling), which can't show twice
 const props = withDefaults(defineProps<{ view: string, tabs: readonly SubTab[], active?: boolean, split?: boolean }>(), { active: true, split: true })
 const cur = useSubTab(props.view, props.tabs.map(t => t.id), props.tabs[0].id)
-const shown = computed(() => shownSubTabs(props.tabs, isPoe2() ? 'poe2' : 'poe1'))
+// cut list 22 Dec 2026: Learn's Game basics, Tours and Glossary show only in Learning mode
+// (or while one is open, so a link to it still works)
+const shown = computed(() => shownSubTabs(props.tabs, isPoe2() ? 'poe2' : 'poe1', learningState.value.on, cur.value))
 // the saved sub-tab is kept for PoE1; PoE2 shows the first one it has
 const activeSub = computed(() => shown.value.some(t => t.id === cur.value) ? cur.value : shown.value[0].id)
 // 100 ideas #76: in window 1, while window 2 is switched on

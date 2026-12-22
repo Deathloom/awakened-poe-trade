@@ -38,13 +38,12 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
   'sub:market/counter': { text: 'Moved here from Profit: your stash counts at today\'s prices.' },
   'sub:trade/bulk': { text: 'Moved here from Market: it makes a trade message, so it lives with trading.' },
   'tab:trade': { text: 'A trade whisper opens Whispers and ledger over the game by itself. To keep it in view, switch it on under In game in Settings → Panels and layouts → Where panels show.' },
-  'sub:market/ninja': { text: 'poe.ninja was its own tab. Sign in to poe.ninja on its own page here. Orbhoarder never sees the page or your login.' },
   // layout review 22 Dec 2026: a one-time note on each moved place
   'tab:league': {
     text: 'Moved here: the cheat sheets (Mechanics) and This league from Reference, and Content value (Rewards) from Profit. Cheat sheets still pop up over the game when you enter a matching zone.',
     poe2: 'Moved here: the Conquerors helper (This league) and cheat sheets (Mechanics) from Reference, and Content value (Rewards) from Profit. The trials sheet still pops up over the game when you enter a trial.'
   },
-  'tab:learn': { text: 'Learn was Reference: the recipes moved to Levelling, Recent alerts to the bell on the top bar, the cheat sheets to League.' },
+  'tab:learn': { text: 'Learn was Reference: Recent alerts moved to the bell on the top bar, the cheat sheets and recipes to League.' },
   'tab:settings': { text: 'Hotkeys → Hold to show all hotkeys: pick a key, then hold it over the game for a card of every hotkey you set.' },
   // sub-tabs with a feature that is easy to miss
   'sub:build/build': { text: "Tree over the game: open the passive tree in game (P), then pick it in the overlay menu ({overlayKey}) to see your next passives on the game's own tree." },
@@ -53,7 +52,7 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
     poe2: 'To keep the waystone timer in view while you play, switch This session on under In game in Settings → Panels and layouts → Where panels show.'
   },
   'sub:levelling/trials': { text: 'Trials tick by themselves from the game log; your run checklist sits next to the layouts.', poe2: 'The ascendancy trials sheet also pops up over the game when you enter a trial.' },
-  'sub:trade/search': { text: "Whisper uses GGG's own buy message. Instant buyout listings open in Trade site." },
+  'sub:trade/search': { text: "Whisper uses GGG's own buy message. Instant buyout listings open GGG's trade site in your browser." },
   'sub:learn/help': { text: 'Show tips again (top of this page) brings back these first-time tips.' },
   // the overlay menu (Shift+Space)
   'overlay-menu': { text: 'The window button opens the Orbhoarder window. Hold {sheetKey} over the game for a card of every hotkey.', target: 'open-window' }

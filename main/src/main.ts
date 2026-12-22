@@ -41,6 +41,7 @@ import { ErrorReporter, issueUrl } from './ErrorReporter'
 import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, saveDiagnostics, saveCsv } from './tools'
 import { AtlasFiles } from './pob/AtlasFiles'
 import { removeOldGroupFiles } from './pob/group-files-cleanup'
+import { clearRemovedSiteSessions } from './windowing/trade-tab'
 import { BuildNotes } from './pob/BuildNotes'
 import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
 import { applyStartWithWindows } from './StartWithWindows'
@@ -170,6 +171,10 @@ app.on('ready', async () => {
   setTimeout(() => {
     const c = pobImpact.resolvedForGame()
     if (!c?.buildsDir || !c.player) return
+    // cut list 22 Dec 2026: the removed Trade site and poe.ninja tabs' sign-ins
+    clearRemovedSiteSessions(app.getPath('userData')).then(n => {
+      if (n) logger.write(`info [Cut list] cleared ${n} old site session(s) (Trade site, poe.ninja tabs)`)
+    }).catch(() => {})
     removeOldGroupFiles(c.buildsDir, c.player).then(n => {
       if (!n) return
       logger.write(`info [Friends removed] ${n} old group file(s) removed from your folder`)
@@ -478,11 +483,6 @@ app.on('ready', async () => {
           shortcuts.openWindowView?.(e.view)
           return
         }
-        if (e.action !== 'open-trade-tab') return
-        const ok = desktop.openTrade(e.url, (url) => {
-          eventPipe.sendEventTo('broadcast', { name: 'MAIN->CLIENT::open-trade-tab', payload: { url } })
-        })
-        if (!ok) logger.write('warn [desktop] open-trade-tab ignored: not a trade site page')
       })
       const shortcuts = await Shortcuts.create(logger, overlay, poeWindow, gameConfig, eventPipe)
       shortcutsRef = shortcuts

@@ -549,41 +549,6 @@ export function rareEstimate (prices: Array<{ amount: number, currency: string }
   return { low: chaos[0], median, used: chaos.length }
 }
 
-// ---- crafting costs ---------------------------------------------------------
-
-// Common crafting currency (poe.ninja names, ITEM namespace)
-export const CRAFT_CURRENCY = [
-  'Orb of Transmutation', 'Orb of Augmentation', 'Orb of Alteration', 'Regal Orb', 'Orb of Alchemy',
-  'Chaos Orb', 'Exalted Orb', 'Divine Orb', 'Orb of Annulment', 'Orb of Scouring', 'Blessed Orb',
-  'Chromatic Orb', "Jeweller's Orb", 'Orb of Fusing', 'Vaal Orb', 'Veiled Chaos Orb', 'Orb of Dominance',
-  "Awakener's Orb", 'Eldritch Chaos Orb', 'Eldritch Exalted Orb', 'Orb of Conflict', 'Fracturing Orb',
-  // 3.30.0d (Gerhard 20 Nov 2026: patch notes check)
-  "Originator's Exalted Orb", 'Primordial Exalted Orb'
-]
-export interface CraftRow { name: string, count: number }
-export const CRAFT_COST_KEY = 'deathloom.craft-cost.v1'
-
-export function loadCraftRows (): CraftRow[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(CRAFT_COST_KEY) ?? '[]')
-    return Array.isArray(v) ? v.filter(r => r && typeof r.name === 'string').slice(0, 40) : []
-  } catch { return [] }
-}
-export function saveCraftRows (rows: CraftRow[]) {
-  try { localStorage.setItem(CRAFT_COST_KEY, JSON.stringify(rows)) } catch {}
-}
-export function craftTotal (rows: CraftRow[], price: (name: string) => number | null): { chaos: number, missing: string[] } {
-  let chaos = 0
-  const missing: string[] = []
-  for (const r of rows) {
-    if (!r.count) continue
-    const p = r.name === 'Chaos Orb' ? 1 : price(r.name)
-    if (p == null) missing.push(r.name)
-    else chaos += p * r.count
-  }
-  return { chaos, missing }
-}
-
 // ---- divine ratio -----------------------------------------------------------
 
 // Chaos per divine over the week (oldest first) from poe.ninja's % sparkline

@@ -445,10 +445,6 @@
   --fa: "\f290";
   --fa--fa: "\f290\f290"; }
 
-.fa-users {
-  --fa: "\f0c0";
-  --fa--fa: "\f0c0\f0c0"; }
-
 .fa-eye-slash {
   --fa: "\f070";
   --fa--fa: "\f070\f070"; }
@@ -584,10 +580,6 @@
 .fa-file-import {
   --fa: "\f56f";
   --fa--fa: "\f56f\f56f"; }
-
-.fa-box-open {
-  --fa: "\f49e";
-  --fa--fa: "\f49e\f49e"; }
 
 .fa-scroll {
   --fa: "\f70e";

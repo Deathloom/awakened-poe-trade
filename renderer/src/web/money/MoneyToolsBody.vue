@@ -11,18 +11,15 @@
 
     <div v-if="ninja.initialLoading()" class="p-2 text-gray-500">Loading prices from poe.ninja…</div>
 
-    <!-- App review wave R (1 Dec 2026): Profit = currency tools. Crafting costs moved
-         to Craft, Loot split and Farming to Mapping, the league planners (Viscera,
+    <!-- App review wave R (1 Dec 2026): Profit = currency tools. Farming moved to Mapping, the league planners (Viscera,
          Temple, Wombgifts) to Reference → League. The panel (overlay, in game, All
-         tab) keeps Loot split and Farming so they're still a hotkey away in game. -->
+         tab) keeps Farming so it is still a hotkey away in game (Loot split went 22 Dec 2026). -->
     <!-- Deathloom fork (Strategy advisor): which farming strategy pays most -->
     <StrategyAdvisor v-else-if="cur === 'advisor'" />
     <!-- Deathloom fork (Content value): Inscribed Ultimatums first, by profit -->
     <ContentValue v-else-if="cur === 'content'" :items="all" :money="money" :divine="divine" />
     <MarketGems v-else-if="cur === 'gems'" class="flex-1 min-h-0" />
     <MarketFarming v-else-if="cur === 'farm'" class="flex-1 min-h-0" />
-    <!-- Deathloom fork (N3): party loot split (copy a share line for party chat) -->
-    <LootSplit v-else-if="cur === 'split'" :divine="divine" />
     <!-- Deathloom fork (Codex tools 2/3): divination card sets vs reward -->
     <DivCards v-else-if="cur === 'cards'" :items="all" :money="money" />
     <!-- Deathloom fork (Codex tools 3/3): dust per chaos (Kingsmarch disenchanting) -->
@@ -83,13 +80,12 @@ import { contentFocus } from '../content-value/content-nav'
 import { openView } from '../help/help-nav'
 import { offerUndo } from '../undo/undo'
 
-const LootSplit = defineAsyncComponent(async () => await import('./LootSplit.vue'))
 const DivCards = defineAsyncComponent(async () => await import('./DivCards.vue'))
 const DustTable = defineAsyncComponent(async () => await import('./DustTable.vue'))
 const ContentValue = defineAsyncComponent(async () => await import('../content-value/ContentValue.vue'))
 const StrategyAdvisor = defineAsyncComponent(async () => await import('./StrategyAdvisor.vue'))
 
-// tab: the Orbhoarder window's Profit tab (Loot split and Farming live on Mapping there)
+// tab: the Orbhoarder window's Profit tab (Farming lives on Mapping there)
 // only (layout review 22 Dec 2026, step 4): the window shows a few of these tools on
 // another tab (Market → Currency counter, Market → Flips), under its own name
 const props = defineProps<{ tab?: boolean, only?: readonly ProfitTab[], label?: string, icon?: string }>()

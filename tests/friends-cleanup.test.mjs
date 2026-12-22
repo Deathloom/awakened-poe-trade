@@ -38,6 +38,8 @@ test('friends cleanup: clears the removed features\' keys for both games, once, 
   assert.equal(fc.dropFriendsData(s), 0)
   assert.equal(s.getItem('deathloom.group-share.v1'), '{}')
   assert.ok(fc.removedKeys().includes('deathloom.board-ping.v1.poe2'))
+  // cut list (22 Dec 2026): Loot split, Crafting costs, the Trade site tab's saved searches
+  for (const k of ['deathloom.loot-split.v1', 'deathloom.craft-cost.v1', 'deathloom.trade-saved.v1.poe2']) assert.ok(fc.removedKeys().includes(k), k)
 })
 
 test('shopping names: the price check flag\'s list survives the board\'s removal', () => {

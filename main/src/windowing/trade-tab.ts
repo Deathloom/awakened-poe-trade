@@ -1,37 +1,33 @@
-// Deathloom fork: the official trade site inside the Orbhoarder window.
-//
-// GGG rules: this is just a browser tab on GGG's own site. You sign in on GGG's
-// own page; Orbhoarder never reads, copies or sends the site's cookies or your
-// password, and never clicks or types on the page for you. The tab keeps its
-// own session (partition below), separate from the session the app uses for
-// its own trade API calls, so nothing logged in ever reaches the app.
+// Deathloom fork: the site pages inside the Orbhoarder window. Cut list 22 Dec 2026
+// (Gerhard): GGG's trade site and poe.ninja inside the window went (Trade buttons open your
+// browser), so only the Lab page is left: poelab.com (today's labyrinth layouts), shown
+// as-is, ads included, in its own session. Nothing is read from or copied off the page.
 
 import { session, type WebContents, type WebPreferences } from 'electron'
+import { existsSync } from 'fs'
+import { join } from 'path'
 import { openWebLink } from '../safe-open'
 
-export const TRADE_PARTITION = 'persist:loot-goblin-trade-site'
-// Lab tab: poelab.com (today's labyrinth layouts), shown as-is, ads included.
-// Nothing is read from or copied off the page.
 export const LAB_PARTITION = 'persist:loot-goblin-poelab'
 const LAB_HOSTS = ['poelab.com']
-// Web tab: poe.ninja (stash tracker, builds, economy), shown as-is. You sign in
-// to poe.ninja there (its "Log in" goes through GGG's own sign-in page); the
-// tab's session is its own, Orbhoarder never reads the page, its cookies or
-// your stash.
-export const NINJA_PARTITION = 'persist:loot-goblin-poe-ninja'
 
-// Where the tab may go: GGG's site plus the sign-in pages its "Sign in with"
-// buttons lead to (Steam, Epic, Xbox/Microsoft, PlayStation). Anything else
-// opens in your normal browser.
-const ALLOWED_HOSTS = [
-  'pathofexile.com',
-  'steamcommunity.com', 'steampowered.com',
-  'epicgames.com',
-  'live.com', 'microsoftonline.com', 'xboxlive.com', 'xbox.com', 'microsoft.com',
-  'playstation.com', 'sonyentertainmentnetwork.com',
-  // GGG's site loads its sign-in captcha from these
-  'hcaptcha.com', 'recaptcha.net', 'google.com', 'gstatic.com'
-]
+// the sessions of the removed Trade site and poe.ninja tabs (their sign-ins stay on disk
+// otherwise); cleared once at start when their folder is still there
+export const REMOVED_PARTITIONS = ['persist:loot-goblin-trade-site', 'persist:loot-goblin-poe-ninja'] as const
+export function removedPartitionDirs (userData: string): string[] {
+  return REMOVED_PARTITIONS.map(p => join(userData, 'Partitions', p.slice('persist:'.length)))
+}
+export async function clearRemovedSiteSessions (userData: string): Promise<number> {
+  let n = 0
+  for (const [i, dir] of removedPartitionDirs(userData).entries()) {
+    if (!existsSync(dir)) continue
+    const ses = session.fromPartition(REMOVED_PARTITIONS[i])
+    await ses.clearStorageData()
+    await ses.clearCache()
+    n++
+  }
+  return n
+}
 
 function hostIn (url: string, hosts: string[]): boolean {
   try {
@@ -46,23 +42,8 @@ function hostIn (url: string, hosts: string[]): boolean {
 // Each in-app site tab: its own session and the only hosts it may navigate to
 interface SiteTab { partition: string, hosts: string[], ready: boolean }
 const SITE_TABS: SiteTab[] = [
-  { partition: TRADE_PARTITION, hosts: ALLOWED_HOSTS, ready: false },
-  { partition: LAB_PARTITION, hosts: LAB_HOSTS, ready: false },
-  // poe.ninja plus GGG's sign-in (and the pages GGG's sign-in leads to)
-  { partition: NINJA_PARTITION, hosts: ['poe.ninja', ...ALLOWED_HOSTS], ready: false }
+  { partition: LAB_PARTITION, hosts: LAB_HOSTS, ready: false }
 ]
-
-// A trade page the app itself may open in the tab (search results, a search query)
-export function isTradePage (url: string): boolean {
-  try {
-    const u = new URL(url)
-    return u.protocol === 'https:' &&
-      (u.hostname === 'www.pathofexile.com' || u.hostname === 'pathofexile.com') &&
-      u.pathname.startsWith('/trade')
-  } catch {
-    return false
-  }
-}
 
 function hardenSession (tab: SiteTab) {
   if (tab.ready) return
@@ -76,7 +57,7 @@ function hardenSession (tab: SiteTab) {
 }
 
 // call from the window's 'will-attach-webview'
-export function prepareTradeWebview (webPreferences: WebPreferences, params: Record<string, string>): boolean {
+export function prepareSiteWebview (webPreferences: WebPreferences, params: Record<string, string>): boolean {
   delete webPreferences.preload
   webPreferences.nodeIntegration = false
   webPreferences.nodeIntegrationInSubFrames = false
@@ -92,7 +73,7 @@ export function prepareTradeWebview (webPreferences: WebPreferences, params: Rec
 }
 
 // call from the window's 'did-attach-webview'
-export function guardTradeWebview (contents: WebContents) {
+export function guardSiteWebview (contents: WebContents) {
   // which tab this is (by its session); unknown → allowed nowhere
   const tab = SITE_TABS.find(t => contents.session === session.fromPartition(t.partition))
   const hosts = tab?.hosts ?? []

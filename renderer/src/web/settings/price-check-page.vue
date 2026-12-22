@@ -1,20 +1,11 @@
 <template>
   <!-- Deathloom fork (UI review 13 Dec 2026): Settings → Price check. The price check's own
-       settings (price-check/settings-price-check.vue), then the trade site switch (was in
-       Panels) and the PoE2 price check's own settings, which had no switch before. -->
+       settings (price-check/settings-price-check.vue), then the PoE2 price check's own
+       settings, which had no switch before. Cut list 22 Dec 2026: the trade site switch went
+       (Trade buttons always open your browser). -->
   <div>
     <SettingsPricecheck :config="config" :configWidget="configWidget" />
     <div class="max-w-2xl p-2 flex flex-col gap-4">
-      <SettingsCard title="Trade site" game="both" icon="fa-exchange-alt">
-        <div>
-          <ui-toggle :modelValue="pob.tradeLinksInWindow !== false" @update:modelValue="v => { pob.tradeLinksInWindow = v }">
-            Open Trade buttons in the Orbhoarder window (Trade site tab)</ui-toggle>
-          <div class="setting-help">
-            The official trade site in its own tab, signed in separately from your browser (sign in on GGG's own page;
-            Orbhoarder never sees your login). Off: Trade buttons open your browser.
-          </div>
-        </div>
-      </SettingsCard>
       <SettingsCard v-if="widget" title="PoE2 trade search" game="poe2" icon="fa-search">
         <div>
           <ui-toggle :modelValue="widget.defaultAllSelected" @update:modelValue="v => { widget!.defaultAllSelected = v }">

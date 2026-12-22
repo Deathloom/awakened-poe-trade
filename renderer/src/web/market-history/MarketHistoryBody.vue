@@ -123,8 +123,8 @@ const inWindow = computed(() => props.tabs === false)
 const windowTab = useSubTab<Tab>('market', TABS.map(t => t.id), 'watched')
 // the window's Market view shows All prices on the right, so that tab isn't listed there
 // layout review 22 Dec 2026 (step 4): the panel keeps Bulk sell (in the window it is Trade →
-// Bulk sell) and leaves out poe.ninja (a website, window only); PoE1-only Flips hide in PoE2
-const shownTabs = computed(() => [...TABS.filter(t => (!inWindow.value || !('panelOnly' in t && t.panelOnly)) && (inWindow.value || t.id !== 'ninja') && !(poe2.value && 'poe1Only' in t && t.poe1Only)),
+// Bulk sell); PoE1-only Flips hide in PoE2
+const shownTabs = computed(() => [...TABS.filter(t => (!inWindow.value || !('panelOnly' in t && t.panelOnly)) && !(poe2.value && 'poe1Only' in t && t.poe1Only)),
   ...(inWindow.value ? [] : [PANEL_BULK])])
 const curTab = computed<Tab>(() => {
   const t: Tab = inWindow.value ? windowTab.value : tab.value

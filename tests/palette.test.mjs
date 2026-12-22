@@ -52,14 +52,14 @@ test('tools in Settings go to their page; game tools to Help', () => {
   assert.deepEqual(p.routeOf('tool/price-check'), { view: 'learn', sub: 'help', helpKey: 'tool:price-check' })
   assert.deepEqual(p.routeOf('do/alerts'), { view: '', action: 'alerts' })
   assert.deepEqual(p.routeOf('settings/hotkeys'), { view: 'settings', settingsPage: 'hotkeys' })
-  assert.deepEqual(p.routeOf('mapping/split'), { view: 'mapping', sub: 'split' })
+  assert.deepEqual(p.routeOf('mapping/farm'), { view: 'mapping', sub: 'farm' })
   assert.equal(p.routeOf('nope'), null)
   assert.equal(p.routeOf('../x'), null)
 })
 
 test('search: label first, initials, every word must match', () => {
   const e = p.buildPalette('poe1', [], PAGES)
-  assert.equal(p.searchPalette(e, 'loot split')[0].go, 'mapping/split')
+  assert.equal(p.searchPalette(e, 'loot split').some(x => x.go === 'mapping/split'), false)
   assert.equal(p.searchPalette(e, 'content val')[0].go, 'league/rewards')
   assert.ok(p.searchPalette(e, 'cv').some(x => x.go === 'league/rewards'))
   assert.equal(p.searchPalette(e, 'hotk')[0].go, 'settings/hotkeys')

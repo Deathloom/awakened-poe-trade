@@ -8,13 +8,13 @@
 // apt-data/desktop-window.json (not in the overlay's settings).
 // Window 2 (optional, for a third screen, off by default) is a second instance
 // with id 2: ?desktop=2, own position file desktop-window-2.json, its own
-// layout and look (renderer); trade pages and panel hotkeys go to window 1.
+// layout and look (renderer); panel hotkeys go to window 1.
 
 import path from 'path'
 import fs from 'fs'
 import { app, BrowserWindow, screen, type Rectangle } from 'electron'
 import { lockToAppPages } from '../safe-open'
-import { guardTradeWebview, isTradePage, prepareTradeWebview } from './trade-tab'
+import { guardSiteWebview, prepareSiteWebview } from './trade-tab'
 import type { Logger } from '../RemoteLogger'
 
 const DEFAULT_SIZE = { width: 1280, height: 860 }
@@ -102,7 +102,7 @@ export class DesktopWindow {
           contextIsolation: true,
           sandbox: true,
           allowRunningInsecureContent: false,
-          // the Trade site tab (official trade site, its own session)
+          // the Lab page (poelab.com, its own session)
           webviewTag: true,
           spellcheck: false
         }
@@ -114,11 +114,11 @@ export class DesktopWindow {
     this.win = win
     win.setMenu(null)
     lockToAppPages(win.webContents)
-    // Trade site tab: only GGG's trade site, in its own session, no Node, no preload
+    // the Lab page: only poelab.com, in its own session, no Node, no preload
     win.webContents.on('will-attach-webview', (e, webPreferences, params) => {
-      if (!prepareTradeWebview(webPreferences, params)) e.preventDefault()
+      if (!prepareSiteWebview(webPreferences, params)) e.preventDefault()
     })
-    win.webContents.on('did-attach-webview', (_e, contents) => { guardTradeWebview(contents) })
+    win.webContents.on('did-attach-webview', (_e, contents) => { guardSiteWebview(contents) })
     // the page sets its own title per panel; keep "Orbhoarder" in it
     win.on('page-title-updated', (e, title) => {
       if (!title.startsWith('Orbhoarder')) e.preventDefault()
@@ -132,29 +132,10 @@ export class DesktopWindow {
     win.on('closed', () => { if (this.win === win) this.win = undefined })
 
     const base = process.env.VITE_DEV_SERVER_URL || `http://localhost:${this.port}/index.html`
-    const trade = this.pendingTrade
     const view = this.pendingView
-    this.pendingTrade = undefined
     this.pendingView = undefined
     void win.loadURL(`${base}${base.includes('?') ? '&' : '?'}desktop=${this.id}` +
-      (trade ? `&trade=${encodeURIComponent(trade)}` : '') +
       (view ? `&view=${encodeURIComponent(view)}` : ''))
-  }
-
-  // Opens a trade site page in the window's Trade site tab (from the overlay's
-  // market search or a price check). Returns false for anything that isn't a
-  // page on GGG's trade site.
-  private pendingTrade?: string
-  openTrade (url: string, broadcast: (url: string) => void): boolean {
-    if (!isTradePage(url)) return false
-    if (this.win && !this.win.isDestroyed()) {
-      this.open({ focus: false })
-      broadcast(url)
-    } else {
-      this.pendingTrade = url
-      this.open({ focus: false })
-    }
-    return true
   }
 
   // A panel set to show only in this window: its hotkey opens the window on that tab

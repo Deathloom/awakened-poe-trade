@@ -35,7 +35,7 @@ test('request guard: what a phone may ask for', () => {
   assert.equal(ok('CLIENT->MAIN::update-host-config', {}), false)
   assert.equal(ok('CLIENT->MAIN::tools', { op: 'remote-set' }), false)
   assert.equal(ok('CLIENT->MAIN::pob-copy-builds', { source: 'C:/' }), false)
-  assert.equal(ok('CLIENT->MAIN::user-action', { action: 'open-trade-tab', url: 'x' }), true)
+  assert.equal(ok('CLIENT->MAIN::user-action', { action: 'open-trade-tab', url: 'x' }), false)
   assert.equal(ok('CLIENT->MAIN::user-action', { action: 'chat-command', text: '/hideout' }), false)
   assert.equal(ok('CLIENT->MAIN::user-action', { action: 'quit' }), false)
   assert.equal(ok('CLIENT->MAIN::user-action', null), false)
@@ -1044,9 +1044,6 @@ test('market tools: shopping list, sell list, farming, crafting, divine', async 
   assert.equal(mt.mergeRuns(runs, [{ ...runs[0], loot: 99 }]).length, 2)
   assert.equal(mt.mergeRuns(runs, [{ ...runs[0], loot: 99 }])[0].loot, 99)
 
-  const price = n => ({ 'Orb of Alteration': 0.2 })[n] ?? null
-  assert.deepEqual(mt.craftTotal([{ name: 'Orb of Alteration', count: 100 }, { name: 'Chaos Orb', count: 5 }, { name: 'Mystery', count: 1 }, { name: 'Zero', count: 0 }], price),
-    { chaos: 25, missing: ['Mystery'] })
   assert.equal(mt.convert(300, 'chaos', 150), 2)
   assert.equal(mt.convert(2, 'div', 150), 300)
   assert.equal(mt.convert(2, 'div', undefined), null)

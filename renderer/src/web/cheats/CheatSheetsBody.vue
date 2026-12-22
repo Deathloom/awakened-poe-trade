@@ -124,10 +124,11 @@ const GROUP_TABS: Record<string, string[]> = {
   // layout review 22 Dec 2026 (step 3): PoE2's ascendancy trials sheet is Levelling → Trials
   trials: ['p2-ascend']
 }
-// sheets with their own home (This league; Levelling → Trials), left out of Mechanics
+// sheets with their own home (This league; Levelling → Trials), left out of Mechanics.
+// Cut list 22 Dec 2026: Levelling → Recipes went, so the vendor and bench recipes (PoE1) are in Mechanics
 const LEAGUE_SHEETS = new Set(['covens', 'p2-ascend'])
 // where each group is in the window (a link to a tab of another group opens there)
-const GROUP_PLACE: Record<string, [string, string]> = { sheets: ['league', 'mechanics'], recipes: ['levelling', 'recipes'], trials: ['levelling', 'trials'], tracking: ['league', 'this'], league: ['league', 'this'], recap: ['league', 'recap'] }
+const GROUP_PLACE: Record<string, [string, string]> = { sheets: ['league', 'mechanics'], recipes: ['league', 'mechanics'], trials: ['levelling', 'trials'], tracking: ['league', 'this'], league: ['league', 'this'], recap: ['league', 'recap'] }
 // Deathloom fork (PoE2 parity P2/P3): PoE2 has its own sheets (sheets-poe2.ts) and,
 // of the own tabs, the Conquerors helper and the league recap only (Thread planner,
 // Challenges, the checklist and the recipes are PoE1 content). Follows a game switch without a remount.
@@ -137,7 +138,7 @@ const allTabs = computed(() => [...sheetList.value.map(s => ({ id: s.id, label: 
 const tabs = computed(() => props.only == null
   ? allTabs.value
   : props.only === 'sheets'
-    ? allTabs.value.filter(t => sheetList.value.some(s => s.id === t.id) && !LEAGUE_SHEETS.has(t.id))
+    ? allTabs.value.filter(t => (sheetList.value.some(s => s.id === t.id) || GROUP_TABS.recipes.includes(t.id)) && !LEAGUE_SHEETS.has(t.id))
     : (poe2.value && props.only === 'tracking' ? POE2_OWN_TABS : GROUP_TABS[props.only]).map(id => allTabs.value.find(t => t.id === id)).filter(t => t != null))
 // PoE1 keeps its key; PoE2 remembers its own tab ("<key>.poe2")
 const KEY = computed(() => gameKey(props.only ? `deathloom.cheats.tab.${props.only}.v1` : 'deathloom.cheats.tab.v1', poe2.value ? 'poe2' : 'poe1'))
@@ -149,7 +150,8 @@ function setTab (id: string) {
   // a challenge's cheat sheet link in Reference → Tracking: open it under Reference → Cheat sheets
   if (props.only && !tabs.value.some(t => t.id === id)) {
     const group = ['league', 'recap', 'recipes', 'trials'].find(g => GROUP_TABS[g].includes(id)) ?? 'sheets'
-    try { localStorage.setItem(`deathloom.cheats.tab.${group}.v1`, id) } catch {}
+    // the recipes are shown in Mechanics (the 'sheets' group) since the cut list
+    try { localStorage.setItem(`deathloom.cheats.tab.${group === 'recipes' ? 'sheets' : group}.v1`, id) } catch {}
     const [view, sub] = GROUP_PLACE[group]
     viewRequest.value = `${view}/${sub}`
     return
