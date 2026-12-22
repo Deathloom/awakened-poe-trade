@@ -78,8 +78,10 @@
       </div>
     </div>
 
-    <!-- your own saved searches + vendor search maker (replaces the Stash search widget) -->
-    <my-search-strings />
+    <!-- layout review 22 Dec 2026 (step 5): your saved searches and the vendor search maker
+         moved to Settings → Chat and search keys (they are stash and vendor tools) -->
+    <div class="text-xs text-gray-400"><i class="fas fa-bookmark mr-1 text-gray-500" />Your saved stash searches and the vendor search maker are in
+      <button class="text-blue-400 hover:underline" @click="openSearches">Settings → Chat and search keys</button>.</div>
   </div>
 </template>
 
@@ -92,9 +94,10 @@ import { notesState, notesError, notesBusy, loadNotes, saveNotes, buildLabel, fi
 import { mapModPresets, presetLabel } from './map-mods'
 import { AppConfig } from '@/web/Config'
 import { buildSearchStrings } from './search-strings'
-import MySearchStrings from './MySearchStrings.vue'
 import { useCopyFeedback } from './market'
 import type { PobSocketGroup } from '@ipc/types'
+// opens the Orbhoarder window there (from the overlay's Build panel too)
+function openSearches () { Host.sendEvent({ name: 'CLIENT->MAIN::user-action', payload: { action: 'open-window-view', view: 'settings/chat' } }) }
 
 const props = defineProps<{ hud?: boolean }>()
 

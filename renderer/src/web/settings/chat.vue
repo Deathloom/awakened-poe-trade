@@ -32,6 +32,12 @@
         </div>
       </div>
     </SettingsCard>
+
+    <!-- layout review 22 Dec 2026 (step 5): your stash and vendor searches (were in Build → Notes) -->
+    <SettingsCard title="Stash and vendor searches" game="both" icon="fa-bookmark">
+      <div class="setting-help mt-0">Search strings to paste in your stash or a vendor's window (Ctrl+F in game): your saved ones and the vendor search maker. Saved search keys are under Hotkeys.</div>
+      <MySearchStrings class="text-sm" />
+    </SettingsCard>
   </div>
 </template>
 
@@ -42,12 +48,13 @@ import UiToggle from '@/web/ui/UiToggle.vue'
 import { configProp } from './utils'
 import HotkeyInput from './HotkeyInput.vue'
 import SettingsCard from './SettingsCard.vue'
+import MySearchStrings from '@/web/pob/MySearchStrings.vue'
 import { usePobConfig } from './pob-config'
 import { PANEL_NAMES } from '@/web/desktop/panel-names'
 
 export default defineComponent({
   name: 'Chat and search keys',
-  components: { HotkeyInput, UiToggle, SettingsCard },
+  components: { HotkeyInput, UiToggle, SettingsCard, MySearchStrings },
   props: configProp(),
   setup (props) {
     const { t } = useI18n()

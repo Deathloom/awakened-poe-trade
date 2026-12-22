@@ -108,6 +108,23 @@
         <ui-toggle :modelValue="cards.level" @update:modelValue="v => setCard('level', v)">Level-up card</ui-toggle>
         <div class="setting-help">When you level up and there is something to do (passive points left, a gem you can use now, a new levelling tree), for 15 seconds. Also on the Levelling tab.</div>
       </div>
+      <!-- layout review 22 Dec 2026 (step 5): the full list of cards (instant price card, break reminder, Conquerors card) -->
+      <div v-if="priceCheck">
+        <ui-toggle :modelValue="priceCheck.instantCard !== false" @update:modelValue="v => { priceCheck!.instantCard = v }">Instant price card</ui-toggle>
+        <div class="setting-help">A small poe.ninja price card the moment you press the Check key, before the trade results. Also in Settings → Price check. Press Save to keep it.</div>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span>Break reminder card</span>
+          <select :value="breakHours" class="p-1 rounded bg-gray-700 ml-auto" aria-label="Break reminder" @change="setBreak(Number(($event.target as HTMLSelectElement).value))">
+            <option v-for="h of BREAK_HOURS" :key="h" :value="h">{{ h ? `Every ${h} hour${h === 1 ? '' : 's'} of play` : 'Off' }}</option>
+          </select>
+        </div>
+        <div class="setting-help">A short card (and a Windows notification) after each span of play in one session. Also in Mapping → This session. Saved straight away.</div>
+      </div>
+      <div class="setting-help mt-0">
+        <b>Conquerors card</b> (PoE2): opens with its key in <button class="text-blue-400 hover:underline" @click="openPage('hotkeys')">Hotkeys</button>; nothing opens it by itself.
+      </div>
       <!-- idea 30: how see-through each card is (saved with Save, like the rest of Settings) -->
       <div>
         <div class="mb-1">How see-through each card is</div>
@@ -149,6 +166,7 @@
 </template>
 
 <script lang="ts">
+import { loadReminder, saveReminder, REMINDER_HOURS } from '@/web/companion/session-reminder'
 import { loadSnap, saveSnap, type SnapStep } from '@/web/overlay/snap-grid'
 import { defineComponent, computed, ref } from 'vue'
 import { capturePreset, applyPreset, readPresets, savePreset, sortForScreen, screenLabel, type LayoutPreset, type LayoutConfig } from './layout-presets'
@@ -199,6 +217,15 @@ export default defineComponent({
       else setLevelPingOn(on)
       cards.value = { ...cards.value, [k]: on }
     }
+    // layout review 22 Dec 2026 (step 5): instant price card (price check widget, saved with Save)
+    // and the break reminder (this PC, saved straight away)
+    const priceCheck = computed(() => (props.config.widgets as Array<{ wmType: string, instantCard?: boolean }>).find(w => w.wmType === 'price-check'))
+    const breakHours = ref(loadReminder().hours)
+    function setBreak (h: number) {
+      const st = loadReminder()
+      saveReminder({ ...st, hours: h, shown: 0 })
+      breakHours.value = loadReminder().hours
+    }
     // idea 30: per-card see-through
     const CARD_TYPES = [
       { type: 'conquerors-card', label: 'Conquerors card' },
@@ -212,6 +239,10 @@ export default defineComponent({
       props.config.cardOpacity = { ...(props.config.cardOpacity ?? {}), [type]: Math.round(cardOpacity(pct) * 100) }
     }
     return {
+      priceCheck,
+      breakHours,
+      setBreak,
+      BREAK_HOURS: REMINDER_HOURS,
       snap,
       CARD_TYPES,
       CARD_OPACITY_MIN,

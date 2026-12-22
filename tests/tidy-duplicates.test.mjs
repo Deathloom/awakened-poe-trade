@@ -24,9 +24,13 @@ test('Levelling → Bench recipes went; a link to it opens Reference → Recipes
   }
 })
 
-test('Craft: Jewel finders shows in PoE2 too, next to Divine re-roll', () => {
-  assert.deepEqual(tabs.subTabsFor('craft', 'poe2').map(t => t.id), ['craft', 'divine', 'jewels'])
-  assert.ok(tabs.subTabsFor('craft', 'poe1').some(t => t.id === 'jewels'))
+// layout review 22 Dec 2026, step 5: jewel tools are Build → Jewels (both games)
+test('Jewels: Build → Jewels in both games; Craft keeps crafting tools', () => {
+  assert.deepEqual(tabs.subTabsFor('craft', 'poe2').map(t => t.id), ['craft', 'divine'])
+  assert.ok(tabs.subTabsFor('build', 'poe2').some(t => t.id === 'jewels'))
+  assert.ok(tabs.subTabsFor('build', 'poe1').some(t => t.id === 'jewels'))
+  assert.deepEqual(tabs.movedSubTab('craft', 'timeless'), { view: 'build', sub: 'jewels' })
+  assert.deepEqual(tabs.movedSubTab('craft', 'jewels'), { view: 'build', sub: 'jewels' })
 })
 
 test('Mapping → Farming says it also has the advisor', () => {
