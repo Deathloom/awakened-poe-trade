@@ -1125,6 +1125,10 @@
   --fa: "\f249";
   --fa--fa: "\f249\f249"; }
 
+.fa-exclamation {
+  --fa: "\21";
+  --fa--fa: "\21\21"; }
+
 .fa-search-dollar {
   --fa: "\f688";
   --fa--fa: "\f688\f688"; }

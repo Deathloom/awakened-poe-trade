@@ -1481,6 +1481,9 @@ export interface BuildMapProfile {
   treeNodes?: number[]
   // Deathloom fork (backlog #14): the stats' resistance penalty (absent: PoB's default, -60)
   resPenalty?: number
+  // 100 ideas #32, #33: the flasks' mods and the enabled gems' level and quality (capped)
+  flasks?: Array<{ name: string, mods: string[] }>
+  gemLevels?: Array<{ name: string, level?: number, quality?: number }>
 }
 type IpcBuildNotesRequest =
   Event<'CLIENT->MAIN::build-notes', {
