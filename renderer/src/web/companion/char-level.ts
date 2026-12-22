@@ -7,9 +7,10 @@
 import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
 import { gameKey } from '../game-storage'
-import { parseLogLine } from './game-log'
+import { parseLogLine, whisperOf } from './game-log'
 import { applySessionLines, loadPlaySession, savePlaySession } from './play-session'
 import { checkSessionReminder } from './session-reminder'
+import { applyWhispers, loadSellers, saveSellers, type WhisperEvent } from './seller-memory'
 import { afterReady } from './lazy-data'
 import { loadPaceStore, savePaceStore, syncRuns } from './pace-log'
 import { labOnArea, labOnIzaro, labOnTrialDone, isIzaroDefeat, type LabProgress } from './lab-helper'
@@ -379,6 +380,20 @@ export function startLevelRecorder () {
     if (play) savePlaySession(play)
     // 22 Dec ideas #15: optional break reminder
     checkSessionReminder(() => play ?? loadPlaySession())
+    // 22 Dec ideas #5: buy whispers you sent, and whether the seller wrote back
+    const wEvents: WhisperEvent[] = []
+    for (const line of e.lines) {
+      const w = whisperOf(line)
+      if (!w) continue
+      const at = lineTime(line) ?? Date.now()
+      if (w.direction === 'from') { wEvents.push({ kind: 'reply', char: w.char, at }); continue }
+      const ev = parseLogLine(line, AppConfig().language)
+      if (ev?.type === 'trade' && ev.direction === 'to') wEvents.push({ kind: 'ask', char: ev.char, item: ev.item, at })
+    }
+    if (wEvents.length) {
+      const sellers = applyWhispers(loadSellers(), wEvents)
+      if (sellers) saveSellers(sellers)
+    }
     // where you die, per league (backlog items 16 and 20)
     const zones = applyZoneLines(loadZoneDeaths(), e.lines, AppConfig().language, currentChar(levels)?.name ?? '', AppConfig().leagueId ?? '')
     if (zones) saveZoneDeaths(zones)

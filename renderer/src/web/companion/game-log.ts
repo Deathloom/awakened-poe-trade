@@ -140,3 +140,13 @@ export function parseLogLine (line: string, language = 'en', game = storageGame(
   }
   return null
 }
+
+// Deathloom fork (22 Dec ideas, #5): any whisper line, trade or not: who and which way.
+export function whisperOf (line: string): { direction: 'from' | 'to', char: string } | null {
+  const text = line.split('] ').slice(1).join('] ')
+  if (!text || !_$.CHAT_WHISPER_FROM || !_$.CHAT_WHISPER_TO) return null
+  let m: RegExpMatchArray | null
+  if ((m = text.match(_$.CHAT_WHISPER_FROM)) && m.groups?.char_name) return { direction: 'from', char: m.groups.char_name }
+  if ((m = text.match(_$.CHAT_WHISPER_TO)) && m.groups?.char_name) return { direction: 'to', char: m.groups.char_name }
+  return null
+}

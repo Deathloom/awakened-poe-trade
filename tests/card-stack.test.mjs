@@ -41,3 +41,12 @@ test('idea 30: card see-through is 30–100 %, solid when unset', () => {
   assert.equal(c.cardOpacity(10), 0.3)
   assert.equal(c.cardOpacity(140), 1)
 })
+
+// 22 Dec ideas #38: Hide all cards key
+test('hide all cards: one press hides, the next brings them back', async () => {
+  const st = await import('./.build/card-stack-store.mjs')
+  assert.equal(st.cardsHidden.value, false)
+  assert.equal(st.toggleCardsHidden(), true)
+  assert.equal(st.cardsHidden.value, true)
+  assert.equal(st.toggleCardsHidden(), false)
+})

@@ -74,6 +74,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Shopping: "whole build" counts a unique worn in two slots (two rings) twice (#625)
 - Tools: node tools/upstream-radar.mjs lists recent commits in upstream Awakened PoE Trade and Exiled Exchange 2, fixes first, to find work worth porting (#625)
 
+- Settings → Hotkeys → Hide all cards over the game (PoE1 and PoE2, none by default): one press hides every card over the game, the next brings them back; listed on the hotkey card (#626)
+- Bulk sell: the Currency Exchange ratios you type are kept per item and game, and each row shows the ones you typed before and the change since the first (#626)
+- Price check, PoE1 and PoE2: a seller who didn't answer your buy whisper (from the game log, 15 minutes or more, kept a week) is dimmed with a "quiet" tag that says when you asked; any whisper back from them clears it (#626)
+
 ### Changed
 - Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).
 - Smaller app: only the icons the app uses are shipped, and the icon fonts no longer ship a second .ttf copy (about 700 kB less in the installer, and less CSS for every window to load) (#594).

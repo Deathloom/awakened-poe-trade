@@ -45,7 +45,7 @@ import { Widget, Anchor, WidgetManager } from './interfaces'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
 import { anchorKey, stackSign, cardScale, cardOpacity } from './card-stack'
-import { putCard, dropCard, cardOffsets } from './card-stack-store'
+import { putCard, dropCard, cardOffsets, cardsHidden } from './card-stack-store'
 
 function useRemovable (remove: () => void) {
   const isRemoving = ref(false)
@@ -190,7 +190,9 @@ export default defineComponent({
         'transform': stackOff.value ? `${translate ?? ''} translateY(${stackOff.value}px)`.trim() : translate,
         'z-index': (typeof wmZorder === 'number') ? wmZorder : undefined,
         // idea 30: Settings → Panels → Cards over the game → how see-through
-        'opacity': (props.card && !isMoving.value) ? cardOpacity(AppConfig().cardOpacity?.[props.config.wmType]) : undefined
+        'opacity': (props.card && !isMoving.value) ? cardOpacity(AppConfig().cardOpacity?.[props.config.wmType]) : undefined,
+        // 22 Dec ideas #38: the Hide all cards key
+        'visibility': (props.card && cardsHidden.value && !isMoving.value) ? 'hidden' as const : undefined
       }
     })
 

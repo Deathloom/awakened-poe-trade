@@ -130,6 +130,7 @@
               "
               :repeat-seller="repeatSellers.has(result.accountName)"
               :seller-rows="repeatSellers.get(result.accountName) ?? 0"
+              :quiet-note="quietNote(result.ign)"
               @seller="hoverSeller = $event"
             />
           </template>
@@ -234,6 +235,7 @@ import {
   QualityListing,
 } from "@/web/price-check/trade/listing-quality";
 import PriceHeadline from "@/web/price-check/trade/PriceHeadline.vue";
+import { loadSellers, quietSeller, quietTitle } from "@/web/companion/seller-memory";
 import { itemMemoKey } from "@/web/price-check/trade/last-checked"
 import { listingHeadline } from "@/web/price-check/trade/price-headline";
 
@@ -328,6 +330,12 @@ export default defineComponent({
       canValue.value ? priceSpread(listed.value, valueOf, bait.value) : null,
     );
     // Deathloom fork (17 Dec 2026): what it is worth, in one plain line
+    // 22 Dec ideas #5: sellers who didn't answer your whisper (read once per check)
+    const sellers = loadSellers();
+    const quietNote = (char: string | undefined) => {
+      const n = quietSeller(sellers, char, Date.now());
+      return n ? quietTitle(n) : "";
+    };
     // 22 Dec ideas #3: last time you checked this item
     const memoKey = computed(() => itemMemoKey(props.item))
     const headline = computed(() =>
@@ -396,6 +404,7 @@ export default defineComponent({
       spread,
       headline,
       memoKey,
+      quietNote,
       ready: computed(() => slowdown.isReady.value),
       // Deathloom fork (backlog #28): liquidity chip from the search total and loaded listings
       liquid: computed(() =>

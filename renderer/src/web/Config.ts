@@ -772,6 +772,14 @@ export function getConfigForHost (): HostConfig {
       keepModKeys: true
     })
   }
+  // 22 Dec ideas #38: hide / show every card over the game (both games); the game keeps focus
+  if (config.pob?.hideCardsKey) {
+    actions.push({
+      shortcut: config.pob.hideCardsKey,
+      action: { type: 'trigger-event', target: 'hide-cards' },
+      keepModKeys: true
+    })
+  }
   // Deathloom fork: market search / friends' board in the overlay
   if (config.pob?.marketSearchKey) {
     actions.push({
