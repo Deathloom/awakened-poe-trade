@@ -103,6 +103,8 @@
     <WhatsNew v-if="!IS_DESKTOP2" :active="!desktopSetupShown" />
     <!-- Deathloom fork (Q27): first-run tour (own chunk, loaded when it opens) -->
     <OnboardingTour v-if="tourOpen && !IS_DESKTOP2" @view="viewFromHotkey" />
+    <!-- new-player mode (22 Dec 2026): a "do it" tour from Learn → Tours -->
+    <GuidedTour v-if="guidedTour && !tourOpen && !IS_DESKTOP2" :key="guidedTour" />
     <FeedbackDialog v-if="feedback" :initial="feedback" @close="feedback = null" />
     <CommandPalette v-model:open="paletteOpen" @pick="e => goTo(e.go)" />
     <!-- UI review 13 Dec 2026: first-time tips (one at a time, each once; Help → Show tips again) -->
@@ -179,7 +181,9 @@ import WhatsNew from '../whats-new/WhatsNew.vue'
 import { desktopSetupShown } from '../setup/setup-state'
 import { AppConfig } from '@/web/Config'
 import { autoTourWanted, tourOpen } from '../onboarding/tour-state'
+import { guidedTour } from '../learn/tour-store'
 const OnboardingTour = defineAsyncComponent(() => import('../onboarding/OnboardingTour.vue'))
+const GuidedTour = defineAsyncComponent(() => import('../learn/GuidedTour.vue'))
 // Friends tab brings Build sharing (GitHub sync): loaded when the tab opens
 const FriendsBody = defineAsyncComponent(() => import('./FriendsBody.vue'))
 import { useLeagues } from '@/web/background/Leagues'

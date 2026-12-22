@@ -97,3 +97,38 @@ test('lessons: read ticks, wiki search link, out-of-date check', () => {
   assert.ok(!LS.mayBeStale('1.0.0c', 'Hotfix 6'))
   assert.ok(!LS.mayBeStale('3.30', undefined))
 })
+
+const T = await import('./.build/tours.mjs')
+const TABS = await import('./.build/desktop-tabs.mjs')
+
+test('tours: five per game, every step opens a real place and rings a real sub-tab', () => {
+  for (const game of ['poe1', 'poe2']) {
+    const list = T.tourList(game, { priceKey: 'Ctrl + D', overlayKey: 'Shift + Space' })
+    assert.deepEqual(list.map(t => t.id), ['window', 'price', 'build', 'levelling', 'trading'])
+    for (const t of list.slice(1)) {
+      assert.ok(t.steps.length >= 3, t.id)
+      assert.ok(t.steps.some(s => s.wait), `${t.id} has a do-it step`)
+      for (const s of t.steps) {
+        if (s.go) {
+          const [view, sub] = s.go.split('/')
+          assert.ok(TABS.allSubTabs(view).some(x => x.id === sub), `${game} ${t.id}: ${s.go}`)
+        }
+        if (s.target) {
+          const [view, sub] = s.target.split('-')
+          assert.ok(TABS.allSubTabs(view).some(x => x.id === sub), `${game} ${t.id}: target ${s.target}`)
+        }
+      }
+    }
+    assert.match(list[1].steps[0].body, /Ctrl \+ D/)
+  }
+})
+
+test('tours: a waiting step ticks only when its number goes up', () => {
+  const a = { priceChecks: 3, buildLoaded: 0, trades: 1, charLevel: 5 }
+  assert.ok(!T.waitDone('priceChecks', a, { ...a }))
+  assert.ok(T.waitDone('priceChecks', a, { ...a, priceChecks: 4 }))
+  assert.ok(!T.waitDone('trades', a, { ...a, priceChecks: 9 }))
+  assert.ok(T.waitDone(undefined, a, a), 'a plain step is always done')
+  assert.deepEqual([...T.parseDone('["price"]')], ['price'])
+  assert.equal(T.parseDone('{').size, 0)
+})
