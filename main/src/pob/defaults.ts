@@ -1,7 +1,8 @@
 // Deathloom fork: default Path of Building paths, so friends need no setup.
 //
 // - PoB folder: Orbhoarder's own copy of the PoB fork in
-//   %LOCALAPPDATA%\Loot Goblin\PathOfBuilding, downloaded on first run (PobInstaller).
+//   %LOCALAPPDATA%\Orbhoarder\PathOfBuilding (was ...\Loot Goblin\..., moved by app-folders.ts),
+//   downloaded on first run (PobInstaller).
 //   Older versions shipped it in resources\PathOfBuilding (still used if found).
 // - Builds folder: PoB's build save path as its build sync recorded it in
 //   BuildSync.json, else Documents\Loot Goblin\Builds (the bundled PoB's default
@@ -18,6 +19,7 @@ import * as os from 'os'
 import { isInstalled } from './PobDownload'
 import { safeSegment } from './BuildFiles'
 import type { PobConfig } from '../../../ipc/types'
+import { appLocalDir } from '../app-folders'
 
 export interface PobDefaults {
   // '' when there is no bundled PoB (dev runs)
@@ -32,14 +34,15 @@ export interface PobDefaultsEnv {
   documents: string
 }
 
-// the app's old name: folders keep it, so builds, settings and PoB stay where they are
+// the app's old name: Documents keeps it (the PoB fork reads Documents\Loot Goblin by name),
+// so builds and PoB's settings stay where they are. The AppData folders moved to Orbhoarder.
 export const APP_DOCS_FOLDER = 'Loot Goblin'
 
 // Where Orbhoarder keeps its PoB (not the install folder: updates replace that,
 // and not Roaming AppData: it's ~750 MB)
 export function managedPobDir (): string {
   const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local')
-  return path.join(local, APP_DOCS_FOLDER, 'PathOfBuilding')
+  return appLocalDir(local, 'PathOfBuilding')
 }
 
 // PoB inside the install folder (Orbhoarder 1.0.x); '' if none
@@ -50,7 +53,10 @@ export function legacyPobDir (): string {
 }
 
 // Setting that still points at the old copy inside the install folder: ignore it
+// (also a setting that names the old %LOCALAPPDATA%\Loot Goblin\PathOfBuilding after the 22 Dec
+// move to Orbhoarder: the default is that same copy, in its new place)
 export function isLegacyPobSetting (dir: string): boolean {
+  if (/[\\/]Loot Goblin[\\/]PathOfBuilding[\\/]?$/i.test(dir) && /appdata[\\/]local/i.test(dir) && !fs.existsSync(path.join(dir, 'src'))) return true
   return /[\\/]resources[\\/]PathOfBuilding[\\/]?$/i.test(dir) && !fs.existsSync(path.join(dir, 'src', 'ImpactServer.lua'))
 }
 

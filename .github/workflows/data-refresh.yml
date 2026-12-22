@@ -1,4 +1,4 @@
-# Deathloom fork: weekly data refresh. Regenerates the data Loot Goblin ships
+# Deathloom fork: weekly data refresh. Regenerates the data Orbhoarder ships
 # from its public sources and opens a PR when anything changed:
 #   - Atlas tree: GGG's official export (github.com/grindinggear/atlastree-export),
 #     newest version tag. Published by GGG for tool makers.

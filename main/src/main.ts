@@ -1,5 +1,7 @@
 'use strict'
 
+// Deathloom fork (22 Dec 2026): moves the old "Loot Goblin" folders before anything reads them
+import { folderMoves } from './app-folders-start'
 import { app, clipboard, net, Notification, session, shell } from 'electron'
 import { denyWebviewPermissions, openWebLink } from './safe-open'
 import { uIOhook } from 'uiohook-napi'
@@ -85,6 +87,7 @@ app.on('ready', async () => {
   // Deathloom fork (error log): errors, warnings and scan misreads also go to a
   // capped file (3 × 1 MB) in the app's folder; Settings → Tools shows where
   logger.file = new LogFile(path.join(app.getPath('userData'), 'logs'), { home: os.homedir() })
+  if (folderMoves.userData !== 'none' || folderMoves.local !== 'none') logger.write(`info [Folders] Loot Goblin -> Orbhoarder: settings ${folderMoves.userData}, PoB copies ${folderMoves.local}`)
   logger.write(`info [app] Orbhoarder ${app.getVersion()} started (${os.type()} ${os.release()})`)
   // Deathloom fork (12 Dec 2026): Electron's helper processes (GPU, utility) crashing is logged
   app.on('child-process-gone', (_e, details) => {
