@@ -89,7 +89,7 @@
                 <span v-else-if="p.k === 'ascend'" class="text-yellow-400">Ascend ({{ p.v }} Labyrinth)</span>
                 <span v-else-if="p.k === 'crafting'" class="text-gray-400" :title="p.recipes?.length ? 'Bench recipe found here' : ''">crafting recipe<template v-if="p.recipes?.length">: <template v-for="(r, ri) of p.recipes" :key="r"><template v-if="ri">, </template><button type="button"
                   class="text-gray-200 hover:underline" :class="{ 'line-through opacity-60': benchTicks.has(r) }"
-                  :title="benchTicks.has(r) ? 'Ticked in Reference → Recipes → Bench recipes (click to untick)' : 'Bench recipe here. Click when you have it (ticks Reference → Recipes → Bench recipes)'"
+                  :title="benchTicks.has(r) ? 'Ticked in Levelling → Recipes (click to untick)' : 'Bench recipe here. Click when you have it (ticks Levelling → Recipes)'"
                   @click="benchTicks = toggleBenchTick(r)">{{ r }}</button><i v-if="benchTicks.has(r)" class="fas fa-check text-green-500 ml-1" title="Ticked: you have this recipe" /></template></template></span>
                 <span v-else-if="p.k === 'quest_text'" class="g-item"><i class="fas fa-box" />{{ p.v }}</span>
                 <span v-else class="g-item">{{ p.v }}</span>
@@ -191,7 +191,7 @@ function trialIsDone (areaId: string) {
   return trialDone(areaId, progress.value, labManualAll.value[currentChar(levels.value)?.name ?? ''])
 }
 
-// Deathloom fork (Q9): bench recipes ticked by hand (Reference → Recipes → Bench recipes, or a click here)
+// Deathloom fork (Q9): bench recipes ticked by hand (Levelling → Recipes, or a click here)
 const benchTicks = ref(loadBenchTicks())
 const onBench = (e: StorageEvent) => { if (e.key === BENCH_KEY) benchTicks.value = loadBenchTicks() }
 window.addEventListener('storage', onBench)

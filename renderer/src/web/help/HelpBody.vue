@@ -59,8 +59,8 @@
             <template v-if="!poe2">
               <li><b>Fate reward values</b> (button at the bottom of the Covens cheat sheet): Fate reward types with their poe.ninja price per item, dearest first, and how many copies of a Fate pay.
                 GGG doesn't say how many items most rewards give, so the star only means "highest price per item".</li>
-              <li><b>Thread planner</b> (Reference → This league): pick a Thread and how many you put in the map device (1–8) for the guaranteed mods, the 3 / 6 / 8 bonus, the area level the strongest effects need, the cost per map and the atlas notables that help.</li>
-              <li><b>Challenges</b> (Reference → This league): this league's challenges with steps and a tip. Tick them yourself (the app doesn't read your account); saved per league, Hardcore and SSF share the list, Ruthless has its own.</li>
+              <li><b>Thread planner</b> (League → This league): pick a Thread and how many you put in the map device (1–8) for the guaranteed mods, the 3 / 6 / 8 bonus, the area level the strongest effects need, the cost per map and the atlas notables that help.</li>
+              <li><b>Challenges</b> (League → This league): this league's challenges with steps and a tip. Tick them yourself (the app doesn't read your account); saved per league, Hardcore and SSF share the list, Ruthless has its own.</li>
             </template>
           </ul>
         </section>
@@ -85,7 +85,7 @@
             <li>Bandit choice comes from your PoB build's Configuration tab.</li>
             <li><b>Labyrinth</b> (Levelling → Levelling guide, and the Labyrinth panel on the Dashboard): the 12 trials for Normal, Cruel and Merciless, ticked from the game's log (a trial-completed message in that zone, or entering that lab) or by hand with <i class="fas fa-tasks" /> Trials; labs done from Izaro's "Triumphant at last" or entering a higher lab (type it in under Trials if it's behind); and the ascendancy notables your PoB levelling tree adds over the previous tree, minus what the game log shows taken (PoB sets no order, so pick which first). The guide's trial lines get a tick too; its lab banner lists those notables only in the Orbhoarder window (where the build is loaded).</li>
 
-            <li>"crafting recipe: …" lines are crafting bench recipes to pick up in that zone. Click one when you have it: it's crossed out and ticked in Reference → Recipes, which lists them all by act with the next one on your route. Ticks are by hand (the game log doesn't say) and count for all your characters, like recipes in game.</li>
+            <li>"crafting recipe: …" lines are crafting bench recipes to pick up in that zone. Click one when you have it: it's crossed out and ticked in Levelling → Recipes, which lists them all by act with the next one on your route. Ticks are by hand (the game log doesn't say) and count for all your characters, like recipes in game.</li>
           </ul>
         </section>
       </template>
@@ -277,7 +277,7 @@ const FAQ = computed(() => [
   { q: 'The game crashes with panels over it.', a: 'Set the game\'s Display mode to Windowed Fullscreen, and try Solid background (Settings → Panels and layouts → Panels over the game). A crash on PoE 3.30 with Vulkan was fixed by switching the game\'s renderer to DirectX 12.' },
   { q: 'How do updates work?', a: 'Orbhoarder downloads updates by itself and installs them when the game isn\'t running (or click Install now in the window). Path of Building updates itself at the next start. After an update, What\'s new shows what changed.' },
   { q: 'How do I start over?', a: 'Orbhoarder window → Settings → About → Setup guide (or the wand button on the overlay\'s top bar). The Levelling guide\'s ↺ button starts the route again for a new character.' },
-  { q: 'Where did the first-time tips go?', a: 'Each tip shows once. Reference → Help → Show tips again (or Show tips again in Jump to anything) brings them all back.' }
+  { q: 'Where did the first-time tips go?', a: 'Each tip shows once. Learn → Using Orbhoarder → Show tips again (or Show tips again in Jump to anything) brings them all back.' }
 ])
 </script>
 
