@@ -1,7 +1,7 @@
 {
  "v": 1,
  "game": "poe2",
- "rev": 1,
+ "rev": 2,
  "checked": "1.0.0c",
  "glossary": [
   {
@@ -964,5 +964,334 @@
    "plain": true
   }
  ],
- "lessons": []
+ "lessons": [
+  {
+   "id": "classes",
+   "title": "Classes and ascendancy",
+   "sum": "Pick a class to start; later you choose a specialisation.",
+   "parts": [
+    {
+     "p": "Each class leans to a weapon style: Warrior (maces), Ranger (bows), Witch (minions and chaos), Sorceress (elemental spells), Mercenary (crossbows), Monk (quarterstaves) and the newer ones. They share one passive tree but start in different places. You can use any skill, but your weapon decides which skills you can use."
+    },
+    {
+     "h": "Ascendancy",
+     "p": "Ascendancy trials (Trials of the Sekhemas and the Trial of Chaos) give ascendancy points. The first one picks your ascendancy, a specialisation with its own small tree; later trials give more points."
+    },
+    {
+     "h": "What to pick",
+     "p": "For your first character, pick a build guide first and take the class it uses. Starter guides tell you the class, the ascendancy and the order to take things in."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Get a build",
+     "go": "build/get"
+    }
+   ],
+   "wiki": "Character class"
+  },
+  {
+   "id": "skills",
+   "title": "Skills and support gems",
+   "sum": "Your skills come from gems, and support gems make them better.",
+   "parts": [
+    {
+     "p": "Skill gems give you skills. Put one in the skill panel and the skill shows on your bar. Most come from Uncut Skill Gems: you cut one into any skill of its level that you want."
+    },
+    {
+     "h": "Supports",
+     "p": "Support gems sit in sockets on the skill gem itself, not on your gear. Jeweller's Orbs add those support sockets. Each support boosts the one skill it is in."
+    },
+    {
+     "h": "Spirit and weapon sets",
+     "p": "Always-on skills (auras, buffs, minions) reserve Spirit instead of costing mana; quests and some gear give more Spirit. Your weapon decides which skills work, and you can switch between two weapon sets."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Levelling guide",
+     "go": "levelling/guide"
+    },
+    {
+     "label": "Your gems",
+     "go": "build/build"
+    }
+   ],
+   "wiki": "Skill gem"
+  },
+  {
+   "id": "tree",
+   "title": "The passive tree",
+   "sum": "Spend points from levels and quests on a big web of bonuses.",
+   "parts": [
+    {
+     "p": "Each level gives one passive point and some quests give more. Spend them on the passive tree, next to nodes you already have. Small nodes give a little each; notables (bigger, with names) give a lot; keystones change how your character works."
+    },
+    {
+     "h": "Plan it",
+     "p": "Don't spend points at random. A build guide or Path of Building shows the path to take. Orbhoarder ships Path of Building and shows your next points in the Levelling tab."
+    },
+    {
+     "h": "Changing your mind",
+     "p": "You can take points back (a respec), so a mistake early on is cheap to fix."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Next passives",
+     "go": "levelling/guide"
+    },
+    {
+     "label": "Passive tree",
+     "go": "build/build"
+    }
+   ],
+   "wiki": "Passive skill"
+  },
+  {
+   "id": "defence",
+   "title": "Defences and resistances",
+   "sum": "Most deaths come from low resistances or too little life.",
+   "parts": [
+    {
+     "p": "Life is your health; energy shield is a bar on top of it that soaks hits first. Armour lowers physical hits, evasion lets you avoid attacks, and block stops some hits completely. Most builds pick one or two of these, not all."
+    },
+    {
+     "h": "Resistances",
+     "p": "Fire, cold and lightning resistance lower that kind of damage. The cap is 75%, and you should be there by the end of the campaign. The campaign lowers your resistances as you go, so gear has to make up for it. Chaos resistance matters later."
+    },
+    {
+     "h": "Check yourself",
+     "p": "If you keep dying, check resistances first, then life. Path of Building shows your biggest hit you can survive."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Build progress",
+     "go": "build/progress"
+    }
+   ],
+   "wiki": "Resistance"
+  },
+  {
+   "id": "items",
+   "title": "Items: rarity, modifiers, item level",
+   "sum": "What the colours mean and which lines on an item matter.",
+   "parts": [
+    {
+     "p": "Item names are coloured by rarity: white (normal, no modifiers), blue (magic, up to two), yellow (rare, up to six) and orange (unique, fixed modifiers). Most good gear is rare."
+    },
+    {
+     "h": "Modifiers",
+     "p": "Each line is a modifier. Prefixes are things like life and flat damage; suffixes are things like resistances and attack speed. A rare item can have three of each. The line above the divider is the implicit, which comes with the base type."
+    },
+    {
+     "h": "Item level",
+     "p": "Item level is where the item dropped. Higher item levels can roll stronger modifiers. The level you need to wear it is a different number."
+    },
+    {
+     "h": "Checking items",
+     "p": "Hover an item and press Orbhoarder's Check key (Ctrl+D) to see its price, the tier of each modifier and how it compares to your gear."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Price check settings",
+     "go": "settings/price"
+    }
+   ],
+   "wiki": "Rarity"
+  },
+  {
+   "id": "currency",
+   "title": "Currency",
+   "sum": "Orbs change items, and players use them as money.",
+   "parts": [
+    {
+     "p": "Orbs are the trade money, and each orb also does something to an item. Transmutation makes a normal item magic, Regal makes a magic item rare, Exalted adds a modifier, Chaos swaps one modifier, Divine rerolls the numbers. Gold (from monsters) pays vendors and respecs."
+    },
+    {
+     "h": "What it is worth",
+     "p": "Exalted Orbs are small change and Divine Orbs are big money; most prices are in one or the other. Prices move during a league. Orbhoarder follows them for you."
+    },
+    {
+     "h": "Don't waste them",
+     "p": "Early on, keep your Exalted and Divine Orbs for buying gear rather than crafting."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Watched prices",
+     "go": "market/watched"
+    },
+    {
+     "label": "Currency counter",
+     "go": "market/counter"
+    }
+   ],
+   "wiki": "Currency"
+  },
+  {
+   "id": "flasks",
+   "title": "Flasks",
+   "sum": "Potions that refill as you kill.",
+   "parts": [
+    {
+     "p": "You have a life flask and a mana flask. They refill as you kill monsters and fully in town."
+    },
+    {
+     "h": "Charms",
+     "p": "Charms work by themselves when something happens, for example when you get frozen or stunned. Your belt decides how many charms you can use."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Levelling guide",
+     "go": "levelling/guide"
+    }
+   ],
+   "wiki": "Flask"
+  },
+  {
+   "id": "campaign",
+   "title": "The campaign",
+   "sum": "The story acts come first, then the endgame.",
+   "parts": [
+    {
+     "p": "The campaign is a series of acts. Each has a town, zones to fight through and a boss at the end. Follow the quest markers; waypoints let you travel back to any zone you have visited."
+    },
+    {
+     "h": "Don't rush blind",
+     "p": "Some quests give passive points or skill gems; skipping them makes your character weaker. The Levelling guide moves on by itself as you enter zones and shows what each zone has."
+    },
+    {
+     "h": "Pace",
+     "p": "Your level should stay close to the area level of the zone. If enemies feel too strong, check your gear and resistances before you push on."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Levelling guide",
+     "go": "levelling/guide"
+    },
+    {
+     "label": "Trials",
+     "go": "levelling/trials"
+    }
+   ],
+   "wiki": "Act"
+  },
+  {
+   "id": "endgame",
+   "title": "The endgame",
+   "sum": "After the campaign, you run maps on the Atlas.",
+   "parts": [
+    {
+     "p": "After the campaign you reach the Atlas. Waystones are the endgame map items: put one in the map device to open a map. Higher waystone tiers drop better loot."
+    },
+    {
+     "h": "The Atlas tree",
+     "p": "The Atlas has its own passive tree that changes your maps and what drops in them. Tablets add effects to maps too."
+    },
+    {
+     "h": "Going further",
+     "p": "Waystone modifiers make maps harder and more rewarding. Pinnacle bosses are the hardest fights."
+    }
+   ],
+   "helps": [
+    {
+     "label": "This session",
+     "go": "mapping/session"
+    },
+    {
+     "label": "Strategy advisor",
+     "go": "mapping/advisor"
+    }
+   ],
+   "wiki": "Atlas"
+  },
+  {
+   "id": "trading",
+   "title": "Trading safely",
+   "sum": "Buy and sell with other players without getting scammed.",
+   "parts": [
+    {
+     "p": "Search GGG's trade site for an item, then copy the whisper and send it in game. The seller invites you to their hideout, and you trade in the trade window. The Currency Exchange swaps currency without whispers."
+    },
+    {
+     "h": "Stay safe",
+     "p": "Only trade in the game's trade window, never anywhere else. Check the item and the price in the window before you accept: scammers swap items or currency at the last second. Real trades never ask for your account or a payment outside the game."
+    },
+    {
+     "h": "Prices",
+     "p": "Price check before you sell: Orbhoarder shows what similar items are listed for. Very low prices on the trade site are often fake listings."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Whispers and ledger",
+     "go": "trade/whispers"
+    },
+    {
+     "label": "Trade site",
+     "go": "trade/site"
+    }
+   ],
+   "wiki": "Trade"
+  },
+  {
+   "id": "leagues",
+   "title": "Leagues and Standard",
+   "sum": "Leagues are fresh starts; Standard is forever.",
+   "parts": [
+    {
+     "p": "A league starts every few months with new content. Everyone starts from level 1 with nothing, so the economy is fresh. When the league ends, your characters and items move to Standard, the permanent league."
+    },
+    {
+     "h": "Modes",
+     "p": "Hardcore: if you die, the character moves to Standard. Solo Self-Found: no trading, you use only what you find. Most new players start in the normal trade league."
+    },
+    {
+     "h": "League start",
+     "p": "The first days of a league move fast. Pick a league starter build: one that works with cheap gear."
+    }
+   ],
+   "helps": [
+    {
+     "label": "This league",
+     "go": "league/this"
+    },
+    {
+     "label": "Pick the league",
+     "go": "settings/general"
+    }
+   ],
+   "wiki": "League"
+  },
+  {
+   "id": "filters",
+   "title": "Loot filters",
+   "sum": "Hide the junk and make good drops stand out.",
+   "parts": [
+    {
+     "p": "Lots of items drop, and most are worthless. A loot filter is a file that decides which drops show and how they look. Almost every player uses one."
+    },
+    {
+     "h": "Getting one",
+     "p": "NeverSink's filters are the most used; FilterBlade lets you pick a strictness and change colours. Start soft while levelling and go stricter in the endgame."
+    },
+    {
+     "h": "In Orbhoarder",
+     "p": "Settings → Loot filter can set one up and keep it current, and the price check can add an item to your filter."
+    }
+   ],
+   "helps": [
+    {
+     "label": "Loot filter",
+     "go": "settings/filter"
+    }
+   ],
+   "wiki": "Item filter"
+  }
+ ]
 }
