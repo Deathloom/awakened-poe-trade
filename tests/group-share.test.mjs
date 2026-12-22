@@ -14,6 +14,7 @@ test('group files: one JSON line after the comment, objects only', () => {
   assert.equal(gf.isGroupKind('race'), true)
   assert.equal(gf.isGroupKind('../x'), false)
   assert.equal(gf.isGroupKind('learn'), true, '100 ideas #56')
+  assert.equal(gf.isGroupKind('watch'), true, '100 ideas #69')
 })
 
 test('race card: cleaned, this game and league, highest level first', () => {
@@ -101,4 +102,19 @@ test('100 ideas #56: Start here progress shared with the group', () => {
     { ...l, done: ['league'], player: 'Cy', own: true }
   ], 'poe2')
   assert.deepEqual(rows.map(r => r.player), ['Cy', 'Bo'], 'this game only, most steps left first')
+})
+
+test('100 ideas #69: group price watch', () => {
+  assert.equal(m.readWatch({ items: [] }), null)
+  const w = m.readWatch({ game: 'poe1', league: 'K', items: [
+    { ns: 'UNIQUE', name: 'Mageblood', label: 'Mageblood', lines: [{ dir: 'below', value: 150, unit: 'div' }, { dir: 'sideways', value: 1, unit: 'div' }] },
+    { ns: 'bad ns', name: 'x' },
+    { ns: 'ITEM', name: 'Divine Orb', variant: '', label: '' }
+  ], at: 3 })
+  assert.equal(w.items.length, 2)
+  assert.deepEqual(w.items[0].lines, [{ dir: 'below', value: 150, unit: 'div' }], 'odd alert lines dropped')
+  assert.equal(w.items[1].label, 'Divine Orb'); assert.ok(!('variant' in w.items[1]))
+  const rows = m.groupWatchRows([{ ...w, player: 'Bo', own: false }, { ...w, items: [w.items[0]], player: 'Al', own: true }, { ...w, game: 'poe2', player: 'X', own: false }], 'poe1', 'K')
+  assert.deepEqual(rows.map(r => [r.label, r.players.map(p => p.player)]), [['Mageblood', ['Bo', 'Al']], ['Divine Orb', ['Bo']]])
+  assert.equal(m.watchLineText({ dir: 'below', value: 150, unit: 'div' }), 'below 150 div')
 })

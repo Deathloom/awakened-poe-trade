@@ -45,3 +45,12 @@ test('curse from item mods counts', () => {
   assert.ok(b.curseCheck({ gems: ['Frost Bomb', 'Elemental Weakness'], itemMods: [] }))
   assert.ok(!b.curseCheck({ gems: ['Cyclone'], itemMods: [] }))
 })
+
+test('100 ideas #46: PoE2 charms against freeze, stun and ignite', () => {
+  assert.deepEqual(b.charmGaps(['Thawing Charm', 'Stone Charm']).map(g => g.label), ['ignite'])
+  assert.deepEqual(b.charmGaps([]).map(g => g.charm), ['Thawing Charm', 'Stone Charm', 'Dousing Charm'])
+  const c = b.buildChecks({ ...base, charms: ['Thawing Charm'] }, 'poe2', 'Deadeye').find(x => x.id === 'charms')
+  assert.equal(c.tone, 'warn'); assert.match(c.text, /stun, ignite/)
+  assert.equal(b.buildChecks({ ...base, charms: ['Thawing Charm', 'Stone Charm', 'Dousing Charm'] }, 'poe2', '').find(x => x.id === 'charms').tone, 'good')
+  assert.equal(b.buildChecks({ ...base, charms: ['x'] }, 'poe1', '').find(x => x.id === 'charms'), undefined, 'PoE1 has no charms')
+})

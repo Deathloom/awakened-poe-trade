@@ -1406,7 +1406,7 @@ export interface AtlasFilesState {
 // player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
 export interface GroupFile {
   player: string
-  kind: 'race' | 'shopping' | 'goals' | 'status' | 'week' | 'drops' | 'learn'
+  kind: 'race' | 'shopping' | 'goals' | 'status' | 'week' | 'drops' | 'learn' | 'watch'
   data: Record<string, unknown>
   at: number
   own: boolean
@@ -1421,7 +1421,7 @@ export interface GroupFilesState {
 type IpcGroupFilesRequest =
   Event<'CLIENT->MAIN::group-files', {
     op: 'list' | 'write' | 'remove'
-    kind?: 'race' | 'shopping' | 'goals' | 'status' | 'week' | 'drops' | 'learn'
+    kind?: 'race' | 'shopping' | 'goals' | 'status' | 'week' | 'drops' | 'learn' | 'watch'
     data?: Record<string, unknown>
   }>
 type IpcGroupFilesState =
@@ -1488,6 +1488,8 @@ export interface BuildMapProfile {
   // 100 ideas #32, #33: the flasks' mods and the enabled gems' level and quality (capped)
   flasks?: Array<{ name: string, mods: string[] }>
   gemLevels?: Array<{ name: string, level?: number, quality?: number }>
+  // 100 ideas #46 (PoE2): the charms' base types (Thawing Charm, Stone Charm, …)
+  charms?: string[]
 }
 type IpcBuildNotesRequest =
   Event<'CLIENT->MAIN::build-notes', {

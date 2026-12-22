@@ -99,6 +99,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #25, #31: Settings → General → Tips → First map checklist: the first map or waystone of each play session shows a short card (flasks or charms, the map device and mods), and once per league a reminder to use a stricter loot filter. Off until you turn it on.
 - 100 ideas #83: cheat sheets in the Orbhoarder window have Print or save as PDF (a clean page; pick Microsoft Print to PDF to save it).
 - 100 ideas #98: Settings → Your data → saved panel data lists everything saved, biggest first, with Clear per list (click twice; Undo for 10 seconds). Sign-ins and pairing are left alone.
+- 100 ideas #46: Build checks (PoE2): your charms against freeze, stun and ignite, with the charm that covers what's missing.
+- 100 ideas #69: Friends → League race → Share my watched items (opt-in): the group sees one list of what everyone watches in Market with their price alert lines and today's price, and Watch adds an item to your own list.
 
 ## [1.0.112] - 2026-12-18
 

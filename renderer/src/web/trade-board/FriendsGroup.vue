@@ -4,7 +4,7 @@
   <div class="h-full min-h-0 overflow-y-auto rounded bg-gray-800 text-sm">
     <div class="max-w-3xl p-3 space-y-3">
       <div class="text-gray-400">
-        Share a little with your build-sharing group: a status (Ready, Need a trade, AFK), your week's farming totals, your best drops, your Start here progress, your league race card (character, level, campaign time, deaths,
+        Share a little with your build-sharing group: a status (Ready, Need a trade, AFK), your week's farming totals, your best drops, your Start here progress, your watched items, your league race card (character, level, campaign time, deaths,
         from the game's log) and your Shopping list. Off until you turn it on; it goes only to the people who can see
         your builds, with the next Push. Turning it off removes the file again.
       </div>
@@ -17,6 +17,7 @@
         <label class="flex items-center gap-1" title="Totals of your last 7 days of farming: maps, hours, profit, best strategy"><input type="checkbox" :checked="share.week" :disabled="!files.available" @change="setGroupShare({ week: ($event.target as HTMLInputElement).checked })">Share my week</label>
         <label class="flex items-center gap-1" title="Your top 5 drops of the league by value, from Mapping → This session's drop counter"><input type="checkbox" :checked="share.drops" :disabled="!files.available" @change="setGroupShare({ drops: ($event.target as HTMLInputElement).checked })">Share my best drops</label>
         <label class="flex items-center gap-1" title="Which Learn → Start here steps you've done and the one you're on, so friends can give you a hand"><input type="checkbox" :checked="share.learn" :disabled="!files.available" @change="setGroupShare({ learn: ($event.target as HTMLInputElement).checked })">Share my Start here progress</label>
+        <label class="flex items-center gap-1" title="The items you watch in Market (this league) and your price alert lines on them"><input type="checkbox" :checked="share.watch" :disabled="!files.available" @change="setGroupShare({ watch: ($event.target as HTMLInputElement).checked })">Share my watched items</label>
         <button class="ui-btn ui-btn-quiet ml-auto" title="Read the group's files again (Pull in Build sharing gets new ones)" @click="listGroupFiles"><i class="fas fa-redo mr-1" />Refresh</button>
       </div>
       <div v-if="files.error" class="text-red-400 text-xs">{{ files.error }}</div>
@@ -116,6 +117,19 @@
         </table>
       </div>
 
+      <!-- 100 ideas #69: what the group watches in Market, with their price alert lines -->
+      <div v-if="groupWatch.length" class="rounded bg-gray-900 p-2">
+        <div class="lg-head mb-1"><i class="fas fa-star mr-1 text-gray-500" />Watched by the group<span class="text-gray-500 text-xs font-normal ml-2">{{ league || 'any league' }}</span></div>
+        <div v-for="w of groupWatch" :key="w.key" class="flex items-baseline gap-2 text-xs py-0.5 border-t border-gray-800 first:border-t-0">
+          <span class="flex-1 min-w-0 truncate">{{ w.label }}</span>
+          <span v-if="priceOf(w) != null" class="text-yellow-300 font-mono">{{ money(priceOf(w)!) }}</span>
+          <span class="text-gray-400 truncate max-w-[45%]" :title="w.players.map(p => `${p.own ? 'You' : p.player}${p.lines.length ? ': alert ' + p.lines.map(watchLineText).join(', ') : ''}`).join('\n')">
+            {{ w.players.map(p => p.own ? 'You' : p.player).join(', ') }}<template v-if="w.players.some(p => p.lines.length)"> · <i class="fas fa-bell" /> {{ w.players.flatMap(p => p.lines).map(watchLineText).slice(0, 2).join(', ') }}</template></span>
+          <button v-if="!isWatched(watchKey(w, league))" class="ui-btn ui-btn-quiet px-1 py-0" title="Add to your own Market → Watched list (then set your own price alert there)" @click="watchIt(w)"><i class="far fa-star mr-1" />Watch</button>
+          <span v-else class="text-gray-500" title="On your Watched list"><i class="fas fa-star text-yellow-400" /></span>
+        </div>
+      </div>
+
       <div class="rounded bg-gray-900 p-2">
         <div class="lg-head mb-1"><i class="fas fa-shopping-cart mr-1 text-gray-500" />What friends still need</div>
         <div v-if="!wants.length" class="text-gray-500 text-xs">No friend shares a Shopping list for this game yet.</div>
@@ -163,7 +177,8 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { AppConfig } from '@/web/Config'
 import { loadSellList } from '../market-history/market-tools'
 import { groupFiles, groupShare, listGroupFiles, setGroupShare, ownStatus, setOwnStatus } from './group-share-store'
-import { readRace, readShopping, raceTable, groupWants, hms, readStatus, statusList, GROUP_STATUSES, readWeek, groupWeek, groupWeekText, readDrops, dropsWall, readLearn, learnRows, type RaceRow, type GroupStatus, type SharedDrops, type LearnRow } from './group-share'
+import { readRace, readShopping, raceTable, groupWants, hms, readStatus, statusList, GROUP_STATUSES, readWeek, groupWeek, groupWeekText, readDrops, dropsWall, readLearn, learnRows, readWatch, groupWatchRows, watchLineText, type RaceRow, type GroupStatus, type SharedDrops, type LearnRow, type GroupWatchRow } from './group-share'
+import { isWatched, toggleWatch, watchKey } from '../market-history/watchlist'
 import { BEST_SHARE, BEST_DROPS_KEY, loadBestDrops } from '../companion/best-drops'
 import { gameKey } from '../game-storage'
 import { Host } from '@/web/background/IPC'
@@ -262,6 +277,19 @@ function tell (friend: string, items: KeptItem[]) {
   runChat(keptWhisper(friend, items))
   told.value = friend
   setTimeout(() => { told.value = '' }, 1500)
+}
+// 100 ideas #69: the group's watched items
+const groupWatch = computed(() => groupWatchRows(files.value.files.flatMap(f => {
+  if (f.kind !== 'watch') return []
+  const w = readWatch(f.data)
+  return w ? [{ ...w, player: f.player, own: f.own }] : []
+}), game.value, league.value))
+const ninjaPrices = usePoeninja()
+function priceOf (w: GroupWatchRow): number | null {
+  return ninjaPrices.findPriceByQuery({ ns: w.ns, name: w.name, variant: w.variant })?.chaos ?? null
+}
+function watchIt (w: GroupWatchRow) {
+  toggleWatch({ ns: w.ns, name: w.name, variant: w.variant, label: w.label, league: league.value }, priceOf(w) ?? undefined)
 }
 const { xchgRate } = usePoeninja()
 function money (n: number) {

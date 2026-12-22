@@ -212,3 +212,49 @@ export function learnRows (rows: LearnRow[], g: 'poe1' | 'poe2'): LearnRow[] {
   return rows.filter(r => r.game === g)
     .sort((a, b) => (a.done.length / a.total) - (b.done.length / b.total) || a.player.localeCompare(b.player))
 }
+
+// 100 ideas #69: group price watch. Each friend who opts in shares the items they watch
+// in Market (this game and league) with their price alert lines on them; the group sees
+// one list, and Watch adds an item to your own Watched list.
+export interface WatchLine { dir: 'above' | 'below', value: number, unit: string }
+export interface SharedWatchItem { ns: string, name: string, variant?: string, label: string, lines: WatchLine[] }
+export interface SharedWatch { game: 'poe1' | 'poe2', league: string, items: SharedWatchItem[], at: number }
+
+export function readWatch (d: Record<string, unknown>): SharedWatch | null {
+  const items = (Array.isArray(d.items) ? d.items as unknown[] : []).flatMap((x): SharedWatchItem[] => {
+    const o = (x ?? {}) as Record<string, unknown>
+    const ns = str(o.ns, 20)
+    const name = str(o.name, 80)
+    if (!/^[A-Z_]{2,20}$/.test(ns) || !name) return []
+    const lines = (Array.isArray(o.lines) ? o.lines as unknown[] : []).flatMap((l): WatchLine[] => {
+      const r = (l ?? {}) as Record<string, unknown>
+      const value = num(r.value)
+      const unit = str(r.unit, 10)
+      return (r.dir === 'above' || r.dir === 'below') && value > 0 && ['chaos', 'div', 'exalted'].includes(unit) ? [{ dir: r.dir, value: Math.min(value, 1e7), unit }] : []
+    }).slice(0, 4)
+    const variant = str(o.variant, 60)
+    return [{ ns, name, ...(variant ? { variant } : {}), label: str(o.label, 100) || name, lines }]
+  }).slice(0, 50)
+  if (!items.length) return null
+  return { game: game(d.game), league: str(d.league, 60), items, at: num(d.at) }
+}
+
+export interface GroupWatchRow extends SharedWatchItem { key: string, players: Array<{ player: string, own: boolean, lines: WatchLine[] }> }
+// one row per item (this game and league), watched by most first
+export function groupWatchRows (list: Array<SharedWatch & { player: string, own: boolean }>, g: 'poe1' | 'poe2', league: string): GroupWatchRow[] {
+  const by = new Map<string, GroupWatchRow>()
+  for (const w of list) {
+    if (w.game !== g || (league && w.league && w.league !== league)) continue
+    for (const it of w.items) {
+      const key = `${it.ns}|${it.name}|${it.variant ?? ''}`
+      const row = by.get(key) ?? { ...it, key, lines: [], players: [] }
+      row.players.push({ player: w.player, own: w.own, lines: it.lines })
+      by.set(key, row)
+    }
+  }
+  return [...by.values()].sort((a, b) => b.players.length - a.players.length || a.label.localeCompare(b.label))
+}
+
+export function watchLineText (l: WatchLine): string {
+  return `${l.dir} ${l.value} ${l.unit === 'div' ? 'div' : l.unit}`
+}
