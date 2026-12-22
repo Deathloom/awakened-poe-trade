@@ -1015,6 +1015,9 @@ test('market tools: shopping list, sell list, farming, crafting, divine', async 
   assert.equal(shop.missing, 1)
   assert.equal(shop.rares, 1)
   assert.equal(mt.shoppingList([], [{ name: 'Arc', enabled: true }], items, new Set(['arc'])).total, 0)
+  // 22 Dec ideas #20: the whole build counts ticked rows too, never rares
+  assert.equal(shop.whole, 51)
+  assert.equal(mt.shoppingList([], [{ name: 'Arc', enabled: true }], items, new Set(['arc'])).whole, 1)
 
   assert.equal(mt.priceNote(300, 150), '~price 2 divine')
   assert.equal(mt.priceNote(44.6, 150, '~b/o'), '~b/o 45 chaos')

@@ -46,3 +46,19 @@ test('stored data is checked', () => {
   assert.ok(!('Bad' in s.leagues))
   assert.deepEqual(z.parseZoneDeaths('x'), { leagues: {} })
 })
+
+// 22 Dec ideas #13: maps visited this league
+test('maps: the zone entered right after a map area is generated is kept once', () => {
+  const gen = (t, code) => `2026/12/17 ${t}:00 1 abc [DEBUG Client 1] Generating level 80 area "${code}" with seed 7`
+  const s = z.applyZoneLines({ leagues: {} }, [
+    gen('10:00', 'MapWorldsStrand'), enter('10:00', 'Strand'),
+    gen('10:05', 'HideoutFelled'), enter('10:05', 'Felled Hideout'),
+    gen('10:06', 'MapWorldsStrand'), enter('10:06', 'Strand'),
+    gen('10:09', 'MapWorldsCrimsonTemple'), enter('10:09', 'Crimson Temple'),
+    gen('10:12', '1_1_town'), enter('10:12', 'Lioneye\'s Watch')
+  ], 'en', 'Hero', 'Dawn')
+  assert.deepEqual(z.mapsVisited(s, 'Dawn'), ['Strand', 'Crimson Temple'])
+  assert.deepEqual(z.mapsVisited(s, 'Other'), [])
+  // survives a save and load
+  assert.deepEqual(z.mapsVisited(z.parseZoneDeaths(JSON.stringify(s)), 'Dawn'), ['Strand', 'Crimson Temple'])
+})

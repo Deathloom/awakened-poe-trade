@@ -52,6 +52,12 @@
           <span class="w-24 text-right text-gray-500 whitespace-nowrap" title="Times you entered the zone. For a boss arena each visit is one try.">{{ z.visits }} visit{{ z.visits === 1 ? '' : 's' }}</span>
         </div>
       </div>
+      <!-- 22 Dec ideas #13: maps entered this league -->
+      <div v-if="mapsSeen.length">
+        <div class="text-gray-100 font-semibold mb-0.5">Maps visited</div>
+        <div class="text-gray-300">{{ mapsSeen.length }} different map{{ mapsSeen.length === 1 ? '' : 's' }} this league<button class="ml-2 text-blue-400 hover:underline" @click="showMaps = !showMaps">{{ showMaps ? 'hide' : 'show' }}</button></div>
+        <div v-if="showMaps" class="text-gray-400">{{ [...mapsSeen].sort((a, b) => a.localeCompare(b)).join(', ') }}</div>
+      </div>
       <div v-if="recap.pinnacles.length || recap.voidstones">
         <div class="text-gray-100 font-semibold mb-0.5">Endgame</div>
         <div v-if="recap.pinnacles.length" class="text-gray-300">Bosses: {{ recap.pinnacles.join(', ') }}</div>
@@ -74,7 +80,7 @@ import { loadPaceStore } from '../companion/pace-log'
 import { PROGRESS, loadProgress } from './progress'
 import { CHALLENGES, CHALLENGE_TOTAL, challengeLeague, doneCount, loadChallengeTicks } from './challenges'
 import { leagueRecap, recapText, fmtHours } from './league-recap'
-import { loadZoneDeaths, deadliestZones } from '../companion/zone-deaths'
+import { loadZoneDeaths, deadliestZones, mapsVisited } from '../companion/zone-deaths'
 
 const leagues = useLeagues()
 const current = computed(() => challengeLeague(leagues.selectedId.value, (AppConfig() as Config | null)?.leagueId))
@@ -120,6 +126,8 @@ const recap = computed(() => {
 
 // where you die (zone-deaths.ts): read when the league changes
 const deadly = computed(() => deadliestZones(loadZoneDeaths(), picked.value))
+const mapsSeen = computed(() => mapsVisited(loadZoneDeaths(), picked.value))
+const showMaps = ref(false)
 
 // idea 27: the app's one number format
 const fmt = (n: number) => shortNumber(n)

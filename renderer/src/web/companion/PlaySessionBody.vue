@@ -27,6 +27,14 @@
           Profit: {{ money(profit.perHour) }}/h</span>
       </div>
 
+      <!-- 22 Dec ideas #11 / #16: map level trend and what deaths cost -->
+      <div v-if="trend" class="text-gray-400" :title="'Average area level of finished maps; area level follows the map or waystone tier'">
+        <span :class="trend.change != null && trend.change <= -0.5 ? 'text-yellow-300' : ''">{{ trend.text }}</span>
+      </div>
+      <div v-if="deathRate" class="text-gray-400" :title="`From the loot you added: ${deathRate.maps.withDeath} maps with a death, ${deathRate.maps.without} without`">
+        Maps with a death: <span class="text-red-300">{{ money(deathRate.withDeath) }}/h</span> · without: <span class="text-yellow-300">{{ money(deathRate.without) }}/h</span>
+      </div>
+
       <!-- Deathloom fork (idea 15): a goal for this session, with progress -->
       <div v-if="goalProg" class="flex items-center gap-2" :title="goal?.kind === 'divines' ? 'Profit is the loot you add minus map costs' : 'Finished maps this session'">
         <span class="lg-sub">Goal:</span>
@@ -91,6 +99,16 @@
         <span class="text-gray-500">(area level {{ current.level }})</span>
         <span class="ml-1 font-mono">{{ dur(currentMs ?? 0) }}</span>
         <span v-for="m of current.mechanics" :key="m" class="ml-1 px-1 rounded bg-gray-700 text-gray-200">{{ m }}</span>
+        <!-- 22 Dec ideas #12: your note for this map -->
+        <button v-if="current.name && noteEdit !== current.name" class="ml-1 text-gray-500 hover:text-gray-200" :title="notes[current.name] ? 'Change your note for this map' : 'Add a note for this map (shown next time you run it)'"
+          @click="editNote(current.name)"><i class="fas fa-sticky-note" /></button>
+        <div v-if="current.name && notes[current.name] && noteEdit !== current.name" class="text-yellow-200 text-sm">Your note: {{ notes[current.name].text }}</div>
+      </div>
+      <div v-if="noteEdit" class="flex flex-wrap items-center gap-1">
+        <span class="lg-sub mr-1">Note for {{ noteEdit }}:</span>
+        <input v-model="noteText" maxlength="120" class="flex-1 min-w-32 bg-gray-900 rounded px-1" aria-label="Map note" placeholder="Great layout, skip the boss…" @keydown.enter="saveNote">
+        <button class="ui-btn ui-btn-primary" @click="saveNote">Save</button>
+        <button class="ui-btn ui-btn-quiet" @click="noteEdit = ''">Cancel</button>
       </div>
 
       <div v-if="mechanics.length" class="flex flex-wrap gap-1 items-baseline">
@@ -101,7 +119,8 @@
       <div v-if="recent.length">
         <div class="lg-sub">Last maps</div>
         <div v-for="r of recent" :key="r.seed + r.code" class="flex gap-x-2 text-gray-400">
-          <span class="truncate flex-1 min-w-0">{{ r.name || r.code }} <span class="text-gray-600">{{ r.level }}</span></span>
+          <span class="truncate flex-1 min-w-0">{{ r.name || r.code }} <span class="text-gray-600">{{ r.level }}</span>
+            <button v-if="r.name" class="ml-1 hover:text-gray-200" :class="notes[r.name] ? 'text-yellow-300' : 'text-gray-600'" :title="notes[r.name] ? `Your note: ${notes[r.name].text}` : 'Add a note for this map'" @click="editNote(r.name)"><i class="fas fa-sticky-note" /></button></span>
           <span v-if="r.mechanics.length" class="truncate text-gray-500">{{ r.mechanics.join(', ') }}</span>
           <span v-if="r.deaths" class="text-red-300">{{ r.deaths }}✝</span>
           <span v-if="r.loot" class="text-yellow-300">{{ money(r.loot) }}</span>
@@ -169,6 +188,8 @@ import {
 import { keepStorage, offerUndo } from '../undo/undo'
 import { sessionShareText } from './session-share'
 import { loadReminder, saveReminder } from './session-reminder'
+import { levelTrend, deathCost } from './session-stats'
+import { MAP_NOTES_KEY, loadNotes, saveNotes, setNote } from './map-notes'
 import { SESSION_GOAL_KEY, parseGoal, goalProgress, type GoalKind, type SessionGoal } from './session-goal'
 import { Host } from '@/web/background/IPC'
 import { usePoeninja } from '@/web/background/Prices'
@@ -243,6 +264,7 @@ const onStorage = (e: StorageEvent) => {
   if (e.key === WATCH_KEY) watch.value = loadWatch()
   if (e.key === gameKey(FARM_RUNS_KEY)) archived.value = loadFarmRuns()
   if (e.key === FARM_STRATEGY_KEY) strategy.value = loadStrategy()
+  if (e.key === gameKey(MAP_NOTES_KEY)) notes.value = loadNotes()
 }
 window.addEventListener('storage', onStorage)
 onUnmounted(() => {
@@ -338,6 +360,22 @@ const maps = computed(() => s.value.maps.filter(m => m.ms > 0 || m === s.value.m
 const currentMs = computed(() => currentMapMs(s.value, now.value))
 const current = computed(() => currentMs.value != null ? s.value.maps[s.value.maps.length - 1] : null)
 const done = computed(() => maps.value.filter(m => m !== current.value && m.ms > 0))
+// 22 Dec ideas #12: notes per map (per game)
+const notes = ref(loadNotes())
+const noteEdit = ref('')
+const noteText = ref('')
+function editNote (name: string) {
+  noteEdit.value = name
+  noteText.value = notes.value[name]?.text ?? ''
+}
+function saveNote () {
+  notes.value = setNote(loadNotes(), noteEdit.value, noteText.value, Date.now())
+  saveNotes(notes.value)
+  noteEdit.value = ''
+}
+// 22 Dec ideas #11 / #16
+const trend = computed(() => levelTrend(done.value))
+const deathRate = computed(() => deathCost(done.value, cost.value))
 const avgMap = computed(() => done.value.length ? done.value.reduce((a, m) => a + m.ms, 0) / done.value.length : 0)
 const perHour = computed(() => {
   const total = done.value.reduce((a, m) => a + m.ms, 0)
