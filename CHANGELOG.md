@@ -48,6 +48,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Friends → Group: Best drops. The drops you count in Mapping → This session with a poe.ninja price make your top 10 of the league; tick "Share my best drops" to show your top 5 to your build-sharing group, everyone ranked by value (#630)
 - Price check, bulk sellers (PoE1 and PoE2): type how many you need and it splits them across the cheapest online sellers (whole trades only), with the total and a Whisper button per seller (#630)
 - Settings → Panels and layouts → Cards over the game: snap to a grid (fine or coarse) when you move a panel or card over the game; a faint grid shows while you drag (#630)
+- Automatic problem reports work again: with Send problem reports automatically on (off by default) and signed in to build sync, a crash or code error goes to the login service (POST /v2/report, D1, kept 30 days, one row per problem with a count), scrubbed on the PC and again on the service. Report a bug still opens a GitHub issue.
 
 ### Changed
 - Trade from builds opens on instant buyout: PoE2 build gear Trade and Upgrade, and both games' Market → Shopping gem rows, searched in person before (PoE1 build gear already follows the price check's instant buyout setting). Build gear Trade and Upgrade also leave the Miscellaneous filters at Any in both games, so a build item that isn't corrupted no longer adds Corrupted, Mirrored or Sanctified: No (#616).
@@ -104,9 +105,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - 100 ideas #22: This session compares maps, profit and deaths per hour with the average of your last few sessions (the last 5 are kept from now on).
 - 100 ideas #30: Levelling → Trials (PoE1): your last and best Labyrinth run time per difficulty, from the first room to Izaro, read from the game log.
 
-### Added
+### Removed
 
-- Automatic problem reports work again: with Send problem reports automatically on (off by default) and signed in to build sync, a crash or code error goes to the login service (POST /v2/report, D1, kept 30 days, one row per problem with a count), scrubbed on the PC and again on the service. Report a bug still opens a GitHub issue.
+- Friends features, on Gerhard's word: the Friends tab with Trade board, League race, League goals and Activity, the Trade board panel, overlay widget and its two hotkeys, the friends module in Turn tools on/off, and the group-shared extras (status chips, best drops, Learn progress, watched items, Keep for them, Saving for a friend). On first start the app clears what they kept on this PC and your own old group files. Discord sign-in and build sync stay: Build → Build sync (old links to Friends open it).
 
 ## [1.0.112] - 2026-12-18
 

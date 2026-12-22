@@ -21,7 +21,7 @@
     <!-- Deathloom fork (review 12 Dec 2026): moved here from Settings → Panels -->
     <SettingsCard title="Chat buttons" game="both" icon="fa-paper-plane">
       <div>
-        <div class="mb-1">Buttons in {{ PANEL_NAMES.trades }}, {{ PANEL_NAMES.search }} and {{ PANEL_NAMES.board }}</div>
+        <div class="mb-1">Buttons in {{ PANEL_NAMES.trades }} and {{ PANEL_NAMES.search }}</div>
         <select v-model="pob.chatButtons" class="rounded bg-gray-800 px-1">
           <option value="copy">Copy the command (paste it in chat yourself)</option>
           <option value="send">Send it to game chat</option>

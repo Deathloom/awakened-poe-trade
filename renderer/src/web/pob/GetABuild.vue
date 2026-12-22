@@ -24,8 +24,8 @@
       </div>
       <div>
         <div class="text-gray-100 font-semibold mb-1"><i class="fas fa-user-friends mr-1 text-gray-500" />Friends' builds</div>
-        <div class="text-gray-400 mb-1">Builds your friends pushed with Build sharing: Pull one and it shows up in your build list.</div>
-        <button class="ui-btn" @click="openSharing"><i class="fas fa-cloud mr-1" />Friends → Build sharing</button>
+        <div class="text-gray-400 mb-1">Builds your friends pushed with build sync: Pull one and it shows up in your build list.</div>
+        <button class="ui-btn" @click="openSharing"><i class="fas fa-cloud mr-1" />Build → Build sync</button>
       </div>
     </template>
     <template v-else>

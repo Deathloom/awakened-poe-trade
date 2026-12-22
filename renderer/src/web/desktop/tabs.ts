@@ -32,7 +32,6 @@ export const VIEWS = [
   { key: 'craft', label: 'Craft', icon: 'fa-flask', title: 'Crafting simulator, Divine Orb re-roll odds and crafting costs', titlePoe2: 'PoE2 crafting simulator (desecration, no Alteration) and Divine Orb re-roll odds' },
   { key: 'market', label: 'Market', icon: 'fa-chart-line', title: 'Prices: watched items next to all poe.ninja prices, Shopping and Sell lists, Currency counter, Flips and poe.ninja in the window', titlePoe2: 'PoE2 prices in exalted: watched items next to all poe.ninja prices, Shopping and Sell lists, Currency counter and poe.ninja in the window' },
   { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: Whispers and ledger, Market search, Bulk sell and GGG's trade site" },
-  { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: 'Your group: Trade board, Build sharing, League race, League goals and Activity' },
   { key: 'learn', label: 'Learn', icon: 'fa-graduation-cap', title: 'Guides and sites for the game, and how to use Orbhoarder (Help)' },
   { key: 'settings', label: 'Settings', icon: 'fa-cog', title: 'All Orbhoarder settings (the same as the overlay menu cog)' }
 ] as const satisfies readonly ViewDef[]
@@ -65,7 +64,9 @@ export const BUILD_TABS = [
   { id: 'progress', label: PANEL_NAMES.progress, icon: 'fa-tasks', title: 'Tree step, gem and gear ticks, Upgrade finder, Best mods per slot, Boss readiness' },
   // layout review 22 Dec 2026 (step 5): build tools, one home (were Craft → Timeless jewels and Jewel finders)
   { id: 'jewels', label: 'Jewels', icon: 'fa-gem', title: "Jewel finders (Megalomaniac, Watcher's Eye, Forbidden pair) and the Timeless jewel explorer, for your build", titlePoe2: 'Megalomaniac (Diamond) by notable name, as a PoE2 trade search' },
-  { id: 'get', label: 'Get a build', icon: 'fa-file-import', title: "Import a build, build sites for the game you play (PoE1 or PoE2) and friends' builds" }
+  { id: 'get', label: 'Get a build', icon: 'fa-file-import', title: "Import a build, build sites for the game you play (PoE1 or PoE2) and friends' builds" },
+  // 22 Dec 2026: the Friends tab went; build sync (Discord sign-in) lives here now
+  { id: 'sync', label: 'Build sync', icon: 'fa-cloud', title: 'Sync your builds and share them with friends you approve, PoE1 and PoE2 (sign in with Discord)' }
 ] as const satisfies readonly SubTabDef[]
 
 // PoE2: crafting costs (PoE1 crafting currency) and timeless jewels use PoE1 data; the
@@ -100,17 +101,6 @@ export const TRADE_TABS = [
   { id: 'site', label: 'Trade site', icon: 'fa-store', title: "GGG's official trade site (sign in on GGG's own page; Orbhoarder never sees your login)" }
 ] as const satisfies readonly SubTabDef[]
 
-export const FRIENDS_TABS = [
-  { id: 'board', label: PANEL_NAMES.board, icon: 'fa-people-carry', title: 'Trade board: give away, sell to and ask your group' },
-  { id: 'sharing', label: 'Build sharing', icon: 'fa-cloud', title: 'Share builds with your group, PoE1 and PoE2 (sign in with Discord or GitHub)' },
-  // N13: one line per thing your group did
-  // N12, N14: race card and friends' Shopping lists (opt-in, through build sharing)
-  { id: 'group', label: 'League race', icon: 'fa-flag-checkered', title: 'League race card and what friends still need (shared through build sharing, opt-in)' },
-  // league goal board: goals and progress for the group, entered by hand
-  { id: 'goals', label: 'League goals', icon: 'fa-bullseye', title: "League goals for your group and everyone's progress (entered by hand; shared through build sharing or a share string)" },
-  { id: 'activity', label: 'Activity', icon: 'fa-stream', title: "Friends' activity: board posts and replies, builds your Pulls brought in" }
-] as const satisfies readonly SubTabDef[]
-
 // layout review 22 Dec 2026 (step 2): the League tab. This league (PoE1: Covens of Umbra
 // sheet + Fate values and the planners; PoE2: the Conquerors helper), Mechanics (every
 // other cheat sheet), Rewards (Content value, was Profit) and Recap (both games)
@@ -141,13 +131,18 @@ const STATIC_SUBS: Partial<Record<ViewKey, readonly SubTabDef[]>> = {
   craft: CRAFT_TABS,
   market: MARKET_TABS,
   trade: TRADE_TABS,
-  friends: FRIENDS_TABS,
   learn: LEARN_TABS
 }
 
 // review 12 Dec 2026: sub-tabs that went away → where the same thing is now. A link,
 // hotkey or saved place still naming one opens the new place instead of a blank view.
 export const MOVED_SUBS: Readonly<Record<string, readonly [string, string]>> = {
+  // 22 Dec 2026: the Friends tab went (Gerhard); build sync is Build → Build sync
+  'friends/sharing': ['build', 'sync'],
+  'friends/board': ['build', 'sync'],
+  'friends/group': ['build', 'sync'],
+  'friends/goals': ['build', 'sync'],
+  'friends/activity': ['build', 'sync'],
   'levelling/bench': ['levelling', 'recipes'],
   // layout review 22 Dec 2026, step 3: Learn replaces Reference; the bell has the alerts
   'levelling/lab': ['levelling', 'trials'],
@@ -208,7 +203,6 @@ export const TAB_ART: Record<string, string> = {
   craft: 'craft',
   market: 'market',
   trade: 'trade',
-  friends: 'friends',
   learn: 'reference',
   settings: 'settings'
 }

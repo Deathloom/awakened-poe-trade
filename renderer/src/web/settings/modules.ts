@@ -5,7 +5,7 @@
 import type { ShortcutAction } from '@ipc/types'
 import { PANEL_NAMES } from '../desktop/panel-names'
 
-export type ModuleId = 'price' | 'item' | 'scan' | 'build' | 'levelling' | 'mapping' | 'trade' | 'friends' | 'filter' | 'chat' | 'patch'
+export type ModuleId = 'price' | 'item' | 'scan' | 'build' | 'levelling' | 'mapping' | 'trade' | 'filter' | 'chat' | 'patch'
 
 export interface ModuleDef {
   id: ModuleId
@@ -28,7 +28,6 @@ export const MODULES: readonly ModuleDef[] = [
   { id: 'levelling', label: P.guide, off: `the ${P.guide} key` },
   { id: 'mapping', label: 'Mapping', off: `${P.atlas}, ${P.session} and Delve grid keys`, offPoe2: `the ${P.session} and Conquerors card keys` },
   { id: 'trade', label: 'Trading', off: `${P.trades}, ${P.market}, ${P.search}, ${P.money} and ${P.cheats} keys` },
-  { id: 'friends', label: 'Friends', off: `${P.board} keys, its check for new matches and group sharing every few minutes` },
   { id: 'filter', label: 'Loot filter', off: 'the loot filter rule key' },
   { id: 'chat', label: 'Chat and search keys', off: 'chat command keys and saved stash and vendor search keys' },
   { id: 'patch', label: 'Patch notes check', off: "the check of GGG's forum for new patch notes every 30 minutes (each game reads its own forum; new notes show a Windows notification and a dot on Patch notes)" }
@@ -49,9 +48,9 @@ export type ModulePresetId = 'all' | 'mapper' | 'levelling' | 'trader' | 'price'
 // opens the guide, Tree map, Build progress, Whispers and ledger and Cheat sheets.
 const PRESET_ON: Record<ModulePresetId, readonly ModuleId[]> = {
   all: MODULE_IDS,
-  mapper: ['price', 'item', 'scan', 'build', 'mapping', 'trade', 'friends', 'filter', 'chat', 'patch'],
-  levelling: ['price', 'item', 'build', 'levelling', 'trade', 'friends', 'filter', 'chat', 'patch'],
-  trader: ['price', 'item', 'trade', 'friends', 'chat', 'patch'],
+  mapper: ['price', 'item', 'scan', 'build', 'mapping', 'trade', 'filter', 'chat', 'patch'],
+  levelling: ['price', 'item', 'build', 'levelling', 'trade', 'filter', 'chat', 'patch'],
+  trader: ['price', 'item', 'trade', 'chat', 'patch'],
   price: ['price']
 }
 
@@ -66,7 +65,7 @@ export const MODULE_PRESETS: ReadonlyArray<{ id: ModulePresetId, label: string, 
   { id: 'all', label: 'Everything', title: 'Every tool on (default)' },
   { id: 'mapper', label: 'Mapper', title: 'Everything except the Levelling guide' },
   { id: 'levelling', label: 'Levelling', title: 'Everything except screen scans and mapping' },
-  { id: 'trader', label: 'Trader', title: 'Check, item info, trading, friends and chat' },
+  { id: 'trader', label: 'Trader', title: 'Check, item info, trading and chat' },
   { id: 'price', label: 'Price check only', title: 'Only the Check key; everything else off' }
 ]
 
@@ -122,8 +121,7 @@ const PANEL_MODULE: Record<string, ModuleId> = {
   overview: 'trade',
   search: 'trade',
   money: 'trade',
-  cheats: 'trade',
-  board: 'friends'
+  cheats: 'trade'
 }
 
 const EVENT_MODULE: Record<string, ModuleId> = {
@@ -133,7 +131,6 @@ const EVENT_MODULE: Record<string, ModuleId> = {
   'tree-overlay': 'build',
   'trade-companion': 'trade',
   'market-search': 'trade',
-  'trade-board': 'friends',
   'delve-grid': 'mapping',
   'conquerors-card': 'mapping'
 }
@@ -146,7 +143,6 @@ const COPY_MODULE: Record<string, ModuleId> = {
   'open-poedb': 'item',
   'search-similar': 'item',
   'loot-filter': 'filter',
-  'board-post': 'friends',
   'value-bag': 'price'
 }
 

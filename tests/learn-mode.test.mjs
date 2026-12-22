@@ -46,7 +46,7 @@ test('ticks toggle and read back safely; every step says where to go', () => {
 // 100 ideas #50, #52, #60, #63
 const N = await import('./.build/next-step.mjs')
 test('tabs wait for the first map in Learning mode; Show all tabs brings them back', () => {
-  assert.deepEqual(lm.tabsWaiting({ on: true }, 0), ['mapping', 'league', 'craft', 'friends'])
+  assert.deepEqual(lm.tabsWaiting({ on: true }, 0), ['mapping', 'league', 'craft'])
   assert.deepEqual(lm.tabsWaiting({ on: true }, 1), [])
   assert.deepEqual(lm.tabsWaiting({ on: true, allTabs: true }, 0), [])
   assert.deepEqual(lm.tabsWaiting({ on: false }, 0), [])

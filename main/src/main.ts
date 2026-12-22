@@ -40,9 +40,8 @@ import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
 import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, saveDiagnostics, saveCsv } from './tools'
 import { AtlasFiles } from './pob/AtlasFiles'
-import { GroupFiles } from './pob/GroupFiles'
+import { removeOldGroupFiles } from './pob/group-files-cleanup'
 import { BuildNotes } from './pob/BuildNotes'
-import { TradeBoard } from './pob/TradeBoard'
 import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
 import { applyStartWithWindows } from './StartWithWindows'
 import { updatedSince, afterUpdateText, AFTER_UPDATE_DELAY_MS } from './after-update'
@@ -160,21 +159,23 @@ app.on('ready', async () => {
   errorReporter.autoSender = {
     report: async (r) => await pobSync.privateSharing.sendReport({ key: r.key, title: r.title, body: r.body, version: app.getVersion() })
   }
-  // eslint-disable-next-line no-new
-  new TradeBoard(eventPipe, logger, pobSync)
   // Deathloom fork: atlas builds as files in the player folder (synced like builds)
   // eslint-disable-next-line no-new
   new AtlasFiles(eventPipe, logger, () => {
     const c = pobImpact.resolved()
     return c?.buildsDir ? { buildsDir: c.buildsDir, player: c.player ?? '' } : null
   }, () => { pobSync.schedulePush() })
-  // Deathloom fork (N12, N14): race card and shopping list shared with the group
-  // eslint-disable-next-line no-new
-  // review 12 Dec 2026: per game (PoE2 files went into the PoE1 folder and overwrote them)
-  new GroupFiles(eventPipe, logger, () => {
+  // 22 Dec 2026: the friends features went; your own old group files go too (once
+  // per start, for the game whose builds folder is set), so the next Push removes them
+  setTimeout(() => {
     const c = pobImpact.resolvedForGame()
-    return c?.buildsDir ? { buildsDir: c.buildsDir, player: c.player ?? '' } : null
-  }, () => { pobSync.schedulePush() })
+    if (!c?.buildsDir || !c.player) return
+    removeOldGroupFiles(c.buildsDir, c.player).then(n => {
+      if (!n) return
+      logger.write(`info [Friends removed] ${n} old group file(s) removed from your folder`)
+      pobSync.schedulePush()
+    }).catch(() => {})
+  }, 30_000)
   // Deathloom fork: notes per build (in the player folder, synced like builds)
   // eslint-disable-next-line no-new
   new BuildNotes(eventPipe, logger, async () => await pobImpact.activeBuild(), () => { pobSync.schedulePush() })
