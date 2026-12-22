@@ -124,6 +124,7 @@ export const LEAGUE_TABS = [
 export const LEARN_TABS = [
   // new-player mode, first cut (22 Dec 2026): one checklist from first character to first trade
   { id: 'start', label: 'Start here', icon: 'fa-flag-checkered', title: 'New to the game? A checklist from your first character to your first trade; steps tick by themselves where Orbhoarder can see it' },
+  { id: 'basics', label: 'Game basics', icon: 'fa-graduation-cap', title: 'Twelve short lessons on how the game works (classes, skills, the tree, defences, items, currency, the endgame, trading safely), each with where Orbhoarder helps' },
   { id: 'glossary', label: 'Glossary', icon: 'fa-spell-check', title: 'Every game word in one searchable list, in plain words; the same list underlines words in the guide while Learning mode is on' },
   { id: 'guides', label: 'Guides and sites', icon: 'fa-compass', title: 'Picked sites per game: official site and patch notes, wiki, Path of Building, poe.ninja, loot filters, build sites, videos' },
   { id: 'help', label: 'Using Orbhoarder', icon: 'fa-question-circle', title: 'How to use Orbhoarder: where everything is, the tools, hotkeys, FAQ' }

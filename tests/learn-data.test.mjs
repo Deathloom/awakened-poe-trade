@@ -64,3 +64,36 @@ test('refresh: right branch per build, newer revision wins', () => {
   assert.ok(!R.looksLikeLearn({ ...data.poe1, glossary: [] }, 'poe1'), 'an emptied file is never kept')
   assert.ok(L.newerLearn({ rev: 3 }, { rev: 2 })); assert.ok(!L.newerLearn({ rev: 1 }, { rev: 2 })); assert.ok(!L.newerLearn(null, { rev: 1 }))
 })
+
+const LS = await import('./.build/lessons.mjs')
+
+test('Game basics: 12 lessons per game, same order, game words where they differ', () => {
+  for (const game of ['poe1', 'poe2']) {
+    const ls = data[game].lessons
+    assert.equal(ls.length, 12, game)
+    assert.equal(new Set(ls.map(l => l.id)).size, 12)
+    for (const l of ls) {
+      assert.ok(l.parts.length >= 2 && l.parts.every(p => p.p.length > 40 && p.p.length < 700), `${game} ${l.id}`)
+      assert.ok(l.wiki, `${game} ${l.id}: wiki link`)
+      for (const h of l.helps ?? []) assert.match(h.go, /^(settings\/[a-z]+|[a-z]+\/[a-z]+)$/, `${l.id} ${h.go}`)
+    }
+  }
+  assert.deepEqual(data.poe1.lessons.map(l => l.id), data.poe2.lessons.map(l => l.id))
+  const text = game => data[game].lessons.flatMap(l => l.parts.map(p => p.p)).join(' ')
+  assert.match(text('poe2'), /Spirit/); assert.doesNotMatch(text('poe2'), /six-link|Labyrinth/)
+  assert.match(text('poe1'), /Labyrinth/); assert.doesNotMatch(text('poe1'), /Uncut|waystone/i)
+})
+
+test('lessons: read ticks, wiki search link, out-of-date check', () => {
+  assert.deepEqual([...LS.parseRead('["skills","x"]')], ['skills', 'x'])
+  assert.equal(LS.parseRead('nonsense').size, 0)
+  assert.deepEqual(LS.markRead(new Set(['a']), 'b'), ['a', 'b'])
+  assert.deepEqual(LS.markRead(new Set(['a', 'b']), 'a', false), ['b'])
+  assert.equal(LS.wikiUrl('poe2', 'Item filter'), 'https://www.poe2wiki.net/index.php?search=Item%20filter')
+  assert.match(LS.wikiUrl('poe1', 'Atlas'), /^https:\/\/www\.poewiki\.net\//)
+  assert.ok(LS.mayBeStale('3.30', '3.31.0 Patch Notes'))
+  assert.ok(!LS.mayBeStale('3.30', '3.30.1b Hotfix'))
+  assert.ok(LS.mayBeStale('1.0.0c', 'Path of Exile 2 1.1.0 Patch Notes'))
+  assert.ok(!LS.mayBeStale('1.0.0c', 'Hotfix 6'))
+  assert.ok(!LS.mayBeStale('3.30', undefined))
+})

@@ -111,6 +111,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Fix: restoring a friend's welcome pack no longer blanks your own Path of Building and builds folders, and the pack no longer carries the sender's account name (#638)
 - Fix: hover texts, Help and the setup guide point at the new tab places (League, Learn, Market, Mapping) instead of Reference and Profit; the Cheat sheets hotkey opens League → Mechanics when that panel shows in the window (#639)
 - Learn → Glossary (both games): about 140 game words per game in plain words, searchable (resistances, prefix, waypoint, Chaos Orb; PoE2: Spirit, uncut gems, weapon sets). While Learning mode is on, the same words get a dotted underline in the Levelling guide and the cheat sheets: hover for the meaning. The text is a data file the app refreshes once a day, so it can be fixed without a new release. Learn → Guides and sites adds a Videos group: GGG's channel, Zizaran and Palsteron (#640)
+- Learn → Game basics (both games): twelve one-screen lessons in plain words (classes and ascendancy, skills and support gems, the passive tree, defences and resistances, items, currency, flasks, the campaign, the endgame, trading safely, leagues, loot filters), written per game (PoE2: uncut gems, Spirit, weapon sets, charms, waystones). Each ends with buttons to the Orbhoarder tools that help and a wiki link; Read ticks per game; a note when a newer major patch is out (#641)
 
 ## [1.0.111] - 2026-12-17
 

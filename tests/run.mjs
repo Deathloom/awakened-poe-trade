@@ -40,6 +40,7 @@ const MODULES = {
   'guide-sites': 'renderer/src/web/learn/guide-sites.ts',
   'learn-data': 'renderer/src/web/learn/learn-data.ts',
   'learn-refresh': 'main/src/learn-refresh.ts',
+  'lessons': 'renderer/src/web/learn/lessons.ts',
   'learning-mode': 'renderer/src/web/learn/learning-mode.ts',
   'start-here': 'renderer/src/web/learn/start-here.ts',
   'exchange-history': 'renderer/src/web/market-history/exchange-history.ts',
