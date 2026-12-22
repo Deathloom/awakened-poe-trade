@@ -55,6 +55,7 @@
       <div :key="view" class="h-full min-h-0 lg-view">
         <BuildTab v-if="view === 'build'" />
         <MappingBody v-else-if="view === 'mapping'" />
+        <LeagueBody v-else-if="view === 'league'" />
         <FriendsBody v-else-if="view === 'friends'" />
         <!-- Market: watchlist | poe.ninja overview (drag the line to resize) -->
         <div v-else-if="view === 'market'" ref="marketEl" class="flex h-full min-h-0">
@@ -112,6 +113,7 @@ import {
   LazyMoneyToolsBody as MoneyToolsBody
 } from '../ui/LazyBodies'
 import SplitGutter from './SplitGutter.vue'
+import LeagueBody from './LeagueBody.vue'
 import { useSplit } from './split'
 import DesktopSettings from './DesktopSettings.vue'
 import FeedbackDialog from './FeedbackDialog.vue'

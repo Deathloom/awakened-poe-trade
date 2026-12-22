@@ -27,14 +27,16 @@ export const VIEWS = [
   { key: 'overview', label: 'Dashboard', icon: 'fa-th-large', title: 'Everything at once: pick the Levelling, Mapping or Trader layout, Edit layout adds and moves panels' },
   { key: 'levelling', label: 'Levelling', icon: 'fa-route', title: "Levelling guide with quest gems, gem swaps and the next passives, and today's Lab layouts", titlePoe2: 'The PoE2 campaign guide: acts and interludes, moving on as you enter zones' },
   { key: 'mapping', label: 'Mapping', icon: 'fa-globe', title: 'Atlas tree, This session (map timer, loot), Map mods, Farming (profit per hour, Strategy advisor Top 3) and Loot split', titlePoe2: 'This session (waystone timer, loot), Farming (profit per hour, Strategy advisor Top 3) and Loot split' },
+  // layout review 22 Dec 2026 (step 2): each game's current league gets a tab (was Reference → This league and Cheat sheets, and Profit → Content value)
+  { key: 'league', label: 'League', icon: 'fa-flag', title: "This league's own tools (Covens of Umbra with Fate values, Thread planner, Viscera, Temple, Wombgifts, Challenges), how each league mechanic works, what its rewards are worth today, and your league recap", titlePoe2: "This league's own tools (the Conquerors helper), how each mechanic works, what its rewards are worth today, and your league recap" },
   { key: 'build', label: 'Build', icon: 'fa-hammer', title: 'Gear, gems and tree of the active build, Build progress and Get a build', titlePoe2: 'Gear, gems and tree of the active Path of Building (PoE2) build, Build progress and Get a build' },
   { key: 'craft', label: 'Craft', icon: 'fa-flask', title: "Crafting simulator, Divine Orb re-roll odds, crafting costs, timeless jewels and jewel finders (Megalomaniac, Watcher's Eye, Forbidden pair)", titlePoe2: 'PoE2 crafting simulator (desecration, no Alteration), Divine Orb re-roll odds and the Megalomaniac jewel finder' },
   { key: 'market', label: 'Market', icon: 'fa-chart-line', title: 'Prices: watched items next to all poe.ninja prices, Shopping and Sell lists, Bulk sell', titlePoe2: 'PoE2 prices in exalted: watched items next to all poe.ninja prices, Shopping and Sell lists, Bulk sell' },
-  { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Currency tools: Strategy advisor, Content value, Currency counter, Gem levelling, Div card flips, Disenchant', titlePoe2: 'Currency tools: Strategy advisor, Content value and Currency counter (exalted prices)' },
+  { key: 'profit', label: 'Profit', icon: 'fa-piggy-bank', title: 'Currency tools: Strategy advisor, Currency counter, Gem levelling, Div card flips, Disenchant', titlePoe2: 'Currency tools: Strategy advisor and Currency counter (exalted prices)' },
   { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: Whispers and ledger, Market search and GGG's trade site" },
   { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: 'Your group: Trade board, Build sharing, League race, League goals and Activity' },
   { key: 'web', label: 'poe.ninja', icon: 'fa-window-maximize', title: 'poe.ninja in the window: stash tracker, builds and economy; sign in there (Orbhoarder never sees the page)', titlePoe2: 'poe.ninja (PoE2) in the window: builds and economy; sign in there (Orbhoarder never sees the page)' },
-  { key: 'reference', label: 'Reference', icon: 'fa-book', title: 'Cheat sheets, vendor and bench recipes, This league (planners, Challenges, recap), Recent alerts and Help', titlePoe2: 'PoE2 cheat sheets, This league (recap), Recent alerts and Help' },
+  { key: 'reference', label: 'Reference', icon: 'fa-book', title: 'Vendor and bench recipes, Recent alerts and Help (cheat sheets and This league are on the League tab)', titlePoe2: 'Recent alerts and Help (cheat sheets and This league are on the League tab)' },
   { key: 'settings', label: 'Settings', icon: 'fa-cog', title: 'All Orbhoarder settings (the same as the overlay menu cog)' }
 ] as const satisfies readonly ViewDef[]
 export type ViewKey = typeof VIEWS[number]['key']
@@ -100,12 +102,18 @@ export const FRIENDS_TABS = [
   { id: 'activity', label: 'Activity', icon: 'fa-stream', title: "Friends' activity: board posts and replies, builds your Pulls brought in" }
 ] as const satisfies readonly SubTabDef[]
 
+// layout review 22 Dec 2026 (step 2): the League tab. This league (PoE1: Covens of Umbra
+// sheet + Fate values and the planners; PoE2: the Conquerors helper), Mechanics (every
+// other cheat sheet), Rewards (Content value, was Profit) and Recap (both games)
+export const LEAGUE_TABS = [
+  { id: 'this', label: 'This league', icon: 'fa-flag', title: 'Covens of Umbra (with Fate reward values), Thread planner, Viscera, Temple, Wombgifts, Challenges and the league checklist', titlePoe2: 'The Conquerors of Wraeclast helper: advisor, battles, pace, guides' },
+  { id: 'mechanics', label: 'Mechanics', icon: 'fa-book', title: 'How each league mechanic works: Betrayal, Heist, Delve, Sanctum, Incursion and Temple, Labyrinth, Endgame bosses, Map mechanics', titlePoe2: 'PoE2: ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss and the atlas' },
+  { id: 'rewards', label: 'Rewards', icon: 'fa-scroll', title: 'What each reward of a content is worth today and how to farm it (poe.ninja)', titlePoe2: 'PoE2 content rewards priced today: Breach, Essences, Delirium, Ritual, Expedition, Abyss, Runes and Soul Cores, tablets, relics' },
+  { id: 'recap', label: 'Recap', icon: 'fa-chart-pie', title: 'Your league so far: maps, profit, trades, levels and where you die' }
+] as const satisfies readonly SubTabDef[]
+
 export const REFERENCE_TABS = [
-  { id: 'sheets', label: PANEL_NAMES.cheats, icon: 'fa-book', title: 'League mechanics: Covens of Umbra, Betrayal, Heist, Delve, Sanctum, Incursion and Temple, Labyrinth, Endgame bosses, Map mechanics', titlePoe2: 'PoE2: ascendancy trials, Ritual, Breach, Delirium, Expedition, Abyss and the atlas' },
   { id: 'recipes', label: 'Recipes', icon: 'fa-balance-scale', title: 'Vendor recipes and the campaign bench recipes', poe1Only: true },
-  // wave R: every league planner in one place (id kept so saved places stay). UI review
-  // 13 Dec 2026: "This league" (was "League", too close to League race and League goals)
-  { id: 'tracking', label: 'This league', icon: 'fa-flag', title: 'Thread planner, Viscera, Temple, Wombgifts, Challenges, league checklist and league recap', titlePoe2: 'League recap (the PoE1 planners have no PoE2 counterpart)' },
   // N18: every toast and callout of the last 7 days in one list
   { id: 'alerts', label: 'Recent alerts', icon: 'fa-history', title: 'Recent alerts: trade whispers, price alerts, map warnings, PoB problems, friends\' board matches, patch notes' },
   { id: 'help', label: 'Help', icon: 'fa-question-circle', title: 'How to use Orbhoarder, where to get a build, FAQ' }
@@ -115,6 +123,7 @@ export const REFERENCE_TABS = [
 const STATIC_SUBS: Partial<Record<ViewKey, readonly SubTabDef[]>> = {
   levelling: LEVELLING_TABS,
   mapping: MAPPING_TABS,
+  league: LEAGUE_TABS,
   build: BUILD_TABS,
   craft: CRAFT_TABS,
   market: MARKET_TABS,
@@ -126,7 +135,11 @@ const STATIC_SUBS: Partial<Record<ViewKey, readonly SubTabDef[]>> = {
 // review 12 Dec 2026: sub-tabs that went away → where the same thing is now. A link,
 // hotkey or saved place still naming one opens the new place instead of a blank view.
 export const MOVED_SUBS: Readonly<Record<string, readonly [string, string]>> = {
-  'levelling/bench': ['reference', 'recipes']
+  'levelling/bench': ['reference', 'recipes'],
+  // layout review 22 Dec 2026, step 2: the League tab
+  'reference/sheets': ['league', 'mechanics'],
+  'reference/tracking': ['league', 'this'],
+  'profit/content': ['league', 'rewards']
 }
 export function movedSubTab (view: string, sub: string | undefined): { view: string, sub?: string } {
   const to = sub ? MOVED_SUBS[`${view}/${sub}`] : undefined
@@ -166,6 +179,7 @@ export const TAB_ART: Record<string, string> = {
   overview: 'stash',
   levelling: 'levelling',
   mapping: 'map',
+  league: 'league',
   build: 'build',
   craft: 'craft',
   market: 'market',

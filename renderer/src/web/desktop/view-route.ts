@@ -71,7 +71,7 @@ export const LEGACY_VIEWS: Record<string, [string, string?]> = {
   guide: ['levelling', 'guide'],
   next: ['levelling', 'guide'],
   help: ['reference', 'help'],
-  cheats: ['reference', 'sheets'],
+  cheats: ['league', 'mechanics'],
   money: ['profit'],
   trades: ['trade', 'whispers'],
   search: ['trade', 'search'],
@@ -89,8 +89,8 @@ export const LEGACY_VIEWS: Record<string, [string, string?]> = {
   // app review wave R (1 Dec 2026): tools that moved out of Profit
   split: ['mapping', 'split'],
   crafting: ['craft'],
-  league: ['reference', 'tracking'],
-  planners: ['reference', 'tracking']
+  // layout review 22 Dec 2026: 'league' is a tab of its own now
+  planners: ['league', 'this']
 }
 
 export function resolveView (v: string, known: (v: string) => boolean): { view: string, sub?: string } | null {

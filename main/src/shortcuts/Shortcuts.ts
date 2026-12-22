@@ -10,7 +10,7 @@ import type { ShortcutAction, HudPanel } from '../../../ipc/types'
 
 // Deathloom fork: Orbhoarder window tab for a panel that's in neither the overlay nor in game
 const WINDOW_VIEW: Record<string, string> = {
-  gear: 'build', guide: 'levelling', trades: 'trades', search: 'search', board: 'board', tree: 'build', atlas: 'atlas', session: 'session', market: 'market', overview: 'market', cheats: 'reference', money: 'profit', progress: 'progress'
+  gear: 'build', guide: 'levelling', trades: 'trades', search: 'search', board: 'board', tree: 'build', atlas: 'atlas', session: 'session', market: 'market', overview: 'market', cheats: 'league', money: 'profit', progress: 'progress'
 }
 const EXTRA = new Set(['tree', 'atlas', 'session', 'market', 'overview', 'cheats', 'money', 'progress'])
 import type { Logger } from '../RemoteLogger'

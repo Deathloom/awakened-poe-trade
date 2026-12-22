@@ -16,7 +16,7 @@ export interface ProfitTabDef {
   icon?: string
   // PoE2 has no poe.ninja gem levels, divination cards or disenchanting
   poe1Only?: boolean
-  // only in the panel (their window home is Mapping)
+  // only in the panel (their window home is Mapping, or League for Content value)
   panelOnly?: boolean
 }
 export type ProfitTab = ProfitTabDef['id']
@@ -27,7 +27,8 @@ export const PROFIT_TABS: readonly ProfitTabDef[] = [
   { id: 'advisor', label: 'Strategy advisor', icon: 'fa-compass', title: 'Which farming strategy makes the most currency now (poe.ninja prices and your own runs)', titlePoe2: 'Which PoE2 farming strategy makes the most exalted now (guide estimates priced with poe.ninja, then your own runs)' },
   // Content value (3 Dec 2026): rewards of a content (Inscribed Ultimatums first) by
   // profit, with how to get them; PoE2 shows a note until it has a list
-  { id: 'content', label: 'Content value', icon: 'fa-scroll', title: 'What each reward of a content is worth today and how to farm it (poe.ninja)', titlePoe2: 'PoE2 content rewards priced today: Breach, Essences, Delirium, Ritual, Expedition, Abyss, Runes and Soul Cores, tablets, relics' },
+  // layout review 22 Dec 2026 (step 2): in the window it is League → Rewards; the panel keeps it
+  { id: 'content', label: 'Content value', icon: 'fa-scroll', title: 'What each reward of a content is worth today and how to farm it (poe.ninja; also League → Rewards in the Orbhoarder window)', titlePoe2: 'PoE2 content rewards priced today: Breach, Essences, Delirium, Ritual, Expedition, Abyss, Runes and Soul Cores, tablets, relics (also League → Rewards)', panelOnly: true },
   { id: 'gems', label: 'Gem levelling', icon: 'fa-gem', title: 'Gem levelling profit: buy level 1, sell levelled (poe.ninja)', poe1Only: true },
   { id: 'counter', label: 'Currency counter', icon: 'fa-calculator', title: "What your typed stash counts are worth at today's poe.ninja prices" },
   { id: 'cards', label: 'Div card flips', icon: 'fa-clone', title: 'Divination card sets vs their reward (poe.ninja)', poe1Only: true },
