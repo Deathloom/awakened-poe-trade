@@ -3,7 +3,7 @@
     <div v-if="item.info.exchangeable" :class="$style.legacyMessage">
       {{ t(':legacy_bulk_xchg_msg') }}
     </div>
-    <price-headline :memo-key="memoKey" :headline="headline" :game="1" :waiting="!list || !ready"
+    <price-headline :memo-key="memoKey" :ladder="ladder" :headline="headline" :game="1" :waiting="!list || !ready"
       :empty-text="canValue ? 'Too few priced listings to say what it is worth.' : 'No poe.ninja rate yet, so the listings below are not added up.'" />
     <div class="mb-2 flex pl-2">
       <div class="flex items-baseline text-gray-500 mr-2">
@@ -130,7 +130,7 @@ import { ageTone, liquidity, sortByValue, findBait, priceSpread, nextCurrencyVie
 import PriceHeadline from './PriceHeadline.vue'
 import { loadSellers, quietSeller, quietTitle } from '@/web/companion/seller-memory'
 import { itemMemoKey } from './last-checked'
-import { listingHeadline } from './price-headline'
+import { listingHeadline, sellLadder } from './price-headline'
 
 const slowdown = artificialSlowdown(900)
 
@@ -317,6 +317,8 @@ export default defineComponent({
     // 22 Dec ideas #3: last time you checked this item
     const memoKey = computed(() => itemMemoKey(props.item))
     const headline = computed(() => slowdown.isReady.value ? listingHeadline(rawSpread.value, xchgRate.value, 'chaos') : null)
+    // 22 Dec ideas #2: prices to list your own item at
+    const ladder = computed(() => slowdown.isReady.value ? sellLadder(rawSpread.value, xchgRate.value, 'chaos') : [])
     const spread = computed(() => {
       const s = rawSpread.value
       if (!s) return null
@@ -350,6 +352,7 @@ export default defineComponent({
       spread,
       headline,
       memoKey,
+      ladder,
       quietOf,
       quietTitle,
       ready: computed(() => slowdown.isReady.value),

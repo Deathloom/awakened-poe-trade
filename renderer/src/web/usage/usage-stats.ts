@@ -117,3 +117,36 @@ export function usageText (s: UsageSummary, game: Game, now: number): string {
   if (s.never.length) lines.push(`Never opened: ${s.never.join(', ')}`)
   return lines.join('\n')
 }
+
+// ---- 22 Dec ideas #37: thumbs up / down on Dashboard panels ----------------------
+// What you think of each panel, next to how often you open tabs. Local only, like the
+// counts (not in backups: the key doesn't start with 'deathloom.').
+export const VOTES_KEY = 'orbhoarder-local.panel-votes.v1'
+export type Vote = 1 | -1
+export type PanelVotes = Record<string, Vote>
+const VOTE_ID = /^[a-z0-9-]{1,32}$/
+
+export function parseVotes (raw: string | null): PanelVotes {
+  const out: PanelVotes = {}
+  try {
+    const v = JSON.parse(raw ?? '{}')
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return out
+    for (const [k, n] of Object.entries(v as Record<string, unknown>)) {
+      if (VOTE_ID.test(k) && (n === 1 || n === -1)) out[k] = n
+    }
+  } catch {}
+  return out
+}
+
+// the same thumb again takes the vote back
+export function castVote (votes: PanelVotes, id: string, v: Vote): PanelVotes {
+  if (!VOTE_ID.test(id)) return votes
+  const next: PanelVotes = Object.fromEntries(Object.entries(votes).filter(([k]) => k !== id))
+  if (votes[id] !== v) next[id] = v
+  return next
+}
+
+export function voteLists (votes: PanelVotes, label: (id: string) => string | undefined): { liked: string[], disliked: string[] } {
+  const named = (want: Vote) => Object.entries(votes).filter(([, v]) => v === want).map(([id]) => label(id) ?? id).sort((a, b) => a.localeCompare(b))
+  return { liked: named(1), disliked: named(-1) }
+}

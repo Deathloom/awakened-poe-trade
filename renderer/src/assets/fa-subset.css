@@ -841,6 +841,10 @@
   --fa: "\f7a4";
   --fa--fa: "\f7a4\f7a4"; }
 
+.fa-thumbs-down {
+  --fa: "\f165";
+  --fa--fa: "\f165\f165"; }
+
 .fa-ellipsis-h {
   --fa: "\f141";
   --fa--fa: "\f141\f141"; }
@@ -1072,6 +1076,10 @@
 .fa-search-plus {
   --fa: "\f00e";
   --fa--fa: "\f00e\f00e"; }
+
+.fa-thumbs-up {
+  --fa: "\f164";
+  --fa--fa: "\f164\f164"; }
 
 .fa-sticky-note {
   --fa: "\f249";
