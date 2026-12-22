@@ -8,13 +8,14 @@
 export const LEARNING_KEY = 'orbhoarder-local.learning-mode.v1'
 export type Experience = 'new' | 'some' | 'experienced'
 
-export interface LearningState { on: boolean, experience?: Experience }
+// allTabs: 100 ideas #50, "Show all tabs" pressed while some wait for your first map
+export interface LearningState { on: boolean, experience?: Experience, allTabs?: boolean }
 
 export function parseLearning (raw: string | null): LearningState {
   try {
     const v = JSON.parse(raw ?? 'null')
     const exp = v?.experience
-    return { on: v?.on === true, ...(exp === 'new' || exp === 'some' || exp === 'experienced' ? { experience: exp } : {}) }
+    return { on: v?.on === true, ...(exp === 'new' || exp === 'some' || exp === 'experienced' ? { experience: exp } : {}), ...(v?.allTabs === true ? { allTabs: true } : {}) }
   } catch { return { on: false } }
 }
 
@@ -34,4 +35,12 @@ export function loadLearning (): LearningState {
 }
 export function saveLearning (s: LearningState) {
   try { localStorage.setItem(LEARNING_KEY, JSON.stringify(s)) } catch {}
+}
+
+// 100 ideas #50 (layout question 4): while Learning mode is on, Mapping, League, Craft and
+// Friends wait until your first map or waystone, so a new player starts with fewer tabs.
+// Show all tabs (allTabs) brings them back for good.
+export const LATER_TABS: readonly string[] = ['mapping', 'league', 'craft', 'friends']
+export function tabsWaiting (s: LearningState, maps: number): string[] {
+  return s.on && !s.allTabs && maps <= 0 ? [...LATER_TABS] : []
 }

@@ -47,6 +47,7 @@ const MODULES = {
   'data-status': 'main/src/data-status.ts',
   'log-stats': 'main/src/log-stats.ts',
   'data-files': 'renderer/src/web/settings/data-files.ts',
+  'next-step': 'renderer/src/web/learn/next-step.ts',
   'learning-mode': 'renderer/src/web/learn/learning-mode.ts',
   'start-here': 'renderer/src/web/learn/start-here.ts',
   'exchange-history': 'renderer/src/web/market-history/exchange-history.ts',

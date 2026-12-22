@@ -10,6 +10,9 @@
         :title="`${v.label}: ${titleFor(v, game)}${nf.newFor(v.key) ? `\nNew in this update: ${nf.newFor(v.key)!.what}` : ''}`" :aria-label="v.label" :data-tour="v.key" @click="setView(v.key)">
         <!-- UI review 13 Dec 2026: names show from medium width (icons alone on a narrow window) -->
         <img :src="$icon(TAB_ART[v.key] ?? 'glyph')" class="inline-block w-5 h-5 -my-1 align-middle md:mr-1.5" alt="" /><span class="hidden md:inline">{{ v.label }}</span><span v-if="nf.newFor(v.key)" class="inline-block w-1.5 h-1.5 ml-1 rounded-full bg-blue-400 align-top" aria-label="new in this update" /></button>
+      <!-- 100 ideas #50: Learning mode keeps some tabs back until your first map -->
+      <button v-if="waitingTabs.length" class="shrink-0 px-2 py-1 rounded-md text-xs text-gray-500 hover:text-gray-100 hover:bg-gray-700"
+        :title="`Learning mode shows ${waitingNames} after your first ${poe2 ? 'waystone' : 'map'}. Show them now (for good).`" @click="showAllTabs">+{{ waitingTabs.length }} tabs</button>
       <select v-if="view === 'overview'" class="shrink-0 ml-auto rounded-md bg-transparent text-xs text-gray-400 hover:text-gray-100 px-1 py-1"
         :title="`Which Dashboard layout shows. Auto: Mapping from your first map, Levelling again when a new character starts (${poe2 ? 'The Riverbank' : 'The Twilight Strand'}). Trader: trades, prices and Market search. Each layout is edited on its own.`"
         data-tour="layout" aria-label="Dashboard layout"
@@ -147,8 +150,10 @@ import {
 } from '../ui/LazyBodies'
 import SplitGutter from './SplitGutter.vue'
 import LeagueBody from './LeagueBody.vue'
-import { learningState, setLearningOn } from '../learn/learning-store'
-import { orderTabs } from '../learn/learning-mode'
+import { learningState, setLearningOn, showAllTabs } from '../learn/learning-store'
+import { useNow } from '../ui/use-now'
+import { orderTabs, tabsWaiting } from '../learn/learning-mode'
+import { readStartFacts } from '../learn/learn-facts'
 import SubTabBar from './SubTabBar.vue'
 import { useSplit } from './split'
 import DesktopSettings from './DesktopSettings.vue'
@@ -326,7 +331,11 @@ const shownViews = computed(() => isPoe2() ? VIEWS.filter(v => !POE1_ONLY_VIEWS.
 const RIGHT_VIEWS = new Set(['learn', 'settings'])
 // new-player mode (22 Dec 2026): Learning mode puts Learn first in the row (and off the right side)
 const learnView = VIEWS.find(v => v.key === 'learn')!
-const tabViews = computed(() => orderTabs(shownViews.value.filter(v => !RIGHT_VIEWS.has(v.key)), learningState.value.on, learnView))
+// 100 ideas #50: tabs that wait for the first map while Learning mode is on (read every minute)
+const learnClock = useNow(60_000)
+const waitingTabs = computed(() => tabsWaiting(learningState.value, readStartFacts(learnClock.value).maps))
+const waitingNames = computed(() => VIEWS.filter(v => waitingTabs.value.includes(v.key)).map(v => v.label).join(', '))
+const tabViews = computed(() => orderTabs(shownViews.value.filter(v => !RIGHT_VIEWS.has(v.key) && !waitingTabs.value.includes(v.key)), learningState.value.on, learnView))
 const settingsView = VIEWS.find(v => v.key === 'settings')!
 const poe2 = computed(() => isPoe2())
 const game = computed(() => poe2.value ? 'poe2' as const : 'poe1' as const)

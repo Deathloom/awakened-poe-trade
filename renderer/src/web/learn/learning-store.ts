@@ -17,3 +17,10 @@ export function setExperience (experience: Experience) {
   saveLearning(next)
   learningState.value = next
 }
+
+// 100 ideas #50: Show all tabs
+export function showAllTabs () {
+  const next = { ...learningState.value, allTabs: true }
+  saveLearning(next)
+  learningState.value = next
+}
