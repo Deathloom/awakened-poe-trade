@@ -128,9 +128,10 @@
       <div>
         <ui-toggle :modelValue="pob.errorReports === true" @update:modelValue="pob.errorReports = $event">Send problem reports automatically</ui-toggle>
         <div class="setting-help">
-          Off unless you turn it on. When Orbhoarder or its Path of Building hits an error, it files a report in your
-          group's build sharing repository on GitHub, with your build sharing sign-in: version and the error only, with
-          your Windows user folder, names, codes and IDs taken out. Not sent when you're not signed in.
+          Off unless you turn it on. When Orbhoarder or its Path of Building hits an error, it sends a report to
+          Orbhoarder's build sync service with your build sync sign-in: the version and the error only, with your
+          Windows user folder, names, codes and IDs taken out, and nothing that says who you are. Reports are kept
+          30 days. Not sent when you're not signed in to build sync.
           Tray → Report a problem… for anything else.
         </div>
       </div>

@@ -286,3 +286,51 @@ test('v2 caps on new accounts: daily and total, existing accounts unaffected', a
   assert.equal(await status(ids[2]), 200)
   assert.equal(await status(ids[3]), 503)
 })
+
+// 22 Dec 2026: problem reports (worker/src/v2/reports.js)
+test('v2 problem reports: signed in only, scrubbed, one row per problem, capped per day', async () => {
+  const env = makeEnv()
+  const { acct, h } = await asAccount(OLD_ID)
+  const send = (body, hh = h) => call(env, '/v2/report', jsonReq('POST', hh, body))
+  const r = { key: 'a1b2c3d4e5f6', title: '[auto] overlay: TypeError: x is undefined', body: 'TypeError at C:\\Users\\Gerhard\\AppData\\x.js\nAuthorization: Bearer ghp_' + 'z'.repeat(30), version: '1.0.113-beta.6' }
+  assert.equal((await send(r, {})).status, 401)
+  const first = await send(r)
+  assert.equal(first.status, 200)
+  assert.deepEqual(await first.json(), { stored: true, count: 1 })
+  const row = env.DB.raw.prepare('SELECT * FROM reports').get()
+  assert.equal(row.count, 1)
+  assert.ok(!row.body.includes('Gerhard'), 'home folder scrubbed again on the server')
+  assert.ok(!row.body.includes('ghp_'), 'token scrubbed again on the server')
+  // no sharing account is made for a report, and no Discord id is stored anywhere
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM accounts').get().n, 0)
+  assert.ok(!JSON.stringify(env.DB.raw.prepare('SELECT * FROM report_seen').all()).includes(OLD_ID))
+  // a repeat bumps the count, not the players
+  await send({ ...r, version: '1.0.113-beta.7' })
+  let again = env.DB.raw.prepare('SELECT count, players, version FROM reports').get()
+  assert.deepEqual({ ...again }, { count: 2, players: 1, version: '1.0.113-beta.7' })
+  // another player with the same problem
+  const other = await asAccount('319820285749100554')
+  await send(r, other.h)
+  again = env.DB.raw.prepare('SELECT count, players FROM reports').get()
+  assert.deepEqual({ ...again }, { count: 3, players: 2 })
+  // bad input
+  assert.equal((await send({ ...r, key: 'nope' })).status, 400)
+  assert.equal((await send({ ...r, version: 'v 1; drop' })).status, 400)
+  assert.equal((await send({ ...r, title: '' })).status, 400)
+  // daily cap per account
+  for (let i = 0; i < 20; i++) await send({ ...r, key: i.toString(16).padStart(12, '0') })
+  assert.equal((await send({ ...r, key: 'ffffffffffff' })).status, 429)
+  assert.ok(acct)
+})
+
+test('v2 problem reports: old problems are cleared after 30 days', async () => {
+  const { storeReport } = await import('../worker/src/v2/reports.js')
+  const db = d1()
+  const day = 86400_000
+  const base = Date.UTC(2026, 11, 1)
+  await storeReport(db, 'a_one', { key: '000000000001', title: 't', body: 'b', version: '1.0.0' }, base)
+  await storeReport(db, 'a_one', { key: '000000000002', title: 't', body: 'b', version: '1.0.0' }, base + 31 * day)
+  const keys = db.raw.prepare('SELECT key FROM reports').all().map(x => x.key)
+  assert.deepEqual(keys, ['000000000002'])
+  assert.deepEqual(db.raw.prepare('SELECT key FROM report_seen').all().map(x => x.key), ['000000000002'])
+})

@@ -75,6 +75,19 @@ export class PrivateSharing {
     return this.hooks.login() === 'discord' && this.serviceReady === true && this.pobSupports()
   }
 
+  // 22 Dec 2026: an automatic problem report to the login service (POST /v2/report).
+  // Needs the build sync sign-in; the text is already scrubbed (ErrorReporter).
+  async sendReport (r: { key: string, title: string, body: string, version: string }): Promise<{ sent: boolean, reason?: string }> {
+    if (this.hooks.login() !== 'discord' || !discordLoginAvailable()) return { sent: false, reason: 'not signed in to build sync' }
+    try {
+      await this.ensureToken()
+      await this.vault.call('POST', '/report', { json: r })
+      return { sent: true }
+    } catch (e) {
+      return { sent: false, reason: (e as Error).message }
+    }
+  }
+
   // Why builds can't sync now (undefined = they can)
   offReason (): string | undefined {
     if (this.hooks.login() !== 'discord') return 'Build sharing works with the Discord sign-in'
