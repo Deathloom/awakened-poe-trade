@@ -2,7 +2,7 @@
   <!-- Deathloom fork (layout review step 4): Trade tab. Everything for "I am
        trading right now": whispers and ledger, Market search, GGG's trade site.
        The trade site stays alive once opened (signed in, keeps its page). -->
-  <SubTabView view="trade" :tabs="TABS" :active="active">
+  <SubTabView view="trade" :tabs="TABS" :active="active" :split="false">
     <template #default="{ sub }">
       <TradeCompanionBody v-if="sub === 'whispers'" fill />
       <div v-else-if="sub === 'search'" class="h-full min-h-0 rounded bg-gray-800 overflow-hidden"><MarketSearchBody /></div>

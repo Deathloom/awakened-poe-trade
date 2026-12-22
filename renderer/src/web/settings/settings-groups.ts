@@ -42,7 +42,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Game and builds',
     pages: [
       { id: 'general', component: SettingsGeneral, src: './general.vue', keywords: 'game poe1 poe2 path of exile 2 automatic league language realm client.txt log config folder path window title overlay background startup start with windows second window updates testing beta problem reports tips hints show tips again' },
-      { id: 'pob', component: SettingsPob, src: './pob.vue', keywords: 'path of building pob builds folder player import character impact headless build planner' }
+      { id: 'pob', component: SettingsPob, src: './pob.vue', keywords: 'path of building pob builds folder player import character impact headless build planner defence drift warning max hit resist drop' }
     ]
   },
   {
@@ -56,7 +56,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     title: 'Look and panels',
     pages: [
-      { id: 'appearance', component: SettingsAppearance, src: './appearance.vue', keywords: 'theme colour color font text size background accessibility colour-blind contrast look league theme league themes poe1 themes poe2 themes classic themes seasonal' },
+      { id: 'appearance', component: SettingsAppearance, src: './appearance.vue', keywords: 'theme colour color font text size background accessibility colour-blind contrast look league theme league themes poe1 themes poe2 themes classic themes seasonal large screen side by side two columns 1440p 4k wide' },
       { id: 'panels', component: SettingsPanels, src: './panels.vue', keywords: 'where panels show overlay in game hud window all tab layout presets positions monitor resolution reset pinned click through cards over the game zone cheat sheet death recap level-up card' }
     ]
   },

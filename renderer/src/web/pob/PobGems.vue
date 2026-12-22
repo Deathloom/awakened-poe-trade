@@ -181,6 +181,10 @@
       </div>
       <!-- backlog #35: PoE2 best support gems for a skill group -->
       <BestSupports v-if="poe2" :groups="groups" />
+      <!-- 22 Dec idea 22: Spirit used / free, one more skill, what to drop or buy -->
+      <SpiritCheck v-if="poe2" :groups="groups" :stats="buildStats" />
+      <!-- 22 Dec idea 23: uncut gem level for your character level, with prices -->
+      <UncutGemAdvisor v-if="poe2" />
       <button class="px-1 pt-1 text-xs text-gray-600 hover:text-gray-300" @click="helpOpen = !helpOpen"><i class="fas fa-question-circle mr-1" />What the marks mean</button>
       <div v-if="helpOpen" class="px-1 text-xs text-gray-500">
         ✓ have · ◐ you have it lower (level/quality) · ○ missing · 🔒 your level is too low yet.
@@ -206,6 +210,8 @@ import { mergedRows, changeNow, countStatus, gemKey, gemStatus, type MergedGem, 
 import { useMyCharacter, fileLabel } from './use-my-character'
 import { AppConfig } from '@/web/Config'
 import BestSupports from './BestSupports.vue'
+import SpiritCheck from './SpiritCheck.vue'
+import UncutGemAdvisor from './UncutGemAdvisor.vue'
 
 // --- level (Client.txt, or typed in) ---
 const levels = ref<CharLevels>(loadCharLevels())
@@ -263,6 +269,7 @@ const error = ref<string | null>(null)
 const groups = shallowRef<PobSocketGroup[] | null>(null)
 const poe2 = computed(() => AppConfig().game === 'poe2')
 const items = shallowRef<PobSocketedItem[]>([])
+const buildStats = shallowRef<Record<string, number | undefined> | undefined>()
 let gemsId = 800_000
 const lsGems = Host.onEvent('MAIN->CLIENT::pob-gems', (e) => {
   if (e.requestId !== gemsId) return
@@ -271,6 +278,7 @@ const lsGems = Host.onEvent('MAIN->CLIENT::pob-gems', (e) => {
   error.value = null
   groups.value = e.groups ?? []
   items.value = e.items ?? []
+  buildStats.value = e.build?.stats
 })
 const lsChar = Host.onEvent('MAIN->CLIENT::pob-character', () => { request() })
 

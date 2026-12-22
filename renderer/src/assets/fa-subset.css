@@ -409,6 +409,10 @@
   --fa: "\f14a";
   --fa--fa: "\f14a\f14a"; }
 
+.fa-ghost {
+  --fa: "\f6e2";
+  --fa--fa: "\f6e2\f6e2"; }
+
 .fa-list {
   --fa: "\f03a";
   --fa--fa: "\f03a\f03a"; }

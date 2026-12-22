@@ -172,3 +172,8 @@ test('game colour strip: on by default, Orbhoarder window only, one switch turns
   assert.equal(a.gameStripOn(a.defaultAppearance(), 'hud'), false)
   assert.equal(a.gameStripOn({ ...a.defaultAppearance(), gameStrip: false }, 'desktop'), false)
 })
+
+// 22 Dec ideas #40: large screens, side by side is off unless picked
+test('large screens: side by side off by default', () => {
+  assert.equal(a.defaultAppearance().sideBySide, 'off')
+})
