@@ -29,7 +29,10 @@
       <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         :title="`Jump to any tab, tool or setting (${paletteKey || 'no key: Settings → Hotkeys'})`" aria-label="Jump to anything" data-tour="palette" @click="paletteOpen = true"><i class="fas fa-search" /></button>
       <!-- wave S1: this tab's part of Help -->
-      <button v-if="!(view === 'reference' && shownSub('reference') === 'help')" class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
+      <!-- layout review 22 Dec 2026 (step 3): Recent alerts, was Reference → Recent alerts -->
+      <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs" :class="bellOpen ? 'bg-blue-600/25 text-blue-100' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
+        title="Recent alerts: the last 7 days of whispers, price alerts, map warnings, PoB problems, friends' board matches and patch notes" aria-label="Recent alerts" :aria-expanded="bellOpen" data-tour="alerts" @click="bellOpen = !bellOpen"><i class="fas fa-bell" /></button>
+      <button v-if="!(view === 'learn' && shownSub('learn') === 'help')" class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         :title="`Help for ${VIEWS.find(v => v.key === view)?.label}`" aria-label="Help for this tab" data-tour="help" @click="helpHere"><i class="fas fa-question-circle" /></button>
       <button class="shrink-0 ml-1 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         title="Report a bug or suggest a feature" data-tour="feedback" @click="feedback = 'bug'">
@@ -66,7 +69,7 @@
         <CraftBody v-else-if="view === 'craft'" />
         <MoneyToolsBody v-else-if="view === 'profit'" tab />
         <DesktopSettings v-else-if="view === 'settings'" />
-        <ReferenceBody v-else-if="view === 'reference'" />
+        <LearnBody v-else-if="view === 'learn'" />
       </div>
     </div>
     <!-- Trade (whispers, search, trade site): kept alive once opened, so the trade
@@ -95,7 +98,17 @@
     <!-- UI review 13 Dec 2026: first-time tips (one at a time, each once; Help → Show tips again) -->
     <FirstTimeHint :id="`tab:${view}`" :target="view" />
     <FirstTimeHint id="palette" target="palette" />
-    <FirstTimeHint v-if="view !== 'reference'" id="help-here" target="help" />
+    <FirstTimeHint v-if="view !== 'learn'" id="help-here" target="help" />
+    <!-- layout review 22 Dec 2026 (step 3): the bell's list (Escape or the bell closes it) -->
+    <div v-if="bellOpen" class="fixed inset-0 z-40" @click.self="bellOpen = false" @keydown.esc="bellOpen = false">
+      <div class="absolute right-2 top-10 w-[34rem] max-w-[95vw] max-h-[75vh] flex flex-col rounded bg-gray-800 border border-gray-600 shadow-lg" role="dialog" aria-label="Recent alerts">
+        <div class="flex items-center px-2 py-1 border-b border-gray-700 shrink-0 text-sm">
+          <span class="lg-head"><i class="fas fa-bell mr-1 text-gray-500" />Recent alerts</span>
+          <button class="ui-btn ui-btn-quiet ml-auto" aria-label="Close" @click="bellOpen = false"><i class="fas fa-times" /></button>
+        </div>
+        <div class="flex-1 min-h-0 overflow-y-auto"><RecentAlertsBody :key="`alerts-${game}`" /></div>
+      </div>
+    </div>
     <UndoToast />
   </div>
 </template>
@@ -126,7 +139,8 @@ import { tradeTabRequest } from './trade-tab'
 import { IS_DESKTOP2, readWindowKey, windowKey } from '@/web/hud/is-hud'
 import AllLayout from './AllLayout.vue'
 import { isPoe2, POE1_ONLY_VIEWS } from './panels'
-import ReferenceBody from './ReferenceBody.vue'
+import LearnBody from './LearnBody.vue'
+import RecentAlertsBody from '../notice-log/RecentAlertsBody.vue'
 import { VIEWS, TAB_ART, titleFor, type ViewKey } from './tabs'
 import { currentSub, hasSavedSub, resolveView, setSub, shownSub } from './view-route'
 import FirstTimeHint from '../ui/FirstTimeHint.vue'
@@ -206,10 +220,21 @@ const paletteKey = computed(() => {
   const k = AppConfig().pob?.paletteKey
   return k === undefined ? DEFAULT_PALETTE_KEY : k
 })
-function goTo (go: string) {
+// layout review 22 Dec 2026 (step 3): the bell (Recent alerts)
+const bellOpen = ref(false)
+function onBellKey (e: KeyboardEvent) { if (e.key === 'Escape' && bellOpen.value) bellOpen.value = false }
+window.addEventListener('keydown', onBellKey)
+onUnmounted(() => { window.removeEventListener('keydown', onBellKey) })
+function goTo (go0: string) {
+  // an old place (Reference → …) first goes where it is now; Recent alerts opens the bell
+  const [t0, s0] = go0.split('/')
+  const moved = s0 && !['settings', 'tool', 'do'].includes(t0) ? movedSubTab(t0, s0) : { view: t0, sub: s0 }
+  if (moved.view === 'alerts') { bellOpen.value = true; return }
+  const go = moved.sub ? `${moved.view}/${moved.sub}` : moved.view
   const r = routeOf(go)
   if (!r) return
   // UI review 13 Dec 2026: commands in Jump to anything
+  if (r.action === 'alerts') { bellOpen.value = true; return }
   if (r.action === 'reset-tips') { resetHints(); return }
   if (r.action === 'tour') { if (!IS_DESKTOP2) tourOpen.value = true; return }
   if (r.helpKey) { openHelpFor(r.helpKey); return }
@@ -231,9 +256,10 @@ watch(viewRequest, (v) => {
   if (!v) return
   viewRequest.value = null
   const [top, sub] = v.split('/')
-  if (sub && isView(top)) {
-    const m = movedSubTab(top, sub)
-    if (m.sub) setSub(m.view, m.sub)
+  const m = sub ? movedSubTab(top, sub) : { view: top, sub }
+  if (m.view === 'alerts') { bellOpen.value = true; return }
+  if (m.sub && isView(m.view)) {
+    setSub(m.view, m.sub)
     setView(m.view as View)
   } else viewFromHotkey(top)
 })

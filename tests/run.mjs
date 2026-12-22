@@ -37,6 +37,7 @@ const MODULES = {
   'best-drops': 'renderer/src/web/companion/best-drops.ts',
   'bulk-split': 'renderer/src/web/price-check/trade/bulk-split.ts',
   'snap-grid': 'renderer/src/web/overlay/snap-grid.ts',
+  'guide-sites': 'renderer/src/web/learn/guide-sites.ts',
   'exchange-history': 'renderer/src/web/market-history/exchange-history.ts',
   'card-stack-store': 'renderer/src/web/overlay/card-stack-store.ts',
   'upstream-radar': 'tools/upstream-radar.mjs',

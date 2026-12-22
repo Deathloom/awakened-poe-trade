@@ -12,7 +12,7 @@ export const settingsPageRequest = ref<string | null>(null)
 
 export function openHelpFor (key: string) {
   helpFocus.value = key
-  viewRequest.value = 'reference/help'
+  viewRequest.value = 'learn/help'
 }
 
 export function openView (key: string) {

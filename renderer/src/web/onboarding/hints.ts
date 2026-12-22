@@ -42,7 +42,7 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
     text: 'Moved here: the cheat sheets (Mechanics) and This league from Reference, and Content value (Rewards) from Profit. Cheat sheets still pop up over the game when you enter a matching zone.',
     poe2: 'Moved here: the Conquerors helper (This league) and cheat sheets (Mechanics) from Reference, and Content value (Rewards) from Profit. The trials sheet still pops up over the game when you enter a trial.'
   },
-  'tab:reference': { text: 'The cheat sheets and This league moved to the League tab.' },
+  'tab:learn': { text: 'Learn was Reference: the recipes moved to Levelling, Recent alerts to the bell on the top bar, the cheat sheets to League.' },
   'tab:settings': { text: 'Hotkeys → Hold to show all hotkeys: pick a key, then hold it over the game for a card of every hotkey you set.' },
   // sub-tabs with a feature that is easy to miss
   'sub:build/build': { text: "Tree over the game: open the passive tree in game (P), then pick it in the overlay menu ({overlayKey}) to see your next passives on the game's own tree." },
@@ -50,9 +50,9 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
     text: 'To keep the map timer in view while you play, switch This session on under In game in Settings → Panels and layouts → Where panels show.',
     poe2: 'To keep the waystone timer in view while you play, switch This session on under In game in Settings → Panels and layouts → Where panels show.'
   },
-  'sub:levelling/lab': { text: 'Trials tick by themselves from the game log; your run checklist sits next to the layouts.', poe2: null },
+  'sub:levelling/trials': { text: 'Trials tick by themselves from the game log; your run checklist sits next to the layouts.', poe2: 'The ascendancy trials sheet also pops up over the game when you enter a trial.' },
   'sub:trade/search': { text: "Whisper uses GGG's own buy message. Instant buyout listings open in Trade site." },
-  'sub:reference/help': { text: 'Show tips again (top of this page) brings back these first-time tips.' },
+  'sub:learn/help': { text: 'Show tips again (top of this page) brings back these first-time tips.' },
   // the overlay menu (Shift+Space)
   'overlay-menu': { text: 'The window button opens the Orbhoarder window. Hold {sheetKey} over the game for a card of every hotkey.', target: 'open-window' }
 }

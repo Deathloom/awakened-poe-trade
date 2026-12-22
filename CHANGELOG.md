@@ -103,6 +103,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - PoE2 Strategy advisor: a strategy with no figure yet no longer lists the Divine Orb as unpriced for loot it doesn't count (#620).
 - Settings regrouped by what you do: Turn tools on/off is under Game and builds; "Checks over the game" is now Items and loot; a new Notifications group holds Notifications and sounds (was Alerts and sounds) and Phone and other devices; Backup and troubleshooting is split into Your data (backup, saved data, Export to CSV, Tab usage stats) and Troubleshooting (health check, speed and crashes, diagnostics, error log, Key press log); Chat commands is now Chat and search keys. Old links and saved places open the new page (#631)
 - New League tab (both games): This league (PoE1: Covens of Umbra with Fate values, the planners and Challenges; PoE2: the Conquerors helper), Mechanics (every other cheat sheet), Rewards (Content value, was Profit) and Recap. Reference keeps recipes, Recent alerts and Help. Old links, hotkeys and saved places open the new spot, and a one-time tip says what moved (#632)
+- Reference is now Learn: Guides and sites (picked links per game: official site and patch notes, wiki, Path of Building, poe.ninja, FilterBlade, Craft of Exile, build sites) and Using Orbhoarder (Help). Recipes and Trials (PoE1 Lab layouts, PoE2 ascendancy trials sheet) are under Levelling, and Recent alerts is a bell on the top bar (also Ctrl+K). Old links open the new spot (#633)
 
 ## [1.0.111] - 2026-12-17
 

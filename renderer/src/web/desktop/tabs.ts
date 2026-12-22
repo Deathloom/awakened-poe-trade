@@ -36,14 +36,17 @@ export const VIEWS = [
   { key: 'trade', label: 'Trade', icon: 'fa-handshake', title: "Trading right now: Whispers and ledger, Market search and GGG's trade site" },
   { key: 'friends', label: 'Friends', icon: 'fa-user-friends', title: 'Your group: Trade board, Build sharing, League race, League goals and Activity' },
   { key: 'web', label: 'poe.ninja', icon: 'fa-window-maximize', title: 'poe.ninja in the window: stash tracker, builds and economy; sign in there (Orbhoarder never sees the page)', titlePoe2: 'poe.ninja (PoE2) in the window: builds and economy; sign in there (Orbhoarder never sees the page)' },
-  { key: 'reference', label: 'Reference', icon: 'fa-book', title: 'Vendor and bench recipes, Recent alerts and Help (cheat sheets and This league are on the League tab)', titlePoe2: 'Recent alerts and Help (cheat sheets and This league are on the League tab)' },
+  { key: 'learn', label: 'Learn', icon: 'fa-graduation-cap', title: 'Guides and sites for the game, and how to use Orbhoarder (Help)' },
   { key: 'settings', label: 'Settings', icon: 'fa-cog', title: 'All Orbhoarder settings (the same as the overlay menu cog)' }
 ] as const satisfies readonly ViewDef[]
 export type ViewKey = typeof VIEWS[number]['key']
 
+// layout review 22 Dec 2026 (step 3): Trials (PoE1: Lab layouts + run checklist; PoE2: the
+// ascendancy trials sheet) and Recipes (vendor and bench recipes, was Reference) join Levelling
 export const LEVELLING_TABS = [
   { id: 'guide', label: PANEL_NAMES.guide, icon: 'fa-route', title: 'Campaign guide, quest gems, gem swaps and the next passives', titlePoe2: 'The PoE2 campaign guide: acts and interludes' },
-  { id: 'lab', label: 'Lab layouts', icon: 'fa-dungeon', title: "Today's labyrinth layouts on poelab.com (community site, shown as-is) and your run checklist", poe1Only: true }
+  { id: 'trials', label: 'Trials', icon: 'fa-dungeon', title: "Today's labyrinth layouts on poelab.com (community site, shown as-is) and your run checklist", titlePoe2: 'Ascendancy trials: the Trial of the Sekhemas and the Trial of Chaos, how they work and what to watch for' },
+  { id: 'recipes', label: 'Recipes', icon: 'fa-balance-scale', title: 'Vendor recipes and the campaign bench recipes', poe1Only: true }
   // review 12 Dec 2026: Bench recipes went (Reference → Recipes, Cheat sheets and the All tab
   // panel have them); a saved or linked Levelling → Bench opens Reference → Recipes (MOVED_SUBS)
 ] as const satisfies readonly SubTabDef[]
@@ -112,11 +115,11 @@ export const LEAGUE_TABS = [
   { id: 'recap', label: 'Recap', icon: 'fa-chart-pie', title: 'Your league so far: maps, profit, trades, levels and where you die' }
 ] as const satisfies readonly SubTabDef[]
 
-export const REFERENCE_TABS = [
-  { id: 'recipes', label: 'Recipes', icon: 'fa-balance-scale', title: 'Vendor recipes and the campaign bench recipes', poe1Only: true },
-  // N18: every toast and callout of the last 7 days in one list
-  { id: 'alerts', label: 'Recent alerts', icon: 'fa-history', title: 'Recent alerts: trade whispers, price alerts, map warnings, PoB problems, friends\' board matches, patch notes' },
-  { id: 'help', label: 'Help', icon: 'fa-question-circle', title: 'How to use Orbhoarder, where to get a build, FAQ' }
+// layout review 22 Dec 2026 (step 3): Learn replaces Reference. Guides and sites (picked links
+// per game) and Using Orbhoarder (the Help page). Recent alerts went to the bell on the top bar.
+export const LEARN_TABS = [
+  { id: 'guides', label: 'Guides and sites', icon: 'fa-compass', title: 'Picked sites per game: official site and patch notes, wiki, Path of Building, poe.ninja, loot filters, build sites' },
+  { id: 'help', label: 'Using Orbhoarder', icon: 'fa-question-circle', title: 'How to use Orbhoarder: where everything is, the tools, hotkeys, FAQ' }
 ] as const satisfies readonly SubTabDef[]
 
 // Profit's sub-tabs come from profit-tabs.ts (they differ per game and per place)
@@ -129,13 +132,18 @@ const STATIC_SUBS: Partial<Record<ViewKey, readonly SubTabDef[]>> = {
   market: MARKET_TABS,
   trade: TRADE_TABS,
   friends: FRIENDS_TABS,
-  reference: REFERENCE_TABS
+  learn: LEARN_TABS
 }
 
 // review 12 Dec 2026: sub-tabs that went away → where the same thing is now. A link,
 // hotkey or saved place still naming one opens the new place instead of a blank view.
 export const MOVED_SUBS: Readonly<Record<string, readonly [string, string]>> = {
-  'levelling/bench': ['reference', 'recipes'],
+  'levelling/bench': ['levelling', 'recipes'],
+  // layout review 22 Dec 2026, step 3: Learn replaces Reference; the bell has the alerts
+  'levelling/lab': ['levelling', 'trials'],
+  'reference/recipes': ['levelling', 'recipes'],
+  'reference/help': ['learn', 'help'],
+  'reference/alerts': ['alerts', 'list'],
   // layout review 22 Dec 2026, step 2: the League tab
   'reference/sheets': ['league', 'mechanics'],
   'reference/tracking': ['league', 'this'],
@@ -187,6 +195,6 @@ export const TAB_ART: Record<string, string> = {
   trade: 'trade',
   friends: 'friends',
   web: 'web',
-  reference: 'reference',
+  learn: 'reference',
   settings: 'settings'
 }

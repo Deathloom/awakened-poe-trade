@@ -169,8 +169,10 @@ test('sub-tab hover text per game, and the sub-tab actually shown', () => {
   assert.notEqual(tabs.titleFor(craft, 'poe2'), tabs.titleFor(craft, 'poe1'))
   assert.equal(tabs.titleFor({ title: 'a' }, 'poe2'), 'a')
   // a saved PoE1-only sub-tab shows the first PoE2 one
-  assert.equal(tabs.shownSubTab('levelling', 'lab', 'poe2'), 'guide')
-  assert.equal(tabs.shownSubTab('levelling', 'lab', 'poe1'), 'lab')
+  assert.equal(tabs.shownSubTab('levelling', 'recipes', 'poe2'), 'guide')
+  assert.equal(tabs.shownSubTab('levelling', 'recipes', 'poe1'), 'recipes')
+  // layout review 22 Dec 2026: Trials is in both games (PoE2: the ascendancy trials sheet)
+  assert.equal(tabs.shownSubTab('levelling', 'trials', 'poe2'), 'trials')
   assert.equal(tabs.shownSubTab('craft', 'costs', 'poe2'), 'craft')
   assert.equal(tabs.shownSubTab('profit', 'gems', 'poe2'), tabs.subTabsFor('profit', 'poe2')[0].id)
   assert.equal(tabs.shownSubTab('market', undefined, 'poe1'), 'watched')
