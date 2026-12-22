@@ -5,7 +5,7 @@
 // Pure apart from localStorage (tested in tests/notice-log.test.mjs).
 import { gameKey } from '../game-storage'
 
-export type NoticeKind = 'whisper' | 'priceAlert' | 'map' | 'health' | 'board' | 'patch'
+export type NoticeKind = 'whisper' | 'priceAlert' | 'map' | 'health' | 'board' | 'patch' | 'session'
 export interface Notice { at: number, kind: NoticeKind, text: string }
 
 export const NOTICE_LOG_KEY = 'deathloom.notice-log.v1'
@@ -13,7 +13,7 @@ export const MAX_NOTICES = 100
 export const NOTICE_KEEP_MS = 7 * 24 * 60 * 60 * 1000
 // the same words again within this long are one notice
 export const NOTICE_SAME_MS = 60_000
-const KINDS: NoticeKind[] = ['whisper', 'priceAlert', 'map', 'health', 'board', 'patch']
+const KINDS: NoticeKind[] = ['whisper', 'priceAlert', 'map', 'health', 'board', 'patch', 'session']
 
 export const NOTICE_LABELS: Record<NoticeKind, { label: string, icon: string }> = {
   whisper: { label: 'Trade whisper', icon: 'fa-comment-dollar' },
@@ -21,7 +21,9 @@ export const NOTICE_LABELS: Record<NoticeKind, { label: string, icon: string }> 
   map: { label: 'Map warning', icon: 'fa-skull-crossbones' },
   health: { label: 'Path of Building', icon: 'fa-heartbeat' },
   board: { label: "Friends' board", icon: 'fa-people-carry' },
-  patch: { label: 'Patch notes', icon: 'fa-scroll' }
+  patch: { label: 'Patch notes', icon: 'fa-scroll' },
+  // 22 Dec ideas #15: break reminder
+  session: { label: 'Break reminder', icon: 'fa-hourglass-half' }
 }
 
 // eslint-disable-next-line no-control-regex

@@ -38,7 +38,7 @@ import { pobFor, pobGame } from './pob/pob-target'
 import { PobUniquePrices } from './pob/PobUniquePrices'
 import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
-import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, saveDiagnostics } from './tools'
+import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, saveDiagnostics, saveCsv } from './tools'
 import { AtlasFiles } from './pob/AtlasFiles'
 import { GroupFiles } from './pob/GroupFiles'
 import { BuildNotes } from './pob/BuildNotes'
@@ -207,6 +207,7 @@ app.on('ready', async () => {
         case 'restart': reply({}); setTimeout(() => { app.relaunch(); app.quit() }, 300); break
         case 'backup-save': reply({ backup: await saveBackup(req.text ?? '') }); break
         case 'backup-open': reply({ backup: await openBackup() }); break
+        case 'csv-save': reply({ backup: await saveCsv(req.text ?? '', req.name ?? '') }); break
         // Deathloom fork (error log): where the log file is, and open its folder
         // backlog #44: settings copy before each update (newest 3, app folder)
         case 'snapshot-save': {

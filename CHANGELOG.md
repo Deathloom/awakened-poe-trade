@@ -55,6 +55,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Build progress and the passive tree panel say "No build yet" in one line with where to get one, in place of the long Path of Building message (#601).
 - Tools: node tools/release.mjs does the release steps (changelog line, test build, stable PR, stable build) in one command each; it only prints its plan unless given --yes (#621)
 
+- Price check, PoE1 and PoE2: checking the same item again shows what the price line said last time and how long ago (rares and magic items by their full text, kept on this PC) (#623)
+- Settings → Backup and troubleshooting → Export to CSV: save the trade ledger or the farming log of the game you're on as a CSV file for Excel or Google Sheets (#623)
+- Settings → Appearance: a thin game colour strip along the top of the Orbhoarder window, orange for PoE1 and teal for PoE2, as on the game tags; on by default, one switch turns it off (#623)
+- This session → ⋯ → Break reminder: optional, off by default; after 1 to 4 hours of play in one session (AFK left out) a Windows notification and a line in Recent alerts (#623)
+- Dashboard: hover a panel for a small ? in its corner that says what the panel does; click it for the Dashboard's Help (#623)
+- Tests: a size budget for what every window loads at start (488 kB now, 560 kB budget), so a heavy import can't slip into startup (#623)
+
 ### Changed
 - Price check, PoE1 and PoE2: a plain line at the top now says what the item is worth, such as "About 1 chaos each", with the currency icon and how it was worked out. The bulk view's labels say what they mean ("Sellers who take", "chaos each", "chaos / items", "Can buy"), and a seller count can no longer show a minus number (#599).
 - Smaller app: only the icons the app uses are shipped, and the icon fonts no longer ship a second .ttf copy (about 700 kB less in the installer, and less CSS for every window to load) (#594).

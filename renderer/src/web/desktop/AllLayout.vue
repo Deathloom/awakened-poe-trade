@@ -66,7 +66,12 @@
                   <div class="h-full pointer-events-none select-none" :class="wrap(cols[c].items[r].id)"><component :is="body(cols[c].items[r].id)" v-bind="props(cols[c].items[r].id)" /></div>
                 </div>
               </template>
-              <div v-else class="h-full min-h-0" :class="wrap(cols[c].items[r].id)"><component :is="body(cols[c].items[r].id)" v-bind="props(cols[c].items[r].id)" /></div>
+              <div v-else class="h-full min-h-0 group" :class="wrap(cols[c].items[r].id)"><component :is="body(cols[c].items[r].id)" v-bind="props(cols[c].items[r].id)" />
+                <!-- 22 Dec ideas #36: what this panel is for (hover), click opens the Dashboard's Help -->
+                <button v-if="panelHelp(cols[c].items[r].id)" class="absolute bottom-1 right-1 z-20 w-5 h-5 rounded-full text-xs text-gray-400 bg-gray-800/80 hover:text-gray-100 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                  :title="panelHelp(cols[c].items[r].id)" :aria-label="`What the ${panelDef(cols[c].items[r].id).label} panel does`"
+                  @click="openHelpFor('overview')"><i class="fas fa-question" /></button>
+              </div>
             </div>
           </template>
         </div>
@@ -105,6 +110,8 @@ import {
   removePanel, addPanel, movePanel, resize, useSettingsSync, type AllPanelId, type DropTarget, type PresetId
 } from './all-layout'
 import { panelForGame, needsHiddenPlanner } from './all-panels'
+import { PANEL_HELP, helpText } from '../help/help-index'
+import { openHelpFor } from '../help/help-nav'
 
 // wave S2: tools that were only inside a tab, as their own panels (loaded when shown)
 const LevelsPanel = defineAsyncComponent(() => import('./LevelsPanel.vue'))
@@ -151,6 +158,11 @@ const BODIES: Record<AllPanelId, Component> = {
   bulk: MarketBulk
 }
 function body (id: AllPanelId) { return BODIES[id] }
+// 22 Dec ideas #36: the panel's one-line Help text, as plain text for the hover
+function panelHelp (id: AllPanelId): string {
+  const h = PANEL_HELP[id]
+  return h ? helpText(h, AppConfig().game === 'poe2' ? 'poe2' : 'poe1').replace(/<[^>]+>/g, '') : ''
+}
 function props (id: AllPanelId): Record<string, unknown> {
   switch (id) {
     case 'gear': return { active: true, desktop: true }

@@ -786,8 +786,11 @@ type IpcToolsRequest =
     requestId: number
     op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open' |
       // backlog #44: copies made before each update
-      'snapshot-save' | 'snapshot-list' | 'snapshot-open'
+      'snapshot-save' | 'snapshot-list' | 'snapshot-open' |
+      // 22 Dec ideas #9: ledger / farming log as a CSV file (text = the file, name = suggested file name)
+      'csv-save'
     enabled?: boolean
+    name?: string
     // backup-save / snapshot-save: the backup file's text; snapshot-open: the copy's name
     text?: string
     // snapshot-save: the version being installed

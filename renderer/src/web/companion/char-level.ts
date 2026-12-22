@@ -9,6 +9,7 @@ import { AppConfig } from '@/web/Config'
 import { gameKey } from '../game-storage'
 import { parseLogLine } from './game-log'
 import { applySessionLines, loadPlaySession, savePlaySession } from './play-session'
+import { checkSessionReminder } from './session-reminder'
 import { afterReady } from './lazy-data'
 import { loadPaceStore, savePaceStore, syncRuns } from './pace-log'
 import { labOnArea, labOnIzaro, labOnTrialDone, isIzaroDefeat, type LabProgress } from './lab-helper'
@@ -376,6 +377,8 @@ export function startLevelRecorder () {
     const levels = v ?? loadCharLevels()
     const play = applySessionLines(loadPlaySession(), e.lines, AppConfig().language, currentChar(levels)?.name ?? '')
     if (play) savePlaySession(play)
+    // 22 Dec ideas #15: optional break reminder
+    checkSessionReminder(() => play ?? loadPlaySession())
     // where you die, per league (backlog items 16 and 20)
     const zones = applyZoneLines(loadZoneDeaths(), e.lines, AppConfig().language, currentChar(levels)?.name ?? '', AppConfig().leagueId ?? '')
     if (zones) saveZoneDeaths(zones)

@@ -41,6 +41,9 @@ export interface AppearanceConfig {
   readableText: boolean
   // Deathloom fork (17 Dec 2026, idea 23): compact = tighter spacing (1080p screens)
   density?: 'normal' | 'compact'
+  // Deathloom fork (22 Dec ideas, #39): a thin strip along the top of the Orbhoarder window
+  // in the game's colour (orange PoE1, teal PoE2, as on the game tags)
+  gameStrip: boolean
   // Deathloom fork (27 Nov 2026, Q25): red/green (bad/good, down/up) become
   // orange/blue everywhere, so red-green colour blindness can tell them apart
   colorBlind: boolean
@@ -83,6 +86,7 @@ export const defaultAppearance = (): AppearanceConfig => ({
   decorations: true,
   readableText: true,
   density: 'normal',
+  gameStrip: true,
   colorBlind: false,
   motion: 'full',
   glass: true,
@@ -625,6 +629,7 @@ export function applyAppearance (cfg: Partial<AppearanceConfig> | undefined, sur
   cls.add(`lg-motion-${motion}`)
   cls.toggle('lg-readable', a.readableText !== false)
   cls.toggle('lg-compact', a.density === 'compact')
+  cls.toggle('lg-game-strip', surface === 'desktop' && a.gameStrip !== false)
 
   const pct = (v: number) => String(Math.max(40, Math.min(100, v)) / 100)
   root.setProperty('--panel-alpha', surface === 'desktop' ? pct(a.windowOpacity) : surface === 'overlay' ? pct(a.overlayOpacity) : '1')

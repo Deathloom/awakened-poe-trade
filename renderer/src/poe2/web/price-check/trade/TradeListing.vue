@@ -1,6 +1,6 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
-    <price-headline
+    <price-headline :memo-key="memoKey"
       :headline="headline"
       :game="2"
       :waiting="!list || !ready"
@@ -234,6 +234,7 @@ import {
   QualityListing,
 } from "@/web/price-check/trade/listing-quality";
 import PriceHeadline from "@/web/price-check/trade/PriceHeadline.vue";
+import { itemMemoKey } from "@/web/price-check/trade/last-checked"
 import { listingHeadline } from "@/web/price-check/trade/price-headline";
 
 const slowdown = artificialSlowdown(900);
@@ -327,6 +328,8 @@ export default defineComponent({
       canValue.value ? priceSpread(listed.value, valueOf, bait.value) : null,
     );
     // Deathloom fork (17 Dec 2026): what it is worth, in one plain line
+    // 22 Dec ideas #3: last time you checked this item
+    const memoKey = computed(() => itemMemoKey(props.item))
     const headline = computed(() =>
       slowdown.isReady.value
         ? listingHeadline(rawSpread.value, xchgRate.value, coreId.value)
@@ -392,6 +395,7 @@ export default defineComponent({
       bait,
       spread,
       headline,
+      memoKey,
       ready: computed(() => slowdown.isReady.value),
       // Deathloom fork (backlog #28): liquidity chip from the search total and loaded listings
       liquid: computed(() =>

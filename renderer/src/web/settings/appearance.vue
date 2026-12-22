@@ -111,6 +111,12 @@
       <div class="text-gray-500 text-sm mt-1">Used for highlighted buttons, focused fields and links.</div>
     </div>
 
+    <!-- 22 Dec ideas #39 -->
+    <div class="mb-4">
+      <ui-toggle v-model="a.gameStrip">Game colour strip</ui-toggle>
+      <div class="text-gray-500 text-sm mt-1">A thin strip along the top of this window in the game's colour: orange for PoE1, teal for PoE2, as on the game tags. Turn off for the old look.</div>
+    </div>
+
     <div class="mb-4">
       <ui-toggle v-model="a.readableText">Easier-to-read small print</ui-toggle>
       <div class="text-gray-500 text-sm mt-1">Small text (hints, notes, counts) a bit bigger and brighter, in a plain font even when the theme uses Fontin. Turn off for the old look.</div>

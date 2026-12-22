@@ -361,6 +361,10 @@
   --fa: "\f103";
   --fa--fa: "\f103\f103"; }
 
+.fa-file-csv {
+  --fa: "\f6dd";
+  --fa--fa: "\f6dd\f6dd"; }
+
 .fa-caret-right {
   --fa: "\f0da";
   --fa--fa: "\f0da\f0da"; }
