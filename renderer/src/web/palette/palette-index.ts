@@ -137,6 +137,7 @@ export function buildPalette (game: Game, modulesOff: readonly string[] | undefi
   // commands
   out.push({ go: 'do/reset-tips', kind: 'command', label: 'Show tips again', path: 'Command', hint: 'Brings back the short first-time tips, one at a time', words: 'hints tips first time reset help' })
   out.push({ go: 'do/tour', kind: 'command', label: 'Take the tour', path: 'Command', hint: 'A short walk through the tabs (also Settings → About)', words: 'tour onboarding introduction walkthrough' })
+  out.push({ go: 'do/learning', kind: 'command', label: 'Learning mode', path: 'Command', hint: 'Switch Learning mode on or off (Learn → Start here, Learn as the first tab)', words: 'new player beginner learn start here tutorial' })
   out.push({ go: 'do/alerts', kind: 'command', label: 'Recent alerts', path: 'The bell on the top bar', hint: 'The last 7 days of whispers, price alerts, map warnings and other alerts', words: 'notifications alerts bell missed toast callout history' })
 
   for (const p of settingsPages) {
@@ -216,7 +217,7 @@ export interface PaletteRoute {
 }
 
 // 'alerts' (layout review 22 Dec 2026): opens the bell, Recent alerts
-export const PALETTE_COMMANDS = ['reset-tips', 'tour', 'alerts'] as const
+export const PALETTE_COMMANDS = ['reset-tips', 'tour', 'alerts', 'learning'] as const
 export type PaletteCommand = typeof PALETTE_COMMANDS[number]
 
 export function routeOf (go: string): PaletteRoute | null {
