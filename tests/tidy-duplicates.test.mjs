@@ -66,7 +66,7 @@ test('League tab: old cheat sheet, This league and Content value places open the
 // layout review 22 Dec 2026, step 3: Learn replaces Reference
 test('Learn tab: Reference places open where they are now', () => {
   assert.ok(!tabs.VIEWS.some(v => v.key === 'reference'))
-  assert.deepEqual(tabs.allSubTabs('learn').map(t => t.id), ['start', 'guides', 'help'])
+  assert.deepEqual(tabs.allSubTabs('learn').map(t => t.id), ['start', 'glossary', 'guides', 'help'])
   assert.deepEqual(tabs.movedSubTab('reference', 'help'), { view: 'learn', sub: 'help' })
   assert.deepEqual(tabs.movedSubTab('reference', 'recipes'), { view: 'levelling', sub: 'recipes' })
   assert.deepEqual(tabs.movedSubTab('reference', 'alerts'), { view: 'alerts', sub: 'list' })

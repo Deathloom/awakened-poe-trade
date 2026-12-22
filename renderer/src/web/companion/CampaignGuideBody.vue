@@ -54,7 +54,7 @@
               <span v-if="t.only === 'OPTIONAL' || s.only === 'OPTIONAL'" class="mr-1 px-1 rounded bg-indigo-900 text-indigo-200"
                 title="Optional quest: not needed to go on. Switch optional quests off with the button at the top.">optional</span>
               <template v-for="(p, pi) of t.parts" :key="pi">
-                <template v-if="typeof p === 'string'">{{ p }}</template>
+                <LearnText v-if="typeof p === 'string'" :text="p" />
                 <template v-else-if="p.k === 'quest'">
                   <span class="g-quest" :class="{ 'line-through opacity-60': doneQuests.has(String(p.v)) }"><i class="fas fa-scroll" />{{ p.v }}</span>
                   <i v-if="doneQuests.has(String(p.v))" class="fas fa-check text-green-500 ml-1" title="Reward received (game log)" />
@@ -96,7 +96,7 @@
               </template>
               <div v-for="(sub, si) of (s.i === index ? t.subs ?? [] : [])" :key="si" class="pl-3 text-gray-500">
                 <template v-for="(p, pi) of sub" :key="pi">
-                  <template v-if="typeof p === 'string'">{{ p }}</template>
+                  <LearnText v-if="typeof p === 'string'" :text="p" />
                   <i v-else-if="p.k === 'dir'" class="fas fa-arrow-up mx-px" :style="{ transform: `rotate(${Number(p.v)}deg)` }" />
                   <span v-else class="text-gray-300">{{ p.v ?? p.k }}</span>
                 </template>
@@ -132,6 +132,7 @@ import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { AppConfig } from '@/web/Config'
+import LearnText from '../learn/LearnText.vue'
 import { parseLogLine } from './game-log'
 import { type RoutePart, type BanditFlag, BANDIT_KEY, OPTIONAL_KEY, showOptional, BANDIT_LABEL, loadBandit, onlyActive, questPassivesTotal, STEPS, findStep, isOnRoute, actFromAreaCode, CAMPAIGN_STEP_KEY as KEY, loadCampaignStep as loadIndex, questPassivesBefore, loadStepByChar, saveStepForChar, firstStepOfAct, campaignDone } from './campaign-route'
 import { loadQuestGemData, planQuestGems, type QuestGemData, type QuestGemStep } from './quest-gems'

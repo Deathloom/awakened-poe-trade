@@ -20,6 +20,8 @@ export const RULES = [
   { file: 'wiki-content.json', keys: { v: 'number', licence: 'string', drops: ['object', 800], harvest: ['array', 30] } },
   { file: 'wiki-drops.json', keys: { v: 'number', licence: 'string', uniques: ['object', 800], bases: ['object', 500] } },
   { file: 'poe2/conquerors.json', keys: { v: 'number', patch: 'string', fields: ['object', 10], factions: ['array', 4], properties: ['array', 20], troops: ['array', 60], buildings: ['array', 30], battles: ['array', 10], commanders: ['array', 1], currencies: ['array', 5] } },
+  { file: 'learn/learn-poe1.json', keys: { v: 'number', rev: 'number', checked: 'string', glossary: ['array', 100], lessons: ['array', 0] } },
+  { file: 'learn/learn-poe2.json', keys: { v: 'number', rev: 'number', checked: 'string', glossary: ['array', 100], lessons: ['array', 0] } },
   { file: 'poe2/item-drop.json', array: 60, item: { query: 'any', items: 'any' } },
   { file: 'poe2/mod-tiers.json', keys: { v: 'number', types: ['array', 300], mods: ['array', 1200], classes: ['array', 60], bases: ['object', 800] } },
   { file: 'poe2/neversink-tiers.json', keys: { v: 'number', version: 'string', cats: ['object', 3] } },

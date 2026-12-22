@@ -30,7 +30,7 @@
         </div>
       </template>
       <template v-else-if="sheet">
-        <div class="text-gray-300">{{ sheet.intro }}</div>
+        <div class="text-gray-300"><LearnText :text="sheet.intro" /></div>
         <div v-if="sheet.focuses?.length" class="flex flex-wrap gap-1">
           <button v-for="f of sheet.focuses" :key="f.id" class="px-2 rounded border border-gray-600"
             :class="curFocus === f.id ? 'bg-gray-600 text-gray-100' : 'text-gray-400 hover:bg-gray-700'" @click="setFocus(f.id)">{{ f.label }}</button>
@@ -38,7 +38,7 @@
         <div v-for="sec of shownSections" :key="sec.title">
           <div class="text-gray-100 font-semibold mb-0.5">{{ sec.title }}</div>
           <ul class="list-disc pl-4 text-gray-300 space-y-1">
-            <li v-for="l of sec.lines" :key="l">{{ l }}</li>
+            <li v-for="l of sec.lines" :key="l"><LearnText :text="l" /></li>
           </ul>
         </div>
         <template v-if="sheet.id === 'covens'">
@@ -76,6 +76,7 @@
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import PatchNotesLink from '../patch-notes/PatchNotesLink.vue'
 import GameTag from '../ui/GameTag.vue'
+import LearnText from '../learn/LearnText.vue'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
 import { PROGRESS, loadProgress, saveProgress } from './progress'

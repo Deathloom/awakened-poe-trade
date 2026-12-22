@@ -38,6 +38,8 @@ const MODULES = {
   'bulk-split': 'renderer/src/web/price-check/trade/bulk-split.ts',
   'snap-grid': 'renderer/src/web/overlay/snap-grid.ts',
   'guide-sites': 'renderer/src/web/learn/guide-sites.ts',
+  'learn-data': 'renderer/src/web/learn/learn-data.ts',
+  'learn-refresh': 'main/src/learn-refresh.ts',
   'learning-mode': 'renderer/src/web/learn/learning-mode.ts',
   'start-here': 'renderer/src/web/learn/start-here.ts',
   'exchange-history': 'renderer/src/web/market-history/exchange-history.ts',
