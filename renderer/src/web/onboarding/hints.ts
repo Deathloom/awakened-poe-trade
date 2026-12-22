@@ -33,10 +33,13 @@ export const HINTS: Readonly<Record<string, HintDef>> = {
     text: 'Press the star next to an item in All prices (on the right) or next to its poe.ninja price in a price check to watch it here. The bell on a row sets a price alert.',
     poe2: 'Press the star next to an item in All prices (on the right) to watch it here. The bell on a row sets a price alert.'
   },
-  'tab:profit': { text: 'Strategy advisor: Start run sets Farming to that strategy, so your maps count towards it.' },
+  // layout review 22 Dec 2026 (step 4): Profit's tools went to Mapping and Market
+  'sub:mapping/advisor': { text: 'Moved here from Profit. Start run sets Farming to that strategy, so your maps count towards it.' },
+  'sub:market/counter': { text: 'Moved here from Profit: your stash counts at today\'s prices.' },
+  'sub:trade/bulk': { text: 'Moved here from Market: it makes a trade message, so it lives with trading.' },
   'tab:trade': { text: 'A trade whisper opens Whispers and ledger over the game by itself. To keep it in view, switch it on under In game in Settings → Panels and layouts → Where panels show.' },
   'tab:friends': { text: "Sign in under Build sharing (Discord or GitHub) to see your group's builds, board posts and league race." },
-  'tab:web': { text: 'Sign in to poe.ninja on its own page here. Orbhoarder never sees the page or your login.' },
+  'sub:market/ninja': { text: 'poe.ninja was its own tab. Sign in to poe.ninja on its own page here. Orbhoarder never sees the page or your login.' },
   // layout review 22 Dec 2026: a one-time note on each moved place
   'tab:league': {
     text: 'Moved here: the cheat sheets (Mechanics) and This league from Reference, and Content value (Rewards) from Profit. Cheat sheets still pop up over the game when you enter a matching zone.',

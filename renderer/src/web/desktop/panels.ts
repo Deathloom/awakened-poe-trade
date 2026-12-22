@@ -18,7 +18,7 @@ export const PANELS: Array<{ key: PanelKey, label: string, hint: string, hud?: H
   { key: 'tree', label: PANEL_NAMES.tree, hint: PANEL_HINTS.tree, hud: 'tree', overlay: true, window: true, view: 'build', tab: 'Build' },
   { key: 'progress', label: PANEL_NAMES.progress, hint: PANEL_HINTS.progress, hud: 'progress', overlay: false, window: true, view: 'progress', tab: 'Build' },
   { key: 'market', label: PANEL_NAMES.market, hint: PANEL_HINTS.market, hud: 'market', overlay: true, window: true, view: 'market', tab: 'Market' },
-  { key: 'money', label: PANEL_NAMES.money, hint: PANEL_HINTS.money, hud: 'money', overlay: true, window: true, view: 'profit', tab: 'Profit' },
+  { key: 'money', label: PANEL_NAMES.money, hint: PANEL_HINTS.money, hud: 'money', overlay: true, window: true, view: 'mapping', tab: 'Mapping' },
   { key: 'trades', label: PANEL_NAMES.trades, hint: PANEL_HINTS.trades, hud: 'trades', overlay: true, window: true, view: 'trades', tab: 'Trade' },
   { key: 'search', label: PANEL_NAMES.search, hint: PANEL_HINTS.search, hud: 'search', overlay: true, window: true, view: 'search', tab: 'Trade' },
   { key: 'board', label: PANEL_NAMES.board, hint: PANEL_HINTS.board, hud: 'board', overlay: true, window: true, view: 'board', tab: 'Friends' },
