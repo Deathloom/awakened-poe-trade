@@ -116,6 +116,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Friends features, on Gerhard's word: the Friends tab with Trade board, League race, League goals and Activity, the Trade board panel, overlay widget and its two hotkeys, the friends module in Turn tools on/off, and the group-shared extras (status chips, best drops, Learn progress, watched items, Keep for them, Saving for a friend). On first start the app clears what they kept on this PC and your own old group files. Discord sign-in and build sync stay: Build → Build sync (old links to Friends open it).
 - Cut list (Gerhard's picks): Loot split, Craft → Crafting costs, Levelling → Recipes, and GGG's trade site and poe.ninja inside the window. Trade buttons now open the trade site in your browser; the vendor and bench recipes are in League → Mechanics and the Cheat sheets panel. Old links open the nearest tab, and the removed tools' saved data and old site sign-ins are cleared on first start.
 
+### Fixed
+- Blank taskbar icon after the update to Orbhoarder.exe: a taskbar or Start pin, or a desktop shortcut you made, that still names the old Loot Goblin.exe is pointed at Orbhoarder.exe at start. (The old site sessions are now also cleared when no builds folder is set.)
+
 ## [1.0.112] - 2026-12-18
 
 ### Security

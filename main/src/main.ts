@@ -44,6 +44,7 @@ import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, sav
 import { AtlasFiles } from './pob/AtlasFiles'
 import { removeOldGroupFiles } from './pob/group-files-cleanup'
 import { clearRemovedSiteSessions } from './windowing/trade-tab'
+import { fixStaleShortcuts, shortcutFolders } from './stale-shortcuts'
 import { BuildNotes } from './pob/BuildNotes'
 import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
 import { applyStartWithWindows } from './StartWithWindows'
@@ -174,12 +175,20 @@ app.on('ready', async () => {
   // 22 Dec 2026: the friends features went; your own old group files go too (once
   // per start, for the game whose builds folder is set), so the next Push removes them
   setTimeout(() => {
-    const c = pobImpact.resolvedForGame()
-    if (!c?.buildsDir || !c.player) return
-    // cut list 22 Dec 2026: the removed Trade site and poe.ninja tabs' sign-ins
+    // 23 Dec 2026: pins and shortcuts still pointing at the old Loot Goblin.exe (blank taskbar icon)
+    if (process.platform === 'win32' && app.isPackaged) {
+      try {
+        const fixed = fixStaleShortcuts(shortcutFolders(app.getPath('appData'), app.getPath('desktop')), process.execPath, shell, 'com.deathloom.loot-goblin')
+        if (fixed) logger.write(`info [Shortcuts] ${fixed} shortcut(s) pointed at Orbhoarder.exe (they named the old Loot Goblin.exe)`)
+      } catch {}
+    }
+    // cut list 22 Dec 2026: the removed Trade site and poe.ninja tabs' sign-ins (23 Dec: also
+    // when no builds folder is set; it used to wait for one)
     clearRemovedSiteSessions(app.getPath('userData')).then(n => {
       if (n) logger.write(`info [Cut list] cleared ${n} old site session(s) (Trade site, poe.ninja tabs)`)
     }).catch(() => {})
+    const c = pobImpact.resolvedForGame()
+    if (!c?.buildsDir || !c.player) return
     removeOldGroupFiles(c.buildsDir, c.player).then(n => {
       if (!n) return
       logger.write(`info [Friends removed] ${n} old group file(s) removed from your folder`)
