@@ -8,7 +8,6 @@
 import type { WidgetSpec, Widget as WidgetT, Anchor, WidgetMenu, PriceCheckWidget, ImageStripWidget, DelveGridWidget } from './widgets'
 import type { StashSearchWidget } from '../stash-search/widget'
 import type { ItemCheckWidget } from '../item-check/widget'
-import type { ItemSearchWidget } from '../item-search/widget'
 import type { PobGearWidget } from '../pob/widget'
 import { EXTRA_PANELS } from '../desktop/panel-defs'
 
@@ -16,7 +15,6 @@ export interface TradeCompanionWidget extends WidgetT { anchor: Anchor }
 export interface CampaignGuideWidget extends WidgetT { anchor: Anchor }
 export interface MarketHistoryWidget extends WidgetT { anchor: Anchor }
 export interface MarketSearchWidget extends WidgetT { anchor: Anchor }
-export interface TradeBoardWidget extends WidgetT { anchor: Anchor }
 
 // overlay/WidgetMenu.vue
 export const MENU_SPEC = {
@@ -52,28 +50,6 @@ export const SETTINGS_SPEC = {
       wmWants: 'hide',
       wmZorder: 'exclusive',
       wmFlags: ['invisible-on-blur', 'ignore-ui-visibility']
-    }
-  }
-} satisfies WidgetSpec
-
-// item-search/WidgetItemSearch.vue
-export const ITEM_SEARCH_SPEC = {
-  type: 'item-search',
-  instances: 'single',
-  initInstance: (): ItemSearchWidget => {
-    return {
-      wmId: 0,
-      wmType: 'item-search',
-      wmTitle: '{icon=fa-search}',
-      wmWants: 'hide',
-      wmZorder: null,
-      wmFlags: ['invisible-on-blur'],
-      anchor: {
-        pos: 'tl',
-        x: 10,
-        y: 20
-      },
-      ocrGemsKey: null
     }
   }
 } satisfies WidgetSpec
@@ -338,21 +314,6 @@ export const MARKET_SEARCH_SPEC = {
   })
 } satisfies WidgetSpec
 
-// trade-board/WidgetTradeBoard.vue
-export const TRADE_BOARD_SPEC = {
-  type: 'trade-board',
-  instances: 'single',
-  initInstance: (): TradeBoardWidget => ({
-    wmId: 0,
-    wmType: 'trade-board',
-    wmTitle: '{icon=fa-people-carry}',
-    wmWants: 'hide',
-    wmZorder: null,
-    wmFlags: ['invisible-on-blur'],
-    anchor: { pos: 'tc', x: 50, y: 10 }
-  })
-} satisfies WidgetSpec
-
 // cheats/WidgetZoneSheet.vue
 export const ZONE_SHEET_SPEC = {
   type: 'zone-sheet',
@@ -428,6 +389,21 @@ export const LEVEL_PING_SPEC = {
   })
 } satisfies WidgetSpec
 
+// learn/WidgetCoachCard.vue (new-player mode, 22 Dec 2026)
+export const COACH_CARD_SPEC = {
+  type: 'coach-card',
+  instances: 'single',
+  initInstance: (): WidgetT & { anchor: Anchor } => ({
+    wmId: 0,
+    wmType: 'coach-card',
+    wmTitle: '{icon=fa-graduation-cap}',
+    wmWants: 'hide',
+    wmZorder: null,
+    wmFlags: ['menu::skip'],
+    anchor: { pos: 'tl', x: 2, y: 55 }
+  })
+} satisfies WidgetSpec
+
 // pob/WidgetTreeOverlay.vue
 export const TREE_OVERLAY_SPEC = {
   type: 'tree-overlay',
@@ -482,7 +458,6 @@ export const WIDGET_SPECS: readonly WidgetSpec[] = [
   MENU_SPEC,
   SETTINGS_SPEC,
   // Extra
-  ITEM_SEARCH_SPEC,
   STASH_SEARCH_SPEC,
   PRICE_CHECK_SPEC,
   ITEM_CHECK_SPEC,
@@ -495,7 +470,6 @@ export const WIDGET_SPECS: readonly WidgetSpec[] = [
   MARKET_HISTORY_SPEC,
   SETUP_GUIDE_SPEC,
   MARKET_SEARCH_SPEC,
-  TRADE_BOARD_SPEC,
   ZONE_SHEET_SPEC,
   DEATH_RECAP_SPEC,
   LEVEL_PING_SPEC,
@@ -503,6 +477,8 @@ export const WIDGET_SPECS: readonly WidgetSpec[] = [
   ESSENCE_SCAN_SPEC,
   CONQUERORS_CARD_SPEC,
   HIDEOUT_NEWS_SPEC,
+  // new-player mode (22 Dec 2026): after the older cards, so existing numbering stays
+  COACH_CARD_SPEC,
   ...panelWidgetSpecs()
 ]
 

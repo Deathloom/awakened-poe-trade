@@ -30,6 +30,8 @@ test('listings: middle value in words, in divine once it reaches one', () => {
   const d = h.listingHeadline({ low: 300, mid: 400, high: 500, count: 6 }, 200, 'exalted')
   assert.equal(d.text, 'About 2 divine')
   assert.equal(d.currency, 'divine')
+  assert.equal(h.listingHeadline({ low: 300, mid: 400, high: 500, count: 6 }, 200, 'chaos').divs, 2, '100 ideas #14: the middle price in divines')
+  assert.equal(h.listingHeadline({ low: 3, mid: 4, high: 5, count: 6 }, undefined, 'chaos').divs, undefined)
   assert.equal(h.listingHeadline(null, 200, 'chaos'), null)
 })
 
@@ -39,4 +41,28 @@ test('amounts read cleanly', () => {
   assert.equal(h.fmtAmount(1), '1')
   assert.equal(h.fmtAmount(0.0417), '0.042')
   assert.equal(h.currencyWord('ex'), 'exalted')
+})
+
+// 22 Dec ideas #2: price ladder for selling
+test('sell ladder: quick just under the cheapest, fair middle, patient top; divine once it reaches one', () => {
+  const l = h.sellLadder({ low: 10, mid: 14, high: 20, count: 10 }, 200, 'chaos')
+  assert.deepEqual(l.map(s => s.label), ['Quick sale', 'Fair', 'Patient'])
+  assert.deepEqual(l.map(s => s.note), ['~price 9 chaos', '~price 14 chaos', '~price 20 chaos'], 'quick sale rounds down, under the cheapest')
+  const d = h.sellLadder({ low: 300, mid: 420, high: 500, count: 6 }, 200, 'exalted')
+  assert.equal(d[1].note, '~price 2 divine', 'divines from 2 go in halves')
+  assert.equal(h.sellLadder({ low: 1, mid: 1, high: 1, count: 2 }, 200, 'chaos').length, 0)
+  assert.equal(h.sellLadder(null, 200, 'chaos').length, 0)
+})
+
+// 100 ideas #11: clean list prices
+test('clean list price: numbers buyers search for, quick down, patient up', () => {
+  assert.equal(h.cleanListPrice(137, false, 'near'), 135)
+  assert.equal(h.cleanListPrice(137, false, 'down'), 135)
+  assert.equal(h.cleanListPrice(137, false, 'up'), 140)
+  assert.equal(h.cleanListPrice(243, false, 'near'), 240)
+  assert.equal(h.cleanListPrice(17.6, false, 'near'), 18)
+  assert.equal(h.cleanListPrice(0.4, false, 'down'), 1, 'never under 1')
+  assert.equal(h.cleanListPrice(1.3, true, 'down'), 1.3, 'tenths under 2 divine (no float slip)')
+  assert.equal(h.cleanListPrice(4.3, true, 'near'), 4.5)
+  assert.equal(h.cleanListPrice(4.3, true, 'down'), 4)
 })

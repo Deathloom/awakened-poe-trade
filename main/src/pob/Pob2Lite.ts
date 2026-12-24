@@ -1,5 +1,5 @@
 // Deathloom fork (B3): PoB lite for PoE2 (see pob2-pin.ts). Downloads the pinned
-// PathOfBuilding-PoE2 into %LOCALAPPDATA%\Loot Goblin\PathOfBuilding-PoE2 the first
+// PathOfBuilding-PoE2 into %LOCALAPPDATA%\Orbhoarder\PathOfBuilding-PoE2 the first
 // time it's opened (file by file from its manifest, hash-checked, like the PoE1
 // PoB), checks for a pin change once per app start when it's there, and opens the
 // window, optionally with a pasted build.
@@ -14,13 +14,13 @@ import type { Pob2State } from '../../../ipc/types'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import { syncPob, readLocalManifest, type FetchFn } from './PobDownload'
-import { APP_DOCS_FOLDER } from './defaults'
+import { appLocalDir } from '../app-folders'
 import { readBuildPlannerFiles, importedBuildName, importSummary, exportSummary, plannerFileName, MAX_PICKED_BYTES, MAX_PICKED_BUILD_BYTES, type BuildPlannerFile, type BuildPlannerReport, type BuildPlannerOutFile } from './build-planner'
 import { POB2_PIN, POB2_RAW_BASE, POB2_EXE_NAMES, POB2_VERSION, POB2_HELPER_FILES, pob2HelperUrl, pob2BuildsDir, parsePob2Paste } from './pob2-pin'
 
 export function pob2Dir (): string {
   const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local')
-  return path.join(local, APP_DOCS_FOLDER, 'PathOfBuilding-PoE2')
+  return appLocalDir(local, 'PathOfBuilding-PoE2')
 }
 
 // Deathloom fork (PoE2 wave P4): PoB-PoE2's build folder (its Settings.xml can move it)
@@ -101,6 +101,7 @@ export class Pob2Lite {
       else if (e.op === 'importFile') void this.importFile()
       else if (e.op === 'exportFile') void this.exportFile()
       else if (e.op === 'exportBuild') void this.exportBuild(typeof e.text === 'string' ? e.text : '')
+      else if (e.op === 'repair') void this.ensure(true)
       else this.publish()
     })
   }
@@ -110,19 +111,20 @@ export class Pob2Lite {
     this.server.sendEventTo('broadcast', { name: 'MAIN->CLIENT::pob2-state', payload: this.state })
   }
 
-  // download (first time) or move to the pinned release; true when PoB-PoE2 can start
-  private ensure (): Promise<boolean> {
+  // download (first time) or move to the pinned release; true when PoB-PoE2 can start.
+  // repair (22 Dec 2026, Settings → Check files): hash every file and fetch damaged or missing ones
+  private ensure (repair = false): Promise<boolean> {
     if (this.running) return this.running
-    this.running = this.run().finally(() => { this.running = null })
+    this.running = this.run(repair).finally(() => { this.running = null })
     return this.running
   }
 
-  private async run (): Promise<boolean> {
+  private async run (repair = false): Promise<boolean> {
     const dir = pob2Dir()
-    if (this.checked && findExe(dir)) return true
-    if (installedAtPin(dir)) { this.checked = true; await this.ensureHelper(dir); return true }
+    if (!repair && this.checked && findExe(dir)) return true
+    if (!repair && installedAtPin(dir)) { this.checked = true; await this.ensureHelper(dir); return true }
     const fresh = !findExe(dir)
-    this.publish({ state: fresh ? 'installing' : 'updating', error: undefined, message: 'Getting the file list…', done: 0, total: 0 })
+    this.publish({ state: fresh ? 'installing' : 'updating', error: undefined, message: repair && !fresh ? 'Checking every file…' : 'Getting the file list…', done: 0, total: 0 })
     try {
       await fs.promises.mkdir(dir, { recursive: true })
       const res = await syncPob(dir, {
@@ -130,7 +132,7 @@ export class Pob2Lite {
         ref: POB2_PIN,
         rawBase: POB2_RAW_BASE,
         bundledCfg: false,
-        full: fresh,
+        full: fresh || repair,
         beforeReplace: () => { this.beforeReplace() },
         onProgress: (p) => {
           this.publish({
@@ -143,7 +145,7 @@ export class Pob2Lite {
       this.logger.write(`info [PoB PoE2] ${res.version}: ${res.downloaded} files (${Math.round(res.bytes / 1048576)} MB), ${res.removed} removed`)
       this.checked = true
       await this.ensureHelper(dir)
-      this.publish({ state: 'ready', version: res.version, message: undefined, error: undefined })
+      this.publish({ state: 'ready', version: res.version, message: repair ? (res.downloaded ? `Files checked: ${res.downloaded} fixed.` : 'Files checked: all fine.') : undefined, error: undefined })
       return true
     } catch (err) {
       const msg = (err as Error).message

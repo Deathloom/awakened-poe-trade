@@ -10,7 +10,9 @@ import { gameKey } from '../game-storage'
 export type { WatchedItem }
 export { MAX_ITEMS }
 
-const KEY = 'deathloom.market-history.v1'
+// exported for 100 ideas #69 (the group watch file follows it)
+export const WATCHLIST_KEY = 'deathloom.market-history.v1'
+const KEY = WATCHLIST_KEY
 
 function load (): WatchedItem[] {
   try {
@@ -69,6 +71,18 @@ export function toggleWatch (item: Omit<WatchedItem, 'key' | 'addedAt' | 'points
   if (watchNotice.value.startsWith('You can watch')) watchNotice.value = ''
   save()
   return true
+}
+
+// 100 ideas #6: put a watched item in a group (undefined = no group)
+export function setWatchGroup (key: string, group: string | undefined) {
+  const g = group?.trim().slice(0, 40) || undefined
+  watchlist.value = watchlist.value.map(w => {
+    if (w.key !== key) return w
+    const rest = { ...w }
+    delete rest.group
+    return g ? { ...rest, group: g } : rest
+  })
+  save()
 }
 
 export function removeWatch (key: string) {

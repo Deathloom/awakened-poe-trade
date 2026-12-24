@@ -27,6 +27,33 @@
           Profit: {{ money(profit.perHour) }}/h</span>
       </div>
 
+      <!-- 22 Dec ideas #11 / #16: map level trend and what deaths cost -->
+      <div v-if="trend" class="text-gray-400" :title="'Average area level of finished maps; area level follows the map or waystone tier'">
+        <span :class="trend.change != null && trend.change <= -0.5 ? 'text-yellow-300' : ''">{{ trend.text }}</span>
+      </div>
+      <div v-if="deathRate" class="text-gray-400" :title="`From the loot you added: ${deathRate.maps.withDeath} maps with a death, ${deathRate.maps.without} without`">
+        Maps with a death: <span class="text-red-300">{{ money(deathRate.withDeath) }}/h</span> · without: <span class="text-yellow-300">{{ money(deathRate.without) }}/h</span>
+      </div>
+      <!-- 100 ideas #22: this session against your last few -->
+      <div v-if="compare" class="text-gray-400" :title="`Per hour of play, against the average of your last ${compare.n} session${compare.n === 1 ? '' : 's'}`">
+        Against your last {{ compare.n === 1 ? 'session' : `${compare.n} sessions` }}:
+        <span :class="compare.now.maps >= compare.avg.maps ? 'text-green-400' : 'text-yellow-300'">{{ compare.now.maps.toFixed(1) }}</span> {{ mapWordPlural }}/h <span class="text-gray-500">({{ compare.avg.maps.toFixed(1) }})</span> ·
+        <span :class="compare.now.profit >= compare.avg.profit ? 'text-green-400' : 'text-yellow-300'">{{ money(compare.now.profit) }}</span>/h <span class="text-gray-500">({{ money(compare.avg.profit) }})</span> ·
+        <span :class="compare.now.deaths <= compare.avg.deaths ? 'text-green-400' : 'text-yellow-300'">{{ compare.now.deaths.toFixed(1) }}</span> deaths/h <span class="text-gray-500">({{ compare.avg.deaths.toFixed(1) }})</span>
+      </div>
+      <!-- 100 ideas #28: maps in a row without dying -->
+      <div v-if="streak.best >= 2" class="text-gray-400" :title="`Finished ${mapWordPlural} in a row without a death; best this session ${streak.best}`">
+        Death-free streak: <span :class="streak.now >= streak.best && streak.now > 0 ? 'text-green-400' : 'text-gray-200'">{{ streak.now }}</span> {{ streak.now === 1 ? mapWordOne : mapWordPlural }}<span v-if="streak.best > streak.now" class="text-gray-500"> (best {{ streak.best }})</span>
+      </div>
+      <!-- 100 ideas #23: profit per map across the session -->
+      <div v-if="perMap" class="flex items-center gap-2 text-gray-400" :title="`Loot minus cost of each ${mapWordOne} you added loot to, oldest on the left; last ${money(perMap[perMap.length - 1])}`">
+        <span>Profit per {{ mapWordOne }}</span>
+        <svg class="h-4 w-28" viewBox="0 0 112 16" preserveAspectRatio="none" role="img" :aria-label="`Profit per ${mapWordOne} over ${perMap.length} ${mapWordPlural}`">
+          <polyline :points="sparkPoints(perMap, 112, 16)" fill="none" stroke="currentColor" stroke-width="1.5" class="text-yellow-300" />
+        </svg>
+        <span class="font-mono" :class="perMap[perMap.length - 1] < 0 ? 'text-red-300' : 'text-yellow-300'">{{ money(perMap[perMap.length - 1]) }}</span>
+      </div>
+
       <!-- Deathloom fork (idea 15): a goal for this session, with progress -->
       <div v-if="goalProg" class="flex items-center gap-2" :title="goal?.kind === 'divines' ? 'Profit is the loot you add minus map costs' : 'Finished maps this session'">
         <span class="lg-sub">Goal:</span>
@@ -47,6 +74,17 @@
         <button class="ui-btn ui-btn-primary" :disabled="!(goalTarget > 0)" @click="saveGoal">Save goal</button>
         <button v-if="goal" class="ui-btn" @click="clearGoal">Remove goal</button>
         <button class="ui-btn ui-btn-quiet" @click="goalEdit = false">Cancel</button>
+      </div>
+      <!-- 22 Dec ideas #15: optional break reminder (this PC, both games) -->
+      <div v-if="breakEdit" class="flex flex-wrap items-center gap-1">
+        <span class="lg-sub mr-1">Break reminder:</span>
+        <select v-model.number="breakHours" class="bg-gray-900 rounded px-1" aria-label="Remind me after">
+          <option :value="0">off</option>
+          <option v-for="h of [1, 2, 3, 4]" :key="h" :value="h">every {{ h }} h of play</option>
+        </select>
+        <button class="ui-btn ui-btn-primary" @click="saveBreak">Save</button>
+        <button class="ui-btn ui-btn-quiet" @click="breakEdit = false">Cancel</button>
+        <div class="w-full text-gray-500 text-xs">A Windows notification and a line in Recent alerts once you've played that long in one session (AFK time left out).</div>
       </div>
 
       <!-- Map profit: loot value per map, typed in (nothing is read from the game but the log) -->
@@ -80,6 +118,16 @@
         <span class="text-gray-500">(area level {{ current.level }})</span>
         <span class="ml-1 font-mono">{{ dur(currentMs ?? 0) }}</span>
         <span v-for="m of current.mechanics" :key="m" class="ml-1 px-1 rounded bg-gray-700 text-gray-200">{{ m }}</span>
+        <!-- 22 Dec ideas #12: your note for this map -->
+        <button v-if="current.name && noteEdit !== current.name" class="ml-1 text-gray-500 hover:text-gray-200" :title="notes[current.name] ? 'Change your note for this map' : 'Add a note for this map (shown next time you run it)'"
+          @click="editNote(current.name)"><i class="fas fa-sticky-note" /></button>
+        <div v-if="current.name && notes[current.name] && noteEdit !== current.name" class="text-yellow-200 text-sm">Your note: {{ notes[current.name].text }}</div>
+      </div>
+      <div v-if="noteEdit" class="flex flex-wrap items-center gap-1">
+        <span class="lg-sub mr-1">Note for {{ noteEdit }}:</span>
+        <input v-model="noteText" maxlength="120" class="flex-1 min-w-32 bg-gray-900 rounded px-1" aria-label="Map note" placeholder="Great layout, skip the boss…" @keydown.enter="saveNote">
+        <button class="ui-btn ui-btn-primary" @click="saveNote">Save</button>
+        <button class="ui-btn ui-btn-quiet" @click="noteEdit = ''">Cancel</button>
       </div>
 
       <div v-if="mechanics.length" class="flex flex-wrap gap-1 items-baseline">
@@ -90,7 +138,8 @@
       <div v-if="recent.length">
         <div class="lg-sub">Last maps</div>
         <div v-for="r of recent" :key="r.seed + r.code" class="flex gap-x-2 text-gray-400">
-          <span class="truncate flex-1 min-w-0">{{ r.name || r.code }} <span class="text-gray-600">{{ r.level }}</span></span>
+          <span class="truncate flex-1 min-w-0">{{ r.name || r.code }} <span class="text-gray-600">{{ r.level }}</span>
+            <button v-if="r.name" class="ml-1 hover:text-gray-200" :class="notes[r.name] ? 'text-yellow-300' : 'text-gray-600'" :title="notes[r.name] ? `Your note: ${notes[r.name].text}` : 'Add a note for this map'" @click="editNote(r.name)"><i class="fas fa-sticky-note" /></button></span>
           <span v-if="r.mechanics.length" class="truncate text-gray-500">{{ r.mechanics.join(', ') }}</span>
           <span v-if="r.deaths" class="text-red-300">{{ r.deaths }}✝</span>
           <span v-if="r.loot" class="text-yellow-300">{{ money(r.loot) }}</span>
@@ -98,6 +147,11 @@
         </div>
       </div>
 
+      <!-- 100 ideas #18: maps, hideout and town, loading screens, the rest -->
+      <div v-if="split" class="flex flex-wrap items-center gap-x-3 text-gray-400" title="This session's time: maps, hideout and town, loading screens (count × average) and everything else">
+        <span class="lg-sub">Time split</span>
+        <span v-for="p of splitParts" :key="p.label"><span class="inline-block w-2 h-2 rounded-sm mr-1" :class="p.dot" />{{ p.label }} <span class="font-mono text-gray-300">{{ dur(p.ms) }}</span> <span class="text-gray-500">{{ p.pct }}%</span></span>
+      </div>
       <div v-if="zones.length">
         <div class="lg-sub" title="Time in each area this session (town and hideout too; breaks over 20 min not counted)">Where the time went</div>
         <div class="flex flex-wrap gap-x-3 text-gray-400">
@@ -153,10 +207,13 @@ import { gameKey } from '../game-storage'
 import { computed, onUnmounted, ref, watch as vueWatch } from 'vue'
 import {
   currentMapMs, topZones, sessionAfkMs, emptySession, loadPlaySession, PLAY_SESSION_KEY, savePlaySession, sessionHints, type PlaySession,
-  addMapLoot, addDrop, mapProfit, loadMapCost, saveMapCost, isMapCostKey, loadLastSession, keepLastSession, LAST_SESSION_KEY, summarize
+  addMapLoot, addDrop, mapProfit, loadMapCost, saveMapCost, isMapCostKey, loadLastSession, keepLastSession, LAST_SESSION_KEY, summarize, loadRecentSessions, RECENT_SESSIONS_KEY
 } from './play-session'
 import { keepStorage, offerUndo } from '../undo/undo'
 import { sessionShareText } from './session-share'
+import { loadReminder, saveReminder } from './session-reminder'
+import { levelTrend, deathCost, deathFreeStreak, profitPerMap, sparkPoints, timeSplit, compareSessions } from './session-stats'
+import { MAP_NOTES_KEY, loadNotes, saveNotes, setNote } from './map-notes'
 import { SESSION_GOAL_KEY, parseGoal, goalProgress, type GoalKind, type SessionGoal } from './session-goal'
 import { Host } from '@/web/background/IPC'
 import { usePoeninja } from '@/web/background/Prices'
@@ -228,9 +285,11 @@ const onStorage = (e: StorageEvent) => {
   if (e.key === gameKey(CHAR_LEVELS_KEY)) me.value = currentChar(loadCharLevels())?.name ?? ''
   if (isMapCostKey(e.key)) cost.value = loadMapCost()
   if (e.key === gameKey(LAST_SESSION_KEY)) last.value = loadLastSession()
+  if (e.key === gameKey(RECENT_SESSIONS_KEY)) recentSessions.value = loadRecentSessions()
   if (e.key === WATCH_KEY) watch.value = loadWatch()
   if (e.key === gameKey(FARM_RUNS_KEY)) archived.value = loadFarmRuns()
   if (e.key === FARM_STRATEGY_KEY) strategy.value = loadStrategy()
+  if (e.key === gameKey(MAP_NOTES_KEY)) notes.value = loadNotes()
 }
 window.addEventListener('storage', onStorage)
 onUnmounted(() => {
@@ -243,10 +302,26 @@ const menuItems = computed<UiMenuItem[]>(() => [
   { label: 'Copy for Discord', icon: 'fas fa-copy', hint: 'Maps, profit, deaths, levels and drops as text to paste', action: copyNow },
   { divider: true },
   { label: goal.value ? 'Change the session goal' : 'Set a session goal', icon: 'fas fa-flag-checkered', hint: 'Like 10 maps or 5 divines profit', action: openGoal },
+  { label: breakHoursSaved.value ? `Break reminder: every ${breakHoursSaved.value} h` : 'Break reminder…', icon: 'fas fa-hourglass-half', hint: 'Off unless you set it', action: openBreak },
   { label: 'Reset the stopwatch', icon: 'fas fa-undo', disabled: !watchMs.value, action: resetWatch },
   { divider: true },
   { label: 'Start a new session', icon: 'fas fa-redo', hint: 'A new one also starts after 2 hours without playing', action: reset }
 ])
+
+// 22 Dec ideas #15: break reminder (the overlay checks it; this only sets the hours)
+const breakHoursSaved = ref(loadReminder().hours)
+const breakEdit = ref(false)
+const breakHours = ref(0)
+function openBreak () {
+  breakHours.value = loadReminder().hours
+  breakEdit.value = true
+}
+function saveBreak () {
+  const st = loadReminder()
+  saveReminder({ ...st, hours: breakHours.value })
+  breakHoursSaved.value = breakHours.value
+  breakEdit.value = false
+}
 
 // idea 15: session goal (kept per game until you remove it)
 const goal = ref<SessionGoal | null>(parseGoal(localStorage.getItem(gameKey(SESSION_GOAL_KEY))))
@@ -310,6 +385,27 @@ const maps = computed(() => s.value.maps.filter(m => m.ms > 0 || m === s.value.m
 const currentMs = computed(() => currentMapMs(s.value, now.value))
 const current = computed(() => currentMs.value != null ? s.value.maps[s.value.maps.length - 1] : null)
 const done = computed(() => maps.value.filter(m => m !== current.value && m.ms > 0))
+// 22 Dec ideas #12: notes per map (per game)
+const notes = ref(loadNotes())
+const noteEdit = ref('')
+const noteText = ref('')
+function editNote (name: string) {
+  noteEdit.value = name
+  noteText.value = notes.value[name]?.text ?? ''
+}
+function saveNote () {
+  notes.value = setNote(loadNotes(), noteEdit.value, noteText.value, Date.now())
+  saveNotes(notes.value)
+  noteEdit.value = ''
+}
+// 22 Dec ideas #11 / #16
+const trend = computed(() => levelTrend(done.value))
+const deathRate = computed(() => deathCost(done.value, cost.value))
+// 100 ideas #23, #28
+const streak = computed(() => deathFreeStreak(done.value))
+const perMap = computed(() => profitPerMap(done.value, cost.value))
+const mapWordOne = computed(() => AppConfig().game === 'poe2' ? 'waystone' : 'map')
+const mapWordPlural = computed(() => `${mapWordOne.value}s`)
 const avgMap = computed(() => done.value.length ? done.value.reduce((a, m) => a + m.ms, 0) / done.value.length : 0)
 const perHour = computed(() => {
   const total = done.value.reduce((a, m) => a + m.ms, 0)
@@ -320,6 +416,19 @@ const mechanics = computed(() => Object.entries(s.value.mechanics).sort((a, b) =
 const avgLoad = computed(() => s.value.loads.length ? s.value.loads.reduce((a, b) => a + b, 0) / s.value.loads.length : 0)
 const hints = computed(() => sessionHints(s.value, now.value))
 const zones = computed(() => topZones(s.value, 8, now.value))
+// 100 ideas #18
+const split = computed(() => timeSplit(Object.fromEntries(topZones(s.value, 1000, now.value).map(z => [z.name, z.ms])), maps.value.reduce((a, m) => a + m.ms, 0), s.value.loads, s.value.loadCount))
+const splitParts = computed(() => {
+  const t = split.value
+  if (!t) return []
+  const total = t.maps + t.town + t.loading + t.other
+  return [
+    { label: AppConfig().game === 'poe2' ? 'Waystones' : 'Maps', ms: t.maps, dot: 'bg-yellow-400' },
+    { label: 'Hideout and town', ms: t.town, dot: 'bg-blue-400' },
+    { label: 'Loading', ms: t.loading, dot: 'bg-gray-500' },
+    { label: 'Other', ms: t.other, dot: 'bg-green-500' }
+  ].filter(p => p.ms > 0).map(p => ({ ...p, pct: Math.round(100 * p.ms / total) }))
+})
 
 // Map profit
 const LOOT_STEPS = [5, 20, 50]
@@ -383,6 +492,10 @@ function money (chaos: number) {
 
 // Last session (summary)
 const last = ref(loadLastSession())
+// 100 ideas #22: this session against your last few
+const recentSessions = ref(loadRecentSessions())
+vueWatch(last, () => { recentSessions.value = loadRecentSessions() })
+const compare = computed(() => compareSessions(summarize(s.value, cost.value), recentSessions.value))
 const lastOpen = ref(false)
 function day (at: number) {
   return new Date(at).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })

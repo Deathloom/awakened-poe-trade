@@ -293,17 +293,6 @@
   "image_strip": {
     "name": "圖像條"
   },
-  "item_search": {
-    "name": "物品搜尋",
-    "input": "按名稱搜尋…",
-    "reset": "重置物品",
-    "heist_target": "劫盜目標：",
-    "target_gem": "技能寶石",
-    "target_replica": "贗品",
-    "too_many_": "找到的物品過多，請更精確地輸入名稱。",
-    "not_found": "未找到物品。",
-    "ocr_gems_key": "執行技能寶石的 OCR"
-  },
   "map_check": {
     "name": "地圖檢查",
     "has_outdated": "某些屬性的措辭已更改。檢查並在設置中更新危險地圖詞綴。（此消息將在移除所有過期屬性後隱藏）",

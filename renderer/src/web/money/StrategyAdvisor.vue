@@ -40,8 +40,8 @@
           <div v-if="openMech === m.def.id" class="mt-1 pl-3 space-y-1 text-gray-300">
             <div><span class="text-gray-500">How to get it:</span> {{ m.def.howTo }}</div>
             <div class="flex flex-wrap items-center gap-1">
-              <button v-if="m.def.contentId && hasContent(m.def.contentId)" class="adv-btn" title="Every reward of this content, priced, with how to farm it (Profit → Content value)" @click="openContent(m.def.contentId)"><i class="fas fa-list mr-1" />Content value</button>
-              <button v-for="r of strategiesOf(m.def)" :key="r.id" class="adv-btn" :title="`Strategy: ${r.name} (${money(r.perHour)}/h)`" @click="showStrategy(r.id)"><i class="fas fa-compass mr-1" />{{ r.name }}</button>
+              <button v-if="m.def.contentId && hasContent(m.def.contentId)" class="adv-btn" title="Every reward of this content, priced, with how to farm it (League → Rewards)" @click="openContent(m.def.contentId)"><i class="fas fa-list mr-1" />Content value</button>
+              <button v-for="r of strategiesOf(m.def)" :key="r.id" class="adv-btn" :title="`Strategy: ${r.name} (${r.noFigure ? 'no figure yet' : `${money(r.perHour)}/h`})`" @click="showStrategy(r.id)"><i class="fas fa-compass mr-1" />{{ r.name }}</button>
             </div>
             <table v-if="m.drops.length" class="w-full">
               <tr class="text-gray-500"><th class="text-left font-normal">Key drops</th><th class="text-left font-normal pl-2">Type</th><th class="text-left font-normal pl-2">How to get it</th><th class="text-right font-normal">Value</th></tr>
@@ -58,7 +58,7 @@
                 <td class="whitespace-nowrap"><a v-if="d.url" href="#" class="hover:underline" :title="`${d.name} on poe.ninja`" @click.prevent="openUrl(d.url)">{{ d.name }}</a><span v-else>{{ d.name }}</span></td>
                 <td class="pl-2 whitespace-nowrap"><item-icon :name="d.name" :ns="d.card ? 'DIVINATION_CARD' : undefined" size="w-5 h-5 mr-1" /><span class="ui-chip" :style="{ '--chip': ITEM_KINDS[d.kind].rgb }">{{ ITEM_KINDS[d.kind].label }}</span></td>
                 <td class="pl-2 text-gray-400" :title="d.wiki ? `Our note: ${d.how}` : ''">{{ d.wiki ?? d.how }}</td>
-                <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : 'One card; Profit → Div card flips shows the full set vs its reward'">{{ d.value == null ? '–' : money(d.value) }}</td>
+                <td class="text-right font-mono whitespace-nowrap" :class="d.value == null ? 'text-gray-500' : 'text-yellow-300'" :title="d.value == null ? 'No poe.ninja price' : 'One card; Market → Flips shows the full set vs its reward'">{{ d.value == null ? '–' : money(d.value) }}</td>
               </tr>
             </table>
             <div v-else-if="game === 'poe1'" class="text-gray-500">No divination card drops only from {{ m.def.name }}; it drops the general cards any map drops.</div>
@@ -78,7 +78,7 @@
           <option value="strong">Strong (bosses, 100 % deli)</option>
         </select>
       </label>
-      <span class="text-gray-400" title="From Profit → Currency counter. Cheapest to start prefers what you can afford.">Budget: <span class="text-gray-300">{{ budget > 0 ? money(budget) : 'not set' }}</span></span>
+      <span class="text-gray-400" title="From Market → Currency counter. Cheapest to start prefers what you can afford.">Budget: <span class="text-gray-300">{{ budget > 0 ? money(budget) : 'not set' }}</span></span>
       <span class="ml-auto text-gray-500" :title="`Strategy table: ${table.league}, updated ${table.updated}`">{{ table.league }}</span>
     </div>
     <div v-if="table.unsure" class="px-2 pb-1 text-yellow-500 shrink-0"><i class="fas fa-exclamation-triangle mr-1" />{{ table.unsure }}</div>
@@ -90,13 +90,14 @@
             <i class="fas text-gray-500 mr-1" :class="open === r.id ? 'fa-caret-down' : 'fa-caret-right'" /><item-icon v-if="keyItem(r)" :name="keyItem(r)" size="w-5 h-5 mr-1" :title="`Key drop: ${keyItem(r)}`" />{{ r.name }}</button>
           <span v-if="r.mechanic" class="text-gray-500">{{ r.mechanic }}</span>
           <span v-for="l of r.labels" :key="l" class="rounded px-1 bg-gray-900 text-green-300">{{ LABEL_TEXT[l] }}</span>
-          <span class="ml-auto font-mono" :class="r.perHour < 0 ? 'text-red-400' : 'text-yellow-300'" title="Profit per hour: loot minus setup, × maps per hour">{{ money(r.perHour) }}/h</span>
+          <span v-if="r.noFigure" class="ml-auto text-gray-400" :title="basisTitle(r)">no figure yet</span>
+          <span v-else class="ml-auto font-mono" :class="r.perHour < 0 ? 'text-red-400' : 'text-yellow-300'" title="Profit per hour: loot minus setup, × maps per hour">{{ money(r.perHour) }}/h</span>
         </div>
         <div class="flex flex-wrap items-baseline gap-x-3 text-gray-400">
           <span :title="r.effort == null ? 'Your own strategy: effort unknown' : 'Effort: prep, build needs, attention, selling'">{{ r.effort == null ? 'effort –' : '★'.repeat(r.effort) + '☆'.repeat(5 - r.effort) }}</span>
-          <span title="Profit per map">{{ money(r.perMap) }}/map</span>
+          <span v-if="!r.noFigure" title="Profit per map">{{ money(r.perMap) }}/map</span>
           <span title="Setup per map (Threads, tablets, orbs…) at today's prices">cost {{ money(r.cost) }}/map</span>
-          <span :title="`Maps per hour (${r.basis === 'yours' ? 'your average' : 'guide estimate'})`">{{ r.mapsPerHour.toFixed(0) }} maps/h</span>
+          <span v-if="!r.noFigure" :title="`Maps per hour (${r.basis === 'yours' ? 'your average' : 'guide estimate'})`">{{ r.mapsPerHour.toFixed(0) }} maps/h</span>
           <span :class="r.affordable === false ? 'text-red-400' : ''" :title="`One-off buys + ${START_MAPS} maps of setup`">start {{ money(r.start) }}</span>
           <span :class="r.basis === 'yours' ? 'text-green-300' : 'text-gray-500'" :title="basisTitle(r)">{{ basisText(r) }}</span>
           <span v-if="r.perHour < 0 && r.basis !== 'yours'" class="text-red-400" title="At today's poe.ninja prices the Threads and orbs cost more than the drops this list counts. Only the listed drops are priced (not general map loot), so it may still pay if you get more per map: your own runs will tell after the first maps.">loses at today's prices</span>

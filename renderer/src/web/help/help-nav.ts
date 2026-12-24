@@ -3,7 +3,7 @@
 // follows viewRequest, Help scrolls to helpFocus.
 import { ref } from 'vue'
 
-// a TAB_HELP / TOOL_HELP key ('mapping', 'mapping/split', 'tool:death-recap')
+// a TAB_HELP / TOOL_HELP key ('mapping', 'mapping/farm', 'tool:death-recap')
 export const helpFocus = ref<string | null>(null)
 // 'view' or 'view/sub' to open in the window
 export const viewRequest = ref<string | null>(null)
@@ -12,7 +12,7 @@ export const settingsPageRequest = ref<string | null>(null)
 
 export function openHelpFor (key: string) {
   helpFocus.value = key
-  viewRequest.value = 'reference/help'
+  viewRequest.value = 'learn/help'
 }
 
 export function openView (key: string) {

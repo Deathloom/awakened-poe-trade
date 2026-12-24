@@ -35,6 +35,8 @@ export interface PriceAlertRule extends PriceAlertInput {
   firedAt?: number
   // last price seen, in the alert's unit
   last?: number
+  // 100 ideas #4: no alert before this time (it stays armed, so it can fire right after)
+  snoozedUntil?: number
 }
 
 export interface PriceAlertFired {
@@ -116,6 +118,18 @@ export function isDuplicateAlert (rules: PriceAlertInput[], input: PriceAlertInp
     (r.variant ?? '') === (input.variant ?? '') && r.dir === input.dir && r.unit === input.unit && r.value === input.value)
 }
 
+// 100 ideas #4: snooze lengths offered (minutes); 0 = wake it up again
+export const SNOOZE_MINUTES = [60, 24 * 60] as const
+export function snoozeRule (rule: PriceAlertRule, minutes: unknown, now: number): PriceAlertRule {
+  const m = typeof minutes === 'number' && (SNOOZE_MINUTES as readonly number[]).includes(minutes) ? minutes : 0
+  const rest = { ...rule }
+  delete rest.snoozedUntil
+  return m ? { ...rest, snoozedUntil: now + m * 60_000 } : rest
+}
+export function isSnoozed (rule: Pick<PriceAlertRule, 'snoozedUntil'>, now: number): boolean {
+  return rule.snoozedUntil != null && now < rule.snoozedUntil
+}
+
 // how long main waits for a phone to say it got the alert before the PC notifies anyway
 export const PHONE_ACK_WAIT_MS = 8 * 1000
 
@@ -195,7 +209,7 @@ export function stepRule (rule: PriceAlertRule, price: number | null, now: numbe
     return { rule: { ...rule, armed: !past, last: price }, fire: false }
   }
   if (rule.armed && past) {
-    if (rule.firedAt != null && now - rule.firedAt < PRICE_ALERT_COOLDOWN_MS) {
+    if ((rule.firedAt != null && now - rule.firedAt < PRICE_ALERT_COOLDOWN_MS) || (rule.snoozedUntil != null && now < rule.snoozedUntil)) {
       return { rule: rule.last === price ? rule : { ...rule, last: price }, fire: false }
     }
     return { rule: { ...rule, armed: false, firedAt: now, last: price }, fire: true }
@@ -326,7 +340,8 @@ export function readAlertState (raw: unknown): PriceAlertState {
         createdAt: typeof x.createdAt === 'number' ? x.createdAt : 0,
         armed: typeof x.armed === 'boolean' ? x.armed : undefined,
         firedAt: typeof x.firedAt === 'number' ? x.firedAt : undefined,
-        last: typeof x.last === 'number' ? x.last : undefined
+        last: typeof x.last === 'number' ? x.last : undefined,
+        snoozedUntil: typeof x.snoozedUntil === 'number' && x.snoozedUntil > 0 ? x.snoozedUntil : undefined
       })
     }
   }

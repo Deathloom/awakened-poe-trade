@@ -3,6 +3,8 @@
 //   estimate = (drops × poe.ninja price + divPerMap × divine − cost per map) × maps/hour
 //   cost per map = perMap items + costDivPerMap × divine (PoE2 tablets, 4 Dec 2026)
 //   yours    = the player's own Farming runs of that strategy, once it has 10+ maps
+//   noFigure = no guide has a figure yet (20 Dec 2026): shown with no profit, sorted last,
+//              never labelled, until the player's own runs give one
 // Three labels instead of one score: Highest profit, Easiest good option (within
 // 70 % of the best, lowest effort), Cheapest to start (startup + 10 maps of setup).
 import type { StrategyDef, StrategyItem } from './strategy-table'
@@ -41,6 +43,8 @@ export interface AdvisorRow {
   maps: number
   affordable: boolean | null
   labels: AdvisorLabel[]
+  // no profit figure yet (perMap/perHour/loot are 0 and mean nothing)
+  noFigure: boolean
   def: StrategyDef | null
 }
 
@@ -82,8 +86,10 @@ export function adviseStrategies (input: AdvisorInput): AdvisorRow[] {
     const setup = itemsCost(def.perMap, price)
     const drops = itemsCost(def.drops, price)
     const startup = itemsCost(def.startup, price)
+    // a row with no figure yet counts no loot, so it needs no divine price for one
+    const noFigureDef = def.noFigure === true
     // a lump in divines needs the divine price; without it the row has no value yet
-    const lump = def.divPerMap ? (divine && divine > 0 ? def.divPerMap * divine : null) : 0
+    const lump = def.divPerMap && !noFigureDef ? (divine && divine > 0 ? def.divPerMap * divine : null) : 0
     // unpriced setup (PoE2 tablets) given in divines per map
     const extra = def.costDivPerMap ? (divine && divine > 0 ? def.costDivPerMap * divine : null) : 0
     if (extra) setup.chaos += extra
@@ -92,10 +98,11 @@ export function adviseStrategies (input: AdvisorInput): AdvisorRow[] {
     const mine = ownBy.get(norm(def.name))
     if (mine) used.add(norm(def.name))
     const yours = mine != null && mine.maps >= OWN_RUNS_MIN
-    if (!priced && !yours) continue
-    const loot = drops.chaos + (lump ?? 0)
+    const noFigure = !yours && def.noFigure === true
+    if (!priced && !yours && !noFigure) continue
+    const loot = noFigure ? 0 : drops.chaos + (lump ?? 0)
     const cost = yours ? mine.costPerMap : setup.chaos
-    const perMap = yours ? mine.perMap : loot - setup.chaos
+    const perMap = yours ? mine.perMap : noFigure ? 0 : loot - setup.chaos
     const mph = yours && mine.minutesPerMap > 0 ? 60 / mine.minutesPerMap : def.mapsPerHour
     const start = startup.chaos + START_MAPS * cost
     rows.push({
@@ -115,6 +122,7 @@ export function adviseStrategies (input: AdvisorInput): AdvisorRow[] {
       maps: mine?.maps ?? 0,
       affordable: budget && budget > 0 ? start <= budget : null,
       labels: [],
+      noFigure,
       def
     })
   }
@@ -141,10 +149,11 @@ export function adviseStrategies (input: AdvisorInput): AdvisorRow[] {
       maps: s.maps,
       affordable: budget && budget > 0 ? start <= budget : null,
       labels: [],
+      noFigure: false,
       def: null
     })
   }
-  rows.sort((a, b) => b.perHour - a.perHour)
+  rows.sort((a, b) => Number(a.noFigure) - Number(b.noFigure) || b.perHour - a.perHour)
   labelRows(rows)
   return rows
 }
@@ -153,7 +162,7 @@ export function adviseStrategies (input: AdvisorInput): AdvisorRow[] {
 const effortOf = (r: AdvisorRow) => r.effort ?? 3
 
 function labelRows (rows: AdvisorRow[]) {
-  const good = rows.filter(r => r.perHour > 0)
+  const good = rows.filter(r => r.perHour > 0 && !r.noFigure)
   if (!good.length) return
   const best = good[0]
   best.labels.push('best')
@@ -176,7 +185,7 @@ export function topThree (rows: AdvisorRow[]): AdvisorRow[] {
   }
   for (const r of rows) {
     if (out.length >= 3) break
-    if (!out.includes(r) && r.perHour > 0) out.push(r)
+    if (!out.includes(r) && r.perHour > 0 && !r.noFigure) out.push(r)
   }
   return out.slice(0, 3)
 }

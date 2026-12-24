@@ -42,6 +42,8 @@
       <span class="text-gray-300">Still to buy:</span>
       <span class="text-yellow-300 text-sm" :title="rareSum.n ? `Includes ~${money(rareSum.chaos)} for ${rareSum.n} priced rare${rareSum.n === 1 ? '' : 's'}` : ''">{{ rareSum.n ? '~' : '' }}{{ money(shop.total + rareSum.chaos) }}</span>
       <span class="text-gray-500">{{ toBuy }} item{{ toBuy === 1 ? '' : 's' }}<template v-if="shop.missing"> · {{ shop.missing }} without a price</template><template v-if="shop.rares - rareSum.n > 0"> · {{ shop.rares - rareSum.n }} rare{{ shop.rares - rareSum.n === 1 ? '' : 's' }} not counted (Price)</template></span>
+      <!-- 22 Dec ideas #20: what the whole build costs to buy now -->
+      <span v-if="shop.whole > shop.total" class="text-gray-500" title="Every unique and gem of the build, ticked ones too, at today's poe.ninja prices (rares not counted): what a friend would pay to copy it">· whole build ~{{ money(shop.whole) }}</span>
       <label class="ml-auto flex items-center gap-1 text-gray-400" title="Show items you already have (ticked)">
         <input v-model="showOwned" type="checkbox">show ticked</label>
     </div>
@@ -103,7 +105,7 @@ import BudgetPlan from './BudgetPlan.vue'
 import { IS_OTHER_DEVICE } from './price-alerts-store'
 import { wantsFromShop, wantsCount, keepKnown, wantsSignature } from '@ipc/loot-filter'
 import { lfSettings, setLfSettings, setLfLastWants, updateAddon, lfEdits } from './loot-filter-store'
-import { setShoppingNames } from '../trade-board/board'
+import { setShoppingNames } from './shopping-names'
 import { ITEM_BY_REF } from '@/assets/data'
 
 const { all, money, open, ninja, divine, itemPrice } = useMarket()
@@ -339,7 +341,7 @@ watch([() => wantsSignature(lootWants.value), lfReady, () => lfSettings.value.au
   if (!ready || IS_OTHER_DEVICE) return
   lfTimer = setTimeout(() => {
     setLfLastWants(buildName.value, lootWants.value)
-    // Deathloom fork (Q23): uniques and gems still to buy, for friends' board matching
+    // uniques and gems still to buy, for the "You need this" flag in price check
     setShoppingNames(shop.value.rows.filter(r => !r.owned && r.kind !== 'rare').map(r => r.label))
     const s = lfSettings.value
     const key = `${s.source}|${sig}`

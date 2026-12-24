@@ -3,7 +3,7 @@ import type { PriceAlertInput, PriceAlertState, PriceAlertFired } from './price-
 import type { LootFilterWants } from './loot-filter'
 import type { LfEdit } from './loot-filter-edit'
 import type { NsTable } from './neversink-tiers'
-import type { HealthKind, HealthKindSummary, HealthHint, HealthSample } from './health-watch'
+import type { HealthKind, HealthKindSummary, HealthHint, HealthSample, MemReport } from './health-watch'
 
 export interface HostConfig {
   shortcuts: ShortcutAction[]
@@ -24,8 +24,8 @@ export interface HostConfig {
 }
 
 // Deathloom fork: panels pinned over the game while it has focus
-export type HudPanel = 'guide' | 'trades' | 'gear' | 'tree' | 'atlas' | 'session' | 'market' | 'overview' | 'cheats' | 'money' | 'board' | 'search' | 'progress'
-export type PanelKey = 'gear' | 'guide' | 'trades' | 'market' | 'search' | 'session' | 'tree' | 'atlas' | 'overview' | 'board' | 'cheats' | 'money' | 'progress'
+export type HudPanel = 'guide' | 'trades' | 'gear' | 'tree' | 'atlas' | 'session' | 'market' | 'overview' | 'cheats' | 'money' | 'search' | 'progress'
+export type PanelKey = 'gear' | 'guide' | 'trades' | 'market' | 'search' | 'session' | 'tree' | 'atlas' | 'overview' | 'cheats' | 'money' | 'progress'
 
 export interface PanelPlacement {
   overlay?: boolean
@@ -45,7 +45,6 @@ export interface PobHudConfig {
   cheats?: boolean
   money?: boolean
   // 27 Nov 2026 (layout follow-up)
-  board?: boolean
   search?: boolean
   progress?: boolean
   // Per panel: mouse clicks go through to the game while playing (the panel is read-only then)
@@ -111,8 +110,6 @@ export interface PobConfig {
   tradesKey: string | null
   // Hotkey that opens the Path of Building window
   openPobKey?: string | null
-  // Hotkey that copies the hovered item and opens the friends' trade board post form (none by default)
-  boardPostKey?: string | null
   // W8: hotkey that copies the hovered item and shows which loot filter rule catches it
   lootFilterKey?: string | null
   // backlog #30: hotkey that adds the hovered item to the value bag (none by default)
@@ -123,6 +120,8 @@ export interface PobConfig {
   conquerorsCardKey?: string | null
   // backlog item 5: ticks the next building in the castle plan off, from the card (none by default)
   conquerorsBuiltKey?: string | null
+  // 22 Dec ideas #38: hides every card over the game until pressed again (none by default)
+  hideCardsKey?: string | null
   // Old "Essence scan only" / "Map scan only" keys: only read once, to move them to scanKey (audit 3 Dec 2026)
   essenceScanKey?: string | null
   mapScanKey?: string | null
@@ -144,9 +143,8 @@ export interface PobConfig {
   // backlog #6 (11 Dec 2026): key held over the game for a card of every hotkey
   // (a uiohook key name such as F1, no modifiers; undefined / null = off)
   hotkeySheetKey?: string | null
-  // Hotkeys that open market search / the friends' trade board in the overlay (none by default)
+  // Hotkey that opens market search in the overlay (none by default)
   marketSearchKey?: string | null
-  boardKey?: string | null
   // Hotkeys of the panels added in 1.0.63 (tree map, atlas, session, market, overview); none by default
   panelKeys?: Partial<Record<HudPanel, string | null>>
   // set once the Ctrl+P default was applied to an older config
@@ -509,7 +507,7 @@ export interface ShortcutAction {
     // Deathloom fork: scan = one Scan key: mod lines of the hovered map / waystone,
     // else the essence monster's essences (hotkey consolidation; the separate
     // map-scan / essence-scan keys were folded in, audit 3 Dec 2026)
-    target: 'heist-gems' | 'scan'
+    target: 'scan'
   } | {
     type: 'trigger-event'
     target: string
@@ -622,14 +620,10 @@ export type IpcEvent =
   IpcPobSyncState |
   IpcPrivateSharingRequest |
   IpcPrivateSharingState |
-  IpcBoardRequest |
-  IpcBoardState |
   IpcAtlasFilesRequest |
   IpcAtlasFilesState |
   IpcGggTreeRequest |
   IpcGggTreeResult |
-  IpcGroupFilesRequest |
-  IpcGroupFilesState |
   IpcBuildNotesRequest |
   IpcBuildNotesResult |
   IpcPobImportRequest |
@@ -648,7 +642,6 @@ export type IpcEvent =
   IpcHudHover |
   IpcHudPos |
   IpcHudState |
-  IpcOpenTradeTab |
   IpcPobManageBuild |
   IpcPobEdit |
   IpcPobEditResult |
@@ -786,8 +779,13 @@ type IpcToolsRequest =
     requestId: number
     op: 'health' | 'remote-info' | 'remote-set' | 'remote-newkey' | 'restart' | 'backup-save' | 'backup-open' | 'diagnostics-save' | 'log-info' | 'log-open' |
       // backlog #44: copies made before each update
-      'snapshot-save' | 'snapshot-list' | 'snapshot-open'
+      'snapshot-save' | 'snapshot-list' | 'snapshot-open' |
+      // 22 Dec ideas #9: ledger / farming log as a CSV file (text = the file, name = suggested file name)
+      'csv-save' |
+      // 100 ideas #86 / #91 / #99: data files the app refreshes, errors per feature, refresh them now
+      'data-status' | 'data-refresh'
     enabled?: boolean
+    name?: string
     // backup-save / snapshot-save: the backup file's text; snapshot-open: the copy's name
     text?: string
     // snapshot-save: the version being installed
@@ -805,7 +803,14 @@ type IpcToolsResult =
     logPath?: string
     // snapshot-list (newest first)
     snapshots?: Array<{ name: string, version: string, at: number }>
+    // data-status / data-refresh
+    data?: DataStatusRow[]
+    counts?: Array<{ feature: string, errors: number, warnings: number }>
+    // data-refresh: false when it ran less than 5 minutes ago
+    refreshed?: boolean
   }>
+
+export interface DataStatusRow { name: string, source: string, checkedAt?: number, okAt?: number, version?: string, error?: string, canRefresh: boolean }
 
 // Deathloom fork (Q10): loot filter add-on (Market → Shopping ⋯). Main lists the .filter
 // files in the game's My Games folder and writes "<name> + Orbhoarder.filter" next to
@@ -1035,25 +1040,19 @@ type IpcUserAction =
     action: 'chat-command'
     text: string
   } | {
-    // Deathloom fork: open a page of GGG's trade site in the Orbhoarder
-    // window's Trade site tab (opens the window if needed, without focus)
-    action: 'open-trade-tab'
-    url: string
-  } | {
     // Deathloom fork: open the Orbhoarder window on a tab (e.g. Help)
     action: 'open-window-view'
     view: string
+    // 100 ideas #76: open it in window 2 (when window 2 is on)
+    window?: 2
   }>
 
-// Deathloom fork: main → Orbhoarder window: show this trade site page
+// Deathloom fork: main → Orbhoarder window: show this tab
 type IpcDesktopView =
   Event<'MAIN->CLIENT::desktop-view', {
     view: string
-  }>
-
-type IpcOpenTradeTab =
-  Event<'MAIN->CLIENT::open-trade-tab', {
-    url: string
+    // 100 ideas #76: for window 2 only (window 1 leaves it)
+    window?: 2
   }>
 
 // Deathloom fork: Path of Building build impact
@@ -1169,7 +1168,7 @@ type IpcPobSetupProbeResult =
   }>
 
 // Deathloom fork: Orbhoarder's own Path of Building (downloaded on first run
-// into %LOCALAPPDATA%\Loot Goblin\PathOfBuilding, then kept up to date)
+// into %LOCALAPPDATA%\Orbhoarder\PathOfBuilding, then kept up to date)
 export interface PobInstallState {
   // missing: not downloaded; installing: first download (or finishing a moved copy);
   // checking / updating: looking for / getting a newer version; error: first download failed
@@ -1216,8 +1215,9 @@ type IpcPob2Request =
     // exportFile: main asks for a PoB-PoE2 build and saves it as Build Planner files in
     // PoE2's BuildPlanner folder (Documents\My Games\Path of Exile 2\BuildPlanner);
     // exportBuild: the same for a build from the build list (text = its path relative to the
-    // player folder; main checks it is inside that folder), no dialog
-    op: 'status' | 'open' | 'import' | 'importFile' | 'exportFile' | 'exportBuild'
+    // player folder; main checks it is inside that folder), no dialog;
+    // repair (22 Dec 2026): check every file and fix damaged or missing ones, like PoE1's Check files
+    op: 'status' | 'open' | 'import' | 'importFile' | 'exportFile' | 'exportBuild' | 'repair'
     text?: string
   }>
 
@@ -1348,23 +1348,6 @@ type IpcPrivateSharingRequest =
 type IpcPrivateSharingState =
   Event<'MAIN->CLIENT::pob-private-state', PrivateSharingState>
 
-// Deathloom fork: friends' trade board. Listings are GitHub issues in the
-// group's builds repo (PoB's SyncServer.lua, the player's own GitHub sign-in).
-export interface BoardRawComment {
-  author?: string
-  body: string
-  created?: string
-}
-export interface BoardRawListing {
-  number: number
-  title: string
-  body: string
-  author?: string
-  created?: string
-  updated?: string
-  commentCount: number
-  comments: BoardRawComment[]
-}
 // Deathloom fork: atlas builds as files in the player folders (synced with builds)
 export interface AtlasFileBuild {
   player: string
@@ -1384,30 +1367,6 @@ export interface AtlasFilesState {
   // name the save / rename ended up with
   saved?: string
 }
-// Deathloom fork (N12, N14): group files (league race card, shopping list, league goals) in the
-// player folders, synced by build sharing (main/src/pob/GroupFiles.ts)
-export interface GroupFile {
-  player: string
-  kind: 'race' | 'shopping' | 'goals' | 'status' | 'week'
-  data: Record<string, unknown>
-  at: number
-  own: boolean
-}
-export interface GroupFilesState {
-  // builds folder and player folder set
-  available: boolean
-  own: string
-  files: GroupFile[]
-  error?: string
-}
-type IpcGroupFilesRequest =
-  Event<'CLIENT->MAIN::group-files', {
-    op: 'list' | 'write' | 'remove'
-    kind?: 'race' | 'shopping' | 'goals' | 'status' | 'week'
-    data?: Record<string, unknown>
-  }>
-type IpcGroupFilesState =
-  Event<'MAIN->CLIENT::group-files', GroupFilesState>
 type IpcAtlasFilesRequest =
   Event<'CLIENT->MAIN::atlas-files', {
     op: 'list' | 'save' | 'rename' | 'delete'
@@ -1467,6 +1426,11 @@ export interface BuildMapProfile {
   treeNodes?: number[]
   // Deathloom fork (backlog #14): the stats' resistance penalty (absent: PoB's default, -60)
   resPenalty?: number
+  // 100 ideas #32, #33: the flasks' mods and the enabled gems' level and quality (capped)
+  flasks?: Array<{ name: string, mods: string[] }>
+  gemLevels?: Array<{ name: string, level?: number, quality?: number }>
+  // 100 ideas #46 (PoE2): the charms' base types (Thawing Charm, Stone Charm, …)
+  charms?: string[]
 }
 type IpcBuildNotesRequest =
   Event<'CLIENT->MAIN::build-notes', {
@@ -1490,32 +1454,6 @@ type IpcBuildNotesResult =
     // Deathloom fork (Q4): the build's stats for build-aware map mod warnings (left out when the file can't be read)
     profile?: BuildMapProfile
   }>
-
-export interface BoardState {
-  // what's running ('Loading…', 'Posting…'), null when idle
-  busy: string | null
-  signedIn: boolean | null
-  login?: string
-  listings: BoardRawListing[]
-  // last successful list
-  updated: number | null
-  error?: string
-  // bumped after each post / comment / close that went through
-  done: number
-}
-
-type IpcBoardRequest =
-  Event<'CLIENT->MAIN::board', {
-    op: 'state' | 'list' | 'post' | 'comment' | 'close'
-    kind?: 'give' | 'sell' | 'wanted'
-    title?: string
-    body?: string
-    number?: number
-    reason?: 'completed' | 'not_planned'
-  }>
-
-type IpcBoardState =
-  Event<'MAIN->CLIENT::board-state', BoardState>
 
 // Deathloom fork: import a PoB code or build link into the player folder
 export interface PobImportPreview {
@@ -2043,9 +1981,11 @@ type IpcPobTreeResult =
 // from a phone (request-guard.ts); adding and removing happen on the PC.
 type IpcPriceAlertsRequest =
   Event<'CLIENT->MAIN::price-alerts', {
-    op: 'list' | 'add' | 'remove' | 'clear-fired' | 'settings' | 'ack'
+    op: 'list' | 'add' | 'remove' | 'clear-fired' | 'settings' | 'ack' | 'snooze'
     rule?: PriceAlertInput
     id?: string
+    // snooze: 60 or 1440 (minutes), 0 to wake it
+    minutes?: number
     // ack: a phone got these fired alerts (so the PC needn't notify)
     ids?: string[]
     pcAlways?: boolean
@@ -2082,6 +2022,8 @@ type IpcHealthReport =
     summary: HealthKindSummary[]
     hints: HealthHint[]
     recent: HealthSample[]
+    // 22 Dec ideas #42: memory of all Orbhoarder processes this run (null before the first sample)
+    memory?: MemReport | null
   }>
 
 // a crash / PoB timeout / very slow answer just happened (shown over the game)

@@ -361,6 +361,10 @@
   --fa: "\f103";
   --fa--fa: "\f103\f103"; }
 
+.fa-file-csv {
+  --fa: "\f6dd";
+  --fa--fa: "\f6dd\f6dd"; }
+
 .fa-caret-right {
   --fa: "\f0da";
   --fa--fa: "\f0da\f0da"; }
@@ -393,9 +397,17 @@
   --fa: "\f14e";
   --fa--fa: "\f14e\f14e"; }
 
+.fa-external-link-square-alt {
+  --fa: "\f360";
+  --fa--fa: "\f360\f360"; }
+
 .fa-lightbulb {
   --fa: "\f0eb";
   --fa--fa: "\f0eb\f0eb"; }
+
+.fa-exclamation-circle {
+  --fa: "\f06a";
+  --fa--fa: "\f06a\f06a"; }
 
 .fa-flag {
   --fa: "\f024";
@@ -405,6 +417,10 @@
   --fa: "\f14a";
   --fa--fa: "\f14a\f14a"; }
 
+.fa-ghost {
+  --fa: "\f6e2";
+  --fa--fa: "\f6e2\f6e2"; }
+
 .fa-list {
   --fa: "\f03a";
   --fa--fa: "\f03a\f03a"; }
@@ -413,21 +429,21 @@
   --fa: "\f11b";
   --fa--fa: "\f11b\f11b"; }
 
+.fa-folder-plus {
+  --fa: "\f65e";
+  --fa--fa: "\f65e\f65e"; }
+
 .fa-lock {
   --fa: "\f023";
   --fa--fa: "\f023\f023"; }
-
-.fa-share-alt {
-  --fa: "\f1e0";
-  --fa--fa: "\f1e0\f1e0"; }
 
 .fa-hourglass-half {
   --fa: "\f252";
   --fa--fa: "\f252\f252"; }
 
-.fa-users {
-  --fa: "\f0c0";
-  --fa--fa: "\f0c0\f0c0"; }
+.fa-shopping-bag {
+  --fa: "\f290";
+  --fa--fa: "\f290\f290"; }
 
 .fa-eye-slash {
   --fa: "\f070";
@@ -456,10 +472,6 @@
 .fa-bookmark {
   --fa: "\f02e";
   --fa--fa: "\f02e\f02e"; }
-
-.fa-bullseye {
-  --fa: "\f140";
-  --fa--fa: "\f140\f140"; }
 
 .fa-folder {
   --fa: "\f07b";
@@ -493,17 +505,13 @@
   --fa: "\f245";
   --fa--fa: "\f245\f245"; }
 
-.fa-running {
-  --fa: "\f70c";
-  --fa--fa: "\f70c\f70c"; }
+.fa-spell-check {
+  --fa: "\f891";
+  --fa--fa: "\f891\f891"; }
 
 .fa-heartbeat {
   --fa: "\f21e";
   --fa--fa: "\f21e\f21e"; }
-
-.fa-people-carry {
-  --fa: "\f4ce";
-  --fa--fa: "\f4ce\f4ce"; }
 
 .fa-crown {
   --fa: "\f521";
@@ -532,6 +540,10 @@
 .fa-gift {
   --fa: "\f06b";
   --fa--fa: "\f06b\f06b"; }
+
+.fa-chart-bar {
+  --fa: "\f080";
+  --fa--fa: "\f080\f080"; }
 
 .fa-window-restore {
   --fa: "\f2d2";
@@ -568,10 +580,6 @@
 .fa-file-import {
   --fa: "\f56f";
   --fa--fa: "\f56f\f56f"; }
-
-.fa-box-open {
-  --fa: "\f49e";
-  --fa--fa: "\f49e\f49e"; }
 
 .fa-scroll {
   --fa: "\f70e";
@@ -625,6 +633,10 @@
   --fa: "\f121";
   --fa--fa: "\f121\f121"; }
 
+.fa-chart-pie {
+  --fa: "\f200";
+  --fa--fa: "\f200\f200"; }
+
 .fa-chart-line {
   --fa: "\f201";
   --fa--fa: "\f201\f201"; }
@@ -653,6 +665,10 @@
   --fa: "\f028";
   --fa--fa: "\f028\f028"; }
 
+.fa-clipboard-check {
+  --fa: "\f46c";
+  --fa--fa: "\f46c\f46c"; }
+
 .fa-wrench {
   --fa: "\f0ad";
   --fa--fa: "\f0ad\f0ad"; }
@@ -680,10 +696,6 @@
 .fa-pen {
   --fa: "\f304";
   --fa--fa: "\f304\f304"; }
-
-.fa-signal {
-  --fa: "\f012";
-  --fa--fa: "\f012\f012"; }
 
 .fa-window-maximize {
   --fa: "\f2d0";
@@ -728,10 +740,6 @@
 .fa-tag {
   --fa: "\f02b";
   --fa--fa: "\f02b\f02b"; }
-
-.fa-comment {
-  --fa: "\f075";
-  --fa--fa: "\f075\f075"; }
 
 .fa-angle-double-up {
   --fa: "\f102";
@@ -821,10 +829,6 @@
   --fa: "\f015";
   --fa--fa: "\f015\f015"; }
 
-.fa-calendar-week {
-  --fa: "\f784";
-  --fa--fa: "\f784\f784"; }
-
 .fa-skull {
   --fa: "\f54c";
   --fa--fa: "\f54c\f54c"; }
@@ -836,6 +840,10 @@
 .fa-grip-lines {
   --fa: "\f7a4";
   --fa--fa: "\f7a4\f7a4"; }
+
+.fa-thumbs-down {
+  --fa: "\f165";
+  --fa--fa: "\f165\f165"; }
 
 .fa-ellipsis-h {
   --fa: "\f141";
@@ -868,10 +876,6 @@
 .fa-chess-rook {
   --fa: "\f447";
   --fa--fa: "\f447\f447"; }
-
-.fa-stream {
-  --fa: "\f550";
-  --fa--fa: "\f550\f550"; }
 
 .fa-boxes {
   --fa: "\f468";
@@ -945,9 +949,17 @@
   --fa: "\f279";
   --fa--fa: "\f279\f279"; }
 
+.fa-folder-minus {
+  --fa: "\f65d";
+  --fa--fa: "\f65d\f65d"; }
+
 .fa-store {
   --fa: "\f54e";
   --fa--fa: "\f54e\f54e"; }
+
+.fa-bell-slash {
+  --fa: "\f1f6";
+  --fa--fa: "\f1f6\f1f6"; }
 
 .fa-chevron-left {
   --fa: "\f053";
@@ -996,10 +1008,6 @@
 .fa-magic {
   --fa: "\f0d0";
   --fa--fa: "\f0d0\f0d0"; }
-
-.fa-moon {
-  --fa: "\f186";
-  --fa--fa: "\f186\f186"; }
 
 .fa-broom {
   --fa: "\f51a";
@@ -1069,13 +1077,29 @@
   --fa: "\f00e";
   --fa--fa: "\f00e\f00e"; }
 
+.fa-thumbs-up {
+  --fa: "\f164";
+  --fa--fa: "\f164\f164"; }
+
 .fa-sticky-note {
   --fa: "\f249";
   --fa--fa: "\f249\f249"; }
 
+.fa-exclamation {
+  --fa: "\21";
+  --fa--fa: "\21\21"; }
+
+.fa-print {
+  --fa: "\f02f";
+  --fa--fa: "\f02f\f02f"; }
+
 .fa-search-dollar {
   --fa: "\f688";
   --fa--fa: "\f688\f688"; }
+
+.fa-graduation-cap {
+  --fa: "\f19d";
+  --fa--fa: "\f19d\f19d"; }
 
 .fa-level-up-alt {
   --fa: "\f3bf";
@@ -1152,6 +1176,3 @@
 
 .fa-discord {
   --fa: "\f392"; }
-
-.fa-github {
-  --fa: "\f09b"; }

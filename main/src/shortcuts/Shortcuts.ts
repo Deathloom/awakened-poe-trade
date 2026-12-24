@@ -10,7 +10,7 @@ import type { ShortcutAction, HudPanel } from '../../../ipc/types'
 
 // Deathloom fork: Orbhoarder window tab for a panel that's in neither the overlay nor in game
 const WINDOW_VIEW: Record<string, string> = {
-  gear: 'build', guide: 'levelling', trades: 'trades', search: 'search', board: 'board', tree: 'build', atlas: 'atlas', session: 'session', market: 'market', overview: 'market', cheats: 'reference', money: 'profit', progress: 'progress'
+  gear: 'build', guide: 'levelling', trades: 'trades', search: 'search', tree: 'build', atlas: 'atlas', session: 'session', market: 'market', overview: 'market', cheats: 'cheats', money: 'profit', progress: 'progress'
 }
 const EXTRA = new Set(['tree', 'atlas', 'session', 'market', 'overview', 'cheats', 'money', 'progress'])
 import type { Logger } from '../RemoteLogger'
@@ -261,15 +261,14 @@ export class Shortcuts {
           const hudPanel: HudPanel | null = entry.action.target === 'campaign-guide' ? 'guide'
             : entry.action.target === 'trade-companion' ? 'trades'
               : entry.action.target === 'pob-gear' ? 'gear'
-                : entry.action.target === 'market-search' ? 'search'
-                  : entry.action.target === 'trade-board' ? 'board' : extraPanel
+                : entry.action.target === 'market-search' ? 'search' : extraPanel
           if (hudPanel && this.hud?.isPinned(hudPanel)) {
             this.hud.togglePanel(hudPanel)
             return
           }
           // Deathloom fork: panel set to not show in the overlay: the hotkey opens
           // the Orbhoarder window on its tab instead (the game keeps focus)
-          const placeKey = hudPanel ?? (entry.action.target === 'market-search' ? 'search' : entry.action.target === 'trade-board' ? 'board' : null)
+          const placeKey = hudPanel ?? (entry.action.target === 'market-search' ? 'search' : null)
           // Build progress has no overlay panel: unpinned, its hotkey always opens the window
           if (placeKey && (placeKey === 'progress' || this.panelOverlayOff?.(placeKey))) {
             this.openWindowView?.(WINDOW_VIEW[placeKey] ?? placeKey)
@@ -277,7 +276,7 @@ export class Shortcuts {
           }
           // Deathloom fork: the build gear panel has buttons, so it needs the overlay focused;
           // unpinned guide / companion only show with the overlay active
-          if (entry.action.target === 'pob-gear' || entry.action.target === 'market-search' || entry.action.target === 'trade-board' || hudPanel) {
+          if (entry.action.target === 'pob-gear' || entry.action.target === 'market-search' || hudPanel) {
             this.areaTracker.removeListeners()
             this.overlay.assertOverlayActive()
           }
@@ -304,27 +303,6 @@ export class Shortcuts {
             (entry.keepModKeys) ? entry.shortcut.split(' + ').filter(key => isModKey(key)) : undefined,
             this.gameConfig.showModsKey
           )
-        } else if (entry.action.type === 'ocr-text' && entry.action.target === 'heist-gems') {
-          if (process.platform !== 'win32') return
-
-          const { action } = entry
-          const pressTime = Date.now()
-          const imageData = this.poeWindow.screenshot()
-          this.ocrWorker.findHeistGems({
-            width: this.poeWindow.bounds.width,
-            height: this.poeWindow.bounds.height,
-            data: imageData
-          }).then(result => {
-            this.server.sendEventTo('last-active', {
-              name: 'MAIN->CLIENT::ocr-text',
-              payload: {
-                target: action.target,
-                pressTime,
-                ocrTime: result.elapsed,
-                paragraphs: result.recognized.map(p => p.text)
-              }
-            })
-          }).catch(() => {})
         } else if (entry.action.type === 'ocr-text' && entry.action.target === 'scan') {
           // Deathloom fork (hotkey consolidation): one Scan key. Map scan first; when the
           // text read doesn't look like a map / waystone tooltip, the essence scan runs instead.

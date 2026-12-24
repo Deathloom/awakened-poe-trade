@@ -8,7 +8,6 @@ import PriceCheckWindow from '@/web/price-check/PriceCheckWindow.vue'
 import WidgetItemCheck from '@/web/item-check/WidgetItemCheck.vue'
 import WidgetImageStrip from './WidgetImageStrip.vue'
 import WidgetDelveGrid from './WidgetDelveGrid.vue'
-import WidgetItemSearch from '../item-search/WidgetItemSearch.vue'
 import WidgetSettings from '../settings/SettingsWindow.vue'
 import WidgetPobGear from '../pob/WidgetPobGear.vue'
 import WidgetTradeCompanion from '../companion/WidgetTradeCompanion.vue'
@@ -16,13 +15,13 @@ import WidgetCampaignGuide from '../companion/WidgetCampaignGuide.vue'
 import WidgetMarketHistory from '../market-history/WidgetMarketHistory.vue'
 import WidgetSetupGuide from '../setup/WidgetSetupGuide.vue'
 import WidgetMarketSearch from '../market-search/WidgetMarketSearch.vue'
-import WidgetTradeBoard from '../trade-board/WidgetTradeBoard.vue'
 import WidgetPanel from './WidgetPanel.vue'
 import WidgetZoneSheet from '../cheats/WidgetZoneSheet.vue'
 import WidgetConquerorsCard from '../cheats/WidgetConquerorsCard.vue'
 import WidgetDeathRecap from '../companion/WidgetDeathRecap.vue'
 import WidgetHideoutNews from '../companion/WidgetHideoutNews.vue'
 import WidgetLevelPing from '../companion/WidgetLevelPing.vue'
+import WidgetCoachCard from '../learn/WidgetCoachCard.vue'
 import WidgetTreeOverlay from '../pob/WidgetTreeOverlay.vue'
 import WidgetEssenceScan from '../essence-scan/WidgetEssenceScan.vue'
 import { WIDGET_SPECS, panelWidgetSpecs } from './widget-specs'
@@ -56,7 +55,6 @@ export const registry = {
 const COMPONENTS: Record<string, unknown> = {
   [WidgetMenu.widget.type]: WidgetMenu,
   [WidgetSettings.widget.type]: WidgetSettings,
-  [WidgetItemSearch.widget.type]: WidgetItemSearch,
   [WidgetStashSearch.widget.type]: WidgetStashSearch,
   [PriceCheckWindow.widget.type]: PriceCheckWindow,
   [WidgetItemCheck.widget.type]: WidgetItemCheck,
@@ -69,7 +67,6 @@ const COMPONENTS: Record<string, unknown> = {
   [WidgetMarketHistory.widget.type]: WidgetMarketHistory,
   [WidgetSetupGuide.widget.type]: WidgetSetupGuide,
   [WidgetMarketSearch.widget.type]: WidgetMarketSearch,
-  [WidgetTradeBoard.widget.type]: WidgetTradeBoard,
   // N2: matching cheat sheet on zone entry
   [WidgetZoneSheet.widget.type]: WidgetZoneSheet,
   // 17 Dec 2026: Conquerors Advisor in short (PoE2, hotkey or a Conquerors area)
@@ -78,6 +75,8 @@ const COMPONENTS: Record<string, unknown> = {
   [WidgetHideoutNews.widget.type]: WidgetHideoutNews,
   // backlog #11: level-up card
   [WidgetLevelPing.widget.type]: WidgetLevelPing,
+  // new-player mode: coaching cards while Learning mode is on
+  [WidgetCoachCard.widget.type]: WidgetCoachCard,
   // passive tree over the game's own tree (screen only)
   [WidgetTreeOverlay.widget.type]: WidgetTreeOverlay,
   // essence scan card (screen reading)

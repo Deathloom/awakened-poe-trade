@@ -26,8 +26,12 @@
 // Now master a25f50b (release of dev@40218f1) = the above + #22 (private sharing:
 // build sync may talk to Orbhoarder's local gateway on 127.0.0.1). Moved for test build
 // 1.0.110-beta.5 on Gerhard's yes (13 Dec 2026).
-export const POB2_PIN = 'a25f50b8be303e65242c769b8f40569420c45459'
-export const POB2_VERSION = '0.25.0'
+// Now master 22197e5 ("Release for Orbhoarder: manifest for dev@0aa4af4") = the above +
+// #25 (repo map), #27 (ModCache regenerated) and #28 (upstream PathOfBuilding-PoE2 0.27.0:
+// the 6 missing 1.0 gems, 1.0 armour base names, .build import). Moved on Gerhard's yes
+// (22 Dec 2026); friends get it with the next test build.
+export const POB2_PIN = '22197e5db16a77d0f2d03ceafaf5c1eefebd0072'
+export const POB2_VERSION = '0.27.0'
 export const POB2_RAW_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/'
 // as named in PoB-PoE2's manifest (its own installer renames it with real spaces)
 export const POB2_EXE_NAMES = ['Path of Building-PoE2.exe', 'Path{space}of{space}Building-PoE2.exe']
@@ -69,9 +73,9 @@ export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, by
   { path: 'src/Modules/BuildSyncWorker.lua', sha256: '8461043f2c4eb290c1f312c452f223a5ce03cae8151b995adade97754de87da5', bytes: 10291 },
   { path: 'src/Modules/BuildImportPoE2.lua', sha256: 'd80907b9abe49c7b1ff7b40dccce53f51498eab600dc693a755724fbdbaef911', bytes: 22418 },
   // 13 Dec: Build Planner export (fork #15: ImpactServer buildPlannerExport; SkillsTab / ImportTab keep unknown gem ids)
-  { path: 'src/Modules/BuildExportPoE2.lua', sha256: 'e779065ffd5be4119d16ec9294bf45d184a23cad1af1d6e772f796033d5c4c7e', bytes: 36236 },
-  { path: 'src/Classes/SkillsTab.lua', sha256: 'aeb4d8bd5278e509f8bd025177d0bb8332a2892015775bb915c92b00b34fcc42', bytes: 81683 },
-  { path: 'src/Classes/ImportTab.lua', sha256: 'de3e4232dda4c3bf60953af294c252eb5fa56bb7b3173c7cddc1c78340a74381', bytes: 69234 }
+  { path: 'src/Modules/BuildExportPoE2.lua', sha256: '130096e7199a3044d844272e6b6bf77f0ebaa88261db520fc197b5c98ca14100', bytes: 42815 },
+  { path: 'src/Classes/SkillsTab.lua', sha256: '7c86a3ed5460fe01490b566127e855e0a51f680dd5b46172119ab1a0ab9fc2f9', bytes: 82336 },
+  { path: 'src/Classes/ImportTab.lua', sha256: 'acfc9f864aa494443ebf723c6aa6de6b66980c7575184e5e07bb559b74310a5a', bytes: 79959 }
 ]
 export function pob2HelperUrl (file: { path: string }): string {
   return `${POB2_HELPER_BASE}${POB2_HELPER_REF}/${file.path}`

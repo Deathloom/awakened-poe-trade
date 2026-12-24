@@ -91,5 +91,10 @@ export const usePriceAlerts = createGlobalState(() => {
       (r.variant ?? '') === (variant ?? '') && (!type || r.type === type))
   }
 
-  return { state, error, loaded, fresh, add, remove, clearFired, setPcAlways, dismiss, dismissAll, rulesFor }
+  // 100 ideas #4: 60 or 1440 minutes, 0 = wake it
+  function snooze (id: string, minutes: number) {
+    Host.sendEvent({ name: 'CLIENT->MAIN::price-alerts', payload: { op: 'snooze', id, minutes } })
+  }
+
+  return { state, error, loaded, fresh, add, remove, snooze, clearFired, setPcAlways, dismiss, dismissAll, rulesFor, now }
 })

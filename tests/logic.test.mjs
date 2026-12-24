@@ -35,7 +35,7 @@ test('request guard: what a phone may ask for', () => {
   assert.equal(ok('CLIENT->MAIN::update-host-config', {}), false)
   assert.equal(ok('CLIENT->MAIN::tools', { op: 'remote-set' }), false)
   assert.equal(ok('CLIENT->MAIN::pob-copy-builds', { source: 'C:/' }), false)
-  assert.equal(ok('CLIENT->MAIN::user-action', { action: 'open-trade-tab', url: 'x' }), true)
+  assert.equal(ok('CLIENT->MAIN::user-action', { action: 'open-trade-tab', url: 'x' }), false)
   assert.equal(ok('CLIENT->MAIN::user-action', { action: 'chat-command', text: '/hideout' }), false)
   assert.equal(ok('CLIENT->MAIN::user-action', { action: 'quit' }), false)
   assert.equal(ok('CLIENT->MAIN::user-action', null), false)
@@ -364,7 +364,7 @@ test('game: a pinned game that is not the window you are on is reported', () => 
   assert.equal(game.gameOfWindow('Path of Exile'), 'poe1')
   assert.equal(game.gameOfWindow('My custom title'), undefined)
   assert.equal(game.gameOfWindow(undefined), undefined)
-  assert.ok(game.POE1_ONLY_WIDGETS.has('delve-grid') && game.POE1_ONLY_WIDGETS.has('item-search') && !game.POE1_ONLY_WIDGETS.has('price-check'))
+  assert.ok(game.POE1_ONLY_WIDGETS.has('delve-grid') && !game.POE1_ONLY_WIDGETS.has('item-search') && !game.POE1_ONLY_WIDGETS.has('price-check'))
 })
 
 const vr = await import('./.build/vendor-regex.mjs')
@@ -1015,6 +1015,9 @@ test('market tools: shopping list, sell list, farming, crafting, divine', async 
   assert.equal(shop.missing, 1)
   assert.equal(shop.rares, 1)
   assert.equal(mt.shoppingList([], [{ name: 'Arc', enabled: true }], items, new Set(['arc'])).total, 0)
+  // 22 Dec ideas #20: the whole build counts ticked rows too, never rares
+  assert.equal(shop.whole, 101) // Wickerman in two slots: bought twice
+  assert.equal(mt.shoppingList([], [{ name: 'Arc', enabled: true }], items, new Set(['arc'])).whole, 1)
 
   assert.equal(mt.priceNote(300, 150), '~price 2 divine')
   assert.equal(mt.priceNote(44.6, 150, '~b/o'), '~b/o 45 chaos')
@@ -1041,9 +1044,6 @@ test('market tools: shopping list, sell list, farming, crafting, divine', async 
   assert.equal(mt.mergeRuns(runs, [{ ...runs[0], loot: 99 }]).length, 2)
   assert.equal(mt.mergeRuns(runs, [{ ...runs[0], loot: 99 }])[0].loot, 99)
 
-  const price = n => ({ 'Orb of Alteration': 0.2 })[n] ?? null
-  assert.deepEqual(mt.craftTotal([{ name: 'Orb of Alteration', count: 100 }, { name: 'Chaos Orb', count: 5 }, { name: 'Mystery', count: 1 }, { name: 'Zero', count: 0 }], price),
-    { chaos: 25, missing: ['Mystery'] })
   assert.equal(mt.convert(300, 'chaos', 150), 2)
   assert.equal(mt.convert(2, 'div', 150), 300)
   assert.equal(mt.convert(2, 'div', undefined), null)
@@ -2807,4 +2807,107 @@ test('farming setups: break-even and other sets', async () => {
   }
   assert.deepEqual(mt.otherSets(setups, ' Breach ').map(s => s.name), ['Abyss'])
   assert.deepEqual(mt.otherSets(setups, 'New').map(s => `${s.name}:${s.items}:${s.chaos}`), ['Abyss:0:15', 'Breach:1:20'])
+})
+
+// 22 Dec ideas #30: welcome pack for a friend
+test('welcome pack: settings only, no folders, no panel data, share code carried', () => {
+  store['deathloom.private-notes'] = 'my trades'
+  const cfg = { configVersion: 18, clientLog: 'C:/Users/me/Client.txt', overlayKey: 'F1', widgets: [], pob: { pobDir: 'C:/PoB', buildsDir: 'C:/b', gearPanelKey: 'F2', token: 'secret' } }
+  const pack = tools.makeWelcomePack(cfg, 'ABCD-1234', 'Gerhard\n')
+  assert.ok(!pack.includes('my trades'))
+  assert.ok(!pack.includes('C:/Users/me') && !pack.includes('C:/PoB') && !pack.includes('secret'))
+  const s = tools.backupSummary(pack, { configVersion: 18 })
+  assert.equal(s.ok, true)
+  assert.deepEqual(s.welcome, { from: 'Gerhard', shareCode: 'ABCD-1234' })
+  assert.equal(s.panelData, 0)
+  const into = { configVersion: 18, clientLog: 'D:/mine.txt', accountName: 'Friend#1', pob: { pobDir: 'D:/FriendPoB', buildsDir: 'D:/fb' } }
+  assert.equal(tools.readBackup(pack, into, { settings: true, panelData: true, keepPaths: false }).ok, true)
+  assert.equal(into.overlayKey, 'F1')
+  // review 22 Dec 2026: the friend's own folders and account name stay
+  assert.equal(into.pob.pobDir, 'D:/FriendPoB')
+  assert.equal(into.pob.buildsDir, 'D:/fb')
+  assert.equal(into.pob.gearPanelKey, 'F2')
+  assert.equal(into.accountName, 'Friend#1')
+  assert.equal(into.clientLog, 'D:/mine.txt')
+  assert.ok(!tools.makeWelcomePack({ ...cfg, accountName: 'Me#9' }, 'ABCD-1234', 'G').includes('Me#9'))
+  // a pack with a bad share code shows no welcome
+  assert.equal(tools.backupSummary(pack.replace('ABCD-1234', 'x'), { configVersion: 18 }).welcome, undefined)
+  delete store['deathloom.private-notes']
+})
+
+test('100 ideas #4: a snoozed alert stays quiet, stays armed, fires once the snooze ends', () => {
+  const M = 60_000
+  const armed = { id: 'r', league: 'L', type: 'Currency', name: 'X', label: 'X', dir: 'above', value: 100, unit: 'chaos', createdAt: 0, armed: true, last: 90 }
+  const sn = alerts.snoozeRule(armed, 60, 0)
+  assert.equal(sn.snoozedUntil, 60 * M)
+  assert.ok(alerts.isSnoozed(sn, 59 * M)); assert.ok(!alerts.isSnoozed(sn, 60 * M))
+  let s = alerts.stepRule(sn, 120, 30 * M)
+  assert.equal(s.fire, false); assert.equal(s.rule.armed, true, 'still armed under the snooze')
+  s = alerts.stepRule(s.rule, 121, 61 * M)
+  assert.equal(s.fire, true, 'fires right after the snooze')
+  assert.equal(alerts.snoozeRule(sn, 0, 5).snoozedUntil, undefined, 'woken')
+  assert.equal(alerts.snoozeRule(armed, 7, 5).snoozedUntil, undefined, 'only 1 hour or 1 day')
+  assert.equal(alerts.snoozeRule(armed, 1440, 0).snoozedUntil, 1440 * M)
+  // kept when the file is read back
+  const st = alerts.readAlertState({ rules: [sn], fired: [] })
+  assert.equal(st.rules[0].snoozedUntil, 60 * M)
+})
+
+test('100 ideas #2: a sale ticks the item off the Sell list', async () => {
+  const mt = await import('./.build/market-tools.mjs')
+  const list = [
+    { ns: 'ITEM', name: 'Orb of Alteration', label: 'Orb of Alteration', qty: 50 },
+    { ns: 'ITEM', name: 'Alteration', label: 'x', qty: 1 },
+    { ns: 'UNIQUE', name: 'Tabula Rasa', label: 'Tabula Rasa', qty: 1 }
+  ]
+  let r = mt.tickSold(list, '20 Orb of Alteration')
+  assert.equal(r.ticked.label, 'Orb of Alteration', 'the longest matching name wins')
+  assert.equal(r.left, 30)
+  assert.equal(r.list.find(e => e.name === 'Orb of Alteration').qty, 30)
+  r = mt.tickSold(list, 'Tabula Rasa Simple Robe')
+  assert.equal(r.left, 0)
+  assert.ok(!r.list.some(e => e.name === 'Tabula Rasa'), 'the last one comes off')
+  r = mt.tickSold(list, 'Mageblood Heavy Belt')
+  assert.equal(r.ticked, null)
+  assert.equal(r.list, list, 'nothing changed')
+})
+
+test('100 ideas #47, #49: PoE2 Market lists for runes and soul cores, omens and essences', async () => {
+  const mt = await import('./.build/market-trends.mjs')
+  const g = Object.fromEntries(mt.marketGroupsFor('poe2').map(x => [x.id, x]))
+  assert.ok(g.runes.match('runes') && g.runes.match('soul-cores') && !g.runes.match('omens'))
+  assert.ok(g.omens.match('omens') && g.omens.match('essences') && !g.omens.match('runes'))
+  assert.ok(!mt.marketGroupsFor('poe1').some(x => x.id === 'runes'), 'PoE2 only')
+})
+
+test('100 ideas #83: a cheat sheet as a clean, escaped page to print', () => {
+  const html = sheets.printableSheet('Delve <x>', 'Go deep & stay lit', [{ title: 'Darkness', lines: ['Stay in the light', '<script>alert(1)</script>'] }], 'Checked 3.27.')
+  assert.match(html, /<h1>Delve &lt;x&gt;<\/h1>/)
+  assert.match(html, /Go deep &amp; stay lit/)
+  assert.match(html, /<li>&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/li>/)
+  assert.ok(!/<script>/.test(html), 'no script in the page')
+  assert.match(html, /default-src 'none'/)
+})
+
+test('100 ideas #30: lab run timer, first room to Izaro, last and best per difficulty', async () => {
+  const lab = await import('./.build/lab-helper.mjs')
+  const M = 60_000
+  const p = {}
+  lab.labOnArea(p, 'Labyrinth_Airlock', 75, 0)
+  lab.labOnArea(p, '1_Labyrinth_boss_3', 75, 1 * M)
+  assert.equal(p.labStart, M)
+  lab.labOnArea(p, '1_Labyrinth_2_1', 75, 5 * M)
+  assert.equal(p.labStart, M, 'later rooms keep the start')
+  assert.ok(lab.labOnIzaro(p, 13 * M))
+  assert.deepEqual(p.labTimes.eternal, { last: 12 * M, best: 12 * M })
+  // a second, faster run of the same lab still counts
+  lab.labOnArea(p, 'Labyrinth_Airlock', 75, 20 * M)
+  lab.labOnArea(p, '1_Labyrinth_boss_3', 75, 21 * M)
+  assert.ok(lab.labOnIzaro(p, 30 * M), 'a timed run counts as a change')
+  assert.deepEqual(p.labTimes.eternal, { last: 9 * M, best: 9 * M })
+  // leaving the lab drops the start; no time without one
+  lab.labOnArea(p, '1_Labyrinth_boss_3', 75, 40 * M)
+  lab.labOnArea(p, 'HideoutX', 1, 41 * M)
+  assert.equal(p.labStart, undefined)
+  assert.equal(lab.labTime(9 * M + 5000), '9:05')
 })

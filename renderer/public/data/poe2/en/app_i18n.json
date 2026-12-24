@@ -305,18 +305,6 @@
   "image_strip": {
     "name": "Image strip"
   },
-  "item_search": {
-    "name": "Item search",
-    "input": "Search by name…",
-    "reset": "Reset items",
-    "heist_target": "Type of Item:",
-    "target_gem": "Skill Gems",
-    "target_unique": "Uniques",
-    "target_base_item": "Base Items",
-    "too_many_": "Too many items found, enter the name more precisely.",
-    "not_found": "No items found.",
-    "ocr_gems_key": "Perform an OCR for a Skill Gem"
-  },
   "map_check": {
     "name": "Map check",
     "has_outdated": "Wording of some stats has been changed. Check and update dangerous map mods in the settings. (This message will be hidden as soon as you remove all outdated stats)",

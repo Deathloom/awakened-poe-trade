@@ -1,11 +1,12 @@
 // Deathloom fork: automatic problem reports.
 //
-// Crashes and code errors (main process, overlay pages, Path of Building's Lua)
-// become GitHub issues in the group's private builds repo, sent through PoB's
-// SyncServer with the person's own GitHub sign-in (no secret in the app).
-// One issue per problem (key = hash of where it happened); repeats add a
-// comment. At most one send per problem and a few per app run. Nothing is sent
-// when not signed in or when turned off (Settings → Path of Building).
+// Crashes and code errors (main process, overlay pages, Path of Building's Lua),
+// scrubbed on this PC. Since 22 Dec 2026 they go to Orbhoarder's login service
+// (POST /v2/report, kept 30 days in its database) with the build sync sign-in
+// (autoSender); before that they were GitHub issues, which private sharing refuses.
+// One row per problem (key = hash of where it happened); repeats only count.
+// At most one send per problem and a few per app run. Nothing is sent when not
+// signed in or when turned off (Settings → Path of Building, off by default).
 
 import * as crypto from 'crypto'
 import * as os from 'os'
@@ -65,7 +66,7 @@ export function issueUrl (kind: UserReportKind, title: string, text: string): st
     '',
     text.trim() || (kind === 'bug' ? '**What happened?**\n\n\n**What did you expect?**\n' : '**What would you like Orbhoarder to do?**\n'),
     '',
-    kind === 'bug' ? '_Logs: Settings → Backup and troubleshooting → Save diagnostics, then attach the .zip here (or a screenshot)._' : ''
+    kind === 'bug' ? '_Logs: Settings → Troubleshooting → Save diagnostics, then attach the .zip here (or a screenshot)._' : ''
   ].join('\n')
   return 'https://github.com/Deathloom/awakened-poe-trade/issues/new?labels=' + (kind === 'bug' ? 'bug' : 'enhancement') +
     '&title=' + encodeURIComponent(title.trim() ? `[${kind}] ${title.trim()}` : '') +
@@ -80,6 +81,8 @@ export class ErrorReporter {
   private sentKeys = new Set<string>()
   private sentCount = 0
   enabled: () => boolean = () => true
+  // 22 Dec 2026: where automatic reports go (the login service); unset = the sender
+  autoSender: ReportSender | null = null
 
   constructor (
     private logger: Logger,
@@ -146,7 +149,7 @@ export class ErrorReporter {
         '',
         '_Sent automatically by Orbhoarder. Turn off in Settings → Path of Building._'
       ].join('\n')
-      void this.sender.report({
+      void (this.autoSender ?? this.sender).report({
         key,
         title: `[auto] ${source}: ${firstLine}`,
         body,

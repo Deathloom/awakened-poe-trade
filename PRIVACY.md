@@ -45,7 +45,7 @@ These calls carry no account or personal data, but each site sees your IP addres
 | web.poecdn.com | Item and currency icons | Which icon |
 | A build site you paste a link from (pobb.in, poe.ninja, maxroll.gg, pastebin.com, rentry.co, pob.codes, poedb.tw) | Only when you import that link | The link |
 
-The Trade site tab and the poe.ninja tab show those sites' own pages, signed in on their own pages. Orbhoarder never reads those sign-ins.
+The Lab page (Levelling → Trials) shows poelab.com's own page in its own session. Orbhoarder never reads it. Trade buttons open GGG's trade site in your browser. The Trade site and poe.ninja tabs inside the window were removed on 22 Dec 2026, and their old sign-ins are cleared from this PC on the next start.
 
 ## Build sharing and the login service
 
@@ -96,16 +96,16 @@ Switched off on 13 Dec 2026 (`LEGACY_GITHUB = "off"`): Orbhoarder 1.0.109 and ol
 
 | Kind | When | What is sent |
 |---|---|---|
-| Automatic | Only if you turn on Settings → General → Updates and problem reports → **Send problem reports automatically** (off by default) | The error message and stack trace, app version and Windows version. No log lines. |
+| Automatic | Only if you turn on Settings → General → Updates and problem reports → **Send problem reports automatically** (off by default) | The error message and stack trace, app version and Windows version. No log lines. Since 22 Dec 2026 it goes to Orbhoarder's login service with your build sync sign-in and is kept there 30 days (one row per problem: a count of reports and of players, never who). Not sent when you're not signed in. |
 | Report a bug / Suggest a feature | When you press Send | Your title and text, app and Windows version, and for a bug the last log lines if **Include the log** stays ticked (it is ticked by default). |
 
 Before sending, Orbhoarder removes your Windows user folder, tokens and secrets, account, share and recovery codes, Discord IDs and e-mail addresses. Log lines can still hold character, build and player folder names; untick **Include the log** to leave them out.
 
-With private sharing on, the app doesn't send reports itself (from [#578](https://github.com/Deathloom/awakened-poe-trade/pull/578)). **Open on GitHub** and the tray's **Report a problem** open a new issue on [Deathloom/awakened-poe-trade](https://github.com/Deathloom/awakened-poe-trade/issues) in your browser, filled in for you to check before you post it. That repo is public, so anyone can read an issue once you post it. Until 18 Dec 2026 these links went to POE-Builds/poe-builds, which is now archived.
+Report a bug / Suggest a feature don't go through the login service. **Open on GitHub** and the tray's **Report a problem** open a new issue on [Deathloom/awakened-poe-trade](https://github.com/Deathloom/awakened-poe-trade/issues) in your browser, filled in for you to check before you post it. That repo is public, so anyone can read an issue once you post it. Until 18 Dec 2026 these links went to POE-Builds/poe-builds, which is now archived.
 
 ## Your group's files
 
-Race card, Shopping list, Goals, This week and Group status (Friends tab) are off by default. When you turn one on, it is written as a small file in your player folder and shared exactly like your builds.
+The friends features (Trade board, League race, League goals, Activity and the group files: race card, Shopping list, goals, this week, status, best drops, Learn progress, watched items) were removed on 22 Dec 2026. On first start after the update, Orbhoarder clears what they kept on your PC and deletes your own old group files from your player folder (never a friend's), so the next sync removes them for your group too. Build sync and its Discord sign-in stay.
 
 ## Keeping and deleting data
 
@@ -114,7 +114,7 @@ Race card, Shopping list, Goals, This week and Group status (Friends tab) are of
 | Private sharing account and builds | Until you delete them | Build sharing → Private sharing → **Delete my sharing account** removes your account, uploaded builds, requests, approvals and board posts from the service. Deleting a build from sharing removes it. The builds on your PC stay. |
 | Trade board listing (private sharing) | Until you close it | Closing a listing deletes it and its comments. |
 | Builds in the older GitHub sharing | Until removed, and in git history after that | Delete them in the app; ask the operator to remove history. |
-| Problem reports | Until the operator closes or deletes the issue | Ask the operator. |
+| Automatic problem reports | 30 days after the problem was last reported | Ask the operator; they go by themselves after 30 days. |
 | A friend's copy of your builds | Removing a friend stops new access, but files they already pulled stay on their PC | — |
 | Everything on your PC | Until you uninstall or delete the folders above | Uninstall, then delete `%APPDATA%\Loot Goblin` and `Documents\Loot Goblin`. |
 

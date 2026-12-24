@@ -10,6 +10,8 @@ export interface Headline {
   detail: string
   /** Currency id for the icon: chaos, exalted or divine. */
   currency: string
+  /** 100 ideas #13, #14: the middle price in divines, when the divine rate is known. */
+  divs?: number
 }
 
 const WORDS: Record<string, string> = {
@@ -98,6 +100,41 @@ export function listingHeadline (s: SpreadValues | null, divineRate: number | un
   return {
     text: `About ${fmtAmount(conv(s.mid))} ${word}`,
     detail: `Middle price of the ${s.count} cheapest listings, likely bait left out; ${range}.`,
-    currency
+    currency,
+    divs: divineRate != null && divineRate > 0 ? s.mid / divineRate : undefined
   }
+}
+
+// ---- 22 Dec ideas #2: price ladder for selling ------------------------------------
+// Three list prices from the same spread: a quick sale just under the cheapest
+// listing, a fair price at the middle, a patient price at the top of the cheapest
+// listings. Each comes with the ~price note to paste into the item's note.
+export interface LadderStep { label: string, text: string, note: string, hint: string }
+
+// 100 ideas #11: list prices buyers search for. Divines: tenths under 2, halves from 2;
+// other currency: whole numbers under 20, fives under 200, tens from 200. Quick sale rounds
+// down (stays under the cheapest), patient rounds up, fair to the nearest.
+export function cleanListPrice (n: number, inDiv: boolean, mode: 'down' | 'near' | 'up'): number {
+  if (!(n > 0)) return n
+  const step = inDiv ? (n < 2 ? 0.1 : 0.5) : (n < 20 ? 1 : n < 200 ? 5 : 10)
+  const f = mode === 'down' ? Math.floor : mode === 'up' ? Math.ceil : Math.round
+  const v = f(Math.round((n / step) * 1e6) / 1e6) * step
+  const min = inDiv ? 0.1 : 1
+  return Math.max(min, Math.round(v * 10) / 10)
+}
+
+export function sellLadder (s: SpreadValues | null, divineRate: number | undefined, base: string): LadderStep[] {
+  if (!s || !(s.mid > 0) || !(s.low > 0) || s.count < 3) return []
+  const steps: Array<[string, number, string]> = [
+    ['Quick sale', s.low * 0.95, 'just under the cheapest listing'],
+    ['Fair', s.mid, 'the middle of the cheapest listings'],
+    ['Patient', Math.max(s.high, s.mid), 'the top of the cheapest listings; sells slower']
+  ]
+  const MODE = ['down', 'near', 'up'] as const
+  return steps.map(([label, v, hint], i) => {
+    const inDiv = divineRate != null && divineRate > 0 && v >= divineRate * 0.95
+    const word = inDiv ? 'divine' : currencyWord(WORDS[base] ?? base)
+    const n = cleanListPrice(inDiv ? v / divineRate! : v, inDiv, MODE[i])
+    return { label, text: `${fmtAmount(n)} ${word}`, note: `~price ${n} ${word}`, hint }
+  })
 }

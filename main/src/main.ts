@@ -1,5 +1,7 @@
 'use strict'
 
+// Deathloom fork (22 Dec 2026): moves the old "Loot Goblin" folders before anything reads them
+import { folderMoves } from './app-folders-start'
 import { app, clipboard, net, Notification, session, shell } from 'electron'
 import { denyWebviewPermissions, openWebLink } from './safe-open'
 import { uIOhook } from 'uiohook-napi'
@@ -38,19 +40,23 @@ import { pobFor, pobGame } from './pob/pob-target'
 import { PobUniquePrices } from './pob/PobUniquePrices'
 import type { IpcEventPayload } from '../../ipc/types'
 import { ErrorReporter, issueUrl } from './ErrorReporter'
-import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, saveDiagnostics } from './tools'
+import { healthCheck, remoteInfo, setRemote, newKey, saveBackup, openBackup, saveDiagnostics, saveCsv } from './tools'
 import { AtlasFiles } from './pob/AtlasFiles'
-import { GroupFiles } from './pob/GroupFiles'
+import { removeOldGroupFiles } from './pob/group-files-cleanup'
+import { clearRemovedSiteSessions } from './windowing/trade-tab'
+import { fixStaleShortcuts, shortcutFolders } from './stale-shortcuts'
 import { BuildNotes } from './pob/BuildNotes'
-import { TradeBoard } from './pob/TradeBoard'
 import { isAllowedImportUrl, MAX_IMPORT_BYTES } from './pob/PobImport'
 import { applyStartWithWindows } from './StartWithWindows'
+import { updatedSince, afterUpdateText, AFTER_UPDATE_DELAY_MS } from './after-update'
 import { asGame } from '../../ipc/game'
 import { Problems } from './problems'
 import { hotkeyHealth, ocrHealth, pob2Health } from './health-extra'
 import { listSnapshots, readSnapshot, saveSnapshot } from './snapshots'
 import { ModTierUpdater } from './ModTierUpdater'
 import { ConquerorsData } from './ConquerorsData'
+import { LearnData } from './LearnData'
+import { dataRows, refreshAll } from './data-status'
 import { scrubText } from './report-scrub'
 
 if (!app.requestSingleInstanceLock()) {
@@ -82,6 +88,9 @@ app.on('ready', async () => {
   // Deathloom fork (error log): errors, warnings and scan misreads also go to a
   // capped file (3 × 1 MB) in the app's folder; Settings → Tools shows where
   logger.file = new LogFile(path.join(app.getPath('userData'), 'logs'), { home: os.homedir() })
+  if (folderMoves.userData !== 'none' || folderMoves.local !== 'none' || folderMoves.documents !== 'none') {
+    logger.write(`info [Folders] Loot Goblin -> Orbhoarder: settings ${folderMoves.userData}, PoB copies ${folderMoves.local}, Documents ${folderMoves.documents} (${folderMoves.fixed} file(s) with paths updated)`)
+  }
   logger.write(`info [app] Orbhoarder ${app.getVersion()} started (${os.type()} ${os.release()})`)
   // Deathloom fork (12 Dec 2026): Electron's helper processes (GPU, utility) crashing is logged
   app.on('child-process-gone', (_e, details) => {
@@ -126,6 +135,7 @@ app.on('ready', async () => {
   modTierUpdater.start()
   // Deathloom fork: PoE2 Conquerors helper data, refreshed daily (bundled copy as fallback)
   new ConquerorsData(server, logger)
+  new LearnData(server, logger)
   const pobImpact = new PobImpact(eventPipe, logger)
   pobImpact.gameRunning = () => poeWindow.attachedTitle !== undefined
   // Deathloom fork (4 Dec 2026): GGG's tree data exports, kept up to date on this PC
@@ -152,21 +162,39 @@ app.on('ready', async () => {
   pobImpact.onPlayerFilesChanged = () => { pobSync.schedulePush() }
   // Deathloom fork: automatic problem reports (GitHub issues in the builds repo, via the sign-in)
   const errorReporter = new ErrorReporter(logger, pobSync, eventPipe)
-  // eslint-disable-next-line no-new
-  new TradeBoard(eventPipe, logger, pobSync)
+  // 22 Dec 2026: automatic reports go to the login service with the build sync sign-in
+  errorReporter.autoSender = {
+    report: async (r) => await pobSync.privateSharing.sendReport({ key: r.key, title: r.title, body: r.body, version: app.getVersion() })
+  }
   // Deathloom fork: atlas builds as files in the player folder (synced like builds)
   // eslint-disable-next-line no-new
   new AtlasFiles(eventPipe, logger, () => {
     const c = pobImpact.resolved()
     return c?.buildsDir ? { buildsDir: c.buildsDir, player: c.player ?? '' } : null
   }, () => { pobSync.schedulePush() })
-  // Deathloom fork (N12, N14): race card and shopping list shared with the group
-  // eslint-disable-next-line no-new
-  // review 12 Dec 2026: per game (PoE2 files went into the PoE1 folder and overwrote them)
-  new GroupFiles(eventPipe, logger, () => {
+  // 22 Dec 2026: the friends features went; your own old group files go too (once
+  // per start, for the game whose builds folder is set), so the next Push removes them
+  setTimeout(() => {
+    // 23 Dec 2026: pins and shortcuts still pointing at the old Loot Goblin.exe (blank taskbar icon)
+    if (process.platform === 'win32' && app.isPackaged) {
+      try {
+        const fixed = fixStaleShortcuts(shortcutFolders(app.getPath('appData'), app.getPath('desktop')), process.execPath, shell, 'com.deathloom.loot-goblin')
+        if (fixed) logger.write(`info [Shortcuts] ${fixed} shortcut(s) pointed at Orbhoarder.exe (they named the old Loot Goblin.exe)`)
+      } catch {}
+    }
+    // cut list 22 Dec 2026: the removed Trade site and poe.ninja tabs' sign-ins (23 Dec: also
+    // when no builds folder is set; it used to wait for one)
+    clearRemovedSiteSessions(app.getPath('userData')).then(n => {
+      if (n) logger.write(`info [Cut list] cleared ${n} old site session(s) (Trade site, poe.ninja tabs)`)
+    }).catch(() => {})
     const c = pobImpact.resolvedForGame()
-    return c?.buildsDir ? { buildsDir: c.buildsDir, player: c.player ?? '' } : null
-  }, () => { pobSync.schedulePush() })
+    if (!c?.buildsDir || !c.player) return
+    removeOldGroupFiles(c.buildsDir, c.player).then(n => {
+      if (!n) return
+      logger.write(`info [Friends removed] ${n} old group file(s) removed from your folder`)
+      pobSync.schedulePush()
+    }).catch(() => {})
+  }, 30_000)
   // Deathloom fork: notes per build (in the player folder, synced like builds)
   // eslint-disable-next-line no-new
   new BuildNotes(eventPipe, logger, async () => await pobImpact.activeBuild(), () => { pobSync.schedulePush() })
@@ -188,6 +216,23 @@ app.on('ready', async () => {
     base.splice(pobAt < 0 ? base.length : pobAt + 1, 0, pob2Health(pob2.state))
     return [...base, hotkeyHealth(shortcutsRef?.hotkeyState() ?? null), ocrHealth(ocr)]
   }
+  // 100 ideas #94: the health check once after an update, a notification if it finds a problem
+  {
+    const versionFile = path.join(app.getPath('userData'), 'last-version.txt')
+    let lastSeen: string | null = null
+    try { lastSeen = readFileSync(versionFile, 'utf8') } catch {}
+    const version = app.getVersion()
+    if (lastSeen?.trim() !== version) { try { writeFileSync(versionFile, version, 'utf8') } catch {} }
+    if (updatedSince(lastSeen, version)) {
+      setTimeout(() => {
+        runHealthCheck().then((items) => {
+          const text = afterUpdateText(version, items)
+          logger.write(`info [after-update] ${text ?? `health check after the update from ${lastSeen?.trim() ?? '?'}: no problems`}`)
+          if (text && Notification.isSupported()) new Notification({ title: 'Orbhoarder updated', body: text }).show()
+        }).catch((err: Error) => { logger.write(`error [after-update] ${err.message}`) })
+      }, AFTER_UPDATE_DELAY_MS)
+    }
+  }
   const snapshotDir = path.join(app.getPath('userData'), 'settings-before-update')
   // Deathloom fork: Settings → Tools
   eventPipe.onEventAnyClient('CLIENT->MAIN::tools', (req) => {
@@ -207,6 +252,7 @@ app.on('ready', async () => {
         case 'restart': reply({}); setTimeout(() => { app.relaunch(); app.quit() }, 300); break
         case 'backup-save': reply({ backup: await saveBackup(req.text ?? '') }); break
         case 'backup-open': reply({ backup: await openBackup() }); break
+        case 'csv-save': reply({ backup: await saveCsv(req.text ?? '', req.name ?? '') }); break
         // Deathloom fork (error log): where the log file is, and open its folder
         // backlog #44: settings copy before each update (newest 3, app folder)
         case 'snapshot-save': {
@@ -217,6 +263,13 @@ app.on('ready', async () => {
           break
         }
         case 'snapshot-list': reply({ snapshots: await listSnapshots(snapshotDir) }); break
+        // 100 ideas #86 / #91 / #99: Troubleshooting → Data files and Errors this session
+        case 'data-status': reply({ data: dataRows(), counts: logger.counts.list() }); break
+        case 'data-refresh': {
+          const started = await refreshAll()
+          reply({ data: dataRows(), counts: logger.counts.list(), refreshed: started })
+          break
+        }
         case 'snapshot-open': reply({ backup: await readSnapshot(snapshotDir, req.text ?? '') }); break
         case 'log-info': reply({ logPath: logger.file?.file }); break
         case 'log-open': {
@@ -436,14 +489,14 @@ app.on('ready', async () => {
           return
         }
         if (e.action === 'open-window-view') {
+          // 100 ideas #76: a sub-tab's "Open in window 2"
+          if (e.window === 2 && window2On) {
+            desktop2.openView(e.view, (view) => { eventPipe.sendEventTo('broadcast', { name: 'MAIN->CLIENT::desktop-view', payload: { view, window: 2 } }) }, true)
+            return
+          }
           shortcuts.openWindowView?.(e.view)
           return
         }
-        if (e.action !== 'open-trade-tab') return
-        const ok = desktop.openTrade(e.url, (url) => {
-          eventPipe.sendEventTo('broadcast', { name: 'MAIN->CLIENT::open-trade-tab', payload: { url } })
-        })
-        if (!ok) logger.write('warn [desktop] open-trade-tab ignored: not a trade site page')
       })
       const shortcuts = await Shortcuts.create(logger, overlay, poeWindow, gameConfig, eventPipe)
       shortcutsRef = shortcuts

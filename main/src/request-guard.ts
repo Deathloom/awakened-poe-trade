@@ -119,7 +119,6 @@ export const FROM_OTHER_DEVICES = new Set([
   // Deathloom fork (NeverSink tiers): read-only tier lists (main downloads at most once a day)
   'CLIENT->MAIN::neversink-tiers',
   'CLIENT->MAIN::atlas-files',
-  'CLIENT->MAIN::board',
   'CLIENT->MAIN::build-notes',
   // read-only GGG tree data (fetched at most once a day)
   'CLIENT->MAIN::ggg-tree',
@@ -179,7 +178,6 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // left levels, deaths and act splits uncounted)
   'CLIENT->MAIN::game-log-catchup',
   // Deathloom fork (N12, N14): what you share with your group is chosen on this PC
-  'CLIENT->MAIN::group-files',
   // Deathloom fork (Q10): reading / writing loot filter files stays on this PC
   'CLIENT->MAIN::loot-filter',
   // Deathloom fork (Q26): this PC's own timings only (a phone's would mix in its network)
@@ -191,7 +189,7 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // Deathloom fork: private sharing keys, recovery code and approvals stay on this PC
   'CLIENT->MAIN::pob-private'
 ])
-const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-trade-tab', 'open-window-view'])
+const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-window-view'])
 const POB_SYNC_FROM_OTHER_DEVICES = new Set(['status', 'pull', 'push', 'syncNow'])
 // Deathloom fork (Q6): a phone sees price alerts but only the PC adds or removes them
 const PRICE_ALERTS_FROM_OTHER_DEVICES = new Set(['list', 'ack'])

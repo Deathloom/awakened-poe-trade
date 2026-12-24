@@ -14,7 +14,6 @@ const TARGETS: Record<string, string> = {
   'open-poedb': 'Open the item on poedb',
   'search-similar': 'Find similar items in your stash',
   'loot-filter': 'Loot filter rule for the item',
-  'board-post': 'Post the item to the Trade board',
   'value-bag': 'Add the item to the value bag',
   'delve-grid': 'Delve grid',
   // UI review 13 Dec 2026: the panels' one name (panel-names.ts)
@@ -23,12 +22,12 @@ const TARGETS: Record<string, string> = {
   'open-pob': 'Open Path of Building',
   'tree-overlay': 'Your build\'s tree over the game',
   'conquerors-card': 'Conquerors card',
+  // 22 Dec ideas #38
+  'hide-cards': 'Hide or show all cards over the game',
   'market-search': 'Market search',
-  'trade-board': 'Trade board',
   'trade-companion': 'Whispers and ledger',
   'command-palette': 'Jump to anything',
-  'scan': 'Scan: map or waystone mods, or essences',
-  'heist-gems': 'Scan Heist gems'
+  'scan': 'Scan: map or waystone mods, or essences'
 }
 
 function short (text: string, max = 28) {
@@ -58,7 +57,7 @@ export function sheetLine (a: ShortcutAction, panelName: (panel: string) => stri
       }
       const what = TARGETS[act.target]
       if (!what) return null
-      return { key, what, group: act.target === 'command-palette' ? 'Overlay' : 'Panels' }
+      return { key, what, group: act.target === 'command-palette' || act.target === 'hide-cards' ? 'Overlay' : 'Panels' }
     }
   }
   return null

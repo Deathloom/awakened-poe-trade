@@ -128,9 +128,10 @@
       <div>
         <ui-toggle :modelValue="pob.errorReports === true" @update:modelValue="pob.errorReports = $event">Send problem reports automatically</ui-toggle>
         <div class="setting-help">
-          Off unless you turn it on. When Orbhoarder or its Path of Building hits an error, it files a report in your
-          group's build sharing repository on GitHub, with your build sharing sign-in: version and the error only, with
-          your Windows user folder, names, codes and IDs taken out. Not sent when you're not signed in.
+          Off unless you turn it on. When Orbhoarder or its Path of Building hits an error, it sends a report to
+          Orbhoarder's build sync service with your build sync sign-in: the version and the error only, with your
+          Windows user folder, names, codes and IDs taken out, and nothing that says who you are. Reports are kept
+          30 days. Not sent when you're not signed in to build sync.
           Tray → Report a problem… for anything else.
         </div>
       </div>
@@ -149,11 +150,27 @@
         <span v-if="tipsReset" class="text-green-400 text-sm" role="status">Tips will show again.</span>
       </div>
       <div class="setting-help mt-0">The short first-time tips you closed come back, in every window. Saved straight away.</div>
+      <!-- new-player mode (22 Dec 2026) -->
+      <div>
+        <ui-toggle :modelValue="learning.on" @update:modelValue="setLearningOn">Learning mode (new to Path of Exile)</ui-toggle>
+        <div class="setting-help">The Orbhoarder window opens on Learn → Start here, a checklist from your first character to your first trade, and Learn is the first tab. Turning it off keeps your progress. Saved straight away.</div>
+      </div>
+      <div>
+        <ui-toggle :modelValue="coach" @update:modelValue="setCoach">Coaching cards over the game (in Learning mode)</ui-toggle>
+        <div class="setting-help">While Learning mode is on, a short card the first time something new happens in game: your first passive point, support gems, the resistance drop, a Labyrinth trial, your first map or waystone, your first death, your first trade whisper. Each shows once per game. Saved straight away.</div>
+      </div>
+      <!-- 100 ideas #25, #31 -->
+      <div>
+        <ui-toggle :modelValue="mapCheck" @update:modelValue="setMapCheck">First map checklist over the game</ui-toggle>
+        <div class="setting-help">The first map or waystone of each play session shows a short card: flasks (charms in PoE2), the map device and the map's mods, and once per league a reminder to use a stricter loot filter. Any mode, not only Learning mode. Off until you turn it on; saved straight away.</div>
+      </div>
     </SettingsCard>
   </div>
 </template>
 
 <script lang="ts">
+import { learningState, setLearningOn } from '@/web/learn/learning-store'
+import { coachOn, setCoachOn, mapCheckOn, setMapCheckOn } from '@/web/learn/coach-store'
 import { defineComponent, computed, ref, onUnmounted } from 'vue'
 import { useI18nNs } from '@/web/i18n'
 import UiRadio from '@/web/ui/UiRadio.vue'
@@ -175,6 +192,9 @@ export default defineComponent({
   components: { UiRadio, UiToggle, GameTag, LeaguePicker, SettingsCard, TestChip },
   props: configProp(),
   setup (props) {
+    // new-player mode: coaching cards switch (this PC, saved straight away)
+    const coachRef = ref(coachOn())
+    const mapCheckRef = ref(mapCheckOn())
     const { t } = useI18nNs('settings')
 
     // UI review 13 Dec 2026: Show tips again (the same reset as Help → Show tips again)
@@ -189,6 +209,12 @@ export default defineComponent({
     }
 
     return {
+      learning: learningState,
+      coach: coachRef,
+      setCoach (on: boolean) { setCoachOn(on); coachRef.value = coachOn() },
+      mapCheck: mapCheckRef,
+      setMapCheck (on: boolean) { setMapCheckOn(on); mapCheckRef.value = mapCheckOn() },
+      setLearningOn,
       t,
       tipsReset,
       showTipsAgain,

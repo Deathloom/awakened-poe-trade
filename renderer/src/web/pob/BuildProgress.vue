@@ -136,10 +136,14 @@
       <!-- P3: PoE2 rune / soul core planner (PoB gain per exalted); PoE2 only -->
       <RunePlanner v-if="poe2" :items="items" :reset-key="ownedKey" />
 
-      <!-- W12: Megalomaniac / Watcher's Eye / Forbidden pair finders -->
-      <JewelFinders />
+      <!-- W12: Megalomaniac / Watcher's Eye / Forbidden pair finders. Layout review 22 Dec 2026
+           (step 5): in the Orbhoarder window they are Build → Jewels; the panel in game keeps them -->
+      <div v-if="IS_DESKTOP" class="px-1 text-xs text-gray-400"><i class="fas fa-gem mr-1 text-gray-500" />Jewel finders and the Timeless jewel explorer are under
+        <button class="text-blue-400 hover:underline" @click="openView('build/jewels')">Build → Jewels</button>.</div>
+      <JewelFinders v-else />
 
       <!-- Q21: boss readiness (the build's saved PoB stats vs a rule-of-thumb bar) -->
+      <BuildChecks />
       <BossReadiness />
 
       <div class="px-1 text-xs text-gray-600">
@@ -164,7 +168,10 @@ import { myCharacterHint } from './use-my-character'
 import { useCopyFeedback } from './market'
 import { Host } from '@/web/background/IPC'
 import BossReadiness from './BossReadiness.vue'
+import BuildChecks from './BuildChecks.vue'
 import JewelFinders from './JewelFinders.vue'
+import { IS_DESKTOP } from '@/web/hud/is-hud'
+import { openView } from '../help/help-nav'
 import RunePlanner from './RunePlanner.vue'
 import BestMods from './BestMods.vue'
 import GetABuild from './GetABuild.vue'

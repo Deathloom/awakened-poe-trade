@@ -8,17 +8,16 @@ import SettingsChat from './chat.vue'
 import SettingsGeneral from './general.vue'
 import SettingsAbout from './about.vue'
 import SettingsPricecheck from './price-check-page.vue'
-import SettingsDebug from './debug.vue'
 import SettingsMaps from './map-mods-page.vue'
 import SettingsPob from './pob.vue'
 import SettingsAppearance from './appearance.vue'
-import SettingsTools from './tools.vue'
+import SettingsYourData from './your-data.vue'
+import SettingsTroubleshooting from './troubleshooting.vue'
 import SettingsPanels from './panels.vue'
 import SettingsSwitchboard from './switchboard.vue'
 import SettingsLootFilter from './loot-filter.vue'
 import SettingsCallouts from './callouts.vue'
 import SettingsCredits from './credits.vue'
-import SettingsUsage from './usage.vue'
 import SettingsPhone from './phone.vue'
 import { movedSettingsPage, pageMatches, pageText } from './settings-search'
 
@@ -36,51 +35,55 @@ export interface SettingsPage {
 export interface SettingsGroup { title: string, pages: SettingsPage[] }
 
 // UI review 13 Dec 2026: the busy first group is split into Keys and Tools; pages are
-// named for what they hold (Turn tools on/off, Map mods, Alerts and sounds…)
+// named for what they hold (Turn tools on/off, Map mods, Alerts and sounds…).
+// Layout review 22 Dec 2026 (step 1): six groups by what you're doing. Turn tools on/off
+// joins Game and builds; Items and loot (was Checks over the game); Notifications (sounds
+// and the phone link, where price alerts go); Your data and help, with Backup and
+// troubleshooting split into Your data (+ Tab usage stats) and Troubleshooting (+ Key
+// press log). Page ids are kept; usage and debug open their new page (MOVED_PAGES).
 export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     title: 'Game and builds',
     pages: [
       { id: 'general', component: SettingsGeneral, src: './general.vue', keywords: 'game poe1 poe2 path of exile 2 automatic league language realm client.txt log config folder path window title overlay background startup start with windows second window updates testing beta problem reports tips hints show tips again' },
-      { id: 'pob', component: SettingsPob, src: './pob.vue', keywords: 'path of building pob builds folder player import character impact headless build planner' }
+      { id: 'pob', component: SettingsPob, src: './pob.vue', keywords: 'path of building pob builds folder player import character impact headless build planner defence drift warning max hit resist drop' },
+      { id: 'switchboard', component: SettingsSwitchboard, src: './switchboard.vue', keywords: 'switchboard modules turn off disable tools presets mapper levelling leveling trader price check only clicks stuck mouse safety give clicks back patch notes check screen scans' }
     ]
   },
   {
     title: 'Keys',
     pages: [
       { id: 'hotkeys', component: SettingsHotkeys, src: './hotkeys.vue', keywords: 'keys shortcut keyboard ctrl alt shift space price check hotkey item info wiki poedb poe2db craft of exile find in stash overlay key panel keys app keys jump to anything scan delve grid' },
-      { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro chat buttons copy send whispers and ledger trade companion /hideout /exit' },
-      { id: 'debug', component: SettingsDebug, src: './debug.vue', keywords: 'debug log developer key press record hotkey not working' }
+      { id: 'chat', component: SettingsChat, src: './chat.vue', keywords: 'chat commands whisper hideout macro chat buttons copy send whispers and ledger trade companion /hideout /exit stash search vendor search search keys' }
     ]
   },
   {
     title: 'Look and panels',
     pages: [
-      { id: 'appearance', component: SettingsAppearance, src: './appearance.vue', keywords: 'theme colour color font text size background accessibility colour-blind contrast look league theme league themes poe1 themes poe2 themes classic themes seasonal' },
-      { id: 'panels', component: SettingsPanels, src: './panels.vue', keywords: 'where panels show overlay in game hud window all tab layout presets positions monitor resolution reset pinned click through cards over the game zone cheat sheet death recap level-up card' }
+      { id: 'appearance', component: SettingsAppearance, src: './appearance.vue', keywords: 'theme colour color font text size background accessibility colour-blind contrast look league theme league themes poe1 themes poe2 themes classic themes seasonal large screen side by side two columns 1440p 4k wide' },
+      { id: 'panels', component: SettingsPanels, src: './panels.vue', keywords: 'where panels show overlay in game hud window all tab layout presets positions monitor resolution reset pinned click through cards over the game zone cheat sheet death recap level-up card snap grid move cards line up' }
     ]
   },
   {
-    title: 'Checks over the game',
+    title: 'Items and loot',
     pages: [
-      { id: 'price', component: SettingsPricecheck, src: ['./price-check-page.vue', '../price-check/settings-price-check.vue'], keywords: 'price check trade listings poe.ninja instant card bulk exchange trade site tab trade buttons poeprices prediction currency filter stat filters' },
-      { id: 'maps', component: SettingsMaps, src: ['./map-mods-page.vue', '../map-check/settings-maps.vue'], keywords: 'map mods map check warn dangerous mapping colour', game: 'poe1' },
-      { id: 'filter', component: SettingsLootFilter, src: './loot-filter.vue', keywords: 'loot filter neversink filterblade add-on shopping hide re-tier' }
+      { id: 'price', component: SettingsPricecheck, src: ['./price-check-page.vue', '../price-check/settings-price-check.vue'], keywords: 'price check trade listings poe.ninja instant card bulk exchange trade site tab trade buttons poeprices prediction currency filter stat filters checks over the game' },
+      { id: 'filter', component: SettingsLootFilter, src: './loot-filter.vue', keywords: 'loot filter neversink filterblade add-on shopping hide re-tier' },
+      { id: 'maps', component: SettingsMaps, src: ['./map-mods-page.vue', '../map-check/settings-maps.vue'], keywords: 'map mods map check warn dangerous mapping colour', game: 'poe1' }
     ]
   },
   {
-    title: 'Tools',
+    title: 'Notifications',
     pages: [
-      { id: 'switchboard', component: SettingsSwitchboard, src: './switchboard.vue', keywords: 'switchboard modules turn off disable tools presets mapper levelling leveling trader price check only clicks stuck mouse safety give clicks back patch notes check screen scans' },
-      { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken callouts voice text to speech tts sound alert chime bell beep mute volume' },
-      { id: 'tools', component: SettingsTools, src: './tools.vue', keywords: 'health check backup restore diagnostics error log speed crashes before update troubleshooting problem saved data storage space full' },
-      { id: 'phone', component: SettingsPhone, src: './phone.vue', keywords: 'phone qr code wifi remote second screen other pc lan link key browser tablet' },
-      { id: 'usage', component: SettingsUsage, src: './usage.vue', keywords: 'usage stats statistics tab use most used counts privacy local' }
+      { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken callouts voice text to speech tts sound alert alerts and sounds chime bell beep mute volume notifications' },
+      { id: 'phone', component: SettingsPhone, src: './phone.vue', keywords: 'phone qr code wifi remote second screen other pc lan link key browser tablet price alerts' }
     ]
   },
   {
-    title: 'About',
+    title: 'Your data and help',
     pages: [
+      { id: 'data', component: SettingsYourData, src: ['./your-data.vue', './tools.vue', './usage.vue'], keywords: 'backup restore settings backup before update saved data storage space full export csv excel spreadsheet ledger farming usage stats statistics tab use most used counts privacy local welcome pack' },
+      { id: 'tools', component: SettingsTroubleshooting, src: ['./troubleshooting.vue', './tools.vue', './debug.vue', './DataFiles.vue'], keywords: 'data files refresh now errors this session client.txt size health check diagnostics error log speed crashes troubleshooting problem backup and troubleshooting debug log developer key press record hotkey not working' },
       { id: 'about', component: SettingsAbout, src: './about.vue', keywords: 'version update help tour whats new setup guide licence check for updates' },
       { id: 'credits', component: SettingsCredits, src: './credits.vue', keywords: 'credits licence license copyright attribution mit wiki neversink repoe ggg grinding gear path of building poe.ninja exiled exchange awakened sources' }
     ]

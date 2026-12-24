@@ -3,7 +3,7 @@
 // last saw it) or on your own buy list. Reads this PC's storage only; nothing is
 // sent anywhere. Pure apart from localStorage (tested in tests/shopping-flag.test.mjs).
 import { gameKey } from '../../game-storage'
-import { normName, parseWants, BOARD_WANTS_KEY } from '../../trade-board/matching'
+import { normName, parseWants, SHOPPING_NAMES_KEY } from '../../market-history/shopping-names'
 import { BUY_KEY } from '../../market-history/market-tools'
 
 export interface ShoppingFlag {
@@ -45,5 +45,5 @@ export function matchShopping (names: string[], shopping: string[], buy: string[
 export function shoppingFlagFor (names: Array<string | undefined>): ShoppingFlag | null {
   const list = names.filter((n): n is string => typeof n === 'string' && n.length > 0)
   if (!list.length) return null
-  return matchShopping(list, parseWants(read(gameKey(BOARD_WANTS_KEY))), buyListNames(read(gameKey(BUY_KEY))))
+  return matchShopping(list, parseWants(read(gameKey(SHOPPING_NAMES_KEY))), buyListNames(read(gameKey(BUY_KEY))))
 }

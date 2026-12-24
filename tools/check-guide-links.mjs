@@ -1,5 +1,7 @@
 // Deathloom fork (17 Dec 2026, backlog item 45): checks that every guide link in
-// the Strategy advisor and the Conquerors guides and Advisor still loads.
+// the Strategy advisor and the Conquerors guides and Advisor still loads. 100 ideas #92:
+// also Learn → Guides and sites (with the video channels) and each Game basics lesson's
+// wiki page (the lesson opens the wiki's search, which lands on that page when it exists).
 // Run weekly by .github/workflows/guide-links.yml, or by hand:
 //   node tools/check-guide-links.mjs [--out report.md]
 // Exit code is always 0 unless the files can't be read: a broken link is
@@ -14,8 +16,22 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const FILES = [
   'renderer/src/web/money/strategy-table.ts',
   'renderer/src/web/cheats/conquerors-guides.ts',
-  'renderer/src/web/cheats/conquerors-advisor.ts'
+  'renderer/src/web/cheats/conquerors-advisor.ts',
+  'renderer/src/web/learn/guide-sites.ts'
 ]
+export const LEARN_FILES = ['renderer/public/data/learn/learn-poe1.json', 'renderer/public/data/learn/learn-poe2.json']
+
+// the wiki page each lesson points at (learn data files)
+export function lessonWikiUrls (data) {
+  const host = data?.game === 'poe2' ? 'https://www.poe2wiki.net/wiki/' : 'https://www.poewiki.net/wiki/'
+  const out = []
+  for (const l of Array.isArray(data?.lessons) ? data.lessons : []) {
+    if (typeof l?.wiki !== 'string' || !l.wiki) continue
+    const url = host + encodeURIComponent(l.wiki.replace(/ /g, '_'))
+    if (!out.includes(url)) out.push(url)
+  }
+  return out
+}
 
 // https URLs inside quotes or backticks, each once, in file order
 export function extractUrls (text) {
@@ -72,6 +88,11 @@ async function main () {
   const urls = []
   for (const file of FILES) {
     for (const url of extractUrls(readFileSync(join(root, file), 'utf8'))) {
+      if (!urls.some(u => u.url === url)) urls.push({ url, file })
+    }
+  }
+  for (const file of LEARN_FILES) {
+    for (const url of lessonWikiUrls(JSON.parse(readFileSync(join(root, file), 'utf8')))) {
       if (!urls.some(u => u.url === url)) urls.push({ url, file })
     }
   }

@@ -44,7 +44,6 @@ import SettingsGeneral from './general.vue'
 import SettingsPricecheck from './price-check-page.vue'
 import SettingsMaps from './map-mods-page.vue'
 import SettingsStashSearch from '../stash-search/stash-search-editor.vue'
-import SettingsItemSearch from '../item-search/settings-item-search.vue'
 import SettingsMenu from './SettingsMenu.vue'
 import { SETTINGS_GROUPS, SETTINGS_PAGES, findSettingsPage, settingsPageShown } from './settings-groups'
 import { settingsPageRequest } from '../help/help-nav'
@@ -170,8 +169,6 @@ function menuByType (type?: string) {
       return AppConfig().game === 'poe2' ? [[SettingsHotkeys]] : [[SettingsHotkeys, SettingsMaps]]
     case 'price-check':
       return [[SettingsPricecheck]]
-    case 'item-search':
-      return [[SettingsItemSearch]]
     default:
       return SETTINGS_GROUPS.map(g => g.pages.filter(p => settingsPageShown(p, AppConfig().game)).map(p => p.component))
   }

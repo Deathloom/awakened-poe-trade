@@ -16,6 +16,8 @@ import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
 import { PriceCheckWidget } from '@/web/overlay/widgets'
 import { openTradeLink } from '@/web/desktop/trade-tab'
+import { gameKey } from '@/web/game-storage'
+import { TRADE_SEARCHES_KEY, parseSearches, pushSearch } from './check-history'
 
 export default defineComponent({
   props: {
@@ -37,6 +39,11 @@ export default defineComponent({
       }),
       open (isExternal: boolean) {
         const link = props.getLink()
+        // 100 ideas #10: Market → Checked keeps the last 20 searches you opened
+        try {
+          const key = gameKey(TRADE_SEARCHES_KEY)
+          localStorage.setItem(key, JSON.stringify(pushSearch(parseSearches(localStorage.getItem(key)), link, Date.now())))
+        } catch {}
         if (isExternal) {
           // Deathloom fork: Orbhoarder window's Trade site tab (setting) or the browser
           openTradeLink(link)

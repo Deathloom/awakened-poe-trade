@@ -514,9 +514,11 @@ export class PobSync {
     return out
   }
 
-  // Friends' trade board (TradeBoard.ts): one SyncServer 'board' job, queued with the sync jobs
-  async board (req: Record<string, unknown>): Promise<any> {
-    // errors go to the board, not to the sync state
+  // A cheap signed request through the sharing gateway, so private sharing gets a fresh
+  // sign-in token. It is the old trade board's list call (the board itself went on
+  // 22 Dec 2026); before the Worker's board endpoints are removed, switch this to
+  // another signed call.
+  private async refreshSignIn (req: Record<string, unknown>): Promise<any> {
     const job = this.queue.then(async () => await this.run([{ cmd: 'board', ...req }]))
     this.queue = job.catch(() => {})
     const [reply] = await job
@@ -533,8 +535,8 @@ export class PobSync {
     pobDir: () => this.pobDir(),
     player: () => this.state.status?.settings.player ?? '',
     root: () => this.state.status?.settings.root ?? '',
-    // a board list goes through the gateway with a fresh sign-in
-      touch: async () => { await this.board({ op: 'list' }).catch(() => {}) }
+    // a cheap signed call goes through the gateway with a fresh sign-in
+      touch: async () => { await this.refreshSignIn({ op: 'list' }).catch(() => {}) }
     })
   }
 

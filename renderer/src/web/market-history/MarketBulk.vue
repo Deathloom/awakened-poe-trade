@@ -87,6 +87,12 @@
             <span class="ml-auto">{{ bulkTotal(r.ask! * r.qty, divine, unit) }} for all</span>
           </template>
         </div>
+        <!-- 22 Dec ideas #26: the ratios you typed for this item before -->
+        <div v-if="r.hist" class="flex gap-2 pl-1 text-gray-500 text-xs" title="Exchange ratios you typed for this item before (this PC, this game)">
+          <span>You typed before:</span>
+          <span v-for="p of r.hist.earlier" :key="p.at">{{ bulkRatio(p.each, divine, unit) }} <span class="text-gray-600">({{ agoShort(p.at) }})</span></span>
+          <span v-if="r.hist.changePct" class="ml-auto" :class="r.hist.changePct > 0 ? 'text-green-400' : 'text-red-400'">{{ r.hist.changePct > 0 ? '+' : '' }}{{ r.hist.changePct }}% since the first</span>
+        </div>
       </div>
     </div>
     <div class="px-2 py-1 text-gray-500 shrink-0">
@@ -96,6 +102,7 @@
 </template>
 
 <script setup lang="ts">
+import { addPoint, historyLine, loadHistory, saveHistory } from './exchange-history'
 import ItemIcon from '@/web/ui/ItemIcon.vue'
 import { asIconNs } from '@/web/ui/item-icon'
 import { gameKey } from '../game-storage'
@@ -179,6 +186,12 @@ const loopLegs = computed(() => [0, 1, 2].map(i => {
   return { to, rate: parseRate(loop.value.rates[i]), fair: fairRate(priceOf(from), priceOf(to)), pct: null as number | null }
 }).map((l, i, arr) => ({ ...l, pct: loopResult(arr).legs[i].pct })))
 const loopRes = computed(() => loopResult(loopLegs.value))
+// 22 Dec ideas #26
+const xhist = ref(loadHistory())
+function agoShort (at: number) {
+  const h = Math.round((Date.now() - at) / 3600_000)
+  return h < 1 ? 'just now' : h < 36 ? `${h} h ago` : `${Math.round(h / 24)} d ago`
+}
 const niceRate = (n: number) => n >= 100 ? Math.round(n) : Math.round(n * 100) / 100
 
 function edit (key: string, patch: Partial<BulkEntry>) {
@@ -188,6 +201,11 @@ function edit (key: string, patch: Partial<BulkEntry>) {
     if (!Number.isFinite(next.qty) || next.qty < 1) next.qty = e.qty
     next.qty = Math.round(next.qty)
     if (next.exchange) next.exchange = next.exchange.slice(0, 40)
+    // 22 Dec ideas #26: keep the ratio you typed, if it reads
+    if ('exchange' in patch && next.exchange) {
+      const each = parseExchange(next.exchange, divine.value, unit.value)
+      if (each != null) { xhist.value = addPoint(loadHistory(), key, each, Date.now()); saveHistory(xhist.value) }
+    }
     return next
   }))
 }
@@ -218,6 +236,7 @@ const rows = computed(() => list.value.map(e => {
     exch,
     ask,
     cmp: compareExchange(exch, ninjaEach),
+    hist: historyLine(xhist.value[keyOf(e)]),
     line: wtsLine([{ label: e.label, qty: e.qty, each: ask }], divine.value, unit.value)
   }
 }))

@@ -45,6 +45,8 @@
           <span v-if="checks.get(t.id)?.sold" class="text-gray-400" title="From your ledger">{{ checks.get(t.id)!.sold }}</span>
         </div>
         <div v-if="t.message" class="text-xs text-gray-500 truncate" :title="t.message">"{{ t.message }}"</div>
+        <!-- 100 ideas #7: no answer to your buy whisper yet -->
+        <div v-if="waitHint(t, now, sellers)" class="text-xs text-yellow-400" title="Sellers who answer at all usually do within a minute or two"><i class="fas fa-hourglass-half mr-1" />{{ waitHint(t, now, sellers) }}</div>
         <div class="flex flex-wrap gap-1 pt-1">
           <template v-if="t.direction === 'from'">
             <button v-for="b of SELL_BUTTONS" :key="b.label" class="ui-btn"
@@ -101,7 +103,37 @@
           <div v-if="!Object.keys(totals.bought).length" class="text-gray-600">nothing yet</div>
         </div>
       </div>
-      <div v-for="e of ledgerForLeague.slice().reverse()" :key="e.id" class="flex gap-x-2 px-1">
+      <!-- 100 ideas #5, #12: the ledger summed up by week or by kind of item -->
+      <div class="flex items-center gap-1 px-1 pb-1 text-xs">
+        <button v-for="v of LEDGER_VIEWS" :key="v.key" class="ui-btn ui-btn-quiet px-1 py-0" :class="{ 'ui-btn-on': ledgerView === v.key }" :title="v.hint" @click="ledgerView = v.key">{{ v.label }}</button>
+        <span v-if="ledgerView !== 'list'" class="ml-auto text-gray-500" title="Each trade's price at today's poe.ninja rates">in {{ baseUnit }}, today's rates</span>
+        <!-- 100 ideas #72 -->
+        <button class="ui-btn ui-btn-quiet px-1 py-0" :class="{ 'ml-auto': ledgerView === 'list' }" title="Copy this view as a table (tab-separated) for Discord, Excel or Sheets" @click="copyLedger"><i class="fas mr-1" :class="ledgerCopied ? 'fa-check text-green-400' : 'fa-copy'" />{{ ledgerCopied ? 'Copied' : 'Copy' }}</button>
+      </div>
+      <table v-if="ledgerView === 'week'" class="w-full text-xs px-1">
+        <tr class="text-gray-500"><th class="text-left font-normal pl-1">Week</th><th class="text-left font-normal">League</th><th class="text-right font-normal">Trades</th><th class="text-right font-normal">Sold</th><th class="text-right font-normal">Bought</th><th class="text-right font-normal pr-1">Net</th></tr>
+        <tr v-for="w of ledgerWeeks" :key="w.start + w.league" class="border-t border-gray-800">
+          <td class="pl-1">{{ w.week }}</td>
+          <td class="text-gray-400 truncate max-w-0 w-1/4">{{ w.league }}</td>
+          <td class="text-right" :title="w.unpriced ? `${w.unpriced} with no known price` : ''">{{ w.trades }}<span v-if="w.unpriced" class="text-gray-500">*</span></td>
+          <td class="text-right text-green-400">{{ money(w.sold) }}</td>
+          <td class="text-right text-red-300">{{ money(w.bought) }}</td>
+          <td class="text-right pr-1" :class="w.net < 0 ? 'text-red-400' : 'text-yellow-300'">{{ money(w.net) }}</td>
+        </tr>
+        <tr v-if="!ledgerWeeks.length"><td colspan="6" class="text-gray-600 pl-1">nothing yet</td></tr>
+      </table>
+      <table v-else-if="ledgerView === 'kind'" class="w-full text-xs px-1">
+        <tr class="text-gray-500"><th class="text-left font-normal pl-1">Kind</th><th class="text-right font-normal">Trades</th><th class="text-right font-normal">Sold</th><th class="text-right font-normal">Bought</th><th class="text-right font-normal pr-1">Net</th></tr>
+        <tr v-for="k of ledgerKinds" :key="k.kind" class="border-t border-gray-800">
+          <td class="pl-1">{{ k.label }}</td>
+          <td class="text-right" :title="k.unpriced ? `${k.unpriced} with no known price` : ''">{{ k.trades }}<span v-if="k.unpriced" class="text-gray-500">*</span></td>
+          <td class="text-right text-green-400">{{ money(k.sold) }}</td>
+          <td class="text-right text-red-300">{{ money(k.bought) }}</td>
+          <td class="text-right pr-1" :class="k.net < 0 ? 'text-red-400' : 'text-yellow-300'">{{ money(k.net) }}</td>
+        </tr>
+        <tr v-if="!ledgerKinds.length"><td colspan="5" class="text-gray-600 pl-1">nothing yet</td></tr>
+      </table>
+      <div v-for="e of (ledgerView === 'list' ? ledgerForLeague.slice().reverse() : [])" :key="e.id" class="flex gap-x-2 px-1">
         <span class="shrink-0" :class="e.direction === 'from' ? 'text-green-400' : 'text-red-300'">{{ e.direction === 'from' ? '+' : '−' }}{{ e.price }}</span>
         <span class="truncate flex-1" :title="e.item">{{ e.item }}</span>
         <span class="text-gray-500 text-xs shrink-0">{{ e.char }}</span>
@@ -124,6 +156,12 @@ import { runChat, chatMode } from './chat'
 import { cleanQuick, fillQuick, QUICK_EXAMPLES, MAX_QUICK, MAX_TEXT, type QuickWhisper } from './quick-whispers'
 import { IS_HUD } from '@/web/hud/is-hud'
 import { addPrice, type TradeEntry, loadLedger, saveLedger, appendToLedger, onLedgerChange } from './ledger'
+import { ledgerByKind, ledgerByWeek, kindOfType, type LedgerKind } from './ledger-summary'
+import { toTsv } from '../format/numbers'
+import { loadSellers, waitHint, SELLER_KEY } from './seller-memory'
+import { gameKey } from '../game-storage'
+import { loadSellList, saveSellList, tickSold } from '../market-history/market-tools'
+import { logNotice } from '../notice-log/notice-log'
 import { usePoeninja } from '@/web/background/Prices'
 import { offerValue, sortOffers, checkOffer, fairnessText, nameCandidates, type OfferCheck } from './offer-value'
 
@@ -180,8 +218,8 @@ let lastActiveId: string | null = null
 
 const mode = computed(() => chatMode())
 const modeHelp = computed(() => mode.value === 'send'
-  ? 'Each click sends one command to game chat (Settings → Chat commands → Chat buttons).'
-  : 'Each click copies the command: press Enter in game, Ctrl+V, Enter. To send directly, change Chat buttons in Settings → Chat commands.')
+  ? 'Each click sends one command to game chat (Settings → Chat and search keys → Chat buttons).'
+  : 'Each click copies the command: press Enter in game, Ctrl+V, Enter. To send directly, change Chat buttons in Settings → Chat and search keys.')
 
 const openTrades = computed(() => trades.value.filter(t => !t.done))
 
@@ -267,7 +305,18 @@ function handle (e: LogEvent) {
       if (doneTrade) doneTrade.done = true
     })
     // (the ledger skips it if another window logged the same trade)
-    if (doneTrade) ledger.value = appendToLedger({ ...doneTrade, at: Date.now() })
+    if (doneTrade) {
+      const before = ledger.value.length
+      ledger.value = appendToLedger({ ...doneTrade, at: Date.now() })
+      // 100 ideas #2: a sale ticks the item off your Sell list (only the window that logged it)
+      if (doneTrade.direction === 'from' && ledger.value.length > before) {
+        const res = tickSold(loadSellList(), doneTrade.item)
+        if (res.ticked) {
+          saveSellList(res.list)
+          logNotice('whisper', `Sold: ${res.ticked.label}${res.left ? `, ${res.left} left on your Sell list` : ', off your Sell list'}`)
+        }
+      }
+    }
   }
 }
 
@@ -328,6 +377,46 @@ const totals = computed(() => {
   return { sold, bought }
 })
 
+// 100 ideas #5, #12: summary views (week: every league; kind: the league shown)
+const LEDGER_VIEWS = [
+  { key: 'list', label: 'Trades', hint: 'Each trade of this league' },
+  { key: 'week', label: 'By week', hint: 'Totals per week (Monday to Sunday) and league' },
+  { key: 'kind', label: 'By kind', hint: 'Totals per kind of item for this league: currency, uniques, gems, cards, maps, other' }
+] as const
+const ledgerView = ref<'list' | 'week' | 'kind'>('list')
+const baseUnit = computed(() => AppConfig().game === 'poe2' ? 'exalted' : 'chaos')
+const ledgerValue = (e: TradeEntry) => offerValue(e.price, AppConfig().game === 'poe2' ? 'Exalted Orb' : 'Chaos Orb', rateOf)
+function ledgerKindOf (e: TradeEntry): LedgerKind {
+  for (const name of nameCandidates(e.item)) {
+    for (const ns of ['ITEM', 'UNIQUE', 'GEM', 'DIVINATION_CARD']) {
+      const hit = ninja.findPriceByQuery({ ns, name, variant: undefined }) as { type?: string } | null
+      if (hit) return kindOfType(hit.type)
+    }
+  }
+  return 'other'
+}
+const ledgerWeeks = computed(() => ledgerView.value === 'week' && ninja.dbVersion.value >= -1 ? ledgerByWeek(ledger.value, ledgerValue) : [])
+const ledgerKinds = computed(() => ledgerView.value === 'kind' && ninja.dbVersion.value >= -1 ? ledgerByKind(ledgerForLeague.value, ledgerKindOf, ledgerValue) : [])
+function money (n: number) {
+  const d = rateOf('Divine Orb')
+  if (d && Math.abs(n) >= d) return `${(n / d).toFixed(1)} div`
+  return `${Math.round(n)}`
+}
+
+// 100 ideas #72: the shown view as a table
+const ledgerCopied = ref(false)
+function copyLedger () {
+  const r = (n: number) => Math.round(n * 100) / 100
+  const rows: Array<Array<string | number>> = ledgerView.value === 'week'
+    ? [['Week', 'League', 'Trades', `Sold (${baseUnit.value})`, `Bought (${baseUnit.value})`, `Net (${baseUnit.value})`], ...ledgerWeeks.value.map(w => [w.week, w.league, w.trades, r(w.sold), r(w.bought), r(w.net)])]
+    : ledgerView.value === 'kind'
+      ? [['Kind', 'Trades', `Sold (${baseUnit.value})`, `Bought (${baseUnit.value})`, `Net (${baseUnit.value})`], ...ledgerKinds.value.map(k => [k.label, k.trades, r(k.sold), r(k.bought), r(k.net)])]
+      : [['Date', 'Sold or bought', 'Item', 'Price', 'Player', 'League'], ...ledgerForLeague.value.map(e => [new Date(e.at).toLocaleString(), e.direction === 'from' ? 'Sold' : 'Bought', e.item, e.price, e.char, e.league])]
+  Host.sendEvent({ name: 'CLIENT->MAIN::write-clipboard', payload: { text: toTsv(rows) } })
+  ledgerCopied.value = true
+  setTimeout(() => { ledgerCopied.value = false }, 1500)
+}
+
 function removeLedger (id: string) {
   ledger.value = loadLedger().filter(e => e.id !== id)
   saveLedger(ledger.value)
@@ -336,6 +425,12 @@ function removeLedger (id: string) {
 function fmt (n: number) { return Math.round(n * 100) / 100 }
 
 const now = useNow(15_000)
+// 100 ideas #7: who answered your buy whispers (kept by the game log reader)
+const sellers = shallowRef(loadSellers())
+const onSellerStorage = (e: StorageEvent) => { if (e.key === gameKey(SELLER_KEY)) sellers.value = loadSellers() }
+window.addEventListener('storage', onSellerStorage)
+watch(now, () => { sellers.value = loadSellers() })
+onUnmounted(() => { window.removeEventListener('storage', onSellerStorage) })
 function ago (at: number) {
   const s = Math.max(0, Math.round((now.value - at) / 1000))
   if (s < 60) return 'now'

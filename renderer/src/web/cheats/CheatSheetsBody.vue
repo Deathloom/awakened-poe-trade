@@ -30,7 +30,7 @@
         </div>
       </template>
       <template v-else-if="sheet">
-        <div class="text-gray-300">{{ sheet.intro }}</div>
+        <div class="text-gray-300"><LearnText :text="sheet.intro" /></div>
         <div v-if="sheet.focuses?.length" class="flex flex-wrap gap-1">
           <button v-for="f of sheet.focuses" :key="f.id" class="px-2 rounded border border-gray-600"
             :class="curFocus === f.id ? 'bg-gray-600 text-gray-100' : 'text-gray-400 hover:bg-gray-700'" @click="setFocus(f.id)">{{ f.label }}</button>
@@ -38,7 +38,7 @@
         <div v-for="sec of shownSections" :key="sec.title">
           <div class="text-gray-100 font-semibold mb-0.5">{{ sec.title }}</div>
           <ul class="list-disc pl-4 text-gray-300 space-y-1">
-            <li v-for="l of sec.lines" :key="l">{{ l }}</li>
+            <li v-for="l of sec.lines" :key="l"><LearnText :text="l" /></li>
           </ul>
         </div>
         <template v-if="sheet.id === 'covens'">
@@ -46,6 +46,8 @@
           <button class="ui-btn ui-btn-quiet" @click="toggleFate">{{ fateOpen ? 'Hide Fate reward values' : 'Fate reward values (poe.ninja)' }}</button>
         </template>
         <div class="text-gray-500"><i class="fas fa-info-circle mr-1" />{{ sheet.check }} GGG changes mechanics now and then.</div>
+        <!-- 100 ideas #83: print it, or save it as a PDF -->
+        <button v-if="canPrint" class="ui-btn ui-btn-quiet" title="Open this sheet as a clean page in the print dialog (pick Microsoft Print to PDF to save a PDF)" @click="printSheet"><i class="fas fa-print mr-1" />Print or save as PDF</button>
         <!-- N2: card over the game on zone entry (WidgetZoneSheet.vue) -->
         <label class="flex items-baseline gap-x-1.5 cursor-pointer text-gray-400">
           <input type="checkbox" :checked="zoneCard" @change="toggleZoneCard">
@@ -76,14 +78,16 @@
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import PatchNotesLink from '../patch-notes/PatchNotesLink.vue'
 import GameTag from '../ui/GameTag.vue'
+import LearnText from '../learn/LearnText.vue'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
 import { PROGRESS, loadProgress, saveProgress } from './progress'
-import { SHEETS, OWN_TABS, POE2_OWN_TABS, POE2_ONLY_TABS, sectionsFor } from './sheets'
+import { SHEETS, OWN_TABS, POE2_OWN_TABS, POE2_ONLY_TABS, sectionsFor, printableSheet } from './sheets'
+import { IS_DESKTOP } from '@/web/hud/is-hud'
 import { POE2_SHEETS } from './sheets-poe2'
 import { gameKey } from '../game-storage'
 import ChallengeTracker from './ChallengeTracker.vue'
-import { setSub } from '../desktop/view-route'
+import { viewRequest } from '../help/help-nav'
 import { VENDOR_RECIPES } from '../companion/vendor-recipes'
 import { zoneCardOn, setZoneCardOn, requestZoneCardPreview } from './zone-sheet'
 
@@ -108,8 +112,23 @@ function toggleFate () {
 
 // Deathloom fork (layout review): the Orbhoarder window's Reference tab shows one
 // group at a time (sheets, recipes, tracking = the League sub-tab); the panel shows them all
-const props = defineProps<{ only?: 'sheets' | 'recipes' | 'tracking' }>()
-const GROUP_TABS: Record<string, string[]> = { recipes: ['recipes', 'bench'], tracking: ['threads', 'viscera', 'temple-plan', 'wombgifts', 'challenges', 'progress', 'recap', 'conquerors'] }
+// Layout review 22 Dec 2026 (step 2): the League tab shows league (This league: PoE1's
+// Covens of Umbra sheet and planners, PoE2's Conquerors helper), sheets (Mechanics: every
+// other sheet) and recap; Reference keeps recipes. 'tracking' stays for older callers.
+const props = defineProps<{ only?: 'sheets' | 'recipes' | 'tracking' | 'league' | 'recap' | 'trials' }>()
+const GROUP_TABS: Record<string, string[]> = {
+  recipes: ['recipes', 'bench'],
+  tracking: ['threads', 'viscera', 'temple-plan', 'wombgifts', 'challenges', 'progress', 'recap', 'conquerors'],
+  league: ['covens', 'threads', 'viscera', 'temple-plan', 'wombgifts', 'challenges', 'progress', 'conquerors'],
+  recap: ['recap'],
+  // layout review 22 Dec 2026 (step 3): PoE2's ascendancy trials sheet is Levelling → Trials
+  trials: ['p2-ascend']
+}
+// sheets with their own home (This league; Levelling → Trials), left out of Mechanics.
+// Cut list 22 Dec 2026: Levelling → Recipes went, so the vendor and bench recipes (PoE1) are in Mechanics
+const LEAGUE_SHEETS = new Set(['covens', 'p2-ascend'])
+// where each group is in the window (a link to a tab of another group opens there)
+const GROUP_PLACE: Record<string, [string, string]> = { sheets: ['league', 'mechanics'], recipes: ['league', 'mechanics'], trials: ['levelling', 'trials'], tracking: ['league', 'this'], league: ['league', 'this'], recap: ['league', 'recap'] }
 // Deathloom fork (PoE2 parity P2/P3): PoE2 has its own sheets (sheets-poe2.ts) and,
 // of the own tabs, the Conquerors helper and the league recap only (Thread planner,
 // Challenges, the checklist and the recipes are PoE1 content). Follows a game switch without a remount.
@@ -119,7 +138,7 @@ const allTabs = computed(() => [...sheetList.value.map(s => ({ id: s.id, label: 
 const tabs = computed(() => props.only == null
   ? allTabs.value
   : props.only === 'sheets'
-    ? allTabs.value.filter(t => sheetList.value.some(s => s.id === t.id))
+    ? allTabs.value.filter(t => (sheetList.value.some(s => s.id === t.id) || GROUP_TABS.recipes.includes(t.id)) && !LEAGUE_SHEETS.has(t.id))
     : (poe2.value && props.only === 'tracking' ? POE2_OWN_TABS : GROUP_TABS[props.only]).map(id => allTabs.value.find(t => t.id === id)).filter(t => t != null))
 // PoE1 keeps its key; PoE2 remembers its own tab ("<key>.poe2")
 const KEY = computed(() => gameKey(props.only ? `deathloom.cheats.tab.${props.only}.v1` : 'deathloom.cheats.tab.v1', poe2.value ? 'poe2' : 'poe1'))
@@ -130,9 +149,11 @@ const curTab = computed(() => tabs.value.some(t => t.id === tab.value) ? tab.val
 function setTab (id: string) {
   // a challenge's cheat sheet link in Reference → Tracking: open it under Reference → Cheat sheets
   if (props.only && !tabs.value.some(t => t.id === id)) {
-    const group = Object.keys(GROUP_TABS).find(g => GROUP_TABS[g].includes(id)) ?? 'sheets'
-    try { localStorage.setItem(`deathloom.cheats.tab.${group}.v1`, id) } catch {}
-    setSub('reference', group)
+    const group = ['league', 'recap', 'recipes', 'trials'].find(g => GROUP_TABS[g].includes(id)) ?? 'sheets'
+    // the recipes are shown in Mechanics (the 'sheets' group) since the cut list
+    try { localStorage.setItem(`deathloom.cheats.tab.${group === 'recipes' ? 'sheets' : group}.v1`, id) } catch {}
+    const [view, sub] = GROUP_PLACE[group]
+    viewRequest.value = `${view}/${sub}`
     return
   }
   tab.value = id
@@ -190,6 +211,24 @@ const curFocus = computed(() => {
   return s.focuses.some(x => x.id === f) ? f : s.focuses[0].id
 })
 const shownSections = computed(() => sheet.value ? sectionsFor(sheet.value, curFocus.value) : [])
+// 100 ideas #83: printed from a hidden frame (the Orbhoarder window only, not over the game)
+const canPrint = IS_DESKTOP
+function printSheet () {
+  const s = sheet.value
+  if (!s) return
+  const frame = document.createElement('iframe')
+  frame.setAttribute('sandbox', 'allow-modals allow-same-origin')
+  frame.style.position = 'fixed'
+  frame.style.width = '0'
+  frame.style.height = '0'
+  frame.style.border = '0'
+  frame.srcdoc = printableSheet(`${s.label} (${poe2.value ? 'PoE2' : 'PoE1'})`, s.intro, shownSections.value, `${s.check} From Orbhoarder's cheat sheets, ${new Date().toLocaleDateString()}.`)
+  frame.onload = () => {
+    try { frame.contentWindow?.print() } catch {}
+    setTimeout(() => { frame.remove() }, 60_000)
+  }
+  document.body.appendChild(frame)
+}
 function setFocus (id: string) {
   if (!sheet.value) return
   focusBySheet.value = { ...focusBySheet.value, [sheet.value.id]: id }

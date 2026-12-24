@@ -7,7 +7,9 @@ const c = await import('./.build/callouts.mjs')
 test('settings: off by default, junk and out-of-range values cleaned', () => {
   const d = c.readCalloutSettings(null)
   assert.equal(d.on, false)
-  assert.deepEqual(d.kinds, { whisper: true, priceAlert: true, map: true, health: true })
+  assert.deepEqual(d.kinds, { whisper: true, priceAlert: true, map: true, health: true, valuable: true })
+  assert.equal(d.valuableDiv, 0, '100 ideas #13: the valuable line is off by default')
+  assert.equal(d.sounds.valuable, 'none')
   const r = c.readCalloutSettings({ on: true, voice: 5, rate: 9, volume: -1, kinds: { map: false } })
   assert.equal(r.on, true)
   assert.equal(r.voice, '')
@@ -66,9 +68,9 @@ test('pickVoice never picks a network voice', () => {
 // Deathloom fork (backlog #50): a sound per alert type
 test('sounds: default muted, kept per kind, unknown values muted', async () => {
   const c = await import('./.build/callouts.mjs')
-  assert.deepEqual(c.defaultCalloutSettings().sounds, { whisper: 'none', priceAlert: 'none', map: 'none', health: 'none' })
+  assert.deepEqual(c.defaultCalloutSettings().sounds, { whisper: 'none', priceAlert: 'none', map: 'none', health: 'none', valuable: 'none' })
   const r = c.readCalloutSettings({ sounds: { whisper: 'coin', priceAlert: 'bell', map: 'boom', health: 3 } })
-  assert.deepEqual(r.sounds, { whisper: 'coin', priceAlert: 'bell', map: 'none', health: 'none' })
+  assert.deepEqual(r.sounds, { whisper: 'coin', priceAlert: 'bell', map: 'none', health: 'none', valuable: 'none' })
   assert.equal(c.readCalloutSettings({ on: true }).sounds.whisper, 'none')
 })
 
@@ -80,4 +82,13 @@ test('sound tones are short and audible', async () => {
     for (const t of s.SOUND_TONES[id]) assert.ok(t.freq >= 60 && t.freq <= 4000 && t.gain > 0 && t.gain <= 1)
   }
   assert.equal(s.playAlertSound('chime', 1), false) // no browser in Node
+})
+
+test('100 ideas #13, #14: the valuable items line', () => {
+  assert.equal(c.readCalloutSettings({ valuableDiv: 2.5 }).valuableDiv, 2.5)
+  assert.equal(c.readCalloutSettings({ valuableDiv: -3 }).valuableDiv, 0)
+  assert.equal(c.readCalloutSettings({ valuableDiv: 'x' }).valuableDiv, 0)
+  assert.equal(c.readCalloutSettings({ sounds: { valuable: 'coin' } }).sounds.valuable, 'coin')
+  assert.ok(c.isValuable(3, 2)); assert.ok(c.isValuable(2, 2))
+  assert.ok(!c.isValuable(1.9, 2)); assert.ok(!c.isValuable(50, 0), 'off'); assert.ok(!c.isValuable(undefined, 1), 'no divine rate')
 })

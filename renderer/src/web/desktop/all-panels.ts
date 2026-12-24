@@ -7,9 +7,13 @@ import type { PanelKey } from '@ipc/types'
 import { PANEL_NAMES } from './panel-names'
 
 export type AllPanelId =
-  'gear' | 'guide' | 'trades' | 'market' | 'overview' | 'search' | 'tree' | 'atlas' | 'session' | 'board' | 'cheats' | 'money' | 'progress' |
+  'gear' | 'guide' | 'trades' | 'market' | 'overview' | 'search' | 'tree' | 'atlas' | 'session' | 'cheats' | 'money' | 'progress' |
   // wave S2: tools that were only reachable inside a tab
-  'pace' | 'lab' | 'bench' | 'farm' | 'mods' | 'boss' | 'split' | 'alerts' | 'divine' | 'bulk'
+  'pace' | 'lab' | 'bench' | 'farm' | 'mods' | 'boss' | 'alerts' | 'divine' | 'bulk' |
+  // 100 ideas #55: Learn progress for new players
+  'learn' |
+  // 100 ideas #85: your own notes per league
+  'notes'
 
 export interface AllPanelDef {
   id: AllPanelId
@@ -21,8 +25,7 @@ export interface AllPanelDef {
   poe1Only?: boolean
 }
 
-// Trade site is left out on purpose: it is one live page (stays signed in and
-// keeps its place), so it lives on its own tab. In the order of the window's tabs.
+// In the order of the window's tabs.
 export const ALL_PANELS: AllPanelDef[] = [
   { id: 'guide', label: PANEL_NAMES.guide, icon: 'fa-route', settingsKey: 'guide' },
   { id: 'pace', label: 'Levelling pace', icon: 'fa-flag-checkered', poe1Only: true },
@@ -32,7 +35,6 @@ export const ALL_PANELS: AllPanelDef[] = [
   { id: 'session', label: PANEL_NAMES.session, icon: 'fa-stopwatch', settingsKey: 'session' },
   { id: 'mods', label: 'Map mods', icon: 'fa-skull-crossbones', poe1Only: true },
   { id: 'farm', label: 'Farming', icon: 'fa-seedling' },
-  { id: 'split', label: 'Loot split', icon: 'fa-users' },
   { id: 'gear', label: PANEL_NAMES.gear, icon: 'fa-hammer', settingsKey: 'gear' },
   { id: 'tree', label: PANEL_NAMES.tree, icon: 'fa-project-diagram', settingsKey: 'tree' },
   // Q17: tree step + gems + gear ticks, Upgrade finder, Jewel finders, Boss readiness
@@ -45,8 +47,9 @@ export const ALL_PANELS: AllPanelDef[] = [
   { id: 'money', label: PANEL_NAMES.money, icon: 'fa-piggy-bank', settingsKey: 'money' },
   { id: 'trades', label: PANEL_NAMES.trades, icon: 'fa-handshake', settingsKey: 'trades' },
   { id: 'search', label: PANEL_NAMES.search, icon: 'fa-search', settingsKey: 'search' },
-  { id: 'board', label: PANEL_NAMES.board, icon: 'fa-people-carry', settingsKey: 'board' },
-  { id: 'cheats', label: PANEL_NAMES.cheats, icon: 'fa-book', settingsKey: 'cheats' }
+  { id: 'cheats', label: PANEL_NAMES.cheats, icon: 'fa-book', settingsKey: 'cheats' },
+  { id: 'learn', label: 'Learn progress', icon: 'fa-graduation-cap' },
+  { id: 'notes', label: 'League notes', icon: 'fa-sticky-note' }
 ]
 export const ALL_PANEL_IDS: ReadonlySet<string> = new Set(ALL_PANELS.map(p => p.id))
 
@@ -76,11 +79,13 @@ export interface LayoutItem { id: AllPanelId, h: number }
 export interface LayoutCol { w: number, items: LayoutItem[] }
 export interface AllLayout { v: 1, cols: LayoutCol[] }
 
-export type PresetId = 'levelling' | 'mapping' | 'trader'
+export type PresetId = 'levelling' | 'mapping' | 'trader' | 'newplayer'
 export const PRESETS: ReadonlyArray<{ id: PresetId, label: string, title: string }> = [
   { id: 'levelling', label: 'Levelling', title: 'Levelling guide big, tree map, Build progress, Levelling pace, Labyrinth and bench recipes (PoE1), Whispers and ledger and cheat sheets' },
   { id: 'mapping', label: 'Mapping', title: 'Gear, gems and tree and the tree map; This session, Map mods (PoE2: Boss readiness) and Farming; Atlas tree (PoE2: Build progress), cheat sheets and price alerts' },
-  { id: 'trader', label: 'Trader', title: 'Whispers and ledger, price alerts, Market search, Market and Bulk sell' }
+  { id: 'trader', label: 'Trader', title: 'Whispers and ledger, price alerts, Market search, Market and Bulk sell' },
+  // 100 ideas #51
+  { id: 'newplayer', label: 'New player', title: 'Levelling guide, Learn progress (your next step, Start here, lessons, tours), cheat sheets and Whispers and ledger' }
 ]
 
 type Spec = Array<[number, Array<[AllPanelId, number]>]>
@@ -109,7 +114,7 @@ const LEVELLING: Record<Game, Spec> = {
 // and cheat sheets on the right. Middle picks: Map mods (is this map safe for my
 // build) and Farming (profit per map, what this strategy makes) in PoE1; PoE2 has
 // no Map mods or atlas tree panel yet, so Farming and Boss readiness (is the
-// build ready for this tier's bosses). Trades, alerts and Loot split are one
+// build ready for this tier's bosses). Trades and alerts are one
 // click away (Add panel). Saved Mapping layouts are not touched.
 // 11 Dec (Gerhard agreed): the trees taller (maps you look at), Map mods shorter
 // (mostly a set-up list), and a thin Price alerts strip under the cheat sheets.
@@ -137,7 +142,15 @@ const TRADER: Spec = [
   [0.33, [['market', 0.6], ['bulk', 0.4]]]
 ]
 
+// 100 ideas #51: New player, the same in both games: the guide big, your next step and
+// progress beside it, cheat sheets and trades under it
+const NEW_PLAYER: Spec = [
+  [0.42, [['guide', 1]]],
+  [0.3, [['learn', 0.55], ['cheats', 0.45]]],
+  [0.28, [['progress', 0.6], ['trades', 0.4]]]
+]
+
 export function presetLayout (preset: PresetId, game: Game): AllLayout {
   const g: Game = game === 'poe2' ? 'poe2' : 'poe1'
-  return make(preset === 'trader' ? TRADER : preset === 'mapping' ? MAPPING[g] : LEVELLING[g])
+  return make(preset === 'trader' ? TRADER : preset === 'newplayer' ? NEW_PLAYER : preset === 'mapping' ? MAPPING[g] : LEVELLING[g])
 }

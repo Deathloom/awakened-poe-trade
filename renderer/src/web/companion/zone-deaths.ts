@@ -8,14 +8,26 @@
 import { parseLogLine } from './game-log'
 import { gameKey } from '../game-storage'
 
+// a map area ("Map…", not a hideout); same rule as play-session.ts
+const isMapCode = (code: string) => /^Map/i.test(code) && !/Hideout/i.test(code)
+
 export interface ZoneStat { visits: number, deaths: number }
-export interface LeagueZones { zones: Record<string, ZoneStat>, here: string | null, updatedAt: number }
+export interface LeagueZones {
+  zones: Record<string, ZoneStat>
+  here: string | null
+  updatedAt: number
+  // 22 Dec ideas #13: names of the maps (map areas) entered this league, first visit first
+  maps?: string[]
+  // set when the last area generated was a map, until its name comes ("You have entered")
+  mapNext?: boolean
+}
 export interface ZoneDeathStore { leagues: Record<string, LeagueZones> }
 export interface ZoneRow { name: string, visits: number, deaths: number }
 
 export const ZONE_DEATHS_KEY = 'deathloom.zone-deaths.v1'
 export const MAX_LEAGUES = 4
 export const MAX_ZONES = 200
+export const MAX_MAPS = 300
 const UNSAFE = new Set(['__proto__', 'constructor', 'prototype'])
 const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0) ? Math.floor(v) : 0
 
@@ -31,7 +43,9 @@ export function parseZoneDeaths (raw: string | null): ZoneDeathStore {
         if (!z || typeof z !== 'object' || UNSAFE.has(name) || name.length > 80) continue
         zones[name] = { visits: n(z.visits), deaths: n(z.deaths) }
       }
-      out.leagues[lg] = { zones, here: typeof l.here === 'string' && l.here.length <= 80 ? l.here : null, updatedAt: n(l.updatedAt) }
+      const ll = l as { maps?: unknown, mapNext?: unknown }
+      const maps = Array.isArray(ll.maps) ? (ll.maps as unknown[]).filter((m): m is string => typeof m === 'string' && m.length > 0 && m.length <= 80).slice(0, MAX_MAPS) : []
+      out.leagues[lg] = { zones, here: typeof l.here === 'string' && l.here.length <= 80 ? l.here : null, updatedAt: n(l.updatedAt), maps, mapNext: ll.mapNext === true }
     }
   } catch {}
   return out
@@ -52,14 +66,21 @@ export function applyZoneLines (start: ZoneDeathStore, lines: string[], lang: st
   const edit = () => {
     if (cur) return cur
     const was = start.leagues[league]
-    cur = { zones: { ...(was?.zones ?? {}) }, here: was?.here ?? null, updatedAt: now }
+    cur = { zones: { ...(was?.zones ?? {}) }, here: was?.here ?? null, updatedAt: now, maps: [...(was?.maps ?? [])], mapNext: was?.mapNext === true }
     return cur
   }
   for (const line of lines) {
     const ev = parseLogLine(line, lang)
-    if (ev?.type === 'zone') {
+    if (ev?.type === 'area') {
+      const map = isMapCode(ev.code)
+      if (map || start.leagues[league]?.mapNext || cur) edit().mapNext = map
+    } else if (ev?.type === 'zone') {
       if (UNSAFE.has(ev.name) || ev.name.length > 80) continue
       const l = edit()
+      if (l.mapNext) {
+        if (!l.maps!.includes(ev.name) && l.maps!.length < MAX_MAPS) l.maps!.push(ev.name)
+        l.mapNext = false
+      }
       const z = l.zones[ev.name] ?? { visits: 0, deaths: 0 }
       l.zones[ev.name] = { ...z, visits: z.visits + 1 }
       l.here = ev.name
@@ -92,4 +113,9 @@ export function deadliestZones (s: ZoneDeathStore, league: string, top = 8): Zon
     .map(([name, z]) => ({ name, ...z }))
     .sort((a, b) => b.deaths - a.deaths || a.visits - b.visits || a.name.localeCompare(b.name))
     .slice(0, top)
+}
+
+// 22 Dec ideas #13: maps entered this league (names in first-visit order)
+export function mapsVisited (s: ZoneDeathStore, league: string): string[] {
+  return s.leagues[league]?.maps ?? []
 }

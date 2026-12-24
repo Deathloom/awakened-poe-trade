@@ -54,7 +54,7 @@
               <span v-if="t.only === 'OPTIONAL' || s.only === 'OPTIONAL'" class="mr-1 px-1 rounded bg-indigo-900 text-indigo-200"
                 title="Optional quest: not needed to go on. Switch optional quests off with the button at the top.">optional</span>
               <template v-for="(p, pi) of t.parts" :key="pi">
-                <template v-if="typeof p === 'string'">{{ p }}</template>
+                <LearnText v-if="typeof p === 'string'" :text="p" />
                 <template v-else-if="p.k === 'quest'">
                   <span class="g-quest" :class="{ 'line-through opacity-60': doneQuests.has(String(p.v)) }"><i class="fas fa-scroll" />{{ p.v }}</span>
                   <i v-if="doneQuests.has(String(p.v))" class="fas fa-check text-green-500 ml-1" title="Reward received (game log)" />
@@ -89,14 +89,14 @@
                 <span v-else-if="p.k === 'ascend'" class="text-yellow-400">Ascend ({{ p.v }} Labyrinth)</span>
                 <span v-else-if="p.k === 'crafting'" class="text-gray-400" :title="p.recipes?.length ? 'Bench recipe found here' : ''">crafting recipe<template v-if="p.recipes?.length">: <template v-for="(r, ri) of p.recipes" :key="r"><template v-if="ri">, </template><button type="button"
                   class="text-gray-200 hover:underline" :class="{ 'line-through opacity-60': benchTicks.has(r) }"
-                  :title="benchTicks.has(r) ? 'Ticked in Reference → Recipes → Bench recipes (click to untick)' : 'Bench recipe here. Click when you have it (ticks Reference → Recipes → Bench recipes)'"
+                  :title="benchTicks.has(r) ? 'Ticked in Levelling → Recipes (click to untick)' : 'Bench recipe here. Click when you have it (ticks Levelling → Recipes)'"
                   @click="benchTicks = toggleBenchTick(r)">{{ r }}</button><i v-if="benchTicks.has(r)" class="fas fa-check text-green-500 ml-1" title="Ticked: you have this recipe" /></template></template></span>
                 <span v-else-if="p.k === 'quest_text'" class="g-item"><i class="fas fa-box" />{{ p.v }}</span>
                 <span v-else class="g-item">{{ p.v }}</span>
               </template>
               <div v-for="(sub, si) of (s.i === index ? t.subs ?? [] : [])" :key="si" class="pl-3 text-gray-500">
                 <template v-for="(p, pi) of sub" :key="pi">
-                  <template v-if="typeof p === 'string'">{{ p }}</template>
+                  <LearnText v-if="typeof p === 'string'" :text="p" />
                   <i v-else-if="p.k === 'dir'" class="fas fa-arrow-up mx-px" :style="{ transform: `rotate(${Number(p.v)}deg)` }" />
                   <span v-else class="text-gray-300">{{ p.v ?? p.k }}</span>
                 </template>
@@ -132,6 +132,7 @@ import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { Host } from '@/web/background/IPC'
 import UiMenu, { type UiMenuItem } from '../ui/UiMenu.vue'
 import { AppConfig } from '@/web/Config'
+import LearnText from '../learn/LearnText.vue'
 import { parseLogLine } from './game-log'
 import { type RoutePart, type BanditFlag, BANDIT_KEY, OPTIONAL_KEY, showOptional, BANDIT_LABEL, loadBandit, onlyActive, questPassivesTotal, STEPS, findStep, isOnRoute, actFromAreaCode, CAMPAIGN_STEP_KEY as KEY, loadCampaignStep as loadIndex, questPassivesBefore, loadStepByChar, saveStepForChar, firstStepOfAct, campaignDone } from './campaign-route'
 import { loadQuestGemData, planQuestGems, type QuestGemData, type QuestGemStep } from './quest-gems'
@@ -190,7 +191,7 @@ function trialIsDone (areaId: string) {
   return trialDone(areaId, progress.value, labManualAll.value[currentChar(levels.value)?.name ?? ''])
 }
 
-// Deathloom fork (Q9): bench recipes ticked by hand (Reference → Recipes → Bench recipes, or a click here)
+// Deathloom fork (Q9): bench recipes ticked by hand (Levelling → Recipes, or a click here)
 const benchTicks = ref(loadBenchTicks())
 const onBench = (e: StorageEvent) => { if (e.key === BENCH_KEY) benchTicks.value = loadBenchTicks() }
 window.addEventListener('storage', onBench)

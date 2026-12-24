@@ -103,7 +103,7 @@
       <div v-if="!result && !busy && !error" class="px-2 py-2 text-gray-500">
         Type an item name, pick it from the list and press Search. Whisper and Hideout
         {{ mode === 'send' ? 'send one chat message per click' : 'copy the chat message (paste it in chat with Ctrl+V)' }};
-        nothing is ever sent by itself. Change this in Settings → Chat commands → Chat buttons.
+        nothing is ever sent by itself. Change this in Settings → Chat and search keys → Chat buttons.
       </div>
       <button v-if="result && moreIds.length" class="w-full ui-btn ui-btn-quiet justify-center"
         :disabled="busy" @click="more">Show more</button>

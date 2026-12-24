@@ -7,8 +7,9 @@ const tabs = await import('./.build/desktop-tabs.mjs')
 
 const PAGES = [
   { id: 'hotkeys', label: 'Hotkeys', keywords: 'keys shortcut keyboard' },
-  { id: 'callouts', label: 'Alerts and sounds', keywords: 'voice tts' },
-  { id: 'tools', label: 'Backup and troubleshooting', keywords: 'backup diagnostics' }
+  { id: 'callouts', label: 'Notifications and sounds', keywords: 'voice tts' },
+  { id: 'tools', label: 'Troubleshooting', keywords: 'diagnostics' },
+  { id: 'data', label: 'Your data', keywords: 'backup' }
 ]
 
 test('every tab and sub-tab of each game is in the list and routes', () => {
@@ -48,18 +49,19 @@ test('tools in Settings go to their page; game tools to Help', () => {
   const e = p.buildPalette('poe1', [], PAGES)
   assert.equal(e.find(x => x.label === 'Spoken callouts' && x.kind === 'tool').go, 'settings/callouts')
   assert.equal(e.find(x => x.label === 'Save diagnostics').go, 'settings/tools')
-  assert.deepEqual(p.routeOf('tool/price-check'), { view: 'reference', sub: 'help', helpKey: 'tool:price-check' })
+  assert.deepEqual(p.routeOf('tool/price-check'), { view: 'learn', sub: 'help', helpKey: 'tool:price-check' })
+  assert.deepEqual(p.routeOf('do/alerts'), { view: '', action: 'alerts' })
   assert.deepEqual(p.routeOf('settings/hotkeys'), { view: 'settings', settingsPage: 'hotkeys' })
-  assert.deepEqual(p.routeOf('mapping/split'), { view: 'mapping', sub: 'split' })
+  assert.deepEqual(p.routeOf('mapping/farm'), { view: 'mapping', sub: 'farm' })
   assert.equal(p.routeOf('nope'), null)
   assert.equal(p.routeOf('../x'), null)
 })
 
 test('search: label first, initials, every word must match', () => {
   const e = p.buildPalette('poe1', [], PAGES)
-  assert.equal(p.searchPalette(e, 'loot split')[0].go, 'mapping/split')
-  assert.equal(p.searchPalette(e, 'content val')[0].go, 'profit/content')
-  assert.ok(p.searchPalette(e, 'cv').some(x => x.go === 'profit/content'))
+  assert.equal(p.searchPalette(e, 'loot split').some(x => x.go === 'mapping/split'), false)
+  assert.equal(p.searchPalette(e, 'content val')[0].go, 'league/rewards')
+  assert.ok(p.searchPalette(e, 'cv').some(x => x.go === 'league/rewards'))
   assert.equal(p.searchPalette(e, 'hotk')[0].go, 'settings/hotkeys')
   assert.equal(p.searchPalette(e, 'zzzq qqq').length, 0)
   assert.equal(p.searchPalette(e, '').length, Math.min(50, e.length))
@@ -104,7 +106,9 @@ test('Dashboard panels and commands are in the list', () => {
   assert.equal(p.routeOf('do/nope'), null)
   assert.equal(p.routeOf('do'), null)
   // a switched-off module hides its panels too
-  assert.ok(!p.buildPalette('poe1', ['friends'], PAGES).some(x => x.kind === 'panel' && x.label === 'Trade board'))
+  assert.ok(!p.buildPalette('poe1', ['mapping'], PAGES).some(x => x.kind === 'panel' && x.label === 'Atlas tree'))
+  // 22 Dec 2026: the friends' Trade board is gone
+  assert.ok(!p.buildPalette('poe1', [], PAGES).some(x => x.label === 'Trade board'))
 })
 
 test('tools carry each game\'s name and only show in their game', () => {

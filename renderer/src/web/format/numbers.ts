@@ -29,3 +29,9 @@ export function shortNumber (n: number): string {
   }
   return wholeNumber(n)
 }
+
+// 100 ideas #72: rows as tab-separated text (paste into Discord, Excel or Sheets).
+// Tabs and line breaks inside a cell become spaces.
+export function toTsv (rows: ReadonlyArray<ReadonlyArray<string | number>>): string {
+  return rows.map(r => r.map(c => String(c).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n')
+}

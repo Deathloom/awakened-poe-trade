@@ -33,7 +33,7 @@ Read ONLY the Notion page "Orbhoarder handoff — start here (living page)" (htt
 - Every PR: review with code-review and Claude Security before merging.
 - Before adding an npm dependency: run dependency-evaluator.
 - UI or look work: use frontend-design. Attach Playwright screenshots of changed renderer screens to the PR.
-- Use typescript-lsp / lua-lsp to trace definitions and callers instead of whole-repo greps.
+- Use typescript-lsp / lua-lsp to trace definitions and callers instead of whole-repo greps. On the codebox (CT 102) those plugins are off: use Serena there.
 
 ## This repo (awakened-poe-trade, the Orbhoarder app)
 - Branch from origin/dev, PR base = dev, fill in .github/pull_request_template.md. CHANGELOG.md line at the END of [Unreleased] with (#PR); skip for docs-only PRs.
@@ -41,3 +41,12 @@ Read ONLY the Notion page "Orbhoarder handoff — start here (living page)" (htt
 - Setup, dev notes and security rules: DEVELOPING.md and SECURITY-BASELINE.md. Release flow (test builds, stable): Notion "Orbhoarder session setup & how to work".
 - When tightening the socket guard, check every `*->MAIN::` prefix in ipc/types.ts (CLIENT and OVERLAY).
 - PoB pins: POB_PIN for PathOfBuilding, POB2_PIN + POB2_HELPER files/hashes in main/src/pob/pob2-pin.ts for PathOfBuilding-PoE2. Move the master pin only with a stable release.
+
+## Repo map (read this before searching)
+- `main/` Electron main process (Node, TypeScript). `main/src/main.ts` starts everything; `windowing/` overlay, HUD and game window tracking; `shortcuts/` hotkeys and clipboard; `pob/` Path of Building install, pins (`pob-pin.ts`, `pob2-pin.ts`), import, sync, private sharing; `vision/` screen reading helpers; `server.ts` + `proxy*.ts` + `request-guard.ts` the local socket/HTTP bridge and its guard; `AppUpdater.ts` + `update-signature.ts` self-update.
+- `renderer/` Vue 3 + Vite UI. `renderer/src/parser/` PoE1 item parser; `renderer/src/web/` PoE1 panels (one folder per feature, `*.test.mjs` beside them); `renderer/src/poe2/{parser,web,assets}` the PoE2 side; `renderer/src/assets/` bundled data (trade data, tiers, routes).
+- `ipc/` message types shared by main and renderer (`types.ts`: every `*->MAIN::` prefix).
+- `tests/run.mjs` bundles with esbuild and runs every `tests/*.test.mjs` with node:test; fixtures in `tests/fixtures/`.
+- `tools/` data generators (`gen-*.mjs|py`), checks (`check-*.mjs`, run by CI) and `release.mjs` (release steps; plan only without --yes).
+- `.github/workflows/`: tests.yml (PR checks), security.yml, release.yml (installer + GitHub release), pob-pin.yml, data refresh jobs.
+- Quick checks: `./check.sh` on the codebox (quiet, prints failures only); otherwise the list under "This repo".

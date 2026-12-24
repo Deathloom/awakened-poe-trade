@@ -51,3 +51,6 @@ jobs:
     - name: Build (renderer)
       run: npx vite build
       working-directory: ./renderer
+    # 22 Dec ideas #41: what every window loads at start stays under its size budget
+    - name: Start-up size budget
+      run: node tools/check-bundle.mjs

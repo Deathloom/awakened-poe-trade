@@ -163,12 +163,28 @@ export function loadLastSession (): SessionSummary | null {
   } catch { return null }
 }
 
+// 100 ideas #22: the last few session summaries (newest first), for Session compare
+export const RECENT_SESSIONS_KEY = 'orbhoarder-local.play-sessions.recent.v1'
+export const MAX_RECENT_SESSIONS = 5
+export function loadRecentSessions (): SessionSummary[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(gameKey(RECENT_SESSIONS_KEY)) ?? '[]')
+    const list = Array.isArray(v) ? v.filter((x): x is SessionSummary => x && typeof x === 'object' && typeof x.start === 'number' && typeof x.end === 'number') : []
+    if (list.length) return list.slice(0, MAX_RECENT_SESSIONS)
+    // until one is kept: the last session (kept since before this list)
+    const last = loadLastSession()
+    return last ? [last] : []
+  } catch { return [] }
+}
+
 // keep a summary of a finished session (skipped when nothing happened in it)
 export function keepLastSession (s: PlaySession) {
   // Deathloom fork (20 Nov): finished maps with loot go to the farming history (Market → Farming)
   archiveRuns(runsFromSession(s.maps, loadMapCost(), undefined, loadSetups()))
   if (!s.maps.length && !s.deaths && !Object.keys(s.levels).length && s.lastAt - s.start < 10 * 60_000) return
-  try { localStorage.setItem(gameKey(LAST_SESSION_KEY), JSON.stringify(summarize(s))) } catch {}
+  const sum = summarize(s)
+  try { localStorage.setItem(gameKey(LAST_SESSION_KEY), JSON.stringify(sum)) } catch {}
+  try { localStorage.setItem(gameKey(RECENT_SESSIONS_KEY), JSON.stringify([sum, ...loadRecentSessions().filter(x => x.start !== sum.start)].slice(0, MAX_RECENT_SESSIONS))) } catch {}
 }
 
 // ---- Map profit ----------------------------------------------------------

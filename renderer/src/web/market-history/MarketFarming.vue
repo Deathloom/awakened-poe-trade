@@ -33,6 +33,10 @@
           <input :value="setup.extra || ''" type="number" min="0" step="any" class="w-12 bg-gray-900 rounded px-1 text-right" placeholder="0" @change="setExtra(($event.target as HTMLInputElement).valueAsNumber)">{{ unit.short }}</label>
         <span class="ml-auto font-mono text-yellow-300" :title="setupNow.missing.length ? `Not priced: ${setupNow.missing.join(', ')}` : 'Cost per map at today\'s poe.ninja prices'">= {{ money(setupNow.chaos) }}</span>
       </div>
+      <!-- 22 Dec ideas #14: the set got dearer (or cheaper) since you set it up -->
+      <div v-if="drift" class="text-xs mt-0.5" :class="drift.up ? 'text-yellow-400' : 'text-green-400'">
+        This set costs {{ drift.pct }}% {{ drift.up ? 'more' : 'less' }} per map than when you last changed it ({{ money(setup.chaos) }} then, {{ money(setupNow.chaos) }} now at poe.ninja prices).
+      </div>
       <!-- Deathloom fork (backlog #25): start from another strategy's set, and break-even -->
       <div v-if="!setup.items.length && !setup.extra && presets.length" class="flex items-center gap-1 mt-0.5">
         <span class="text-gray-400">Start from a saved set:</span>
@@ -57,6 +61,43 @@
     <div class="flex-1 min-h-0 overflow-y-auto px-2">
       <!-- Deathloom fork (Q19): weekly report card + profit-drop nudge -->
       <farm-nudge class="py-1" :runs="allRuns" :strategy="strategy" />
+      <!-- 22 Dec ideas #10: profit per hour by what you put into each map -->
+      <div v-if="juice.length" class="my-1 p-1.5 rounded border border-gray-700 bg-gray-900">
+        <div class="text-gray-300" title="Your runs split by cost per map into groups of about the same size (this list's filter applies)">Spending per map vs profit</div>
+        <div v-for="j of juice" :key="j.from" class="flex items-baseline gap-2" :class="j === bestJuice ? 'text-yellow-300' : 'text-gray-400'">
+          <span class="w-32">{{ j.from === j.to ? money(j.from) : `${money(j.from)} to ${money(j.to)}` }}/map</span>
+          <span class="text-gray-500">{{ j.maps }} maps</span>
+          <span class="ml-auto font-mono" :class="j.perHour < 0 ? 'text-red-400' : ''">{{ money(j.perHour) }}/h</span>
+        </div>
+        <div v-if="bestJuice" class="text-gray-500 text-xs">Best per hour so far: {{ bestJuice.from === bestJuice.to ? money(bestJuice.from) : `${money(bestJuice.from)} to ${money(bestJuice.to)}` }} per map.</div>
+      </div>
+      <!-- 100 ideas #16, #19, #20, #29: your maps by name (runs saved since 22 Dec 2026) -->
+      <div class="my-1 p-1.5 rounded border border-gray-700 bg-gray-900">
+        <div class="flex flex-wrap items-baseline gap-2">
+          <span class="text-gray-300" :title="`Each ${mapWord} name from your runs (this list's filter applies): profit per hour from the loot you added, average and best time`">Your {{ mapWord }}s</span>
+          <span v-if="topLevel" class="text-gray-500" title="The highest area level among these runs">highest area level {{ topLevel }}</span>
+          <button v-if="mapRows.length" class="ml-auto ui-btn ui-btn-quiet px-1 py-0" title="Copy all your maps as a table (tab-separated) for Discord, Excel or Sheets" @click="copyMaps"><i class="fas mr-1" :class="mapsCopied ? 'fa-check text-green-400' : 'fa-copy'" />{{ mapsCopied ? 'Copied' : 'Copy' }}</button>
+          <div class="flex gap-px" :class="{ 'ml-auto': !mapRows.length }">
+            <button v-for="v of MAP_VIEWS" :key="v.key" class="ui-tab" :class="{ 'ui-tab-on': mapView === v.key }" @click="mapView = v.key">{{ v.label }}</button>
+          </div>
+        </div>
+        <div v-if="!mapRows.length" class="text-gray-500">No {{ mapWord }} names yet: runs keep their {{ mapWord }}'s name from 22 Dec 2026 on, once you add loot in This session.</div>
+        <div v-else-if="mapView !== 'all' && !shownMaps.length" class="text-gray-500">{{ mapView === 'fav' ? `No favourites yet: star a ${mapWord} under All.` : `Best and worst need ${FEW_RUNS} runs of a ${mapWord}.` }}</div>
+        <table v-else class="w-full">
+          <tr class="text-gray-500"><th class="w-4" /><th class="text-left font-normal">{{ poe2 ? 'Waystone' : 'Map' }}</th><th class="text-right font-normal">Runs</th><th class="text-right font-normal">Avg time</th><th class="text-right font-normal">Best</th><th class="text-right font-normal">Per hour</th></tr>
+          <template v-for="(r, i) of shownMaps" :key="r.name">
+            <tr v-if="mapView === 'bw' && i === bw.best.length && bw.worst.length" class="text-gray-500"><td colspan="6" class="pt-1">Worst</td></tr>
+            <tr class="border-t border-gray-800">
+              <td><button class="ui-btn ui-btn-quiet px-0 py-0" :title="r.fav ? 'Remove from favourites' : 'Add to favourites'" :aria-label="r.fav ? `Unstar ${r.name}` : `Star ${r.name}`" @click="starMap(r.name)"><i :class="r.fav ? 'fas fa-star text-yellow-400' : 'far fa-star text-gray-500'" /></button></td>
+              <td class="truncate max-w-0 w-1/3">{{ r.name }}<span v-if="r.level" class="text-gray-500"> · {{ r.level }}</span></td>
+              <td class="text-right">{{ r.runs }}</td>
+              <td class="text-right font-mono">{{ mmss(r.avgMs) }}</td>
+              <td class="text-right font-mono">{{ mmss(r.bestMs) }}</td>
+              <td class="text-right font-mono" :class="r.perHour < 0 ? 'text-red-400' : 'text-yellow-300'">{{ money(r.perHour) }}/h</td>
+            </tr>
+          </template>
+        </table>
+      </div>
       <div v-if="week" class="my-1 p-1.5 rounded border border-gray-700 bg-gray-900 space-y-0.5">
         <div class="flex items-baseline gap-2">
           <span class="text-gray-300">Last 7 days</span>
@@ -105,14 +146,17 @@
 </template>
 
 <script setup lang="ts">
+import { yourMaps, bestAndWorst, highestLevel, parseFavs, toggleFav, MAP_FAVS_KEY, FEW_RUNS } from './your-maps'
+import { toTsv } from '../format/numbers'
+import { Host } from '@/web/background/IPC'
 import { gameKey } from '../game-storage'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useMarket } from './use-market'
 import FarmNudge from './FarmNudge.vue'
 import {
   weeklyReport, FARM_RUNS_KEY, FARM_STRATEGY_KEY, FARM_SETUPS_KEY, farmingStats, loadFarmRuns, loadStrategy, mergeRuns, runsFromSession, saveStrategy,
-  loadSetups, saveSetups, setupCost, MAX_SETUP_ITEMS, type StrategySetup,
-  breakEven, otherSets, BREAK_EVEN_FEW
+  loadSetups, saveSetups, setupCost, setupDrift, MAX_SETUP_ITEMS, type StrategySetup,
+  breakEven, otherSets, BREAK_EVEN_FEW, juiceCurve, type JuiceStep
 } from './market-tools'
 import { PLAY_SESSION_KEY, loadMapCost, loadPlaySession } from '../companion/play-session'
 import { AppConfig } from '@/web/Config'
@@ -140,6 +184,7 @@ const setups = shallowRef<Record<string, StrategySetup>>(loadSetups())
 const EMPTY: StrategySetup = { items: [], extra: 0, chaos: 0, at: 0 }
 const setup = computed(() => setups.value[strategy.value.trim()] ?? EMPTY)
 const setupNow = computed(() => setupCost(setup.value, itemPrice))
+const drift = computed(() => setupDrift(setup.value.chaos, setupNow.value.chaos, setupNow.value.missing.length))
 // exchange items poe.ninja prices (currency, scarabs, fragments…), for the picker
 const itemNames = computed(() => [...new Set(all.value.filter(i => i.ns === 'ITEM' && !i.variant).map(i => i.name))].sort())
 function putSetup (next: Omit<StrategySetup, 'chaos' | 'at'>) {
@@ -219,6 +264,36 @@ const runs = computed(() => {
 // recomputed with the 30 s reload (session changes), so "now" moves along
 const week = computed(() => weeklyReport(allRuns.value, Date.now()))
 const stats = computed(() => farmingStats(runs.value, by.value))
+// 22 Dec ideas #10
+const juice = computed(() => juiceCurve(runs.value))
+// 100 ideas #16, #19, #20, #29
+const mapWord = computed(() => poe2.value ? 'waystone' : 'map')
+const MAP_VIEWS = [{ key: 'bw', label: 'Best and worst' }, { key: 'fav', label: 'Favourites' }, { key: 'all', label: 'All' }] as const
+const mapView = ref<'bw' | 'fav' | 'all'>('bw')
+const favs = ref<string[]>(parseFavs(localStorage.getItem(gameKey(MAP_FAVS_KEY))))
+watch(() => AppConfig().game, () => { favs.value = parseFavs(localStorage.getItem(gameKey(MAP_FAVS_KEY))) })
+function starMap (name: string) {
+  favs.value = toggleFav(favs.value, name)
+  try { localStorage.setItem(gameKey(MAP_FAVS_KEY), JSON.stringify(favs.value)) } catch {}
+}
+const mapRows = computed(() => yourMaps(runs.value, favs.value))
+const bw = computed(() => bestAndWorst(mapRows.value))
+const shownMaps = computed(() => mapView.value === 'all' ? mapRows.value : mapView.value === 'fav' ? mapRows.value.filter(r => r.fav) : [...bw.value.best, ...bw.value.worst])
+const topLevel = computed(() => highestLevel(runs.value))
+// 100 ideas #72
+const mapsCopied = ref(false)
+function copyMaps () {
+  const rows: Array<Array<string | number>> = [[poe2.value ? 'Waystone' : 'Map', 'Area level', 'Runs', 'Avg time', 'Best time', `Profit per hour (${unit.value.short})`, 'Favourite'],
+    ...mapRows.value.map(r => [r.name, r.level || '', r.runs, mmss(r.avgMs), mmss(r.bestMs), Math.round(r.perHour), r.fav ? 'yes' : ''])]
+  Host.sendEvent({ name: 'CLIENT->MAIN::write-clipboard', payload: { text: toTsv(rows) } })
+  mapsCopied.value = true
+  setTimeout(() => { mapsCopied.value = false }, 1500)
+}
+function mmss (ms: number) {
+  const s = Math.round(ms / 1000)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+const bestJuice = computed(() => juice.value.reduce<JuiceStep | null>((b, j) => !b || j.perHour > b.perHour ? j : b, null))
 const few = computed(() => stats.value.some(s => s.maps < 10))
 const known = computed(() => [...new Set(archived.value.map(r => r.strategy).filter(s => s && s !== 'No strategy set'))].sort())
 </script>

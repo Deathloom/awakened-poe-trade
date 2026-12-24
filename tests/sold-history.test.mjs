@@ -31,3 +31,20 @@ test('sold history: prices', () => {
   assert.equal(m.parsePrice('free'), null)
   assert.equal(m.parsePrice('0 chaos'), null)
 })
+
+test('100 ideas #15: what you paid in the last 30 days', () => {
+  const D = 24 * 60 * 60 * 1000
+  const now = 100 * D
+  const ledger = [
+    sale('50 Orb of Alchemy', '25 chaos', now - 2 * D, 'to'),
+    sale('20 Orb of Alchemy', '12 chaos', now - 5 * D, 'to'),
+    sale('10 Orb of Alchemy', '9 chaos', now - 40 * D, 'to'),
+    sale('30 Orb of Alchemy', '30 chaos', now - 1 * D)
+  ]
+  const b = m.boughtStats(ledger, 'Orb of Alchemy', now)
+  assert.deepEqual(b, { count: 2, currency: 'chaos', median: 0.55, low: 0.5, high: 0.6, lastAt: now - 2 * D }, 'buys only, older than 30 days left out')
+  assert.equal(m.boughtText(b), 'You paid 0.55 chaos each in your last 2 buys (middle price) (0.5–0.6)')
+  assert.equal(m.boughtText({ ...b, count: 1, low: 0.5, high: 0.5, median: 0.5 }), 'You paid 0.5 chaos each last time')
+  assert.equal(m.boughtStats(ledger, 'Chaos Orb', now), null)
+  assert.equal(m.soldStats(ledger, 'Orb of Alchemy').count, 1, 'sales still count all of them')
+})

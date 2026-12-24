@@ -53,7 +53,8 @@ export function pageMatches (query: string, name: string, keywords: string, text
 // review 12 Dec 2026: settings pages that went away → where their settings are now
 // (Settings → Item info only had the item info keys, which Hotkeys has too). Saved
 // places and Jump to anything links to an old page open the new one.
-const MOVED_PAGES: Record<string, string> = { item: 'hotkeys' }
+// layout review 22 Dec 2026: Tab usage stats is part of Your data, Key press log of Troubleshooting
+const MOVED_PAGES: Record<string, string> = { item: 'hotkeys', usage: 'data', debug: 'tools' }
 export function movedSettingsPage (id: string): string {
   return Object.hasOwn(MOVED_PAGES, id) ? MOVED_PAGES[id] : id
 }

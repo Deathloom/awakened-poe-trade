@@ -11,7 +11,7 @@
           <li v-for="l of sec.lines" :key="l">{{ l }}</li>
         </ul>
       </div>
-      <div class="text-gray-600">Hide: Shift+Space, then Hide. Off: Reference → Cheat sheets, under any sheet.</div>
+      <div class="text-gray-600">Hide: Shift+Space, then Hide. Off: League → Mechanics, under any sheet.</div>
     </div>
   </Widget>
 </template>

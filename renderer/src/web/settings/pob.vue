@@ -14,6 +14,21 @@
       </div>
     </div>
 
+    <!-- 22 Dec idea 18: defence drift warning on the Build panel -->
+    <div>
+      <div class="flex items-center gap-2">
+        <span>Warn when a new version of a build has weaker defences</span>
+        <GameTag game="both" />
+        <select v-model.number="driftPct" class="p-1 rounded bg-gray-700 ml-auto" aria-label="Warn when defences drop by">
+          <option v-for="c of driftChoices" :key="c" :value="c">{{ c ? `${c}% or more` : 'Off' }}</option>
+        </select>
+      </div>
+      <div class="setting-help">
+        When a build you load again in Path of Building has less life, energy shield, effective HP or max hit by this much
+        (or resistances by this many points, or a capped resistance falls below 75%), the Build panel says what dropped.
+      </div>
+    </div>
+
     <!-- ===== PoE1 ===== -->
     <section class="rounded bg-gray-900 p-2 flex flex-col gap-3" aria-label="Path of Building (PoE1)">
       <header class="flex items-center gap-2">
@@ -57,7 +72,7 @@
         </div>
         <div class="setting-help">
           Your own folder inside the builds folder; its <code>active.txt</code> names the build to compare against.
-          Leave empty to use Player folder from build sharing (Friends → Build sharing), or the builds folder itself if you don't share builds.
+          Leave empty to use Player folder from build sharing (Build → Build sync), or the builds folder itself if you don't share builds.
         </div>
       </div>
 
@@ -113,6 +128,11 @@
         </template>
         <div v-else-if="pob2?.error" class="text-red-400 text-sm mt-1 break-all">{{ pob2.error }}</div>
         <div v-else-if="pob2?.message" class="text-green-500 text-sm mt-1">{{ pob2.message }}</div>
+        <!-- 22 Dec 2026: the same Check files as PoE1 (hashes every file, fixes damaged or missing ones) -->
+        <div v-if="pob2?.state === 'ready' && pob2.version && !pob2Busy" class="flex items-center gap-2 mt-1">
+          <span class="text-sm"><i class="fas fa-check text-green-500 mr-1" />Path of Building (PoE2) {{ pob2.version }} is ready</span>
+          <button type="button" class="ui-btn ml-auto" title="Checks every file and fixes damaged or missing ones" @click="pob2Op('repair')">Check files</button>
+        </div>
       </div>
 
       <div>
@@ -128,7 +148,7 @@
         <div class="mb-1">Player folder</div>
         <input :value="defaults.poe2.player || '(not set)'" readonly class="w-full rounded bg-gray-800 px-1 font-sans text-gray-400">
         <div class="setting-help">
-          Your own folder inside the builds folder. Set it with Player folder in Friends → Build sharing while playing PoE2.
+          Your own folder inside the builds folder. Set it with Player folder in Build → Build sync while playing PoE2.
           Until it has a build, the builds folder itself is used.
         </div>
       </div>
@@ -183,6 +203,7 @@ import { isPoe2 } from '@/web/desktop/panels'
 import { configProp } from './utils'
 import { Host } from '@/web/background/IPC'
 import { usePobConfig } from './pob-config'
+import { DRIFT_PCT_CHOICES, DRIFT_PCT_KEY, driftPct as readDriftPct } from '@/web/pob/defence-drift'
 
 export default defineComponent({
   name: 'Path of Building',
@@ -191,9 +212,16 @@ export default defineComponent({
   setup (props) {
     const pob = usePobConfig(() => props.config)
 
+    const driftValue = ref(readDriftPct())
+    const driftPct = computed({
+      get: () => driftValue.value,
+      set: (v: number) => { driftValue.value = v; try { localStorage.setItem(DRIFT_PCT_KEY, String(v)) } catch {} }
+    })
+    const driftChoices = DRIFT_PCT_CHOICES
+
     let nextId = 1
 
-    // What empty fields fall back to (bundled PoB, Documents\Loot Goblin\Builds, PoB's sync player)
+    // What empty fields fall back to (bundled PoB, Documents\Orbhoarder\Builds, PoB's sync player)
     const defaults = ref({ pobDir: '', buildsDir: '', player: '', poe2: { pobDir: '', buildsDir: '', player: '' } })
     {
       const requestId = nextId++
@@ -267,6 +295,8 @@ export default defineComponent({
     const pasted = ref('')
 
     return {
+      driftPct,
+      driftChoices,
       // the "playing now" note on the card of the game being played
       poe2: computed(() => isPoe2()),
       pob2,
@@ -276,7 +306,7 @@ export default defineComponent({
         return s && s.total ? Math.min(100, Math.round(100 * s.done / s.total)) : 0
       }),
       pasted,
-      pob2Op (op: 'open' | 'importFile' | 'exportFile') {
+      pob2Op (op: 'open' | 'importFile' | 'exportFile' | 'repair') {
         if (op !== 'open' && pob2Busy.value) return
         Host.sendEvent({ name: 'CLIENT->MAIN::pob2', payload: { op } })
       },

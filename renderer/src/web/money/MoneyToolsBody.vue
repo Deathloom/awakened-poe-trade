@@ -3,26 +3,23 @@
        from the poe.ninja economy data the app already downloads. -->
   <div class="flex flex-col h-full min-h-0 rounded bg-gray-800 text-xs">
     <div class="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-gray-700 shrink-0">
-      <span class="lg-head mr-1"><i class="fas fa-piggy-bank mr-1 text-gray-500" />Profit</span>
+      <span class="lg-head mr-1"><i class="fas mr-1 text-gray-500" :class="only ? headIcon : 'fa-piggy-bank'" />{{ only ? headLabel : 'Profit' }}</span>
       <!-- UI review 13 Dec 2026: the shared sub-tab bar (same look as every window tab) -->
-      <SubTabBar :tabs="shownTabs" :active="cur" :view="tab ? 'profit' : undefined" @pick="setTab($event as ProfitTab)" />
+      <SubTabBar :tabs="shownTabs" :active="cur" :view="tab && !only ? 'profit' : undefined" @pick="setTab($event as ProfitTab)" />
       <span class="ml-auto text-gray-500">{{ league ?? 'no league' }}<span v-if="divine"> · 1 div = {{ Math.round(divine) }} {{ unit.short }}</span></span>
     </div>
 
     <div v-if="ninja.initialLoading()" class="p-2 text-gray-500">Loading prices from poe.ninja…</div>
 
-    <!-- App review wave R (1 Dec 2026): Profit = currency tools. Crafting costs moved
-         to Craft, Loot split and Farming to Mapping, the league planners (Viscera,
+    <!-- App review wave R (1 Dec 2026): Profit = currency tools. Farming moved to Mapping, the league planners (Viscera,
          Temple, Wombgifts) to Reference → League. The panel (overlay, in game, All
-         tab) keeps Loot split and Farming so they're still a hotkey away in game. -->
+         tab) keeps Farming so it is still a hotkey away in game (Loot split went 22 Dec 2026). -->
     <!-- Deathloom fork (Strategy advisor): which farming strategy pays most -->
     <StrategyAdvisor v-else-if="cur === 'advisor'" />
     <!-- Deathloom fork (Content value): Inscribed Ultimatums first, by profit -->
     <ContentValue v-else-if="cur === 'content'" :items="all" :money="money" :divine="divine" />
     <MarketGems v-else-if="cur === 'gems'" class="flex-1 min-h-0" />
     <MarketFarming v-else-if="cur === 'farm'" class="flex-1 min-h-0" />
-    <!-- Deathloom fork (N3): party loot split (copy a share line for party chat) -->
-    <LootSplit v-else-if="cur === 'split'" :divine="divine" />
     <!-- Deathloom fork (Codex tools 2/3): divination card sets vs reward -->
     <DivCards v-else-if="cur === 'cards'" :items="all" :money="money" />
     <!-- Deathloom fork (Codex tools 3/3): dust per chaos (Kingsmarch disenchanting) -->
@@ -80,19 +77,27 @@ import { PROFIT_TABS, profitTabsFor, type ProfitTab } from './profit-tabs'
 import { useSubTab } from '../desktop/view-route'
 import SubTabBar from '../desktop/SubTabBar.vue'
 import { contentFocus } from '../content-value/content-nav'
+import { openView } from '../help/help-nav'
 import { offerUndo } from '../undo/undo'
 
-const LootSplit = defineAsyncComponent(async () => await import('./LootSplit.vue'))
 const DivCards = defineAsyncComponent(async () => await import('./DivCards.vue'))
 const DustTable = defineAsyncComponent(async () => await import('./DustTable.vue'))
 const ContentValue = defineAsyncComponent(async () => await import('../content-value/ContentValue.vue'))
 const StrategyAdvisor = defineAsyncComponent(async () => await import('./StrategyAdvisor.vue'))
 
-// tab: the Orbhoarder window's Profit tab (Loot split and Farming live on Mapping there)
-const props = defineProps<{ tab?: boolean }>()
+// tab: the Orbhoarder window's Profit tab (Farming lives on Mapping there)
+// only (layout review 22 Dec 2026, step 4): the window shows a few of these tools on
+// another tab (Market → Currency counter, Market → Flips), under its own name
+const props = defineProps<{ tab?: boolean, only?: readonly ProfitTab[], label?: string, icon?: string }>()
 const poe2 = computed(() => AppConfig().game === 'poe2')
 const unit = computed(() => coreUnitFor(AppConfig().game))
-const shownTabs = computed(() => profitTabsFor(poe2.value ? 'poe2' : 'poe1', props.tab ? 'tab' : 'panel'))
+const shownTabs = computed(() => props.only
+  ? profitTabsFor(poe2.value ? 'poe2' : 'poe1', 'panel').filter(t => props.only!.includes(t.id))
+  : profitTabsFor(poe2.value ? 'poe2' : 'poe1', props.tab ? 'tab' : 'panel'))
+const headLabel = computed(() => props.label ?? shownTabs.value[0]?.label ?? 'Profit')
+const headIcon = computed(() => props.icon ?? 'fa-coins')
+const ONLY_KEY = computed(() => `deathloom.money-tab.only.${(props.only ?? []).join('-')}.v1`)
+const onlyTab = ref<string>((() => { try { return localStorage.getItem(ONLY_KEY.value) ?? '' } catch { return '' } })())
 // the panel (overlay, in game, Dashboard) keeps its own choice
 const TAB_KEY = 'deathloom.money-tab.v1'
 const panelTab = ref<string>((() => {
@@ -101,16 +106,18 @@ const panelTab = ref<string>((() => {
 // UI review 13 Dec 2026: the window's Profit tab uses the shared sub-tab (view-route.ts; the
 // old choice moved over once), so Ctrl+K, Help links and the ? open its sub-tabs
 const windowTab = useSubTab<ProfitTab>('profit', PROFIT_TABS.map(t => t.id), 'advisor')
-const savedTab = computed<string>(() => props.tab ? windowTab.value : panelTab.value)
+const savedTab = computed<string>(() => props.only ? onlyTab.value : props.tab ? windowTab.value : panelTab.value)
 // a saved sub-tab this game / place doesn't show (e.g. Gems in PoE2): the first one shown
-const cur = computed<ProfitTab>(() => shownTabs.value.find(t => t.id === savedTab.value)?.id ?? shownTabs.value[0].id)
+const cur = computed<ProfitTab>(() => shownTabs.value.find(t => t.id === savedTab.value)?.id ?? shownTabs.value[0]?.id ?? 'advisor')
 function setTab (t: ProfitTab) {
+  if (props.only) { onlyTab.value = t; try { localStorage.setItem(ONLY_KEY.value, t) } catch {} return }
   if (props.tab) { windowTab.value = t; return }
   panelTab.value = t
   try { localStorage.setItem(TAB_KEY, t) } catch {}
 }
 // the Advisor's "Content value" button (mechanic drops)
-watch(contentFocus, (id) => { if (id) setTab('content') })
+// layout review 22 Dec 2026: in the window Content value is League → Rewards
+watch(contentFocus, (id) => { if (!id) return; if (props.tab) openView('league/rewards'); else setTab('content') })
 
 const ninja = usePoeninja()
 const leagues = useLeagues()

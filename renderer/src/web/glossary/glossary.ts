@@ -33,16 +33,31 @@ function names (list: GlossaryEntry[]) {
   return out.sort((a, b) => b.name.length - a.name.length)
 }
 
+// one regex per word list (a list is reused for every line, so build it once);
+// ignoreCase (100 ideas #53): mod lines write "Energy Shield" where the Learn glossary has "Energy shield"
+const compiled = new WeakMap<readonly GlossaryEntry[], { all: ReturnType<typeof names>, re: RegExp | null, ri: RegExp | null }>()
+function compile (list: readonly GlossaryEntry[]) {
+  let c = compiled.get(list)
+  if (!c) {
+    const all = names(list as GlossaryEntry[])
+    const src = `\\b(${all.map(n => escape(n.name)).join('|')})(e?s)?\\b`
+    c = { all, re: all.length ? new RegExp(src, 'g') : null, ri: all.length ? new RegExp(src, 'gi') : null }
+    compiled.set(list, c)
+  }
+  return c
+}
+
 // splits a line into plain text and terms; each term is marked once per line
-export function glossaryParts (text: string, list: GlossaryEntry[] = GLOSSARY): GlossaryPart[] {
-  const all = names(list)
-  if (!text || !all.length) return [{ text }]
-  const re = new RegExp(`\\b(${all.map(n => escape(n.name)).join('|')})(e?s)?\\b`, 'g')
+export function glossaryParts (text: string, list: readonly GlossaryEntry[] = GLOSSARY, opts: { ignoreCase?: boolean } = {}): GlossaryPart[] {
+  const c = compile(list)
+  const all = c.all
+  const re = opts.ignoreCase ? c.ri : c.re
+  if (!text || !re) return [{ text }]
   const parts: GlossaryPart[] = []
   const seen = new Set<string>()
   let last = 0
   for (const m of text.matchAll(re)) {
-    const hit = all.find(n => n.name === m[1])!
+    const hit = opts.ignoreCase ? all.find(n => n.name.toLowerCase() === m[1].toLowerCase())! : all.find(n => n.name === m[1])!
     if (seen.has(hit.entry.term)) continue
     seen.add(hit.entry.term)
     if (m.index > last) parts.push({ text: text.slice(last, m.index) })

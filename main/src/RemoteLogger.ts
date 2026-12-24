@@ -1,5 +1,6 @@
 import type { ServerEvents } from './server'
 import type { LogFile } from './log-file'
+import { FeatureCounts, LogSquash } from './log-stats'
 
 // Deathloom fork: the history is kept for new windows and problem reports; cap it
 const MAX_HISTORY = 200_000
@@ -10,12 +11,20 @@ export class Logger {
   file?: LogFile
   // Deathloom fork (problem dot): sees every line (error lines light the dot)
   onLine?: (message: string) => void
+  // 100 ideas #90 / #91: repeated warnings written once with a count; counts per feature
+  private squash = new LogSquash()
+  counts = new FeatureCounts()
 
   constructor (
     private server: ServerEvents
   ) {}
 
   write (message: string) {
+    this.counts.add(message)
+    for (const line of this.squash.step(message)) this.writeLine(line)
+  }
+
+  private writeLine (message: string) {
     try { this.onLine?.(message) } catch {}
     if (this.file && !message.startsWith('debug ')) {
       const d = new Date()

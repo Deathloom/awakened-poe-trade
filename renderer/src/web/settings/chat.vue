@@ -21,7 +21,7 @@
     <!-- Deathloom fork (review 12 Dec 2026): moved here from Settings → Panels -->
     <SettingsCard title="Chat buttons" game="both" icon="fa-paper-plane">
       <div>
-        <div class="mb-1">Buttons in {{ PANEL_NAMES.trades }}, {{ PANEL_NAMES.search }} and {{ PANEL_NAMES.board }}</div>
+        <div class="mb-1">Buttons in {{ PANEL_NAMES.trades }} and {{ PANEL_NAMES.search }}</div>
         <select v-model="pob.chatButtons" class="rounded bg-gray-800 px-1">
           <option value="copy">Copy the command (paste it in chat yourself)</option>
           <option value="send">Send it to game chat</option>
@@ -31,6 +31,12 @@
           the same as a chat command key. Nothing is ever sent without a click.
         </div>
       </div>
+    </SettingsCard>
+
+    <!-- layout review 22 Dec 2026 (step 5): your stash and vendor searches (were in Build → Notes) -->
+    <SettingsCard title="Stash and vendor searches" game="both" icon="fa-bookmark">
+      <div class="setting-help mt-0">Search strings to paste in your stash or a vendor's window (Ctrl+F in game): your saved ones and the vendor search maker. Saved search keys are under Hotkeys.</div>
+      <MySearchStrings class="text-sm" />
     </SettingsCard>
   </div>
 </template>
@@ -42,12 +48,13 @@ import UiToggle from '@/web/ui/UiToggle.vue'
 import { configProp } from './utils'
 import HotkeyInput from './HotkeyInput.vue'
 import SettingsCard from './SettingsCard.vue'
+import MySearchStrings from '@/web/pob/MySearchStrings.vue'
 import { usePobConfig } from './pob-config'
 import { PANEL_NAMES } from '@/web/desktop/panel-names'
 
 export default defineComponent({
-  name: 'Chat commands',
-  components: { HotkeyInput, UiToggle, SettingsCard },
+  name: 'Chat and search keys',
+  components: { HotkeyInput, UiToggle, SettingsCard, MySearchStrings },
   props: configProp(),
   setup (props) {
     const { t } = useI18n()

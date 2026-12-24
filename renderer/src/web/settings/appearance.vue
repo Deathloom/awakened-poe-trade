@@ -111,6 +111,12 @@
       <div class="text-gray-500 text-sm mt-1">Used for highlighted buttons, focused fields and links.</div>
     </div>
 
+    <!-- 22 Dec ideas #39 -->
+    <div class="mb-4">
+      <ui-toggle v-model="a.gameStrip">Game colour strip</ui-toggle>
+      <div class="text-gray-500 text-sm mt-1">A thin strip along the top of this window in the game's colour: orange for PoE1, teal for PoE2, as on the game tags. Turn off for the old look.</div>
+    </div>
+
     <div class="mb-4">
       <ui-toggle v-model="a.readableText">Easier-to-read small print</ui-toggle>
       <div class="text-gray-500 text-sm mt-1">Small text (hints, notes, counts) a bit bigger and brighter, in a plain font even when the theme uses Fontin. Turn off for the old look.</div>
@@ -143,6 +149,16 @@
         <ui-radio v-model="density" value="compact">Compact</ui-radio>
       </div>
       <div class="text-gray-500 text-sm mt-1">Compact puts less space between rows and around panels, so more fits on a 1080p screen. Text stays the size you set above.</div>
+    </div>
+
+    <!-- 22 Dec idea 40 -->
+    <div class="mb-4">
+      <div class="mb-1 flex items-center gap-2">Large screens <GameTag game="both" /></div>
+      <div class="flex gap-x-4">
+        <ui-radio v-model="sideBySide" value="off">One sub-tab at a time</ui-radio>
+        <ui-radio v-model="sideBySide" value="wide">Two side by side on a wide window</ui-radio>
+      </div>
+      <div class="text-gray-500 text-sm mt-1">On a 1440p or 4K screen (Orbhoarder window at least {{ SIDE_BY_SIDE_MIN_PX }} pixels wide), tabs with sub-tabs show a second one on the right, with its own picker. Trade and Levelling stay one at a time (their websites can't show twice).</div>
     </div>
 
     <div class="mb-4">
@@ -213,6 +229,7 @@
 </template>
 
 <script lang="ts">
+import { SIDE_BY_SIDE_MIN_PX } from '@/web/desktop/side-by-side'
 import { defineComponent, computed, watch, onUnmounted, shallowRef, type PropType } from 'vue'
 import UiRadio from '@/web/ui/UiRadio.vue'
 import UiToggle from '@/web/ui/UiToggle.vue'
@@ -343,6 +360,11 @@ export default defineComponent({
         get: () => a.value.density === 'compact' ? 'compact' : 'normal',
         set: (v: 'normal' | 'compact') => { a.value.density = v }
       }),
+      sideBySide: computed({
+        get: () => a.value.sideBySide === 'wide' ? 'wide' : 'off',
+        set: (v: 'off' | 'wide') => { a.value.sideBySide = v }
+      }),
+      SIDE_BY_SIDE_MIN_PX,
       cardFontSize: computed(() => props.config.cardFontSize ?? 0),
       // fully left (one below the smallest size) = same as the app
       setCardSize (px: number) { props.config.cardFontSize = px < FONT_MIN ? 0 : Math.min(FONT_MAX, px) },

@@ -37,6 +37,14 @@
               build next to every item, a Levelling guide with levelling planner, map checks, Market search, Whispers and ledger and the
               official trade site, with everything also in the Orbhoarder window for a second screen. Playing PoE2 too? Switch game
               in Settings → General. It never types into the game unless you click a button that says so.</p>
+            <!-- new-player mode (22 Dec 2026): asked once; New turns Learning mode on -->
+            <div class="mb-3 p-2 rounded bg-gray-900">
+              <div class="mb-1">How well do you know Path of Exile?</div>
+              <div class="flex flex-wrap gap-2">
+                <button v-for="o of EXPERIENCE" :key="o.id" class="btn" :class="{ 'ring-1 ring-blue-400': learning.experience === o.id }" :title="o.title" @click="setExperience(o.id)">{{ o.label }}</button>
+              </div>
+              <div class="text-gray-400 text-sm mt-1">{{ learning.experience === 'new' ? 'Learning mode is on: the Orbhoarder window opens on Learn → Start here. Turn it off any time in Settings → General → Tips.' : learning.experience ? 'Learn (top right of the Orbhoarder window) has guides, sites and Help whenever you want them.' : 'New turns on Learning mode: a Start here checklist and Learn as the first tab.' }}</div>
+            </div>
             <div class="mb-1">Share builds with friends (optional)</div>
             <div class="text-gray-400 text-sm mb-2">
               Sign in with any <b>Discord</b> account. Your builds are encrypted on this PC before they upload. Without a sign-in
@@ -177,10 +185,6 @@
             <div class="mt-3 mb-1"><i class="fas fa-search-dollar mr-1" />Buying</div>
             <div class="text-gray-400 text-sm mb-2">Market search (overlay menu) finds an item by name; its Whisper and Hideout
               buttons work the same way as these. Instant buyout uses GGG's own Travel to Hideout on the trade site.</div>
-            <ui-toggle :modelValue="pob.tradeLinksInWindow !== false" @update:modelValue="pob.tradeLinksInWindow = $event">
-              Open Trade buttons in the Orbhoarder window (Trade → Trade site)</ui-toggle>
-            <div class="text-gray-500 text-sm mt-1">GGG's own trade site, signed in separately from your browser (you sign in on
-              GGG's page; Orbhoarder never sees your login). Off: Trade buttons open your browser.</div>
             <div class="text-gray-500 text-sm mt-1">Only applies when Whispers and ledger is pinned (previous step).
               Its ledger keeps your sales and buys per league.</div>
           </template>
@@ -192,12 +196,6 @@
               <div class="mb-1"><i class="fas fa-chart-line mr-1" />Watched prices</div>
               <div class="text-gray-400 text-sm">Click the star ☆ next to the poe.ninja price in a price check. The Market
                 panel (Watched) then shows its 7-day trend plus prices Orbhoarder records while it runs. Nothing to set up.</div>
-            </div>
-            <div class="mb-3">
-              <div class="mb-1"><i class="fas fa-people-carry mr-1" />Trade board</div>
-              <div class="text-gray-400 text-sm">Give away, sell to and ask your group (Friends → Trade board in the window, overlay menu).
-                Uses your build sharing sign-in from the first step. Optional hotkey to post the hovered item:</div>
-              <hotkey-input :modelValue="pob.boardPostKey ?? null" class="w-48 mt-1" @update:modelValue="v => { pob.boardPostKey = v }" />
             </div>
             <div class="mb-3">
               <ui-toggle :modelValue="pob.startWithWindows !== false" @update:modelValue="pob.startWithWindows = $event">Start Orbhoarder with Windows</ui-toggle>
@@ -225,7 +223,7 @@
                 Dashboard: pick the Levelling, Mapping or Trader layout; <b>Edit layout</b> adds, removes and moves panels.
                 <b>Ctrl+K</b> there (or 🔍) jumps to any tab, tool or setting.
                 Build tab → ⋯: Compare, Edit loadouts, Manage builds.</li>
-              <li><i class="fas fa-question-circle" /> on the top bar is a short how-to; the window's <b>Reference → Help</b> has the full help,
+              <li><i class="fas fa-question-circle" /> on the top bar is a short how-to; the window's <b>Learn → Using Orbhoarder</b> has the full help,
                 an FAQ and links to build guides. <i class="fas fa-magic" /> runs this guide again.</li>
               <li>Something wrong? Tray icon → Report a problem…</li>
             </ul>
@@ -259,6 +257,8 @@ export default {
 </script>
 
 <script setup lang="ts">
+import { learningState, setExperience } from '../learn/learning-store'
+import type { Experience } from '../learn/learning-mode'
 import { computed, inject, onUnmounted, ref, watch } from 'vue'
 import type { IpcEventPayload } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
@@ -273,6 +273,13 @@ import { IS_HUD } from '@/web/hud/is-hud'
 import { desktopSetupShown } from './setup-state'
 import { buildSitesFor } from '@/web/help/build-sites'
 import { PANEL_NAMES } from '@/web/desktop/panel-names'
+// new-player mode (22 Dec 2026): the first-run question
+const learning = learningState
+const EXPERIENCE: Array<{ id: Experience, label: string, title: string }> = [
+  { id: 'new', label: 'New', title: 'Never played, or only a little: turns on Learning mode' },
+  { id: 'some', label: 'Played a bit', title: 'Learn is there when you want it' },
+  { id: 'experienced', label: 'Experienced', title: 'The app as it is' }
+]
 
 // desktop: shown in the Orbhoarder window (no widget manager; saves itself)
 const props = defineProps<{ config?: WidgetT, desktop?: boolean }>()

@@ -48,6 +48,13 @@
         <span class="font-mono text-gray-100 select-all truncate">{{ s.shareCode ?? '—' }}</span>
         <button class="ui-btn ui-btn-quiet ml-auto shrink-0" :disabled="Boolean(s.busy)" @click="send({ op: 'newShareCode' })">New code</button>
       </div>
+      <!-- 22 Dec ideas #30: settings + your share code in one file for a new friend -->
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1" title="Your settings, hotkeys and panel layouts with your share code, for a friend to restore (Settings → Your data → Settings backup → Restore). Your trades, notes, logs, folders and sign-ins are left out.">
+        <span class="text-gray-500 w-24 shrink-0">New friend?</span>
+        <input v-model="packName" class="flex-1 min-w-24 bg-gray-900 rounded px-1" spellcheck="false" placeholder="Your name for them" maxlength="40">
+        <button class="ui-btn shrink-0" :disabled="!s.shareCode || !packName.trim()" @click="saveWelcomePack"><i class="fas fa-gift mr-1" />Save welcome pack…</button>
+        <span v-if="packMsg" class="w-full text-xs" :class="packErr ? 'text-red-400' : 'text-green-400'">{{ packMsg }}</span>
+      </div>
 
       <div v-for="r of s.incoming" :key="r.id" class="flex flex-col gap-y-1 bg-gray-900 rounded p-1">
         <div v-if="r.verified" class="text-gray-200"><b>{{ r.name }}</b> asks to see your builds<span v-if="r.message">: “{{ r.message }}”</span></div>
@@ -102,12 +109,30 @@
 </template>
 
 <script setup lang="ts">
+import { makeWelcomePack } from '../settings/tools'
+import { AppConfig, type Config } from '@/web/Config'
 import { onUnmounted, ref, shallowRef } from 'vue'
 import type { IpcEventPayload, PrivateSharingState } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 
 const s = shallowRef<PrivateSharingState>({ on: false, incoming: [], approved: [], friends: [], outgoing: 0 })
 const code = ref('')
+// 22 Dec ideas #30: welcome pack (saved through Settings → Tools' backup save)
+const packName = ref('')
+const packMsg = ref('')
+const packErr = ref(false)
+let packReq = 1_000_000
+function saveWelcomePack () {
+  const id = ++packReq
+  const text = makeWelcomePack(AppConfig() as Config, s.value.shareCode, packName.value)
+  const l = Host.onEvent('MAIN->CLIENT::tools', (e) => {
+    if (e.requestId !== id) return
+    l.abort()
+    const r = e.backup
+    if (r?.ok) { packErr.value = false; packMsg.value = `Saved: ${r.path ?? ''}. Send it to your friend; they restore it in Settings → Your data → Settings backup.` } else if (r?.error) { packErr.value = true; packMsg.value = r.error }
+  })
+  Host.sendEvent({ name: 'CLIENT->MAIN::tools', payload: { requestId: id, op: 'backup-save', text } })
+}
 const myName = ref('')
 const askCode = ref('')
 const askName = ref('')

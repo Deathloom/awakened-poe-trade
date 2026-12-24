@@ -69,3 +69,16 @@ test('ago text', () => {
   assert.equal(u.agoText(0, 3600000 * 5), '5 h ago')
   assert.equal(u.agoText(0, 86400000 * 4), '4 d ago')
 })
+
+// 22 Dec ideas #37: panel thumbs
+test('panel votes: cast, change, take back; junk dropped; named lists', () => {
+  let v = u.castVote({}, 'session', 1)
+  assert.deepEqual(v, { session: 1 })
+  v = u.castVote(v, 'session', -1)
+  assert.deepEqual(v, { session: -1 })
+  v = u.castVote(v, 'session', -1)
+  assert.deepEqual(v, {})
+  assert.deepEqual(u.castVote({}, 'Bad Id!', 1), {})
+  assert.deepEqual(u.parseVotes('{"farm":1,"split":-1,"x":2,"BAD":1}'), { farm: 1, split: -1 })
+  assert.deepEqual(u.voteLists({ farm: 1, split: -1, guide: 1 }, id => ({ farm: 'Farming', guide: 'Levelling guide' })[id]), { liked: ['Farming', 'Levelling guide'], disliked: ['split'] })
+})

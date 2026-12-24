@@ -189,7 +189,7 @@ export const SHEETS: Sheet[] = [
   // N2 (30 Nov 2026): Temple and Lab, so every zone the zone card knows has a sheet
   {
     id: 'temple',
-    // Deathloom fork: not "Temple" alone, next to Reference → League → Temple planner
+    // Deathloom fork: not "Temple" alone, next to League → This league → Temple planner
     label: 'Incursion and Temple',
     intro: 'Alva\'s Incursions build the Temple of Atzoatl: what you upgrade in the past is what you find in the temple.',
     sections: [
@@ -199,7 +199,7 @@ export const SHEETS: Sheet[] = [
           'Open rooms on the way to the Apex (top); the Vaal Omnitect waits there.',
           'Locus of Corruption (tier 3 Corruption room) corrupts an item twice; Doryani\'s Institute (tier 3 Lapidary Lab) does the same for a gem. Both can brick it.',
           'Tier 3 rooms with currency, gems or a full set of chests are what make a temple worth running or selling.',
-          'Room tiers, upgrade order and what a temple is worth: Reference → League → Temple planner.'
+          'Room tiers, upgrade order and what a temple is worth: League → This league → Temple planner.'
         ]
       },
       {
@@ -344,3 +344,13 @@ export const OWN_TABS = [
 export const POE2_OWN_TABS = ['conquerors', 'recap']
 export const POE2_ONLY_TABS = ['conquerors']
 export const CHEAT_TAB_IDS = [...SHEETS.map(s => s.id), ...OWN_TABS.map(t => t.id)]
+
+// 100 ideas #83: a sheet as a clean page to print or save as PDF (Windows' printer list
+// has Microsoft Print to PDF). All text escaped; no scripts, no links.
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export function printableSheet (title: string, intro: string, sections: readonly SheetSection[], foot: string): string {
+  const body = sections.map(s => `<h2>${esc(s.title)}</h2><ul>${s.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`).join('')
+  return '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">' +
+    `<title>${esc(title)}</title><style>body{font:11pt/1.4 Segoe UI,Arial,sans-serif;color:#111;margin:1.5cm}h1{font-size:16pt;margin:0 0 .3em}h2{font-size:12pt;margin:1em 0 .2em}ul{margin:0;padding-left:1.2em}li{margin:.15em 0}.intro{color:#333}.foot{color:#666;font-size:9pt;margin-top:1.5em}</style></head>` +
+    `<body><h1>${esc(title)}</h1><p class="intro">${esc(intro)}</p>${body}<p class="foot">${esc(foot)}</p></body></html>`
+}

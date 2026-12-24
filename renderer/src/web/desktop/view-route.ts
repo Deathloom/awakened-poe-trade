@@ -70,27 +70,34 @@ export function useSubTab<T extends string> (view: string, ids: readonly T[], de
 export const LEGACY_VIEWS: Record<string, [string, string?]> = {
   guide: ['levelling', 'guide'],
   next: ['levelling', 'guide'],
-  help: ['reference', 'help'],
-  cheats: ['reference', 'sheets'],
-  money: ['profit'],
+  help: ['learn', 'help'],
+  // layout review 22 Dec 2026: Reference became Learn
+  reference: ['learn', 'help'],
+  cheats: ['league', 'mechanics'],
+  // layout review 22 Dec 2026 (step 4): Profit and poe.ninja are no longer tabs
+  money: ['mapping', 'advisor'],
+  profit: ['mapping', 'advisor'],
+  web: ['market', 'watched'],
   trades: ['trade', 'whispers'],
   search: ['trade', 'search'],
-  site: ['trade', 'site'],
-  board: ['friends', 'board'],
-  sharing: ['friends', 'sharing'],
+  site: ['trade', 'search'],
+  // 22 Dec 2026: the Friends tab went; its places open Build → Build sync
+  friends: ['build', 'sync'],
+  board: ['build', 'sync'],
+  sharing: ['build', 'sync'],
   atlas: ['mapping', 'atlas'],
   session: ['mapping', 'session'],
   farm: ['mapping', 'farm'],
   mods: ['mapping', 'mods'],
-  lab: ['levelling', 'lab'],
+  lab: ['levelling', 'trials'],
   progress: ['build', 'progress'],
   // UI review 13 Dec 2026: older buttons asked for 'shop' (Market → Shopping)
   shop: ['market', 'shop'],
   // app review wave R (1 Dec 2026): tools that moved out of Profit
-  split: ['mapping', 'split'],
+  split: ['mapping', 'session'],
   crafting: ['craft'],
-  league: ['reference', 'tracking'],
-  planners: ['reference', 'tracking']
+  // layout review 22 Dec 2026: 'league' is a tab of its own now
+  planners: ['league', 'this']
 }
 
 export function resolveView (v: string, known: (v: string) => boolean): { view: string, sub?: string } | null {
