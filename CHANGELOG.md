@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.113] - 2026-12-24
+
 ### Added
 - Tools: node tools/release.mjs does the release steps (changelog line, test build, stable PR, stable build) in one command each; it only prints its plan unless given --yes (#621)
 
