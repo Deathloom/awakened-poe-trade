@@ -30,8 +30,12 @@
 // #25 (repo map), #27 (ModCache regenerated) and #28 (upstream PathOfBuilding-PoE2 0.27.0:
 // the 6 missing 1.0 gems, 1.0 armour base names, .build import). Moved on Gerhard's yes
 // (22 Dec 2026); friends get it with the next test build.
-export const POB2_PIN = '22197e5db16a77d0f2d03ceafaf5c1eefebd0072'
-export const POB2_VERSION = '0.27.0'
+// Now master 719ebbe ("Release for Orbhoarder: manifest for dev@78937c0") = the above +
+// #29 (upstream PathOfBuilding-PoE2 0.28.1: PoE2 1.0.1 passive tree, Enriched Crimson and
+// Enriched Bloodstone Amulet, shield bases split into buckler / crest shield / targe /
+// tower shield). Moved on Gerhard's yes (26 Dec 2026) for test build 1.0.114-beta.1.
+export const POB2_PIN = '719ebbe7ef90d84076fc1ad875673ee0abec8457'
+export const POB2_VERSION = '0.28.1'
 export const POB2_RAW_BASE = 'https://raw.githubusercontent.com/Deathloom/PathOfBuilding-PoE2/'
 // as named in PoB-PoE2's manifest (its own installer renames it with real spaces)
 export const POB2_EXE_NAMES = ['Path of Building-PoE2.exe', 'Path{space}of{space}Building-PoE2.exe']
@@ -74,8 +78,8 @@ export const POB2_HELPER_FILES: ReadonlyArray<{ path: string, sha256: string, by
   { path: 'src/Modules/BuildImportPoE2.lua', sha256: 'd80907b9abe49c7b1ff7b40dccce53f51498eab600dc693a755724fbdbaef911', bytes: 22418 },
   // 13 Dec: Build Planner export (fork #15: ImpactServer buildPlannerExport; SkillsTab / ImportTab keep unknown gem ids)
   { path: 'src/Modules/BuildExportPoE2.lua', sha256: '130096e7199a3044d844272e6b6bf77f0ebaa88261db520fc197b5c98ca14100', bytes: 42815 },
-  { path: 'src/Classes/SkillsTab.lua', sha256: '7c86a3ed5460fe01490b566127e855e0a51f680dd5b46172119ab1a0ab9fc2f9', bytes: 82336 },
-  { path: 'src/Classes/ImportTab.lua', sha256: 'acfc9f864aa494443ebf723c6aa6de6b66980c7575184e5e07bb559b74310a5a', bytes: 79959 }
+  { path: 'src/Classes/SkillsTab.lua', sha256: '43bf56ff54a784717f20d307b0117d419777c801c75b0b83125274a23327319d', bytes: 82536 },
+  { path: 'src/Classes/ImportTab.lua', sha256: '7fa451e349d3eea8b10055d8638b8f02ac2af1379c8406e0c8c48d116f5acff4', bytes: 81716 }
 ]
 export function pob2HelperUrl (file: { path: string }): string {
   return `${POB2_HELPER_BASE}${POB2_HELPER_REF}/${file.path}`

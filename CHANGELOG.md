@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 - Price check, PoE2 1.0.1: amulets anointed with Explosives Expert, Prospero's Pact (moved to a new node in 1.0.1), Harmony of Elements or Infinite Incantation now search the right notable on the trade site; before, Prospero's Pact searched Explosives Expert and the three new notables weren't recognised (#672)
+- PoE2 Path of Building updated to 0.28.1 (fork release 719ebbe): the PoE2 1.0.1 passive tree (Explosives Expert, Infinite Incantation, Harmony of Elements, Prospero's Pact in its new place, Stormweaver's merged Shaper of Storms) and the Enriched Crimson and Enriched Bloodstone Amulets, so PoE2 builds made in 1.0.1 open and price right (#673)
 
 ## [1.0.113] - 2026-12-24
 
