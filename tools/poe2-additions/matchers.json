@@ -1,0 +1,20 @@
+{
+  "_note": "Option matchers EE2's data has wrong or lacks (PoE2 1.0.1, 24 Dec 2026). Checked against the PoE2 trade site's stat ids as PoB-PoE2 0.28.1 lists them (src/Data/TradeSiteStats.lua) and its 1.0.1 tree (src/TreeData/1_0/tree.json: node id, name, Distilled Emotion recipe). 1.0.1 gave node 27417 to the new notable Explosives Expert and moved Prospero's Pact to node 9609. oils = recipe in order, Ire 0, Guilt 1, Greed 2, Paranoia 3, Envy 4, Disgust 5, Despair 6, Fear 7, Suffering 8, Isolation 9.",
+  "mod_granted_passive_hash": {
+    "en": [
+      { "string": "Allocates Explosives Expert", "value": 27417, "oils": "9,4,4" },
+      { "string": "Allocates Prospero's Pact", "value": 9609, "oils": "5,5,1" },
+      { "string": "Allocates Harmony of Elements", "value": 16395, "oils": "6,1,3" },
+      { "string": "Allocates Infinite Incantation", "value": 64037, "oils": "6,0,1" }
+    ],
+    "ru": [
+      { "string": "Активирует Пакт Просперо", "value": 9609, "oils": "5,5,1" }
+    ],
+    "ko": [
+      { "string": "할당 프로스페로의 계약", "value": 9609, "oils": "5,5,1" }
+    ],
+    "cmn-Hant": [
+      { "string": "配置普洛斯彼羅的協議", "value": 9609, "oils": "5,5,1" }
+    ]
+  }
+}
