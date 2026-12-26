@@ -10,14 +10,17 @@
 // It appends only what the data files lack: an item is skipped when its
 // namespace + refName already exists, a stat when its ref or any trade id already
 // exists. So once EE2 ships an entry, EE2's own line wins and ours is dropped.
-// Run it twice and nothing changes.
+// tools/poe2-additions/matchers.json fixes option matchers (such as the
+// "Allocates #" notables) in every language: a matcher with the same string gets
+// the listed value and oils, a missing one is added. Run it twice and nothing changes.
 
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const dataDir = path.join(here, '../renderer/public/data/poe2/en')
+const poe2Dir = path.join(here, '../renderer/public/data/poe2')
+const dataDir = path.join(poe2Dir, 'en')
 const addDir = path.join(here, 'poe2-additions')
 
 const readLines = (file) => fs.readFileSync(file, 'utf-8').split('\n').filter(line => line.trim())
@@ -70,6 +73,45 @@ function addStats () {
   return out.length
 }
 
+function fixMatchers () {
+  const fixes = JSON.parse(fs.readFileSync(path.join(addDir, 'matchers.json'), 'utf-8'))
+  let changed = 0
+  for (const [statId, byLang] of Object.entries(fixes)) {
+    if (statId.startsWith('_')) continue
+    for (const [lang, wanted] of Object.entries(byLang)) {
+      const file = path.join(poe2Dir, lang, 'stats.ndjson')
+      if (!fs.existsSync(file)) continue
+      const lines = readLines(file)
+      let fileChanged = false
+      const out = lines.map(line => {
+        const entry = JSON.parse(line)
+        let touched = false
+        for (const stat of ('stats' in entry) ? entry.stats : [entry]) {
+          if (stat.id !== statId) continue
+          for (const want of wanted) {
+            const have = stat.matchers.find(m => m.string === want.string)
+            if (!have) {
+              stat.matchers.push({ ...want })
+            } else if (have.value === want.value && have.oils === want.oils) {
+              continue
+            } else {
+              Object.assign(have, want)
+            }
+            touched = true
+            changed++
+          }
+        }
+        if (!touched) return line
+        fileChanged = true
+        return JSON.stringify(entry)
+      })
+      if (fileChanged) fs.writeFileSync(file, out.join('\n') + '\n')
+    }
+  }
+  return changed
+}
+
 const items = addItems()
 const stats = addStats()
-console.log(`poe2 additions: ${items} item lines, ${stats} stat lines added`)
+const matchers = fixMatchers()
+console.log(`poe2 additions: ${items} item lines, ${stats} stat lines added, ${matchers} matchers fixed`)

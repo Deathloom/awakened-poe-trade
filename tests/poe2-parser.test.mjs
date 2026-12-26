@@ -222,6 +222,24 @@ test('PoE2 data: 1.0 classes, renamed uniques and stat groups', () => {
   assert.ok(poe2.STAT_BY_MATCH_STR('# to Spirit'))
 })
 
+// PoE2 1.0.1 (24 Dec 2026): node 27417 became Explosives Expert, Prospero's Pact moved to 9609
+// (tools/poe2-additions/matchers.json)
+test('PoE2 data: 1.0.1 anointed notables', () => {
+  const want = {
+    'Allocates Explosives Expert': [27417, '9,4,4'],
+    "Allocates Prospero's Pact": [9609, '5,5,1'],
+    'Allocates Harmony of Elements': [16395, '6,1,3'],
+    'Allocates Infinite Incantation': [64037, '6,0,1']
+  }
+  for (const [text, [value, oils]] of Object.entries(want)) {
+    const found = poe2.STAT_BY_MATCH_STR(text)
+    assert.ok(found, text)
+    assert.equal(found.stat.id, 'mod_granted_passive_hash', text)
+    assert.equal(found.matcher.value, value, text)
+    assert.equal(found.matcher.oils, oils, text)
+  }
+})
+
 test('PoE2 stat groups: resolver picks the right member', () => {
   const { _resolveTranslation } = poe2.statTranslations
   const m = (ref, ids) => ({ ref, matchers: [{ string: '#% increased Armour' }], trade: { ids } })

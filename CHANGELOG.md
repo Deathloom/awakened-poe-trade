@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+- Price check, PoE2 1.0.1: amulets anointed with Explosives Expert, Prospero's Pact (moved to a new node in 1.0.1), Harmony of Elements or Infinite Incantation now search the right notable on the trade site; before, Prospero's Pact searched Explosives Expert and the three new notables weren't recognised (#672)
+
 ## [1.0.113] - 2026-12-24
 
 ### Added
