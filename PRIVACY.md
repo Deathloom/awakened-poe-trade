@@ -38,7 +38,7 @@ These calls carry no account or personal data, but each site sees your IP addres
 | Site | When | What is sent |
 |---|---|---|
 | GGG's trade site (pathofexile.com) | You price check or search an item | The item's base and mods as a trade search |
-| poe.ninja | Prices, refreshed while the app runs | Which league and price lists |
+| poe.ninja | Prices, refreshed while the app runs (right after start too, if you used the price check in the last two weeks) | Which league and price lists |
 | poeprices.info | Only with the rare-item price prediction turned on (off by default, PoE1) | The item's text |
 | GitHub (github.com, raw.githubusercontent.com) | Update checks and downloads; Path of Building files from our forks; game data (RePoE, GGG's tree exports, NeverSink's filter tiers) | Which file |
 | poewiki.net, poe2wiki.net | Drop data, at most once a day | Fixed Cargo queries |

@@ -112,6 +112,7 @@ import CheckedItem from './CheckedItem.vue'
 import BackgroundInfo from './BackgroundInfo.vue'
 import { MainProcess, Host } from '@/web/background/IPC'
 import { usePoeninja } from '../background/Prices'
+import { rememberPriceCheck } from '../background/price-warmup'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
 import { poe1DataReady, withPoe1Data } from '@/assets/data'
@@ -413,6 +414,7 @@ export default defineComponent({
 
       if (item.value.isOk()) {
         queuePricesFetch()
+        rememberPriceCheck('poe1')
       }
     })
 

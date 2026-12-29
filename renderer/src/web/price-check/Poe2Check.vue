@@ -39,6 +39,7 @@ import { useLeagues } from '@/web/background/Leagues'
 import { loadPoe2Data } from './poe2-data'
 import { ItemCategory, ItemRarity, parseClipboard, type ParsedItem } from '@/poe2/parser'
 import { usePoeninja } from '@/poe2/web/background/Prices'
+import { rememberPriceCheck } from '@/web/background/price-warmup'
 import CheckedItem from '@/poe2/web/price-check/CheckedItem.vue'
 import UnidentifiedResolver from '@/poe2/web/price-check/unidentified-resolver/UnidentifiedResolver.vue'
 import UnidSpread from './unidentified-resolver/UnidSpread.vue'
@@ -117,6 +118,7 @@ watch(() => [props.clipboard, props.checkId], async () => {
     })
   if (item.value.isOk()) {
     usePoeninja().queuePricesFetch()
+    rememberPriceCheck('poe2')
   }
 }, { immediate: true })
 </script>
