@@ -108,3 +108,10 @@ is needed for an Orbhoarder feature, and then remove the note in the same PR.
 
 New code in this fork doesn't add TODO notes: put the idea in the Orbhoarder
 backlog in Notion instead.
+
+## Release notes and link previews
+
+The Release workflow writes each release's notes from CHANGELOG.md (`node tools/release-notes.mjs github <version> <testing|stable>`): the `## [x.y.z]` section for a stable, `## [Unreleased]` for a test build. Write CHANGELOG lines as `Area, PoE1 and PoE2: what changed`, because the part before the colon becomes the bold label. Lines starting with `Tools:` stay out of the Discord post. The same tool builds the Discord card (`discord`), which a stable release posts in #announcements.
+
+The repository's link preview image is `.github/social-preview.png` (1280×640). GitHub only takes it by hand: repository Settings → General → Social preview → Edit → Upload an image.
+

@@ -106,6 +106,17 @@ jobs:
         echo "full=$full" >> "$GITHUB_OUTPUT"
         echo "sha=$sha" >> "$GITHUB_OUTPUT"
         echo "Version: $full from ${sha::7}"
+    # Deathloom fork (29 Dec 2026): release notes from CHANGELOG.md, written before the build
+    # commit is checked out (a stable's "## [x.y.z]" heading is only on master)
+    - name: Write release notes
+      shell: bash
+      env:
+        V: ${{ steps.v.outputs.full }}
+        CHANNEL: ${{ inputs.channel }}
+      run: |
+        node tools/release-notes.mjs github "$V" "$CHANNEL" > "$RUNNER_TEMP/notes.md"
+        node tools/release-notes.mjs discord "$V" "$CHANNEL" > "$RUNNER_TEMP/discord-embed.json"
+        cat "$RUNNER_TEMP/notes.md"
     - name: Check out the commit to build
       shell: bash
       env:
@@ -120,11 +131,12 @@ jobs:
         CHANNEL: ${{ inputs.channel }}
       run: |
         source .github/scripts/retry.sh 2>/dev/null || retry () { "$@"; } # older commits have no retry helper
+        notes="$RUNNER_TEMP/notes.md"
+        printf '\n<sub>Built from %s.</sub>\n' "${SHA::7}" >> "$notes"
         if [[ "$CHANNEL" == "testing" ]]; then
-          notes="Orbhoarder $V: test release (built from ${SHA::7}). Only copies with Updates = Testing install it."
-          retry gh release create "v$V" --draft --prerelease --title "$V (test)" --target "$SHA" --notes "$notes"
+          retry gh release create "v$V" --draft --prerelease --title "Orbhoarder $V (test)" --target "$SHA" --notes-file "$notes"
         else
-          retry gh release create "v$V" --draft --title "$V" --target "$SHA" --notes "Orbhoarder $V (built from ${SHA::7})"
+          retry gh release create "v$V" --draft --title "Orbhoarder $V" --target "$SHA" --notes-file "$notes"
         fi
     - run: npm ci
       working-directory: ./renderer
@@ -210,19 +222,18 @@ jobs:
       env:
         DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
         DISCORD_GUILD_ID: '1581442326834716684'
-        V: ${{ steps.v.outputs.full }}
+        EMBED: ${{ runner.temp }}/discord-embed.json
       run: |
         if [ -z "$DISCORD_BOT_TOKEN" ]; then echo "::notice::DISCORD_BOT_TOKEN not set, no Discord post"; exit 0; fi
         node -e '
           const api = "https://discord.com/api/v10"
           const h = { Authorization: "Bot " + process.env.DISCORD_BOT_TOKEN, "Content-Type": "application/json" }
+          const embed = JSON.parse(require("fs").readFileSync(process.env.EMBED, "utf8"))
           ;(async () => {
             const chans = await (await fetch(`${api}/guilds/${process.env.DISCORD_GUILD_ID}/channels`, { headers: h })).json()
             const ch = Array.isArray(chans) && chans.find(c => c.name === "announcements" && (c.type === 0 || c.type === 5))
             if (!ch) { console.log("::warning::No #announcements channel the bot can see"); return }
-            const v = process.env.V
-            const content = `**Orbhoarder ${v} is out.** Installed copies update themselves. What changed and the installer: https://github.com/Deathloom/awakened-poe-trade/releases/tag/v${v}`
-            const r = await fetch(`${api}/channels/${ch.id}/messages`, { method: "POST", headers: h, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) })
+            const r = await fetch(`${api}/channels/${ch.id}/messages`, { method: "POST", headers: h, body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } }) })
             console.log(r.ok ? "Posted in #announcements" : `::warning::Discord answered ${r.status}`)
           })().catch(e => console.log("::warning::" + e.message))
         '
