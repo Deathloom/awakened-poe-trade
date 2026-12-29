@@ -15,6 +15,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Added
 - Learn → Tips and guides, PoE1 and PoE2: twelve practical guides for new players per game, in our own words and checked for 3.30 and 1.0.1 (your first hour, picking and following a starter build, the campaign, gems and links or uncut gems and Spirit, gear and resistances, dying less, what to pick up, currency and your first Divine Orb, your first trades, your first maps or waystones, common mistakes, where Orbhoarder helps). Shown with or without Learning mode. Every Start here step has a Tips button with its guide's tips, the next step shows them under Next, and once Start here is done Next points at the next unread guide. The links tab is now called Useful sites. PoE1 glossary and Game basics: sockets are white since 3.29 (any gem fits any socket; Chromatic Orbs) (#674)
 
+### Changed
+- Learning mode removed, PoE1 and PoE2: Game basics, Tours, the Glossary, the glossary underlines (Levelling guide, cheat sheets, price card), coaching cards and the lesson of the day are now on for everyone. Gone: the Learning mode switch (Learn tab, Settings → General → Tips, Ctrl+K), the setup guide's "How well do you know Path of Exile?" question, opening on Learn → Start here, Learn as the first tab and tabs held back until your first map. Coaching cards keep their own switch in Settings → General → Tips (#675)
+
 ## [1.0.113] - 2026-12-24
 
 ### Added
