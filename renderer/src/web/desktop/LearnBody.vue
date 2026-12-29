@@ -13,6 +13,7 @@
     </template>
     <template #default="{ sub }">
       <StartHere v-if="sub === 'start'" :key="`start-${game}`" />
+      <TipsBody v-else-if="sub === 'tips'" :key="`tips-${game}`" />
       <LessonsBody v-else-if="sub === 'basics'" :key="`basics-${game}`" />
       <ToursBody v-else-if="sub === 'tours'" :key="`tours-${game}`" />
       <GlossaryBody v-else-if="sub === 'glossary'" :key="`glossary-${game}`" />
@@ -31,6 +32,7 @@ import { learningState, setLearningOn } from '../learn/learning-store'
 import { LazyHelpBody as HelpBody } from '../ui/LazyBodies'
 
 const GuidesBody = defineAsyncComponent(async () => await import('../learn/GuidesBody.vue'))
+const TipsBody = defineAsyncComponent(async () => await import('../learn/TipsBody.vue'))
 const LessonsBody = defineAsyncComponent(async () => await import('../learn/LessonsBody.vue'))
 const ToursBody = defineAsyncComponent(async () => await import('../learn/ToursBody.vue'))
 const GlossaryBody = defineAsyncComponent(async () => await import('../learn/GlossaryBody.vue'))

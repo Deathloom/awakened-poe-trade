@@ -28,11 +28,11 @@ test('cut list: the removed sub-tabs are gone and their old places open the near
 })
 
 test('cut list: Game basics, Tours and Glossary only in Learning mode (or while open)', () => {
-  assert.deepEqual(ids('learn', 'poe1', true), ['start', 'basics', 'tours', 'glossary', 'guides', 'help'])
-  assert.deepEqual(ids('learn', 'poe1', false), ['start', 'guides', 'help'])
-  assert.deepEqual(ids('learn', 'poe2', false), ['start', 'guides', 'help'])
+  assert.deepEqual(ids('learn', 'poe1', true), ['start', 'tips', 'basics', 'tours', 'glossary', 'guides', 'help'])
+  assert.deepEqual(ids('learn', 'poe1', false), ['start', 'tips', 'guides', 'help'])
+  assert.deepEqual(ids('learn', 'poe2', false), ['start', 'tips', 'guides', 'help'])
   // a link to one keeps it on the bar while it is open
-  assert.deepEqual(tabs.shownSubTabs(tabs.LEARN_TABS, 'poe1', false, 'tours').map(t => t.id), ['start', 'tours', 'guides', 'help'])
+  assert.deepEqual(tabs.shownSubTabs(tabs.LEARN_TABS, 'poe1', false, 'tours').map(t => t.id), ['start', 'tips', 'tours', 'guides', 'help'])
   // other tabs are not touched by Learning mode
   assert.deepEqual(ids('market', 'poe1', false), ids('market', 'poe1', true))
 })
