@@ -126,6 +126,12 @@ Setup (Gerhard, once):
 5. Discord portal → General Information → Interactions Endpoint URL:
    `https://orbhoarder-login.orbhoarder.workers.dev/discord/interactions` (Discord checks it on Save).
 
+`/price` searches the poe.ninja lists as text and parses only the best matches, because the free
+plan allows about 10 ms of CPU per request (parsing every list in full took about 16 ms and the
+answer never arrived). Each `/price` run writes one row to the D1 table `bot_log` (outcome,
+list count, Discord's status code, time; no ids, names or search text; kept 7 days):
+`SELECT * FROM bot_log ORDER BY at DESC LIMIT 20;`
+
 Undo: clear the Interactions Endpoint URL (commands stop answering), kick the bot or reset its
 token, and set `DISCORD_PUBLIC_KEY = ""`. Remove the commands with
 `PUT /applications/<app>/guilds/<guild>/commands` and an empty list.

@@ -129,46 +129,167 @@ export function priceReply (game, league, query, items, rate) {
   return `**${g} prices in ${league}** (poe.ninja)\n${lines.join('\n')}`
 }
 
-// fetch JSON or text through the Workers cache, kept `ttl` seconds
-async function cachedGet (doFetch, cache, url, ttl, asText) {
+// ---- cheap search: Cloudflare's free plan allows about 10 ms of CPU per request, and parsing
+// every poe.ninja list in full takes longer. So the lists are searched as text and only the few
+// objects whose name matches are parsed.
+
+function escapeRegExp (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
+
+// the JSON object around position `pos` (braces balanced; item names hold no braces)
+export function objectAround (text, pos) {
+  let depth = 0
+  let start = -1
+  for (let i = pos; i >= 0; i--) {
+    const c = text.charCodeAt(i)
+    if (c === 125) depth++ // }
+    else if (c === 123) { // {
+      if (depth === 0) { start = i; break }
+      depth--
+    }
+  }
+  if (start < 0) return null
+  depth = 0
+  for (let i = start; i < text.length; i++) {
+    const c = text.charCodeAt(i)
+    if (c === 123) depth++
+    else if (c === 125 && --depth === 0) {
+      try { return JSON.parse(text.slice(start, i + 1)) } catch { return null }
+    }
+  }
+  return null
+}
+
+// where in `text` a "name" contains `query` (any case): [{ name, at }], names not parsed
+export function nameHits (text, query, max = 400) {
+  if (typeof text !== 'string' || !query) return []
+  const re = new RegExp(`"name":("[^"]*${escapeRegExp(query.replace(/"/g, ''))}[^"]*")`, 'gi')
+  const out = []
+  for (const m of text.matchAll(re)) {
+    let name
+    try { name = JSON.parse(m[1]) } catch { continue }
+    out.push({ name, at: m.index })
+    if (out.length >= max) break
+  }
+  return out
+}
+
+const rankName = (name, q) => {
+  const n = norm(name)
+  return n === q ? 0 : n.startsWith(q) ? 1 : 2
+}
+
+// the best `max` hits (exact name, then starts with, then shorter names), still unparsed
+export function bestHits (hits, query, max) {
+  const q = norm(query)
+  return hits
+    .map(h => ({ ...h, r: rankName(h.name, q) }))
+    .sort((a, b) => a.r - b.r || a.name.length - b.name.length)
+    .slice(0, max)
+}
+
+// objects in `text` whose "name" contains `query`: only the best `max` are parsed
+export function objectsNamed (text, query, max = 12) {
+  return bestHits(nameHits(text, query), query, max).map(h => objectAround(text, h.at)).filter(Boolean)
+}
+
+// the object holding `"id":"<id>"` and a primaryValue (a PoE2 exchange list's price line)
+export function lineWithId (text, id) {
+  const needle = `"id":${JSON.stringify(id)}`
+  for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + 1)) {
+    const o = objectAround(text, at)
+    if (o && isPrice(o.primaryValue)) return o
+  }
+  return null
+}
+
+// exalted per divine from a PoE2 list's "core" block, read as text
+export function coreRateFromText (text) {
+  const at = typeof text === 'string' ? text.indexOf('"core":{') : -1
+  if (at < 0) return undefined
+  return poe2ExaltedRate({ core: objectAround(text, at + 8) })
+}
+
+// PoE1 dense blob → matching { name, variant, chaos }
+export function poe1Matches (blob, query) {
+  return objectsNamed(blob, query).filter(o => typeof o.name === 'string' && isPrice(o.chaos))
+    .map(o => ({ name: o.name, variant: typeof o.variant === 'string' ? o.variant : undefined, chaos: o.chaos }))
+}
+
+// the objects at these positions of one PoE2 list → { name, variant, divine }
+export function poe2MatchesAt (text, exchange, positions) {
+  const found = positions.map(at => objectAround(text, at)).filter(Boolean)
+  if (exchange) {
+    const out = []
+    for (const it of found) {
+      if (typeof it.name !== 'string' || typeof it.id !== 'string' || 'primaryValue' in it) continue
+      const line = lineWithId(text, it.id)
+      if (line) out.push({ name: it.name, divine: line.primaryValue })
+    }
+    return out
+  }
+  return found
+    .filter(l => typeof l.name === 'string' && isPrice(l.primaryValue) && !l.corrupted)
+    .sort((a, b) => (b.listingCount ?? 0) - (a.listingCount ?? 0))
+    .map(l => ({ name: l.name, variant: typeof l.baseType === 'string' ? l.baseType : undefined, divine: l.primaryValue }))
+}
+
+// one PoE2 list (as text) → matching { name, variant, divine }
+export function poe2Matches (text, exchange, query) {
+  return poe2MatchesAt(text, exchange, bestHits(nameHits(text, query), query, 12).map(h => h.at))
+}
+
+// fetch text through the Workers cache, kept `ttl` seconds
+async function cachedText (doFetch, cache, url, ttl) {
   const req = new Request(url)
   if (cache) {
     const hit = await cache.match(req)
-    if (hit) return asText ? await hit.text() : await hit.json()
+    if (hit) return await hit.text()
   }
-  const res = await doFetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } })
+  const res = await doFetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
   if (!res.ok) throw new Error(`poe.ninja answered ${res.status}`)
   const body = await res.text()
   if (cache) {
     await cache.put(req, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` } }))
   }
-  return asText ? body : JSON.parse(body)
+  return body
 }
 
-// → { league, items, rate } for a game. rate: chaos per divine (PoE1) or exalted per divine (PoE2)
-export async function loadPrices (game, env, doFetch, cache) {
+// → { league, items, rate } for a game and what was typed; items are only the matches.
+// rate: chaos per divine (PoE1) or exalted per divine (PoE2)
+export async function loadPrices (game, env, doFetch, cache, query) {
   const fallback = game === 'poe2' ? env.POE2_LEAGUE : env.POE1_LEAGUE
   let index = null
-  try { index = await cachedGet(doFetch, cache, `${NINJA}/${game}/api/data/index-state`, 3600) } catch {}
+  try { index = JSON.parse(await cachedText(doFetch, cache, `${NINJA}/${game}/api/data/index-state`, 3600)) } catch {}
   const league = pickLeague(index, fallback)
   if (!league) return { league: '', items: [], rate: undefined }
   const l = encodeURIComponent(league)
   if (game === 'poe1') {
-    const blob = await cachedGet(doFetch, cache, `${NINJA}/poe1/api/economy/current/dense/overviews?league=${l}&language=en`, 1200, true)
-    const items = poe1Items(blob)
-    const divine = items.find(it => it.name === 'Divine Orb')
-    return { league, items, rate: divine && divine.chaos >= 30 ? divine.chaos : undefined }
+    const blob = await cachedText(doFetch, cache, `${NINJA}/poe1/api/economy/current/dense/overviews?league=${l}&language=en`, 1200)
+    const divine = poe1Matches(blob, 'Divine Orb').find(it => it.name === 'Divine Orb')
+    return { league, items: poe1Matches(blob, query), rate: divine && divine.chaos >= 30 ? divine.chaos : undefined, lists: '1/1' }
   }
   const lists = await Promise.all(POE2_CATEGORIES.map(async ([type, cx]) => {
     const path = cx ? 'exchange/current/overview' : 'stash/current/item/overview'
-    try { return { cx, json: await cachedGet(doFetch, cache, `${NINJA}/poe2/api/economy/${path}?league=${l}&type=${type}`, 1200) } } catch { return null }
+    try { return { cx, text: await cachedText(doFetch, cache, `${NINJA}/poe2/api/economy/${path}?league=${l}&type=${type}`, 1200) } } catch { return null }
   }))
-  const items = []
+  const got = lists.filter(Boolean).length
+  if (!got) throw new Error('poe.ninja lists unavailable')
   let rate
+  const hits = []
   for (const x of lists) {
     if (!x) continue
-    rate = rate ?? poe2ExaltedRate(x.json)
-    items.push(...poe2Items(x.json, x.cx))
+    rate = rate ?? coreRateFromText(x.text)
+    for (const h of nameHits(x.text, query)) hits.push({ ...h, x })
   }
-  return { league, items, rate }
+  // parse only the best few across every list (each list's lines in one go)
+  const items = []
+  const byList = new Map()
+  for (const h of bestHits(hits, query, 12)) {
+    if (!byList.has(h.x)) byList.set(h.x, [])
+    byList.get(h.x).push(h)
+  }
+  for (const [x, hs] of byList) {
+    items.push(...poe2MatchesAt(x.text, x.cx, hs.map(h => h.at)))
+  }
+  return { league, items, rate, lists: `${got}/${lists.length}` }
 }

@@ -9,6 +9,8 @@ import {
   pickLeague, poe1Items, poe2Items, poe2ExaltedRate, findItems, priceLine, priceReply, loadPrices
 } from '../worker/src/discord/price.js'
 import { COMMANDS } from '../worker/src/discord/commands.js'
+import { objectAround, nameHits, poe2Matches, coreRateFromText, poe1Matches } from '../worker/src/discord/price.js'
+import { d1 } from './d1-shim.mjs'
 import { idsFromToml } from '../tools/discord-commands.mjs'
 
 const enc = new TextEncoder()
@@ -234,4 +236,50 @@ test('command registration reads the ids from wrangler.toml', () => {
   const toml = 'DISCORD_CLIENT_ID = "1581440712896028683"\nDISCORD_GUILD_ID = "1581442326834716684"\n'
   assert.deepEqual(idsFromToml(toml), { app: '1581440712896028683', guild: '1581442326834716684' })
   assert.deepEqual(idsFromToml(''), { app: undefined, guild: undefined })
+})
+
+test('text search: key order, nested objects, special characters, case', () => {
+  const text = '{"core":{"rates":{"exalted":320},"primary":"divine"},"lines":[' +
+    '{"sparkLine":{"data":[1,2]},"primaryValue":4,"name":"Atziri\'s (Splendour)","baseType":"Sacrificial Garb","listingCount":3},' +
+    '{"name":"Headhunter","primaryValue":2.5,"baseType":"Heavy Belt","listingCount":9,"sparkLine":{"data":[1]}}]}'
+  const at = text.indexOf('"name":"Headhunter"')
+  assert.equal(objectAround(text, at).primaryValue, 2.5)
+  assert.deepEqual(poe2Matches(text, false, "atziri's (splendour)"), [{ name: "Atziri's (Splendour)", variant: 'Sacrificial Garb', divine: 4 }])
+  assert.deepEqual(poe2Matches(text, false, 'HEADHUNT').map(x => x.divine), [2.5])
+  assert.deepEqual(nameHits(text, '.*'), [], 'the search text is not a pattern')
+  assert.equal(coreRateFromText(text), 320)
+  // exchange list: the name lives in items, the price in lines by id
+  const ex = JSON.stringify(POE2_CURRENCY)
+  assert.deepEqual(poe2Matches(ex, true, 'divine'), [{ name: 'Divine Orb', divine: 1 }])
+  // PoE1: exact name first among many
+  assert.equal(poe1Matches(POE1_BLOB, 'orb').length, 3)
+})
+
+test('/price logs each run in D1 with no ids or search text', async () => {
+  const DB = d1()
+  const c = ctx()
+  await handleInteraction(await signed({
+    type: 2, guild_id: '42', token: TOKEN, member: { user: { id: '219820285749100554' } },
+    data: { name: 'price', options: [{ name: 'item', value: 'mageblood' }] }
+  }), { ...ENV, DB }, c, { now: NOW, cache: null, fetch: fakeNinja() })
+  await c.done()
+  const rows = DB.raw.prepare('SELECT * FROM bot_log').all()
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].outcome, 'ok')
+  assert.match(rows[0].detail, /^lists 1\/1, items 1, reply 200, \d+ ms$/)
+  assert.ok(!JSON.stringify(rows).includes('mageblood') && !JSON.stringify(rows).includes('219820285749100554'))
+})
+
+test('/price records a reply Discord refused', async () => {
+  const DB = d1()
+  const c = ctx()
+  const ninja = fakeNinja()
+  const doFetch = async (url, init) => url.includes('discord.com') ? new Response('{}', { status: 404 }) : ninja(url, init)
+  await handleInteraction(await signed({
+    type: 2, guild_id: '42', token: TOKEN, data: { name: 'price', options: [{ name: 'item', value: 'Headhunter' }, { name: 'game', value: 'poe2' }] }
+  }), { ...ENV, DB }, c, { now: NOW, cache: null, fetch: doFetch })
+  await c.done()
+  const row = DB.raw.prepare('SELECT * FROM bot_log').get()
+  assert.equal(row.outcome, 'reply-failed')
+  assert.match(row.detail, /lists 23\/23, items 1, reply 404/)
 })
