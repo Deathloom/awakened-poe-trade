@@ -152,7 +152,7 @@ async function main () {
     repoe2: repoeVersion(readJson('renderer/public/data/poe2/mod-tiers.json')?.source),
     pobPin: pin('main/src/pob/pob-pin.ts', 'POB_PIN'),
     pob2Pin: pin('main/src/pob/pob2-pin.ts', 'POB2_PIN'),
-    poe2Keys: ours.size
+    poe2Keys: ours.size || null
   }
   console.log('Checking sources (public GitHub)…')
   const [repoe1, repoe2, ee2Items, ee2Stats] = await Promise.all([
