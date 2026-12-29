@@ -40,7 +40,7 @@ test('layout file is complete and self-consistent', () => {
     }
   }
   for (const p of Object.values(layout.posts)) assert.ok(p.length <= 2000, 'Discord message limit')
-  for (const w of layout.community.welcome_screen.channels) assert.ok(names.has(w.channel), `welcome channel ${w.channel}`)
+  for (const w of layout.community.welcome_screen?.channels ?? []) assert.ok(names.has(w.channel), `welcome channel ${w.channel}`)
   assert.ok(names.has(layout.community.rules_channel) && names.has(layout.community.updates_channel))
   assert.ok(layout.roles.find(r => r.key === 'friends').id === FRIENDS)
   // nothing in the layout can ping everyone
@@ -122,7 +122,8 @@ test('a set-up server with Community on: only Community extras, then nothing', (
   assert.ok(first.actions.some(a => a.what === 'Create #bugs in Orbhoarder' && a.body.type === TYPE.forum))
   assert.equal(first.actions.find(a => a.what === 'Create #announcements in Start here').body.type, TYPE.announcement)
   assert.ok(first.actions.some(a => a.what.startsWith('Community settings')))
-  assert.ok(first.actions.some(a => a.what === 'Welcome screen'))
+  assert.ok(!first.actions.some(a => a.what === 'Welcome screen'), 'Onboarding replaces the welcome screen')
+  assert.equal(first.actions.find(a => a.what.startsWith('Community settings')).optional, true)
 
   // a server that already matches gives no actions
   const state = emptyServer(['COMMUNITY'])
@@ -147,10 +148,6 @@ test('a set-up server with Community on: only Community extras, then nothing', (
   state.guild.rules_channel_id = idOf('rules')
   state.guild.public_updates_channel_id = idOf('mod-log')
   state.guild.safety_alerts_channel_id = idOf('mod-log')
-  state.welcomeScreen = {
-    description: layout.community.welcome_screen.description,
-    welcome_channels: layout.community.welcome_screen.channels.map(w => ({ channel_id: idOf(w.channel), description: w.description, emoji_name: w.emoji }))
-  }
   const modLog = idOf('mod-log')
   state.automod = layout.automod.map(r => {
     const meta = {}
