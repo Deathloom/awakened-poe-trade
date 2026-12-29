@@ -228,7 +228,7 @@
   ],
   "community": {
     "rules_channel": "rules",
-    "updates_channel": "announcements",
+    "updates_channel": "mod-log",
     "welcome_screen": {
       "description": "Friends' Path of Exile toolkit, PoE1 and PoE2.",
       "channels": [
@@ -253,7 +253,8 @@
           "emoji": "❓"
         }
       ]
-    }
+    },
+    "safety_alerts_channel": "mod-log"
   },
   "everyone_remove": [
     "CREATE_INSTANT_INVITE",

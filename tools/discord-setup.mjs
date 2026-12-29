@@ -272,6 +272,8 @@ export function planSetup (layout, state) {
     const updates = idOf(lc.updates_channel)
     if (rules && guild.rules_channel_id !== rules) p.rules_channel_id = rules
     if (updates && guild.public_updates_channel_id !== updates) p.public_updates_channel_id = updates
+    const safety = lc.safety_alerts_channel && idOf(lc.safety_alerts_channel)
+    if (safety && guild.safety_alerts_channel_id !== safety) p.safety_alerts_channel_id = safety
     if (g.description && guild.description !== g.description) p.description = g.description
     if (Object.keys(p).length) add({ what: `Community settings: ${Object.keys(p).join(', ')}`, method: 'PATCH', path: `/guilds/${guildId}`, body: p })
     const ws = lc.welcome_screen
@@ -285,6 +287,10 @@ export function planSetup (layout, state) {
   } else if (layout.community) {
     notes.push('Community is off: forums, the welcome screen and the rules and updates channels wait for it (Server Settings → Enable Community, Gerhard)')
   }
+  // what only the owner can set, as read from the server
+  notes.push(`Owner settings: 2FA for moderator actions ${guild.mfa_level === 1 ? 'on' : 'OFF'}, ` +
+    `raid alerts ${Array.isArray(guild.features) && guild.features.includes('RAID_ALERTS_DISABLED') ? 'OFF' : 'on'}, ` +
+    `Community ${community ? 'on' : 'off'}, membership screening ${Array.isArray(guild.features) && guild.features.includes('MEMBER_VERIFICATION_GATE_ENABLED') ? 'on' : 'off'}`)
   return { actions, notes }
 }
 

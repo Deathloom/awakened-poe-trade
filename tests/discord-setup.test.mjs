@@ -145,7 +145,8 @@ test('a set-up server with Community on: only Community extras, then nothing', (
   }
   const idOf = n => state.channels.find(c => c.name === n).id
   state.guild.rules_channel_id = idOf('rules')
-  state.guild.public_updates_channel_id = idOf('announcements')
+  state.guild.public_updates_channel_id = idOf('mod-log')
+  state.guild.safety_alerts_channel_id = idOf('mod-log')
   state.welcomeScreen = {
     description: layout.community.welcome_screen.description,
     welcome_channels: layout.community.welcome_screen.channels.map(w => ({ channel_id: idOf(w.channel), description: w.description, emoji_name: w.emoji }))
