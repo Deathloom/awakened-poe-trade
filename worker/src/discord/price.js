@@ -268,6 +268,35 @@ async function cachedText (doFetch, cache, url, ttl) {
   return body
 }
 
+// Workers allow 50 subrequests per request and every Cache API call counts as one, so the 23
+// PoE2 lists are cached together as one entry (cold: 23 fetches + 2 cache calls, warm: 1 call).
+// Lists are joined with \u0001, which JSON text can't hold unescaped.
+const SEP = '\u0001'
+async function cachedBundle (doFetch, cache, key, urls, ttl) {
+  const req = new Request(key)
+  if (cache) {
+    const hit = await cache.match(req)
+    if (hit) {
+      const parts = (await hit.text()).split(SEP)
+      if (parts.length === urls.length) return parts.map(p => p || null)
+    }
+  }
+  const parts = await Promise.all(urls.map(async url => {
+    try {
+      const res = await doFetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
+      if (!res.ok) return null
+      const t = await res.text()
+      return t.includes(SEP) ? null : t
+    } catch { return null }
+  }))
+  const got = parts.filter(Boolean).length
+  // a partly failed set is kept only a minute, so it is fetched again soon
+  if (cache && got) {
+    await cache.put(req, new Response(parts.map(p => p ?? '').join(SEP), { headers: { 'Content-Type': 'text/plain', 'Cache-Control': `public, max-age=${got === urls.length ? ttl : 60}` } }))
+  }
+  return parts
+}
+
 // → { league, items, rate } for a game and what was typed; items are only the matches.
 // rate: chaos per divine (PoE1) or exalted per divine (PoE2)
 export async function loadPrices (game, env, doFetch, cache, query) {
@@ -282,10 +311,10 @@ export async function loadPrices (game, env, doFetch, cache, query) {
     const divine = poe1Matches(blob, 'Divine Orb').find(it => it.name === 'Divine Orb')
     return { league, items: poe1Matches(blob, query), rate: divine && divine.chaos >= 30 ? divine.chaos : undefined, lists: '1/1' }
   }
-  const lists = await Promise.all(POE2_CATEGORIES.map(async ([type, cx]) => {
-    const path = cx ? 'exchange/current/overview' : 'stash/current/item/overview'
-    try { return { cx, text: await cachedText(doFetch, cache, `${NINJA}/poe2/api/economy/${path}?league=${l}&type=${type}`, 1200) } } catch { return null }
-  }))
+  const urls = POE2_CATEGORIES.map(([type, cx]) =>
+    `${NINJA}/poe2/api/economy/${cx ? 'exchange/current/overview' : 'stash/current/item/overview'}?league=${l}&type=${type}`)
+  const texts = await cachedBundle(doFetch, cache, `${NINJA}/orbhoarder-bot/poe2-bundle?league=${l}`, urls, 1200)
+  const lists = texts.map((text, k) => text ? { cx: POE2_CATEGORIES[k][1], text } : null)
   const got = lists.filter(Boolean).length
   if (!got) throw new Error('poe.ninja lists unavailable')
   let rate
