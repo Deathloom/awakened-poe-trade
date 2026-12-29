@@ -321,6 +321,15 @@ async function main () {
     let me = null
     try { me = await call('GET', '/users/@me') } catch {}
     try { servers = await call('GET', '/users/@me/guilds') } catch {}
+    // the application's own install settings, to see why an invite didn't add the bot
+    try {
+      const a = await call('GET', '/applications/@me')
+      const g = a?.integration_types_config?.['0']?.oauth2_install_params
+      console.log(`Application settings: public bot ${a?.bot_public}, requires code grant ${a?.bot_require_code_grant}, ` +
+        `guild install ${a?.integration_types_config && '0' in a.integration_types_config ? 'on' : 'off'}, ` +
+        `guild install scopes ${g ? (g.scopes ?? []).join(' ') + ', permissions ' + g.permissions : 'none'}, ` +
+        `approximate servers ${a?.approximate_guild_count ?? '?'}`)
+    } catch (e2) { console.log('Application settings not readable: ' + e2.message) }
     const who = me ? `Signed in as the bot "${String(me.username).slice(0, 40)}" (${me.id}${app && me.id !== app ? `, not the Orbhoarder application ${app}: the token is from another application` : ''}). ` : ''
     const list = (Array.isArray(servers) ? servers : []).map(s => `"${String(s.name).slice(0, 60)}" (${s.id})`).join(', ')
     const msg = who + `The bot is not in the server ${guild} from worker/wrangler.toml. ` +
