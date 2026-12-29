@@ -303,7 +303,7 @@ function summary (lines) {
 async function main () {
   const apply = process.argv.includes('--apply')
   const token = process.env.DISCORD_BOT_TOKEN
-  const { guild } = idsFromToml(readFileSync(join(root, 'worker/wrangler.toml'), 'utf8'))
+  const { app, guild } = idsFromToml(readFileSync(join(root, 'worker/wrangler.toml'), 'utf8'))
   if (!token) {
     console.log('::notice::Actions secret DISCORD_BOT_TOKEN not set yet, nothing done')
     summary(['Discord setup: DISCORD_BOT_TOKEN not set yet, nothing done.'])
@@ -318,9 +318,12 @@ async function main () {
     if (e.status !== 403 && e.status !== 404) throw e
     // say which servers the bot is in (names only matter to Gerhard; ids are public)
     let servers = []
+    let me = null
+    try { me = await call('GET', '/users/@me') } catch {}
     try { servers = await call('GET', '/users/@me/guilds') } catch {}
+    const who = me ? `Signed in as the bot "${String(me.username).slice(0, 40)}" (${me.id}${app && me.id !== app ? `, not the Orbhoarder application ${app}: the token is from another application` : ''}). ` : ''
     const list = (Array.isArray(servers) ? servers : []).map(s => `"${String(s.name).slice(0, 60)}" (${s.id})`).join(', ')
-    const msg = `The bot is not in the server ${guild} from worker/wrangler.toml. ` +
+    const msg = who + `The bot is not in the server ${guild} from worker/wrangler.toml. ` +
       (list ? `It is in: ${list}.` : 'It is in no server yet: use the invite link.')
     summary([`Discord setup: ${msg}`])
     throw new Error(msg)
