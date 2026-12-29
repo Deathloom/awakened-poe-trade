@@ -167,6 +167,7 @@ const MODULES = {
   'loot-filter-edit': 'ipc/loot-filter-edit.ts',
   'neversink-tiers': 'ipc/neversink-tiers.ts',
   'poe2-guide': 'renderer/src/web/companion/poe2-guide.ts',
+  'price-warmup': 'renderer/src/web/background/price-warmup.ts',
   'sheets-poe2': 'renderer/src/web/cheats/sheets-poe2.ts',
   'loot-filter-files': 'main/src/LootFilterFiles.ts',
   'lab-helper': 'renderer/src/web/companion/lab-helper.ts',
