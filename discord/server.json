@@ -169,8 +169,7 @@
     {
       "name": "Orbhoarder: mention spam",
       "trigger_type": 5,
-      "mention_total_limit": 5,
-      "timeout_seconds": 3600
+      "mention_total_limit": 5
     },
     {
       "name": "Orbhoarder: invite links",
@@ -190,7 +189,6 @@
     {
       "name": "Orbhoarder: scams",
       "trigger_type": 1,
-      "timeout_seconds": 3600,
       "keyword_filter": [
         "*free nitro*",
         "*nitro free*",
