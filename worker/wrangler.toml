@@ -40,7 +40,7 @@ LEGACY_GITHUB = "off"
 # ---- Discord bot (slash commands at /discord/interactions, see worker/README.md) ----
 # The Orbhoarder application's Public Key (Discord portal, General Information). Public, not a
 # secret. Empty = the bot answers "not set up yet". The bot only answers in DISCORD_GUILD_ID.
-DISCORD_PUBLIC_KEY = ""
+DISCORD_PUBLIC_KEY = "5db624f65ac7c54fa9377305f032503ca75174180f3e99f9314f11de78a25a2a"
 # /price takes the current league from poe.ninja; these are used only if that fails
 POE1_LEAGUE = ""
 POE2_LEAGUE = ""
