@@ -41,22 +41,45 @@ function option (data, name) {
 }
 
 async function editOriginal (env, token, content, doFetch) {
-  await doFetch(`${API}/webhooks/${env.DISCORD_CLIENT_ID}/${token}/messages/@original`, {
+  const res = await doFetch(`${API}/webhooks/${env.DISCORD_CLIENT_ID}/${token}/messages/@original`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content: content.slice(0, 1900), allowed_mentions: NO_MENTIONS })
+    headers: { 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/Deathloom/awakened-poe-trade, 1)' },
+    body: JSON.stringify({ content: content.slice(0, 1900), allowed_mentions: NO_MENTIONS }),
+    signal: AbortSignal.timeout(8000)
   })
+  return res.status
 }
 
-async function priceFollowUp (env, token, game, query, doFetch, cache) {
-  let text
+// one row in D1 bot_log (no ids, names or search text); never fails the command
+export async function logRun (env, cmd, game, outcome, detail, nowSeconds) {
+  if (!env.DB) return
   try {
-    const { league, items, rate } = await loadPrices(game, env, doFetch, cache)
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO bot_log (at, cmd, game, outcome, detail) VALUES (?, ?, ?, ?, ?)').bind(nowSeconds, cmd, game, outcome, String(detail).slice(0, 200)),
+      env.DB.prepare('DELETE FROM bot_log WHERE at < ?').bind(nowSeconds - 7 * 24 * 3600)
+    ])
+  } catch {}
+}
+
+async function priceFollowUp (env, token, game, query, doFetch, cache, nowSeconds) {
+  const started = Date.now()
+  let text
+  let outcome = 'ok'
+  let detail = ''
+  try {
+    const { league, items, rate, lists } = await loadPrices(game, env, doFetch, cache, query)
     text = priceReply(game, league, query, items, rate)
+    outcome = !league ? 'no-league' : items.length ? 'ok' : 'no-match'
+    detail = `lists ${lists ?? '?'}, items ${items.length}`
   } catch (e) {
     text = 'poe.ninja could not be reached just now. Try again in a few minutes.'
+    outcome = 'ninja-failed'
+    detail = String((e && e.message) || e).slice(0, 80)
   }
-  try { await editOriginal(env, token, text, doFetch) } catch {}
+  let status = 0
+  try { status = await editOriginal(env, token, text, doFetch) } catch (e) { detail += `, reply error ${String(e && e.name)}` }
+  if (status < 200 || status >= 300) outcome = 'reply-failed'
+  await logRun(env, 'price', game, outcome, `${detail}, reply ${status}, ${Date.now() - started} ms`, nowSeconds)
 }
 
 async function downloadText (doFetch, cache) {
@@ -108,7 +131,7 @@ export async function handleInteraction (request, env, ctx, deps = {}) {
     const game = option(i.data, 'game') === 'poe2' ? 'poe2' : 'poe1'
     if (query.length < 2) return message('Type at least 2 letters of the item name.', true)
     if (typeof i.token !== 'string' || !/^[\w.-]{20,500}$/.test(i.token)) return new Response('Bad token', { status: 400 })
-    ctx.waitUntil(priceFollowUp(env, i.token, game, query, doFetch, cache))
+    ctx.waitUntil(priceFollowUp(env, i.token, game, query, doFetch, cache, nowSeconds))
     return reply({ type: DEFERRED_CHANNEL_MESSAGE })
   }
   return message('I don\'t know that command yet. Try /help.', true)

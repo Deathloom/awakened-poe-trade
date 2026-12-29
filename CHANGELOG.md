@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+- Discord bot, PoE1 and PoE2: /price no longer stays on "thinking". It searched every poe.ninja list in full, which ran past Cloudflare's free CPU limit; it now searches the lists as text and reads only the best matches. poe.ninja calls time out after 8 seconds, and each /price run leaves one row in the login service's D1 table bot_log (outcome and status codes only, kept 7 days) (#682)
+
 ### Added
 - Orbhoarder Discord bot, PoE1 and PoE2: in the Orbhoarder Discord server, /price gives an item's poe.ninja price for the current league (add game:PoE2 for PoE2), /download links the newest version and /help lists the commands. Stable releases are announced in #announcements. Runs on the Orbhoarder login service (no app update needed); the bot only answers in that server and can't read messages. The server's roles, channels, welcome and rules posts and AutoMod are set up from discord/server.json by the new Discord setup workflow (a PR shows the plan, merging into dev applies it; it never deletes anything) (#679)
 
