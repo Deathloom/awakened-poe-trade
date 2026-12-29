@@ -315,8 +315,15 @@ async function main () {
   try {
     state = await readState(call, guild)
   } catch (e) {
-    const hint = e.status === 403 || e.status === 404 ? ' (is the bot invited to the server?)' : ''
-    throw new Error(e.message + hint)
+    if (e.status !== 403 && e.status !== 404) throw e
+    // say which servers the bot is in (names only matter to Gerhard; ids are public)
+    let servers = []
+    try { servers = await call('GET', '/users/@me/guilds') } catch {}
+    const list = (Array.isArray(servers) ? servers : []).map(s => `"${String(s.name).slice(0, 60)}" (${s.id})`).join(', ')
+    const msg = `The bot is not in the server ${guild} from worker/wrangler.toml. ` +
+      (list ? `It is in: ${list}.` : 'It is in no server yet: use the invite link.')
+    summary([`Discord setup: ${msg}`])
+    throw new Error(msg)
   }
   const { actions, notes } = planSetup(layout, state)
   const head = `Discord setup ${apply ? '(applying)' : '(plan only, nothing changed)'} for "${state.guild.name}": ${actions.length} change(s)`
