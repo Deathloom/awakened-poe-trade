@@ -162,7 +162,7 @@ export function planSetup (layout, state) {
   }
   for (const c of channels) {
     if (!named.has(c.id) && !String(c.id).startsWith('new:')) {
-      notes.push(`Kept, not in the layout: ${c.type === TYPE.category ? 'category' : c.type === TYPE.voice ? 'voice' : '#'}${c.type === TYPE.category ? ' ' : ''}${c.name}`)
+      notes.push(`Kept, not in the layout: ${c.type === TYPE.category ? 'category ' : c.type === TYPE.voice ? 'voice ' : '#'}${c.name}`)
     }
   }
   const layoutRoles = new Set(Object.values(roleIds))
