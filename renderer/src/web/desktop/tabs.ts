@@ -11,8 +11,7 @@ export interface ViewDef { key: string, label: string, icon: string, title: stri
 // ownPoe2: the sub-tab shows its own PoE2 version while PoE2 is played (tagged PoE2)
 // panelOnly: a sub-tab of the panel only, not of the window's tab (Market → All prices
 //   sits beside Market in the window)
-// learnOnly (cut list, 22 Dec 2026): shown only while Learning mode is on (or while it is the open one)
-export interface SubTabDef { id: string, label: string, icon?: string, title?: string, titlePoe2?: string, poe1Only?: boolean, ownPoe2?: boolean, panelOnly?: boolean, learnOnly?: boolean }
+export interface SubTabDef { id: string, label: string, icon?: string, title?: string, titlePoe2?: string, poe1Only?: boolean, ownPoe2?: boolean, panelOnly?: boolean }
 
 // the hover text for the game being played
 export function titleFor (def: { title?: string, titlePoe2?: string }, game: Game | undefined): string {
@@ -115,11 +114,11 @@ export const LEAGUE_TABS = [
 export const LEARN_TABS = [
   // new-player mode, first cut (22 Dec 2026): one checklist from first character to first trade
   { id: 'start', label: 'Start here', icon: 'fa-flag-checkered', title: 'New to the game? A checklist from your first character to your first trade; steps tick by themselves where Orbhoarder can see it' },
-  // new-player guides (29 Dec 2026): practical guides per stage, with or without Learning mode
+  // new-player guides (29 Dec 2026): practical guides per stage
   { id: 'tips', label: 'Tips and guides', icon: 'fa-lightbulb', title: 'Practical guides for new players: your first hour, a starter build, the campaign, gems, gear, dying less, loot, currency, trading, your first maps and common mistakes' },
-  { id: 'basics', label: 'Game basics', icon: 'fa-graduation-cap', title: 'Twelve short lessons on how the game works (classes, skills, the tree, defences, items, currency, the endgame, trading safely), each with where Orbhoarder helps', learnOnly: true },
-  { id: 'tours', label: 'Tours', icon: 'fa-route', title: 'Short tours that open the real place and point at the real button: the window, your first price check, your build, the Levelling guide, trading', learnOnly: true },
-  { id: 'glossary', label: 'Glossary', icon: 'fa-spell-check', title: 'Every game word in one searchable list, in plain words; the same list underlines words in the guide while Learning mode is on', learnOnly: true },
+  { id: 'basics', label: 'Game basics', icon: 'fa-graduation-cap', title: 'Twelve short lessons on how the game works (classes, skills, the tree, defences, items, currency, the endgame, trading safely), each with where Orbhoarder helps' },
+  { id: 'tours', label: 'Tours', icon: 'fa-route', title: 'Short tours that open the real place and point at the real button: the window, your first price check, your build, the Levelling guide, trading' },
+  { id: 'glossary', label: 'Glossary', icon: 'fa-spell-check', title: 'Every game word in one searchable list, in plain words; the same list underlines game words in the guide and on the price card' },
   { id: 'guides', label: 'Useful sites', icon: 'fa-compass', title: 'Picked sites per game: official site and patch notes, wiki, Path of Building, poe.ninja, loot filters, build sites, videos' },
   { id: 'help', label: 'Using Orbhoarder', icon: 'fa-question-circle', title: 'How to use Orbhoarder: where everything is, the tools, hotkeys, FAQ' }
 ] as const satisfies readonly SubTabDef[]
@@ -182,16 +181,15 @@ export function allSubTabs (view: string): SubTabDef[] {
   return (STATIC_SUBS[view as ViewKey] ?? []).filter((t: SubTabDef) => !t.panelOnly)
 }
 
-// the sub-tabs shown for a game (same rule as SubTabView: never empty)
-// learning: false hides the learnOnly ones, apart from keep (the one open now, so a link to it still works)
-export function shownSubTabs<T extends SubTabDef> (all: readonly T[], game: Game | undefined, learning = true, keep?: string): T[] {
-  const forLearning = learning ? [...all] : all.filter(t => !t.learnOnly || t.id === keep)
-  if (game !== 'poe2') return forLearning
-  const shown = forLearning.filter(t => !t.poe1Only)
-  return shown.length ? shown : forLearning
+// the sub-tabs shown for a game (same rule as SubTabView: never empty). Learning mode and its
+// learnOnly tabs were removed 29 Dec 2026 (Gerhard): every Learn tab shows for everyone.
+export function shownSubTabs<T extends SubTabDef> (all: readonly T[], game: Game | undefined): T[] {
+  if (game !== 'poe2') return [...all]
+  const shown = all.filter(t => !t.poe1Only)
+  return shown.length ? shown : [...all]
 }
-export function subTabsFor (view: string, game: Game, learning = true): SubTabDef[] {
-  return shownSubTabs(allSubTabs(view), game, learning)
+export function subTabsFor (view: string, game: Game): SubTabDef[] {
+  return shownSubTabs(allSubTabs(view), game)
 }
 
 // UI review 13 Dec 2026: the sub-tab a tab really shows for a saved one: the saved one

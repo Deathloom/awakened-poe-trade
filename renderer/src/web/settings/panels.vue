@@ -109,8 +109,8 @@
         <div class="setting-help">When you level up and there is something to do (passive points left, a gem you can use now, a new levelling tree), for 15 seconds. Also on the Levelling tab.</div>
       </div>
       <div>
-        <ui-toggle :modelValue="cards.coach" @update:modelValue="v => setCard('coach', v)">Coaching cards (Learning mode)</ui-toggle>
-        <div class="setting-help">Only while Learning mode is on: a short tip the first time something new happens in game, once per tip and game. Also in Settings → General → Tips.</div>
+        <ui-toggle :modelValue="cards.coach" @update:modelValue="v => setCard('coach', v)">Coaching cards</ui-toggle>
+        <div class="setting-help">A short tip the first time something new happens in game, once per tip and game. Also in Settings → General → Tips.</div>
       </div>
       <!-- layout review 22 Dec 2026 (step 5): the full list of cards (instant price card, break reminder, Conquerors card) -->
       <div v-if="priceCheck">
