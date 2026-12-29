@@ -78,6 +78,12 @@ All of it is in `renderer/src/web/themes/leagues.ts`:
 The game sets (PoE1 and PoE2 themes that are not tied to a league) live in
 `renderer/src/web/themes/game-sets.ts` and follow the same rules.
 
+# Patch day (PoE1 or PoE2 patch)
+
+Run `node tools/patch-day.mjs` (or `node tools/patch-day.mjs poe2` for one game) on any PC with Node and git. It reads only public GitHub (no token, writes nothing) and says, per game, which bundled data is behind its source: the PoE2 campaign route (Exile UI), the bundled mod tiers (RePoE), the PoB pins against the fork masters, and whether Exiled Exchange 2 has PoE2 items or stats our copy lacks. Each row that is behind says how to fix it. Then it prints the steps no script can do: reading the PC patch notes, the trade lists (PoE1 `tools/gen-trade-data.py`, PoE2 `tools/poe2-additions` from the PoE2 trade site's lists in Chrome), merging Path of Building upstream into the forks, league themes, Strategy advisor and Learn text, and a smoke test in a test build.
+
+The weekly Data refresh job (Wednesdays) regenerates the atlas tree, the PoE1 route and quest gems, the PoE2 route, wiki drops and mod tiers, and opens a PR to dev; on patch day run it by hand (Actions → Data refresh → Run workflow on dev) instead of waiting. Its PR and the Conquerors data PR reach players only once merged.
+
 # TODO notes in the code (swept 17 Dec 2026)
 
 There are about 40 `TODO`, `FIXME` and `HACK` notes in `main/src` and `renderer/src`.

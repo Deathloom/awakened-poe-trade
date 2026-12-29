@@ -19,6 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 - Learning mode removed, PoE1 and PoE2: Game basics, Tours, the Glossary, the glossary underlines (Levelling guide, cheat sheets, price card), coaching cards and the lesson of the day are now on for everyone. Gone: the Learning mode switch (Learn tab, Settings → General → Tips, Ctrl+K), the setup guide's "How well do you know Path of Exile?" question, opening on Learn → Start here, Learn as the first tab and tabs held back until your first map. Coaching cards keep their own switch in Settings → General → Tips (#675)
+- Tools: node tools/patch-day.mjs says on patch day which bundled game data is behind its source (PoE2 campaign route, mod tiers, PoB pins, Exiled Exchange 2's PoE2 data), with the fix for each and the manual steps for both games (DEVELOPING.md, Patch day). The weekly Data refresh job now also regenerates the PoE2 campaign route from Exile UI (#678)
 
 ## [1.0.113] - 2026-12-24
 
