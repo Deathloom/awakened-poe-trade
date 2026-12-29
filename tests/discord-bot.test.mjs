@@ -1,0 +1,237 @@
+// Orbhoarder Discord bot (worker/src/discord/): Discord's signature check, the commands and
+// the poe.ninja price lookup, with Discord and poe.ninja faked.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import worker from '../worker/src/index.js'
+import { verifyDiscordRequest, hexToBytes } from '../worker/src/discord/verify.js'
+import { handleInteraction, HELP_TEXT } from '../worker/src/discord/bot.js'
+import {
+  pickLeague, poe1Items, poe2Items, poe2ExaltedRate, findItems, priceLine, priceReply, loadPrices
+} from '../worker/src/discord/price.js'
+import { COMMANDS } from '../worker/src/discord/commands.js'
+import { idsFromToml } from '../tools/discord-commands.mjs'
+
+const enc = new TextEncoder()
+const hex = b => Buffer.from(b).toString('hex')
+const NOW = 1_800_000_000
+
+const keys = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])
+const PUBLIC_KEY = hex(new Uint8Array(await crypto.subtle.exportKey('raw', keys.publicKey)))
+
+async function signed (payload, { ts = String(NOW), tamper = false } = {}) {
+  const body = JSON.stringify(payload)
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, keys.privateKey, enc.encode(ts + body)))
+  return new Request('https://orbhoarder-login.example.workers.dev/discord/interactions', {
+    method: 'POST',
+    headers: { 'x-signature-ed25519': hex(sig), 'x-signature-timestamp': ts, 'content-type': 'application/json' },
+    body: tamper ? body.replace('}', ',"x":1}') : body
+  })
+}
+
+const ENV = { DISCORD_PUBLIC_KEY: PUBLIC_KEY, DISCORD_CLIENT_ID: '1581440712896028683', DISCORD_GUILD_ID: '42' }
+const TOKEN = 'aW50ZXJhY3Rpb246MTIzNDU2Nzg5MDpzZWNyZXQ'
+
+function ctx () {
+  const waits = []
+  return { waitUntil: p => waits.push(p), done: () => Promise.all(waits) }
+}
+
+const POE1_BLOB = '{"currencyOverviews":[{"type":"Currency","lines":[' +
+  '{"name":"Divine Orb","chaos":250,"graph":[]},{"name":"Chaos Orb","chaos":1,"graph":[]},' +
+  '{"name":"Orb of Alteration","chaos":0.08,"graph":[]}]}],"itemOverviews":[{"type":"UniqueAccessory","lines":[' +
+  '{"name":"Mageblood","variant":"Heavy Belt","chaos":40000,"graph":[]}]}]}'
+
+const POE2_CURRENCY = {
+  core: { primary: 'divine', rates: { exalted: 320, chaos: 40 } },
+  items: [{ id: 'divine', name: 'Divine Orb' }, { id: 'exalted', name: 'Exalted Orb' }],
+  lines: [{ id: 'divine', primaryValue: 1 }, { id: 'exalted', primaryValue: 0.003125 }]
+}
+const POE2_UNIQUES = {
+  core: { primary: 'divine', rates: { exalted: 320 } },
+  lines: [
+    { name: 'Headhunter', baseType: 'Heavy Belt', primaryValue: 3, listingCount: 2, corrupted: true },
+    { name: 'Headhunter', baseType: 'Heavy Belt', primaryValue: 2.5, listingCount: 9 }
+  ]
+}
+
+function fakeNinja (log = []) {
+  return async (url, init) => {
+    log.push({ url, init })
+    const u = new URL(url)
+    if (u.hostname === 'discord.com') return new Response(null, { status: 200 })
+    if (u.pathname.endsWith('/api/data/index-state')) {
+      const game = u.pathname.split('/')[1]
+      return Response.json({ economyLeagues: [{ name: game === 'poe2' ? 'Conquerors' : 'Covens' }, { name: 'Hardcore Covens' }] })
+    }
+    if (u.pathname === '/poe1/api/economy/current/dense/overviews') return new Response(POE1_BLOB)
+    if (u.pathname.startsWith('/poe2/api/economy/exchange')) {
+      return u.searchParams.get('type') === 'Currency' ? Response.json(POE2_CURRENCY) : Response.json({ lines: [] })
+    }
+    if (u.pathname.startsWith('/poe2/api/economy/stash')) {
+      return u.searchParams.get('type') === 'UniqueAccessories' ? Response.json(POE2_UNIQUES) : Response.json({ lines: [] })
+    }
+    return new Response('nope', { status: 404 })
+  }
+}
+
+test('signature: good, tampered, old, wrong key', async () => {
+  const body = '{"type":1}'
+  const sig = hex(new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, keys.privateKey, enc.encode(String(NOW) + body))))
+  assert.equal(await verifyDiscordRequest(PUBLIC_KEY, sig, String(NOW), body, NOW), true)
+  assert.equal(await verifyDiscordRequest(PUBLIC_KEY, sig, String(NOW), body + ' ', NOW), false)
+  assert.equal(await verifyDiscordRequest(PUBLIC_KEY, sig, String(NOW), body, NOW + 301), false)
+  assert.equal(await verifyDiscordRequest('00'.repeat(32), sig, String(NOW), body, NOW), false)
+  assert.equal(await verifyDiscordRequest(PUBLIC_KEY, 'zz', String(NOW), body, NOW), false)
+  assert.equal(hexToBytes('abc'), null)
+})
+
+test('PING gets PONG; bad signature 401; no public key 503', async () => {
+  let r = await handleInteraction(await signed({ type: 1 }), ENV, ctx(), { now: NOW, cache: null })
+  assert.equal(r.status, 200)
+  assert.deepEqual(await r.json(), { type: 1 })
+  r = await handleInteraction(await signed({ type: 1 }, { tamper: true }), ENV, ctx(), { now: NOW, cache: null })
+  assert.equal(r.status, 401)
+  r = await handleInteraction(await signed({ type: 1 }, { ts: String(NOW - 1000) }), ENV, ctx(), { now: NOW, cache: null })
+  assert.equal(r.status, 401)
+  r = await handleInteraction(await signed({ type: 1 }), { ...ENV, DISCORD_PUBLIC_KEY: '' }, ctx(), { now: NOW, cache: null })
+  assert.equal(r.status, 503)
+})
+
+test('the Worker routes /discord/interactions to the bot', async () => {
+  const r = await worker.fetch(await signed({ type: 1 }), { ...ENV, DISCORD_PUBLIC_KEY: '' }, ctx())
+  assert.equal(r.status, 503)
+})
+
+test('commands only answer in the Orbhoarder server', async () => {
+  const r = await handleInteraction(await signed({ type: 2, guild_id: '7', token: TOKEN, data: { name: 'help' } }), ENV, ctx(), { now: NOW, cache: null })
+  const j = await r.json()
+  assert.equal(j.type, 4)
+  assert.match(j.data.content, /only works in the Orbhoarder server/)
+  assert.equal(j.data.flags, 64)
+})
+
+test('/help answers privately, with no mentions', async () => {
+  const r = await handleInteraction(await signed({ type: 2, guild_id: '42', token: TOKEN, data: { name: 'help' } }), ENV, ctx(), { now: NOW, cache: null })
+  const j = await r.json()
+  assert.equal(j.data.content, HELP_TEXT)
+  assert.equal(j.data.flags, 64)
+  assert.deepEqual(j.data.allowed_mentions, { parse: [] })
+})
+
+test('/download names the newest release', async () => {
+  const doFetch = async () => Response.json({ tag_name: 'v1.0.113' })
+  const r = await handleInteraction(await signed({ type: 2, guild_id: '42', token: TOKEN, data: { name: 'download' } }), ENV, ctx(), { now: NOW, cache: null, fetch: doFetch })
+  const j = await r.json()
+  assert.match(j.data.content, /\*\*1\.0\.113\*\*/)
+  assert.match(j.data.content, /releases\/latest/)
+})
+
+test('/price: thinking first, then the answer in the original message', async () => {
+  const log = []
+  const c = ctx()
+  const r = await handleInteraction(await signed({
+    type: 2, guild_id: '42', token: TOKEN,
+    data: { name: 'price', options: [{ name: 'item', value: 'mageblood' }] }
+  }), ENV, c, { now: NOW, cache: null, fetch: fakeNinja(log) })
+  assert.deepEqual(await r.json(), { type: 5 })
+  await c.done()
+  const edit = log.find(x => x.url.includes('/webhooks/'))
+  assert.ok(edit, 'edits the original reply')
+  assert.equal(edit.url, `https://discord.com/api/v10/webhooks/1581440712896028683/${TOKEN}/messages/@original`)
+  assert.equal(edit.init.method, 'PATCH')
+  const body = JSON.parse(edit.init.body)
+  assert.match(body.content, /PoE1 prices in Covens/)
+  assert.match(body.content, /Mageblood \(Heavy Belt\): 160 divine \(≈ 40,000 chaos\)/)
+  assert.deepEqual(body.allowed_mentions, { parse: [] })
+  assert.ok(log.some(x => x.url.includes('league=Covens')))
+  assert.ok(log.every(x => x.url.includes('discord.com') || x.init.headers['User-Agent'].startsWith('Orbhoarder')))
+})
+
+test('/price PoE2 reads the exchange and unique lists', async () => {
+  const log = []
+  const c = ctx()
+  await handleInteraction(await signed({
+    type: 2, guild_id: '42', token: TOKEN,
+    data: { name: 'price', options: [{ name: 'item', value: 'Headhunter' }, { name: 'game', value: 'poe2' }] }
+  }), ENV, c, { now: NOW, cache: null, fetch: fakeNinja(log) })
+  await c.done()
+  const body = JSON.parse(log.find(x => x.url.includes('/webhooks/')).init.body)
+  assert.match(body.content, /PoE2 prices in Conquerors/)
+  assert.match(body.content, /Headhunter \(Heavy Belt\): 2\.5 divine \(≈ 800 exalted\)/)
+})
+
+test('/price when poe.ninja is down says so', async () => {
+  const log = []
+  const c = ctx()
+  const down = async (url, init) => {
+    log.push({ url, init })
+    return url.includes('discord.com') ? new Response(null) : new Response('', { status: 503 })
+  }
+  await handleInteraction(await signed({
+    type: 2, guild_id: '42', token: TOKEN, data: { name: 'price', options: [{ name: 'item', value: 'divine' }] }
+  }), { ...ENV, POE1_LEAGUE: 'Covens' }, c, { now: NOW, cache: null, fetch: down })
+  await c.done()
+  const body = JSON.parse(log.find(x => x.url.includes('/webhooks/')).init.body)
+  assert.match(body.content, /could not be reached/)
+})
+
+test('/price refuses a one-letter search and a bad token', async () => {
+  let r = await handleInteraction(await signed({ type: 2, guild_id: '42', token: TOKEN, data: { name: 'price', options: [{ name: 'item', value: 'x' }] } }), ENV, ctx(), { now: NOW, cache: null })
+  assert.match((await r.json()).data.content, /at least 2 letters/)
+  r = await handleInteraction(await signed({ type: 2, guild_id: '42', token: '../x', data: { name: 'price', options: [{ name: 'item', value: 'divine' }] } }), ENV, ctx(), { now: NOW, cache: null })
+  assert.equal(r.status, 400)
+})
+
+test('league, parsing and matching', async () => {
+  assert.equal(pickLeague({ economyLeagues: [{ name: 'Hardcore Covens' }, { name: 'Covens' }] }, 'x'), 'Covens')
+  assert.equal(pickLeague(null, 'Fallback'), 'Fallback')
+  assert.equal(pickLeague({ economyLeagues: [{ name: 'Standard' }] }, ''), '')
+  const p1 = poe1Items(POE1_BLOB)
+  assert.equal(p1.length, 4)
+  const p2 = poe2Items(POE2_UNIQUES, false)
+  assert.deepEqual(p2, [{ name: 'Headhunter', variant: 'Heavy Belt', divine: 2.5 }])
+  assert.equal(poe2ExaltedRate(POE2_CURRENCY), 320)
+  assert.equal(poe2Items(POE2_CURRENCY, true).length, 2)
+  // exact first, then starts with, then contains
+  const hits = findItems(p1, 'orb')
+  assert.deepEqual(hits.map(h => h.name), ['Orb of Alteration', 'Divine Orb', 'Chaos Orb'])
+  assert.equal(findItems(p1, 'Chaos Orb')[0].name, 'Chaos Orb')
+  assert.deepEqual(findItems(p1, 'a'), [])
+  assert.equal(priceLine({ name: 'Orb of Alteration', chaos: 0.08 }, 'poe1', 250), 'Orb of Alteration: 0.08 chaos')
+  assert.equal(priceLine({ name: 'Exalted Orb', divine: 0.003125 }, 'poe2', 320), 'Exalted Orb: 1 exalted')
+  assert.match(priceReply('poe1', 'Covens', 'zzz', p1, 250), /No PoE1 price on poe.ninja for "zzz"/)
+  assert.match(priceReply('poe2', '', 'x', [], undefined), /couldn't find the current PoE2 league/)
+})
+
+test('loadPrices uses the fallback league when poe.ninja has none', async () => {
+  const seen = []
+  const doFetch = async (url) => {
+    seen.push(url)
+    if (url.endsWith('index-state')) return Response.json({ economyLeagues: [] })
+    return new Response(POE1_BLOB)
+  }
+  const r = await loadPrices('poe1', { POE1_LEAGUE: 'Covens' }, doFetch, null)
+  assert.equal(r.league, 'Covens')
+  assert.equal(r.rate, 250)
+})
+
+test('command list is valid for Discord', () => {
+  const names = new Set()
+  for (const c of COMMANDS) {
+    assert.match(c.name, /^[a-z0-9_-]{1,32}$/)
+    assert.ok(c.description.length >= 1 && c.description.length <= 100, c.name)
+    assert.ok(!names.has(c.name))
+    names.add(c.name)
+    for (const o of c.options ?? []) {
+      assert.match(o.name, /^[a-z0-9_-]{1,32}$/)
+      assert.ok(o.description.length <= 100, o.name)
+    }
+  }
+  assert.deepEqual([...names], ['price', 'download', 'help'])
+})
+
+test('command registration reads the ids from wrangler.toml', () => {
+  const toml = 'DISCORD_CLIENT_ID = "1581440712896028683"\nDISCORD_GUILD_ID = "1581442326834716684"\n'
+  assert.deepEqual(idsFromToml(toml), { app: '1581440712896028683', guild: '1581442326834716684' })
+  assert.deepEqual(idsFromToml(''), { app: undefined, guild: undefined })
+})

@@ -37,6 +37,14 @@ MAX_NEW_ACCOUNTS_PER_DAY = "25"
 # Turned off on Gerhard's ask, 13 Dec 2026. "on" brings it back.
 LEGACY_GITHUB = "off"
 
+# ---- Discord bot (slash commands at /discord/interactions, see worker/README.md) ----
+# The Orbhoarder application's Public Key (Discord portal, General Information). Public, not a
+# secret. Empty = the bot answers "not set up yet". The bot only answers in DISCORD_GUILD_ID.
+DISCORD_PUBLIC_KEY = ""
+# /price takes the current league from poe.ninja; these are used only if that fails
+POE1_LEAGUE = ""
+POE2_LEAGUE = ""
+
 # Encrypted builds, access requests and the trade board live here (Cloudflare D1, free plan).
 # Created by Gerhard on 13 Dec 2026 (the id isn't a secret). Commenting this block out again
 # turns private sharing off; /v2 then answers "Private sync is not set up yet".

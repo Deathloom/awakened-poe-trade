@@ -22,7 +22,7 @@ Actions secrets in Deathloom/awakened-poe-trade (Settings → Secrets and variab
 | `ORB_SESSION_SECRET` | 64 random characters (signs the sign-in tokens; changing it signs everyone out) |
 
 Discord application → OAuth2 → Redirects: `https://orbhoarder-login.<subdomain>.workers.dev/callback`.
-No bot is needed: the sign-in asks for the scopes `identify` and `guilds.members.read`.
+Sign-in needs no bot: it asks for the scopes `identify` and `guilds.members.read`. The Discord bot (slash commands) is separate, see "Discord bot" below.
 
 `wrangler.toml` holds the public settings: Discord application, server and role IDs, the repo,
 and `FOLDER_MAP` (Discord user id → folder name, for friends whose folder isn't their Discord
@@ -102,3 +102,31 @@ them in the Cloudflare dashboard → D1 → orbhoarder-private → Console:
 SELECT key, count, players, version, datetime(last, 'unixepoch') AS last, title FROM reports ORDER BY last DESC;
 SELECT body FROM reports WHERE key = '<key>';
 ```
+
+## Discord bot (29 Dec 2026)
+
+Slash commands for the Orbhoarder Discord server (`DISCORD_GUILD_ID`): `/price` (poe.ninja, PoE1
+or PoE2, current league from poe.ninja's index-state), `/download` and `/help`. Discord sends each
+command to `POST /discord/interactions`; the Worker checks Discord's Ed25519 signature with
+`DISCORD_PUBLIC_KEY` (public, in `wrangler.toml`), answers within 3 seconds and edits the answer in
+through the interaction's own webhook. The Worker holds **no bot token** and the bot reads no
+messages (no gateway connection, no privileged intents). Code: `src/discord/`, tests in
+`tests/discord-bot.test.mjs`, commands in `src/discord/commands.js`.
+
+Setup (Gerhard, once):
+
+1. Discord portal, the Orbhoarder application → Bot: Reset Token, save it in Vaultwarden. Public
+   Bot off, all Privileged Gateway Intents off.
+2. Actions secret `DISCORD_BOT_TOKEN` = that token. The Login worker workflow uses it to register
+   the commands after each deploy (`tools/discord-commands.mjs`); the Release workflow uses it to
+   post stable releases in `#announcements`. It never goes into the Worker.
+3. Invite with scopes `bot applications.commands` and permissions `52224` (View Channels, Send
+   Messages, Embed Links, Attach Files).
+4. Put the application's Public Key in `DISCORD_PUBLIC_KEY` (`wrangler.toml`) and deploy.
+5. Discord portal → General Information → Interactions Endpoint URL:
+   `https://orbhoarder-login.orbhoarder.workers.dev/discord/interactions` (Discord checks it on Save).
+
+Undo: clear the Interactions Endpoint URL (commands stop answering), kick the bot or reset its
+token, and set `DISCORD_PUBLIC_KEY = ""`. Remove the commands with
+`PUT /applications/<app>/guilds/<guild>/commands` and an empty list.
+
