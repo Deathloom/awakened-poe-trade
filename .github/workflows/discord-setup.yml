@@ -1,0 +1,45 @@
+# Deathloom fork: sets up the Orbhoarder Discord server from discord/server.json
+# (tools/discord-setup.mjs). A PR that changes the layout gets the plan in this check's
+# summary, with nothing changed; merging it into dev applies it. Adds and changes only,
+# never deletes. Needs the Actions secret DISCORD_BOT_TOKEN; without it this skips.
+name: Discord setup
+
+on:
+  pull_request:
+    branches: [dev]
+    paths: ['discord/**', 'tools/discord-setup.mjs', 'worker/wrangler.toml', '.github/workflows/discord-setup.yml']
+  push:
+    branches: [dev]
+    paths: ['discord/**', 'tools/discord-setup.mjs', 'worker/wrangler.toml', '.github/workflows/discord-setup.yml']
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Apply the changes (off = show the plan only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-setup
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    # PRs from forks never get the token
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      with:
+        node-version: 22
+    - name: Plan or apply
+      env:
+        DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        MODE: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.apply)) && '--apply' || '--plan' }}
+      run: node tools/discord-setup.mjs "$MODE"

@@ -71,3 +71,8 @@ jobs:
         '
         npx --yes wrangler@4.173.1 secret bulk "$RUNNER_TEMP/worker-secrets.json"
         rm -f "$RUNNER_TEMP/worker-secrets.json"
+    - name: Register the Discord bot's slash commands
+      if: steps.setup.outputs.ready == 'true'
+      env:
+        DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+      run: node tools/discord-commands.mjs

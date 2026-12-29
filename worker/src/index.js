@@ -22,6 +22,7 @@ import {
 } from './lib.js'
 import { accountId, oldEnough, blockedSet, rateLimiter, validAccount, limits } from './v2/ids.js'
 import { v2api, ApiError } from './v2/api.js'
+import { handleInteraction } from './discord/bot.js'
 
 const DISCORD = 'https://discord.com/api/v10'
 const GITHUB = 'https://api.github.com'
@@ -640,9 +641,11 @@ async function api (request, env, who) {
   return json({ message: 'Not Found' }, 404)
 }
 
-async function route (request, env) {
+async function route (request, env, ctx) {
   const url = new URL(request.url)
   const p = url.pathname
+  // Discord bot (slash commands); separate from sign-in, checked with Discord's signature
+  if (p === '/discord/interactions' && request.method === 'POST') return await handleInteraction(request, env, ctx)
   if (p === '/' && request.method === 'GET') {
     return new Response('Orbhoarder login service\n', { headers: { 'Content-Type': 'text/plain' } })
   }
@@ -667,9 +670,9 @@ async function route (request, env) {
 }
 
 export default {
-  async fetch (request, env) {
+  async fetch (request, env, ctx) {
     try {
-      return await route(request, env)
+      return await route(request, env, ctx)
     } catch (e) {
       if (e instanceof HttpError) return json({ message: e.message }, e.status)
       // the stack only: never the request, its headers or who made it

@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- Orbhoarder Discord bot, PoE1 and PoE2: in the Orbhoarder Discord server, /price gives an item's poe.ninja price for the current league (add game:PoE2 for PoE2), /download links the newest version and /help lists the commands. Stable releases are announced in #announcements. Runs on the Orbhoarder login service (no app update needed); the bot only answers in that server and can't read messages. The server's roles, channels, welcome and rules posts and AutoMod are set up from discord/server.json by the new Discord setup workflow (a PR shows the plan, merging into dev applies it; it never deletes anything) (#679)
+
 ## [1.0.114] - 2026-12-29
 
 ### Fixed

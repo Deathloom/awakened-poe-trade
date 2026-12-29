@@ -1,0 +1,76 @@
+{
+  "_about": "Orbhoarder Discord server layout. tools/discord-setup.mjs makes the server match this file: it adds and changes, never deletes. A PR shows the plan in the Discord setup check; merging into dev applies it. Undo: revert the PR (things it made stay; remove them by hand in Discord).",
+  "guild": {
+    "name": "Orbhoarder",
+    "icon": "main/build/icons/256x256.png",
+    "verification_level": 2,
+    "default_message_notifications": 1,
+    "explicit_content_filter": 2,
+    "description": "Friends' Path of Exile toolkit: price checks, builds and drops, PoE1 and PoE2."
+  },
+  "roles": [
+    { "key": "friends", "id": "1581442478987288606", "keep_name": true },
+    { "key": "moderators", "name": "Moderators", "color": 15105570, "hoist": true, "mentionable": false },
+    { "key": "testers", "name": "Testers", "color": 3447003, "hoist": false, "mentionable": true }
+  ],
+  "categories": [
+    {
+      "name": "Start here",
+      "channels": [
+        { "name": "welcome", "topic": "Start here: what Orbhoarder is and how to get it.", "readonly": true, "post": "welcome" },
+        { "name": "rules", "topic": "Server rules. Short and simple.", "readonly": true, "post": "rules" },
+        { "name": "announcements", "type": "announcement", "topic": "New Orbhoarder releases and server news.", "readonly": true }
+      ]
+    },
+    {
+      "name": "Community",
+      "channels": [
+        { "name": "general", "topic": "Anything Path of Exile, PoE1 or PoE2." },
+        { "name": "builds", "topic": "Share builds and Path of Building codes. Say which game (PoE1 or PoE2)." },
+        { "name": "drops", "topic": "Big drops and lucky crafts. Screenshots welcome." },
+        { "name": "trade", "topic": "Selling or looking for something? Say the game and league." },
+        { "name": "lfg", "topic": "Looking for group: league start, bosses, maps." }
+      ]
+    },
+    {
+      "name": "Orbhoarder",
+      "channels": [
+        { "name": "price-checks", "topic": "Use /price item:<name> (add game:PoE2 for PoE2). /help lists the bot's commands." },
+        { "name": "help", "topic": "Questions about installing or using Orbhoarder." },
+        { "name": "bugs", "type": "forum", "topic": "One post per problem: what you did, what happened, your Orbhoarder version and game.", "needs_community": true },
+        { "name": "suggestions", "type": "forum", "topic": "One post per idea. React to ideas you want too.", "needs_community": true },
+        { "name": "testers", "topic": "Test builds (betas): what to try and what broke.", "private_to": ["testers", "moderators"] }
+      ]
+    },
+    {
+      "name": "Voice",
+      "channels": [
+        { "name": "Party", "type": "voice" },
+        { "name": "Mapping", "type": "voice" }
+      ]
+    }
+  ],
+  "posts": {
+    "welcome": "**Welcome to the Orbhoarder server!**\nOrbhoarder is a free Path of Exile overlay for PoE1 and PoE2: price checks, trade, Path of Building builds and private build sharing between friends.\n\n**Get it:** download the Setup .exe from https://github.com/Deathloom/awakened-poe-trade/releases/latest (Windows). It updates itself after that.\n**No app? No problem:** type /price in #price-checks for a poe.ninja price, or /help for the bot's commands.\n**Problems or ideas:** #help for questions, #bugs and #suggestions for reports.\n\nOrbhoarder follows GGG's rules for third-party tools: no automation, no memory reading, prices from poe.ninja and the official trade site.",
+    "rules": "**Rules**\n1. Be decent. No harassment, hate or personal attacks.\n2. No real-money trading, account selling or botting talk.\n3. No spam or advertising, and no invite links to other servers.\n4. Keep things in the right channel, and say which game (PoE1 or PoE2) when it matters.\n5. Don't share anyone's personal details, including your own account details.\n\nModerators can remove posts that break these rules."
+  },
+  "automod": [
+    { "name": "Orbhoarder: spam", "trigger_type": 3 },
+    { "name": "Orbhoarder: mention spam", "trigger_type": 5, "mention_total_limit": 5 },
+    { "name": "Orbhoarder: invite links", "trigger_type": 1, "regex_patterns": ["(discord\\.gg|discord(app)?\\.com/invite)/\\S+"] }
+  ],
+  "automod_exempt_roles": ["moderators"],
+  "community": {
+    "rules_channel": "rules",
+    "updates_channel": "announcements",
+    "welcome_screen": {
+      "description": "Friends' Path of Exile toolkit, PoE1 and PoE2.",
+      "channels": [
+        { "channel": "welcome", "description": "What Orbhoarder is and how to get it", "emoji": "👋" },
+        { "channel": "price-checks", "description": "Ask the bot for poe.ninja prices", "emoji": "💰" },
+        { "channel": "builds", "description": "Share and find builds", "emoji": "🛠️" },
+        { "channel": "help", "description": "Questions about the app", "emoji": "❓" }
+      ]
+    }
+  }
+}
