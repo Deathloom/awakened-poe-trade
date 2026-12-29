@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { planSetup, applySetup, wantedOverwrites, TYPE, makeClient } from '../tools/discord-setup.mjs'
+import { planSetup, applySetup, wantedOverwrites, TYPE, makeClient, permBits, PERM } from '../tools/discord-setup.mjs'
 
 const layout = JSON.parse(readFileSync(new URL('../discord/server.json', import.meta.url), 'utf8'))
 const GUILD = '1581442326834716684'
@@ -14,8 +14,8 @@ function emptyServer (features = []) {
   return {
     guild: { id: GUILD, name: 'Orbhoarder', icon: null, features, verification_level: 0, default_message_notifications: 0, explicit_content_filter: 0 },
     roles: [
-      { id: GUILD, name: '@everyone' },
-      { id: FRIENDS, name: 'Friends' },
+      { id: GUILD, name: '@everyone', permissions: String((1n << 0n) | (1n << 10n) | (1n << 11n) | (1n << 14n) | (1n << 15n) | (1n << 17n)) },
+      { id: FRIENDS, name: 'Friends', permissions: '0' },
       { id: '900', name: 'Orbhoarder', managed: true }
     ],
     channels: [
@@ -53,19 +53,30 @@ test('empty server: creates roles, categories, channels, posts and AutoMod; dele
   const whats = actions.map(a => a.what)
   assert.ok(whats.includes('Create role Moderators'))
   assert.ok(whats.includes('Create role Testers'))
-  assert.ok(!whats.some(w => /role Friends/.test(w)), 'the existing friends role is left as it is')
+  assert.ok(!whats.some(w => /(Create|Update) role Friends/.test(w)), 'the existing friends role keeps its name')
+  assert.ok(whats.includes('Role Friends: allow EMBED_LINKS, ATTACH_FILES'))
+  // @everyone only loses permissions, and keeps view and send
+  const ev = actions.find(a => a.what.startsWith('@everyone: remove'))
+  assert.equal(ev.what, '@everyone: remove CREATE_INSTANT_INVITE, MENTION_EVERYONE, EMBED_LINKS, ATTACH_FILES')
+  assert.equal(BigInt(ev.body.permissions), (1n << 10n) | (1n << 11n))
   assert.ok(whats.includes('Create category Start here'))
   assert.ok(whats.includes('Create #welcome in Start here'))
   assert.ok(whats.includes('Create voice Party in Voice'))
   // existing #general is moved into Community, not made twice
-  assert.ok(whats.includes('Update #general: parent_id, topic'))
+  assert.ok(whats.includes('Update #general: parent_id, topic, rate_limit_per_user'))
   assert.ok(!whats.includes('Create #general in Community'))
   assert.ok(whats.includes('Post the welcome message in #welcome'))
-  assert.equal(actions.filter(a => a.what.startsWith('AutoMod rule')).length, 3)
+  assert.equal(actions.filter(a => a.what.startsWith('AutoMod rule')).length, layout.automod.length)
+  // every AutoMod rule also alerts #mod-log, which is made earlier in the same run
+  const am = actions.filter(a => a.what.startsWith('AutoMod rule'))
+  assert.ok(am.every(a => a.body.actions.some(x => x.type === 2 && x.metadata.channel_id === 'new:channel:mod-log')))
+  assert.ok(whats.indexOf('Create #mod-log in Staff') < whats.indexOf(am[0].what))
+  assert.equal(am.find(a => a.body.trigger_type === 6).optional, true)
+  assert.equal(actions.find(a => a.what === 'Create #trade in Community').body.rate_limit_per_user, 30)
   // icon only because the server has none; settings
   const s = actions.find(a => a.what.startsWith('Server settings'))
   assert.deepEqual(s.body.icon, { file: 'main/build/icons/256x256.png' })
-  assert.equal(s.body.verification_level, 2)
+  assert.equal(s.body.verification_level, 3)
   assert.equal(s.body.name, undefined, 'same name: not renamed')
   // Community-only parts wait
   assert.ok(notes.some(n => /#bugs .* waits for Community/.test(n)))
@@ -115,8 +126,11 @@ test('a set-up server with Community on: only Community extras, then nothing', (
 
   // a server that already matches gives no actions
   const state = emptyServer(['COMMUNITY'])
-  state.guild = { ...state.guild, icon: 'abc', verification_level: 2, default_message_notifications: 1, explicit_content_filter: 2, description: layout.guild.description }
-  state.roles.push({ id: 'm', name: 'Moderators', color: 15105570, hoist: true, mentionable: false }, { id: 't', name: 'Testers', color: 3447003, hoist: false, mentionable: true })
+  state.guild = { ...state.guild, icon: 'abc', verification_level: 3, default_message_notifications: 1, explicit_content_filter: 2, description: layout.guild.description }
+  state.roles[0].permissions = String(1n << 10n)
+  const permsOf = k => permBits(layout.roles.find(r => r.key === k).add_permissions).toString()
+  state.roles[1].permissions = permsOf('friends')
+  state.roles.push({ id: 'm', name: 'Moderators', color: 15105570, hoist: true, mentionable: false, permissions: permsOf('moderators') }, { id: 't', name: 'Testers', color: 3447003, hoist: false, mentionable: true, permissions: permsOf('testers') })
   state.channels = []
   const ctx = { guildId: GUILD, botId: BOT, roleIds: { friends: FRIENDS, moderators: 'm', testers: 't' } }
   let id = 100
@@ -125,18 +139,28 @@ test('a set-up server with Community on: only Community extras, then nothing', (
     state.channels.push({ id: catId, name: cat.name, type: TYPE.category, permission_overwrites: [] })
     for (const ch of cat.channels) {
       const cid = String(id++)
-      state.channels.push({ id: cid, name: ch.name, type: TYPE[ch.type ?? 'text'], parent_id: catId, topic: ch.topic, permission_overwrites: wantedOverwrites(ch, ctx) })
+      state.channels.push({ id: cid, name: ch.name, type: TYPE[ch.type ?? 'text'], parent_id: catId, topic: ch.topic, rate_limit_per_user: ch.slowmode ?? 0, permission_overwrites: wantedOverwrites(ch, ctx) })
       if (ch.post) state.botMessages[cid] = [{ id: 'msg' + cid, content: layout.posts[ch.post] }]
     }
   }
   const idOf = n => state.channels.find(c => c.name === n).id
   state.guild.rules_channel_id = idOf('rules')
-  state.guild.public_updates_channel_id = idOf('announcements')
+  state.guild.public_updates_channel_id = idOf('mod-log')
+  state.guild.safety_alerts_channel_id = idOf('mod-log')
   state.welcomeScreen = {
     description: layout.community.welcome_screen.description,
     welcome_channels: layout.community.welcome_screen.channels.map(w => ({ channel_id: idOf(w.channel), description: w.description, emoji_name: w.emoji }))
   }
-  state.automod = layout.automod.map(r => ({ name: r.name, trigger_type: r.trigger_type }))
+  const modLog = idOf('mod-log')
+  state.automod = layout.automod.map(r => {
+    const meta = {}
+    for (const k of ['regex_patterns', 'keyword_filter', 'presets', 'mention_total_limit']) if (r[k] !== undefined) meta[k] = r[k]
+    if (r.mention_total_limit) meta.mention_raid_protection_enabled = true
+    const actions = r.trigger_type === 6 ? [{ type: 4 }] : [{ type: 1 }]
+    actions.push({ type: 2, metadata: { channel_id: modLog } })
+    if (r.timeout_seconds && r.trigger_type !== 6) actions.push({ type: 3, metadata: { duration_seconds: r.timeout_seconds } })
+    return { id: 'am-' + r.name, name: r.name, trigger_type: r.trigger_type, trigger_metadata: meta, actions, exempt_roles: ['m'], enabled: true }
+  })
   const again = planSetup(layout, state)
   assert.deepEqual(again.actions.map(a => a.what), [])
 
@@ -157,4 +181,21 @@ test('client waits on rate limits and hides ids in errors', async () => {
   const call = makeClient('tok', doFetch)
   assert.deepEqual(await call('GET', '/users/@me'), { id: '1' })
   await assert.rejects(call('POST', `/guilds/${GUILD}/roles`, {}), e => e.status === 403 && !e.message.includes(GUILD) && !e.message.includes('tok'))
+})
+
+test('an existing AutoMod rule without the mod-log alert is updated, not made twice', () => {
+  const state = emptyServer()
+  state.channels.push({ id: '77', name: 'mod-log', type: TYPE.text, permission_overwrites: [] })
+  state.automod = [{ id: 'r1', name: 'Orbhoarder: invite links', trigger_type: 1, trigger_metadata: { regex_patterns: layout.automod[2].regex_patterns }, actions: [{ type: 1 }], exempt_roles: [], enabled: true }]
+  const { actions } = planSetup(layout, state)
+  const up = actions.find(a => a.what === 'Update AutoMod rule: Orbhoarder: invite links')
+  assert.equal(up.method, 'PATCH')
+  assert.ok(up.path.endsWith('/auto-moderation/rules/r1'))
+  assert.ok(up.body.actions.some(a => a.type === 2 && a.metadata.channel_id === '77'))
+  assert.ok(!actions.some(a => a.what === 'AutoMod rule: Orbhoarder: invite links'))
+})
+
+test('unknown permission names in the layout are refused', () => {
+  assert.throws(() => permBits(['ADMINISTRATOR']), /Unknown permission ADMINISTRATOR/)
+  assert.equal(permBits(['EMBED_LINKS']), PERM.EMBED_LINKS)
 })
