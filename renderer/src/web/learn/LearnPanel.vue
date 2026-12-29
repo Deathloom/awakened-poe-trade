@@ -1,6 +1,6 @@
 <template>
   <!-- Deathloom fork (100 ideas #52, #55, #63): Dashboard panel for new players. The next
-       step, Start here, lessons and tours done, and (Learning mode) the lesson of the day. -->
+       step, Start here, lessons and tours done, and the lesson of the day. -->
   <div class="h-full min-h-0 overflow-y-auto rounded bg-gray-800 text-sm p-2 space-y-2">
     <div class="flex items-center gap-2"><span class="lg-head">Learn</span><GameTag :game="game" /></div>
     <div class="rounded bg-accent/10 ring-1 ring-accent/40 px-2 py-1">
@@ -12,7 +12,7 @@
       <div class="flex text-xs"><span class="text-gray-300">{{ b.label }}</span><span class="ml-auto text-gray-500">{{ b.done }} of {{ b.total }}</span></div>
       <div class="h-1.5 rounded bg-gray-700 overflow-hidden"><div class="h-full bg-green-600" :style="{ width: `${b.total ? Math.round(b.done / b.total * 100) : 0}%` }" /></div>
     </div>
-    <div v-if="learning.on && today" class="text-xs border-t border-gray-700 pt-1">
+    <div v-if="today" class="text-xs border-t border-gray-700 pt-1">
       <span class="text-gray-500">Lesson of the day:</span>
       <button class="text-blue-400 hover:underline ml-1" @click="open('learn/basics')">{{ today.title }}</button>
       <div class="text-gray-500">{{ today.sum }}</div>
@@ -31,14 +31,12 @@ import { loadStartTicks, readStartFacts } from './learn-facts'
 import { startSteps, stepStates } from './start-here'
 import { guidesFor, useLearnData } from './learn-store'
 import { GUIDES_READ_KEY } from './guides'
-import { learningState } from './learning-store'
 import { LESSONS_READ_KEY, parseRead } from './lessons'
 import { lessonOfDay, localDay, whatNext } from './next-step'
 import { toursDone } from './tour-store'
 import { tourList } from './tours'
 
 const game = computed(() => AppConfig().game === 'poe2' ? 'poe2' as const : 'poe1' as const)
-const learning = learningState
 const now = useNow(30_000)
 const data = computed(() => useLearnData(game.value).value)
 const states = computed(() => stepStates(startSteps(game.value), readStartFacts(now.value), loadStartTicks()))

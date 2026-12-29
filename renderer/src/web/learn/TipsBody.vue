@@ -1,7 +1,7 @@
 <template>
   <!-- Deathloom fork (new-player guides, 29 Dec 2026): Learn → Tips and guides. Practical
        guides per game in our own words (what to do at each stage, common mistakes, how
-       Orbhoarder helps), grouped by stage. Shown with or without Learning mode. -->
+       Orbhoarder helps), grouped by stage. -->
   <div class="h-full min-h-0 flex rounded bg-gray-800 text-sm">
     <div class="w-60 shrink-0 border-r border-gray-700 overflow-y-auto p-2">
       <div class="flex items-center gap-2 px-1 pb-1">

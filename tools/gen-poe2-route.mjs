@@ -1,4 +1,4 @@
-// Deathloom fork (PoE2 parity P3): PoE2 campaign guide route (acts 1-4 + interludes).
+// Deathloom fork (PoE2 parity P3): PoE2 campaign guide route (PoE2 1.0: acts 1-6, no interludes).
 //
 // Turns Exile UI's PoE2 levelling guide (MIT, (c) 2022 Lailloken; licence in
 // renderer/src/web/companion/exile-ui.LICENSE.txt) into renderer/src/web/companion/poe2-route.json.
@@ -30,7 +30,7 @@ const title = (s) => s.split(' ').map((w, i) => (i > 0 && SMALL.has(w)) ? w : w.
 const ICONS = {
   checkpoint: 'checkpoint', quest_2: 'npc', waypoint: 'waypoint', portal: 'portal', arena: 'arena',
   support: 'support', support2: 'support', skill: 'skill', skill2: 'skill', spirit2: 'spirit',
-  artificer: 'artificer', jeweller: 'jeweller', regal: 'regal', exa: 'exalted', gcp: 'gcp',
+  artificer: 'artificer', jeweller: 'jeweller', regal: 'regal', exa: 'exalted', gcp: 'gcp', trans: 'trans', alch: 'alch',
   rune: 'rune', 'b-rune': 'rune', ring: 'ring', flasks: 'flasks', 'in-out2': 'inout', town2: 'town'
 }
 // Exile UI colours -> what they mean here (no free colours in the app)
@@ -39,14 +39,18 @@ const MARKS = {
   yellow: 'item', fec076: 'item', lime: 'good', ff8111: 'item'
 }
 
+// names Exile UI cuts short
+const NAME_FIX = { 'estate of the high...': 'Estate of the High Templar', 'halani...': 'Halani Gates' }
+
 const areas = {}
 const actOf = {}
 areaActs.forEach((list, i) => {
   for (const a of list) {
     const id = a.id.toLowerCase()
     const m = /^(\d+(?:\.\d+)?\+?) \| (\d+(?:\.\d+)?\+?)$/.exec(a.recommendation ?? '')
-    areas[id] = { name: title(a.name), ...(m ? { level: [m[1], m[2]] } : {}) }
-    actOf[id] = i < 4 ? `Act ${i + 1}` : i < 7 ? `Interlude ${i - 3}` : 'Endgame'
+    areas[id] = { name: NAME_FIX[a.name.toLowerCase()] ?? title(a.name), ...(m ? { level: [m[1], m[2]] } : {}) }
+    // areas 2.json lists one group per act, endgame last (1.0: six acts, interludes gone)
+    actOf[id] = i < areaActs.length - 1 ? `Act ${i + 1}` : 'Endgame'
   }
 })
 
@@ -92,7 +96,7 @@ function parts (seg) {
       out.push({ k: 'icon', v: 'ship' })
     } else {
       const id = m[5].toLowerCase()
-      out.push({ k: 'area', id, v: name ? title(name) : (areas[id]?.name ?? m[5]) })
+      out.push({ k: 'area', id, v: name && !NAME_FIX[name.toLowerCase()] ? title(name) : (areas[id]?.name ?? m[5]) })
       name = null
     }
   }
@@ -123,11 +127,15 @@ function line (raw) {
   return l
 }
 
+// Exile UI's notes about its own guide and settings, not things to do in the game
+const META = /^\s*<[^>]*>\s*$|semi-optimized route|need confirmation|turned on in the settings|^\s*how to: rough world-map|^\(color:ff8000\)info:/i
+
 const steps = []
 let here = 'g1_1'
 for (const act of guide) {
   for (const st of act) {
-    const raw = Array.isArray(st) ? st : st.lines
+    // Exile UI's own notes ("<guide is ready for 1.0>", route remarks) aren't steps for the player
+    const raw = (Array.isArray(st) ? st : st.lines).filter(l => !META.test(l))
     const only = !Array.isArray(st) && st.condition?.[0] === 'league-start' ? (st.condition[1] === 'yes' ? 'start' : 'twink') : undefined
     const lines = raw.map(line)
     const step = { zone: here, act: actOf[here] ?? 'Act 1', lines, ...(only ? { only } : {}) }

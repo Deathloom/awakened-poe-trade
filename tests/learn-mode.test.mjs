@@ -1,20 +1,8 @@
-// Deathloom fork (new-player mode, first cut, 22 Dec 2026): Learning mode and Start here
+// Deathloom fork (new-player mode, first cut, 22 Dec 2026): Start here (Learning mode itself
+// was removed 29 Dec 2026; its tests went with it)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const lm = await import('./.build/learning-mode.mjs')
 const sh = await import('./.build/start-here.mjs')
-
-test('Learning mode: off unless chosen; New turns it on; Learn goes first', () => {
-  assert.deepEqual(lm.parseLearning(null), { on: false })
-  assert.deepEqual(lm.parseLearning('{"on":true,"experience":"new"}'), { on: true, experience: 'new' })
-  assert.deepEqual(lm.parseLearning('{"on":1,"experience":"pro"}'), { on: false })
-  assert.deepEqual(lm.fromExperience('new'), { on: true, experience: 'new' })
-  assert.deepEqual(lm.fromExperience('some'), { on: false, experience: 'some' })
-  const tabs = [{ key: 'overview' }, { key: 'mapping' }]
-  const learn = { key: 'learn' }
-  assert.deepEqual(lm.orderTabs(tabs, true, learn).map(t => t.key), ['learn', 'overview', 'mapping'])
-  assert.deepEqual(lm.orderTabs(tabs, false, learn).map(t => t.key), ['overview', 'mapping'])
-})
 
 test('Start here: same steps in both games, per-game words, auto ticks from what Orbhoarder sees', () => {
   const p1 = sh.startSteps('poe1')
@@ -45,15 +33,6 @@ test('ticks toggle and read back safely; every step says where to go', () => {
 
 // 100 ideas #50, #52, #60, #63
 const N = await import('./.build/next-step.mjs')
-test('tabs wait for the first map in Learning mode; Show all tabs brings them back', () => {
-  assert.deepEqual(lm.tabsWaiting({ on: true }, 0), ['mapping', 'league', 'craft'])
-  assert.deepEqual(lm.tabsWaiting({ on: true }, 1), [])
-  assert.deepEqual(lm.tabsWaiting({ on: true, allTabs: true }, 0), [])
-  assert.deepEqual(lm.tabsWaiting({ on: false }, 0), [])
-  assert.equal(lm.parseLearning('{"on":true,"allTabs":true}').allTabs, true)
-  assert.equal(lm.parseLearning('{"on":true,"allTabs":"yes"}').allTabs, undefined)
-})
-
 test('what to do next: first open step, then an unread lesson, then tours', () => {
   const steps = [{ id: 'a', label: 'A', how: 'do a', go: 'x/y', done: true }, { id: 'b', label: 'B', how: 'do b', go: 'p/q', done: false }]
   assert.deepEqual(N.whatNext(steps, [], new Set()), { label: 'B', text: 'do b', go: 'p/q' })

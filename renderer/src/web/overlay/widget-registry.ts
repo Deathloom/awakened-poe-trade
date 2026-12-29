@@ -75,7 +75,7 @@ const COMPONENTS: Record<string, unknown> = {
   [WidgetHideoutNews.widget.type]: WidgetHideoutNews,
   // backlog #11: level-up card
   [WidgetLevelPing.widget.type]: WidgetLevelPing,
-  // new-player mode: coaching cards while Learning mode is on
+  // new-player mode: coaching cards (once per tip and game)
   [WidgetCoachCard.widget.type]: WidgetCoachCard,
   // passive tree over the game's own tree (screen only)
   [WidgetTreeOverlay.widget.type]: WidgetTreeOverlay,

@@ -1,7 +1,7 @@
 {
  "v": 1,
  "game": "poe1",
- "rev": 4,
+ "rev": 5,
  "checked": "3.30",
  "glossary": [
   {
@@ -1897,7 +1897,7 @@
      "tips": [
       "Market → Watched follows prices; Sell list tracks what you plan to sell.",
       "Trade → Whispers and ledger keeps every trade.",
-      "Learning mode, at the top right of Learn, adds Game basics, Tours and the Glossary, and underlines game words in the guide."
+      "Learn also has Game basics (short lessons), Tours that point at the real buttons, and the Glossary; game words in the guide and on the price card get a dotted underline: hover for the meaning."
      ]
     }
    ],

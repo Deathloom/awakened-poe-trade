@@ -1,12 +1,12 @@
 // Deathloom fork (cut list, 22 Dec 2026, Gerhard): Loot split, Crafting costs, Recipes, and
-// the Trade site and poe.ninja inside the window went; Learn's Game basics, Tours and Glossary
-// show only in Learning mode.
+// the Trade site and poe.ninja inside the window went. (Learn's Game basics, Tours and Glossary
+// were Learning-mode only until 29 Dec 2026; they show for everyone now.)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 const tabs = await import('./.build/desktop-tabs.mjs')
 
-const ids = (view, game = 'poe1', learning = true) => tabs.subTabsFor(view, game, learning).map(t => t.id)
+const ids = (view, game = 'poe1') => tabs.subTabsFor(view, game).map(t => t.id)
 
 test('cut list: the removed sub-tabs are gone and their old places open the nearest one', () => {
   assert.ok(!ids('levelling').includes('recipes'))
@@ -27,12 +27,8 @@ test('cut list: the removed sub-tabs are gone and their old places open the near
   }
 })
 
-test('cut list: Game basics, Tours and Glossary only in Learning mode (or while open)', () => {
-  assert.deepEqual(ids('learn', 'poe1', true), ['start', 'tips', 'basics', 'tours', 'glossary', 'guides', 'help'])
-  assert.deepEqual(ids('learn', 'poe1', false), ['start', 'tips', 'guides', 'help'])
-  assert.deepEqual(ids('learn', 'poe2', false), ['start', 'tips', 'guides', 'help'])
-  // a link to one keeps it on the bar while it is open
-  assert.deepEqual(tabs.shownSubTabs(tabs.LEARN_TABS, 'poe1', false, 'tours').map(t => t.id), ['start', 'tips', 'tours', 'guides', 'help'])
-  // other tabs are not touched by Learning mode
-  assert.deepEqual(ids('market', 'poe1', false), ids('market', 'poe1', true))
+test('Learn: every tab shows for everyone (Learning mode removed 29 Dec 2026)', () => {
+  assert.deepEqual(ids('learn', 'poe1'), ['start', 'tips', 'basics', 'tours', 'glossary', 'guides', 'help'])
+  assert.deepEqual(ids('learn', 'poe2'), ['start', 'tips', 'basics', 'tours', 'glossary', 'guides', 'help'])
+  assert.ok(!tabs.LEARN_TABS.some(t => 'learnOnly' in t))
 })

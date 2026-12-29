@@ -55,7 +55,9 @@ import { snapshotBeforeUpdate } from '../settings/update-snapshot'
 import type { PaletteEntry } from '../palette/palette-index'
 // ---
 import { usePoeninja } from '@/web/background/Prices'
+import { usePoeninja as usePoe2Ninja } from '@/poe2/web/background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
+import { WARMUP_DELAY_MS, wantsWarmup } from '@/web/background/price-warmup'
 import { handleLine } from '@/web/client-log/client-log'
 
 type WMID = Widget['wmId']
@@ -74,7 +76,15 @@ export default defineComponent({
     usePoeninja()
     // backlog #44: settings copy before each update
     snapshotBeforeUpdate()
-    useLeagues().load()
+    // backlog #44: price check used lately? Download prices now, not on the first check
+    useLeagues().load().then(() => {
+      const game = AppConfig().game === 'poe2' ? 'poe2' : 'poe1'
+      if (!Host.isElectron || !wantsWarmup(game)) return
+      setTimeout(() => {
+        if (game === 'poe2') usePoe2Ninja().queuePricesFetch()
+        else usePoeninja().queuePricesFetch()
+      }, WARMUP_DELAY_MS)
+    }).catch(() => {})
 
     const active = shallowRef(!Host.isElectron)
     const gameFocused = shallowRef(false)
