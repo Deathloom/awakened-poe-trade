@@ -248,6 +248,12 @@ test('text search: key order, nested objects, special characters, case', () => {
   assert.deepEqual(poe2Matches(text, false, 'HEADHUNT').map(x => x.divine), [2.5])
   assert.deepEqual(nameHits(text, '.*'), [], 'the search text is not a pattern')
   assert.equal(coreRateFromText(text), 320)
+  // braces and quotes inside other strings don't confuse it
+  const odd = '{"lines":[{"flavourText":"a } b { \\"c\\" }","name":"Odd One","primaryValue":1.5,"explicitModifiers":[{"text":"+{1} to x"}]}]}'
+  assert.deepEqual(poe2Matches(odd, false, 'odd one'), [{ name: 'Odd One', variant: undefined, divine: 1.5 }])
+  // many corrupted lines don't crowd out the clean one
+  const many = '{"lines":[' + Array.from({ length: 30 }, (_, k) => `{"name":"Mirror Thing","primaryValue":${k + 10},"corrupted":true,"listingCount":${50 - k}}`).join(',') + ',{"name":"Mirror Thing","primaryValue":3,"listingCount":1}]}'
+  assert.deepEqual(poe2Matches(many, false, 'mirror thing').map(x => x.divine), [3])
   // exchange list: the name lives in items, the price in lines by id
   const ex = JSON.stringify(POE2_CURRENCY)
   assert.deepEqual(poe2Matches(ex, true, 'divine'), [{ name: 'Divine Orb', divine: 1 }])

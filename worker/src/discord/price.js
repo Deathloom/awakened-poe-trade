@@ -135,12 +135,23 @@ export function priceReply (game, league, query, items, rate) {
 
 function escapeRegExp (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
 
-// the JSON object around position `pos` (braces balanced; item names hold no braces)
+// is the quote at `i` escaped (an odd number of backslashes before it)?
+function escaped (text, i) {
+  let n = 0
+  while (i - 1 - n >= 0 && text.charCodeAt(i - 1 - n) === 92) n++
+  return n % 2 === 1
+}
+
+// the JSON object around position `pos`, which must be outside a string (the start of a key).
+// Braces inside strings (mod or flavour text) are skipped.
 export function objectAround (text, pos) {
   let depth = 0
   let start = -1
-  for (let i = pos; i >= 0; i--) {
+  let inStr = false
+  for (let i = pos - 1; i >= 0; i--) {
     const c = text.charCodeAt(i)
+    if (c === 34 && !escaped(text, i)) { inStr = !inStr; continue } // "
+    if (inStr) continue
     if (c === 125) depth++ // }
     else if (c === 123) { // {
       if (depth === 0) { start = i; break }
@@ -149,8 +160,11 @@ export function objectAround (text, pos) {
   }
   if (start < 0) return null
   depth = 0
+  inStr = false
   for (let i = start; i < text.length; i++) {
     const c = text.charCodeAt(i)
+    if (c === 34 && !escaped(text, i)) { inStr = !inStr; continue }
+    if (inStr) continue
     if (c === 123) depth++
     else if (c === 125 && --depth === 0) {
       try { return JSON.parse(text.slice(start, i + 1)) } catch { return null }
@@ -188,7 +202,7 @@ export function bestHits (hits, query, max) {
 }
 
 // objects in `text` whose "name" contains `query`: only the best `max` are parsed
-export function objectsNamed (text, query, max = 12) {
+export function objectsNamed (text, query, max = 40) {
   return bestHits(nameHits(text, query), query, max).map(h => objectAround(text, h.at)).filter(Boolean)
 }
 
@@ -235,7 +249,7 @@ export function poe2MatchesAt (text, exchange, positions) {
 
 // one PoE2 list (as text) → matching { name, variant, divine }
 export function poe2Matches (text, exchange, query) {
-  return poe2MatchesAt(text, exchange, bestHits(nameHits(text, query), query, 12).map(h => h.at))
+  return poe2MatchesAt(text, exchange, bestHits(nameHits(text, query), query, 40).map(h => h.at))
 }
 
 // fetch text through the Workers cache, kept `ttl` seconds
@@ -284,7 +298,7 @@ export async function loadPrices (game, env, doFetch, cache, query) {
   // parse only the best few across every list (each list's lines in one go)
   const items = []
   const byList = new Map()
-  for (const h of bestHits(hits, query, 12)) {
+  for (const h of bestHits(hits, query, 40)) {
     if (!byList.has(h.x)) byList.set(h.x, [])
     byList.get(h.x).push(h)
   }
