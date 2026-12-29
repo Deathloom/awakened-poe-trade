@@ -275,7 +275,7 @@ export function planSetup (layout, state) {
     const safety = lc.safety_alerts_channel && idOf(lc.safety_alerts_channel)
     if (safety && guild.safety_alerts_channel_id !== safety) p.safety_alerts_channel_id = safety
     if (g.description && guild.description !== g.description) p.description = g.description
-    if (Object.keys(p).length) add({ what: `Community settings: ${Object.keys(p).join(', ')}`, method: 'PATCH', path: `/guilds/${guildId}`, body: p })
+    if (Object.keys(p).length) add({ what: `Community settings: ${Object.keys(p).join(', ')}`, method: 'PATCH', path: `/guilds/${guildId}`, body: p, optional: true })
     const ws = lc.welcome_screen
     if (ws) {
       const welcome = ws.channels.map(w => ({ channel_id: idOf(w.channel), description: w.description, emoji_name: w.emoji })).filter(w => w.channel_id)
