@@ -226,7 +226,9 @@ export function planSetup (layout, state) {
   const alertId = layout.automod_alert_channel
     ? (channels.find(c => lower(c.name) === lower(layout.automod_alert_channel) && c.type === TYPE.text)?.id)
     : undefined
-  for (const rule of layout.automod ?? []) {
+  // a bot trimmed to basic rights can't read AutoMod (needs Manage Server): leave the rules as they are
+  if (state.automod === null) notes.push('AutoMod not checked: the bot can no longer read it (needs Manage Server); rules left as they are')
+  for (const rule of state.automod === null ? [] : (layout.automod ?? [])) {
     const meta = {}
     for (const k of ['regex_patterns', 'keyword_filter', 'allow_list', 'presets', 'mention_total_limit']) if (rule[k] !== undefined) meta[k] = rule[k]
     if (rule.mention_total_limit) meta.mention_raid_protection_enabled = true
@@ -328,7 +330,7 @@ export async function readState (call, guildId) {
   const guild = await call('GET', `/guilds/${guildId}`)
   const roles = await call('GET', `/guilds/${guildId}/roles`)
   const channels = await call('GET', `/guilds/${guildId}/channels`)
-  let automod = []
+  let automod = null
   try { automod = await call('GET', `/guilds/${guildId}/auto-moderation/rules`) } catch {}
   let welcomeScreen = null
   try { welcomeScreen = await call('GET', `/guilds/${guildId}/welcome-screen`) } catch {}

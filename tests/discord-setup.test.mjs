@@ -196,3 +196,16 @@ test('unknown permission names in the layout are refused', () => {
   assert.throws(() => permBits(['ADMINISTRATOR']), /Unknown permission ADMINISTRATOR/)
   assert.equal(permBits(['EMBED_LINKS']), PERM.EMBED_LINKS)
 })
+
+test('a bot trimmed to basic rights (AutoMod unreadable) plans no AutoMod changes and says so', () => {
+  const state = { ...emptyServer(), automod: null }
+  const { actions, notes } = planSetup(layout, state)
+  assert.ok(!actions.some(a => a.path.includes('auto-moderation')))
+  assert.ok(notes.some(n => n.startsWith('AutoMod not checked')))
+})
+
+test('the welcome post shows the repo link with its preview and hides the plain release card', () => {
+  const w = layout.posts.welcome
+  assert.match(w, /<https:\/\/github\.com\/Deathloom\/awakened-poe-trade\/releases\/latest>/)
+  assert.match(w, /(^|\s)https:\/\/github\.com\/Deathloom\/awakened-poe-trade(\s|$)/)
+})
