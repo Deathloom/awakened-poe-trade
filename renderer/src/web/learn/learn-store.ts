@@ -3,6 +3,7 @@
 import { ref, shallowRef, type ShallowRef } from 'vue'
 import type { Game } from '@ipc/game'
 import { isLearnData, learnDataPath, newerLearn, underlineTerms, type LearnData } from './learn-data'
+import { cleanGuides, type Guide } from './guides'
 import type { GlossaryEntry } from '../glossary/glossary'
 
 const cache: Partial<Record<Game, ShallowRef<LearnData | null>>> = {}
@@ -45,3 +46,15 @@ export function underlineFor (d: LearnData): GlossaryEntry[] {
 // 100 ideas #54: a word picked in Jump to anything in this window (the other window
 // hears it through localStorage, GLOSSARY_OPEN_KEY)
 export const glossaryOpen = ref<{ term: string, at: number } | null>(null)
+
+// new-player guides (29 Dec 2026): the checked guides of a loaded copy, built once
+const guideLists = new WeakMap<LearnData, Guide[]>()
+export function guidesFor (d: LearnData | null | undefined): Guide[] {
+  if (!d) return []
+  let g = guideLists.get(d)
+  if (!g) { g = cleanGuides(d.guides); guideLists.set(d, g) }
+  return g
+}
+
+// a guide to open in Learn → Tips and guides (Start here's "Read the guide" sets it)
+export const guideOpen = ref<string | null>(null)

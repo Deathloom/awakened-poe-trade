@@ -49,6 +49,7 @@ const MODULES = {
   'next-step': 'renderer/src/web/learn/next-step.ts',
   'learning-mode': 'renderer/src/web/learn/learning-mode.ts',
   'start-here': 'renderer/src/web/learn/start-here.ts',
+  'learn-guides': 'renderer/src/web/learn/guides.ts',
   'exchange-history': 'renderer/src/web/market-history/exchange-history.ts',
   'card-stack-store': 'renderer/src/web/overlay/card-stack-store.ts',
   'upstream-radar': 'tools/upstream-radar.mjs',

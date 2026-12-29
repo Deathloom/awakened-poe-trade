@@ -29,7 +29,8 @@ import { useNow } from '../ui/use-now'
 import { openView, settingsPageRequest } from '../help/help-nav'
 import { loadStartTicks, readStartFacts } from './learn-facts'
 import { startSteps, stepStates } from './start-here'
-import { useLearnData } from './learn-store'
+import { guidesFor, useLearnData } from './learn-store'
+import { GUIDES_READ_KEY } from './guides'
 import { learningState } from './learning-store'
 import { LESSONS_READ_KEY, parseRead } from './lessons'
 import { lessonOfDay, localDay, whatNext } from './next-step'
@@ -43,13 +44,17 @@ const data = computed(() => useLearnData(game.value).value)
 const states = computed(() => stepStates(startSteps(game.value), readStartFacts(now.value), loadStartTicks()))
 const read = computed(() => now.value >= 0 ? parseRead(localStorage.getItem(gameKey(LESSONS_READ_KEY))) : new Set<string>())
 const lessons = computed(() => data.value?.lessons ?? [])
-const next = computed(() => whatNext(states.value, lessons.value, read.value))
+// new-player guides (29 Dec 2026): after Start here, the next unread guide
+const guides = computed(() => guidesFor(data.value))
+const guidesRead = computed(() => now.value >= 0 ? parseRead(localStorage.getItem(gameKey(GUIDES_READ_KEY))) : new Set<string>())
+const next = computed(() => whatNext(states.value, lessons.value, read.value, guides.value, guidesRead.value))
 const today = computed(() => lessonOfDay(lessons.value, read.value, localDay(now.value)))
 const bars = computed(() => {
   const tours = tourList(game.value, { priceKey: '', overlayKey: '' })
   const done = now.value >= 0 ? toursDone() : new Set<string>()
   return [
     { label: 'Start here', done: states.value.filter(s => s.done).length, total: states.value.length, go: 'learn/start' },
+    { label: 'Tips and guides', done: guides.value.filter(g => guidesRead.value.has(g.id)).length, total: guides.value.length, go: 'learn/tips' },
     { label: 'Game basics', done: lessons.value.filter(l => read.value.has(l.id)).length, total: lessons.value.length, go: 'learn/basics' },
     { label: 'Tours', done: tours.filter(t => done.has(t.id)).length, total: tours.length, go: 'learn/tours' }
   ]

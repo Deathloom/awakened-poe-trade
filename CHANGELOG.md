@@ -12,6 +12,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Price check, PoE2 1.0.1: amulets anointed with Explosives Expert, Prospero's Pact (moved to a new node in 1.0.1), Harmony of Elements or Infinite Incantation now search the right notable on the trade site; before, Prospero's Pact searched Explosives Expert and the three new notables weren't recognised (#672)
 - PoE2 Path of Building updated to 0.28.1 (fork release 719ebbe): the PoE2 1.0.1 passive tree (Explosives Expert, Infinite Incantation, Harmony of Elements, Prospero's Pact in its new place, Stormweaver's merged Shaper of Storms) and the Enriched Crimson and Enriched Bloodstone Amulets, so PoE2 builds made in 1.0.1 open and price right (#673)
 
+### Added
+- Learn → Tips and guides, PoE1 and PoE2: twelve practical guides for new players per game, in our own words and checked for 3.30 and 1.0.1 (your first hour, picking and following a starter build, the campaign, gems and links or uncut gems and Spirit, gear and resistances, dying less, what to pick up, currency and your first Divine Orb, your first trades, your first maps or waystones, common mistakes, where Orbhoarder helps). Shown with or without Learning mode. Every Start here step has a Tips button with its guide's tips, the next step shows them under Next, and once Start here is done Next points at the next unread guide. The links tab is now called Useful sites. PoE1 glossary and Game basics: sockets are white since 3.29 (any gem fits any socket; Chromatic Orbs) (#674)
+
 ## [1.0.113] - 2026-12-24
 
 ### Added
