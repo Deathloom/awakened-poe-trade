@@ -100,6 +100,8 @@ const ICON: Record<string, { fa?: string, word?: string, cls: string, title: str
   jeweller: { word: "Jeweller's Orb", cls: 'text-yellow-200', title: 'Currency' },
   regal: { word: 'Regal Orb', cls: 'text-yellow-200', title: 'Currency' },
   exalted: { word: 'Exalted Orb', cls: 'text-yellow-200', title: 'Currency' },
+  trans: { word: 'Orb of Transmutation', cls: 'text-yellow-200', title: 'Currency' },
+  alch: { word: 'Orb of Alchemy', cls: 'text-yellow-200', title: 'Currency' },
   gcp: { word: "Gemcutter's Prism", cls: 'text-yellow-200', title: 'Currency' }
 }
 
@@ -160,7 +162,7 @@ const menu = computed<UiMenuItem[]>(() => [
   { label: 'Twink run (not my first character)', icon: 'fas fa-user-friends', checked: opts.value.mode === 'twink', hint: 'Leaves out league-start vendor checks and town trips', action: toggleMode },
   { label: 'What the colours mean', icon: 'fas fa-question-circle', checked: legendOpen.value, action: () => { legendOpen.value = !legendOpen.value } },
   { divider: true },
-  // PoE2's own acts and interludes only, each once (the route comes back to Act 4 and Interlude 2)
+  // PoE2's own acts, each once (the route can come back to an act)
   ...actStarts(allSteps.value).filter((a, i, all) => all.findIndex(b => b.act === a.act) === i)
     .map(a => ({ label: `Go to ${a.act}`, icon: 'fas fa-share', action: () => setIndex(a.index) })),
   { divider: true },

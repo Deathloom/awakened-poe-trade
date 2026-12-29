@@ -1,7 +1,7 @@
 {
  "v": 1,
  "game": "poe1",
- "rev": 3,
+ "rev": 5,
  "checked": "3.30",
  "glossary": [
   {
@@ -185,7 +185,7 @@
   },
   {
    "term": "Chromatic Orb",
-   "meaning": "Rerolls the colours of an item's sockets.",
+   "meaning": "Makes at least one of an item's sockets coloured instead of white. A gem in a socket of its own colour gets extra quality.",
    "also": [
     "Chromatic",
     "chromes"
@@ -885,7 +885,7 @@
   },
   {
    "term": "Socket",
-   "meaning": "A slot for a gem (PoE1) or a rune or soul core (PoE2). Gems go in sockets on your gear; the colour must match the gem.",
+   "meaning": "A slot for a gem (PoE1) or a rune or soul core (PoE2). Gems go in sockets on your gear; any gem fits any socket, and a matching colour gives the gem extra quality.",
    "topic": "items"
   },
   {
@@ -1056,7 +1056,7 @@
     },
     {
      "h": "Sockets and links",
-     "p": "Sockets have colours: red (strength gems), green (dexterity) and blue (intelligence). Support gems only boost skills in sockets joined by links. A body armour with six linked sockets (a six-link) can hold your main skill and five supports."
+     "p": "Since 3.29 sockets are white, so any gem fits any socket; a socket of the gem's own colour gives it extra quality. Support gems only boost skills in sockets joined by links. A body armour with six linked sockets (a six-link) can hold your main skill and five supports."
     },
     {
      "h": "Getting gems",
@@ -1356,6 +1356,565 @@
     }
    ],
    "wiki": "Item filter"
+  }
+ ],
+ "guides": [
+  {
+   "id": "first-hour",
+   "title": "Your first hour",
+   "sum": "What to do from the moment you make your first character.",
+   "stage": "start",
+   "steps": [
+    "league"
+   ],
+   "parts": [
+    {
+     "h": "Before you press Play",
+     "tips": [
+      "Play the current league, not Standard. Everyone starts from nothing, prices are fair, and Orbhoarder's prices follow it.",
+      "Pick a starter build first, then make the class it uses. A different class later means a new character.",
+      "Set up a loot filter before you log in. Without one, the ground is covered in junk by Act 2.",
+      "Choose Softcore trade for your first character: Hardcore deaths and Solo Self-Found make learning much slower."
+     ]
+    },
+    {
+     "h": "Your first zones",
+     "tips": [
+      "Pick up almost everything for the first few zones: early upgrades and orbs come quickly.",
+      "Hold Alt to show the names of items on the ground.",
+      "Get a movement skill on your bar as soon as the Levelling guide offers one. The whole campaign gets faster.",
+      "Use Portal Scrolls freely: pop to town to sell, swap gear and refill, then step back through to the same spot."
+     ]
+    },
+    {
+     "h": "Habits that pay off",
+     "tips": [
+      "Ctrl+click moves an item between your bags and the stash or a vendor in one go.",
+      "Read quest rewards before you pick: some give a skill gem, a passive point or a refund point.",
+      "Always carry a stack of Scrolls of Wisdom and Portal Scrolls.",
+      "Sell what you don't need to vendors as you go: early on, that is where most of your orbs come from."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Pick the league",
+     "go": "settings/general"
+    },
+    {
+     "label": "Loot filter",
+     "go": "settings/filter"
+    },
+    {
+     "label": "Levelling guide",
+     "go": "levelling/guide"
+    }
+   ]
+  },
+  {
+   "id": "starter-build",
+   "title": "Picking and following a starter build",
+   "sum": "A guide tells you what to take; Orbhoarder keeps you on track.",
+   "stage": "start",
+   "steps": [
+    "starter",
+    "load"
+   ],
+   "parts": [
+    {
+     "p": "A starter build is made to work with cheap or self-found gear at the start of a league. Its guide tells you the class and ascendancy, the skills to use while levelling, the passive tree in steps and the gear to look for."
+    },
+    {
+     "h": "How to pick one",
+     "tips": [
+      "Pick a skill that looks fun: you will press it thousands of times.",
+      "Look for \"league starter\" or \"beginner friendly\", with a guide updated for this league.",
+      "Simple is better: one main skill, a movement skill and an aura or two.",
+      "Skip builds that need a rare unique item to get going."
+     ]
+    },
+    {
+     "h": "Follow it",
+     "tips": [
+      "Import the guide's Path of Building code in Build → Gear, gems and tree. The Levelling guide then shows your next passives.",
+      "Take the tree in the guide's order. Extra nodes that look good often cost you the life or damage the guide planned for.",
+      "Use the guide's levelling skills until it tells you to swap to the main one.",
+      "Build progress ticks off gems, tree steps and gear as you get them, so you can see what is still missing."
+     ]
+    },
+    {
+     "h": "When it feels weak",
+     "tips": [
+      "Check your gems first: are they linked, levelled and the ones the guide uses?",
+      "Then check your weapon (for attacks) or your spell damage gear (for spells). Most of your damage comes from there.",
+      "Compare your tree with the guide's step for your level in Path of Building."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Get a build",
+     "go": "build/get"
+    },
+    {
+     "label": "Gear, gems and tree",
+     "go": "build/build"
+    },
+    {
+     "label": "Build progress",
+     "go": "build/progress"
+    }
+   ]
+  },
+  {
+   "id": "campaign",
+   "title": "Getting through the campaign",
+   "sum": "Ten acts before the endgame. Keep moving and keep your character strong.",
+   "stage": "campaign",
+   "steps": [
+    "guide",
+    "level12"
+   ],
+   "parts": [
+    {
+     "h": "Keep moving",
+     "tips": [
+      "Follow the quest markers and the Levelling guide. You don't need to clear every corner of every zone.",
+      "Kill what is in your way, and stay within a few levels of the zone: too low and you die, too high and you get less XP.",
+      "Touch every waypoint you pass; you can travel back to it at any time.",
+      "If a boss is too hard, go back a zone, gain a level and check your gear before you try again."
+     ]
+    },
+    {
+     "h": "Don't skip these",
+     "tips": [
+      "Quests that give passive points. Missing them makes you weaker for the whole game; the Levelling guide marks them.",
+      "The Act 2 bandits: kill all three for two extra passive points, unless your build guide says to help one.",
+      "The six trials in Acts 1 to 3. They unlock the Labyrinth, which gives your first ascendancy points.",
+      "Gem rewards: take the one your build guide names."
+     ]
+    },
+    {
+     "h": "Two walls: Kitava in Acts 5 and 10",
+     "tips": [
+      "Beating Kitava at the end of Act 5 lowers your fire, cold and lightning resistance by 30%. Have spare resistance on your gear before Act 6.",
+      "The end of Act 10 lowers them by another 30%, 60% in all. Aim for 75% in each before you start maps.",
+      "Your character sheet and Build → Build progress show your resistances."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Levelling guide",
+     "go": "levelling/guide"
+    },
+    {
+     "label": "Trials",
+     "go": "levelling/trials"
+    },
+    {
+     "label": "Build progress",
+     "go": "build/progress"
+    }
+   ]
+  },
+  {
+   "id": "gems-links",
+   "title": "Gems, sockets and links early on",
+   "sum": "Your damage comes from your gems: keep them linked and levelled.",
+   "stage": "campaign",
+   "parts": [
+    {
+     "p": "Skill gems go in sockets on your gear. Support gems only boost skills in sockets joined to theirs by a link. Since 3.29 sockets are white, so any gem fits any socket; a matching colour gives the gem a little extra quality."
+    },
+    {
+     "h": "Links while levelling",
+     "tips": [
+      "Aim for a 3-link for your main skill early on and a 4-link around the middle of the campaign.",
+      "Check the weapon and armour vendors in each town for items that are already linked.",
+      "The crafting bench (in every town from Act 2) can add sockets and links for a few orbs.",
+      "Save Orbs of Fusing for a 5- or 6-socket item later, unless you are stuck without a link."
+     ]
+    },
+    {
+     "h": "Keep gems up to date",
+     "tips": [
+      "Gems level up as you play. Put spare gems in empty sockets so they level up for later.",
+      "When a gem is ready to level, click the arrow on it. If it needs a higher character level, it waits.",
+      "Quality makes gems stronger: Gemcutter's Prisms add it, and 20% quality gems are often cheap to buy.",
+      "Read your supports: one that does nothing for your skill is a wasted socket."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Levelling guide",
+     "go": "levelling/guide"
+    },
+    {
+     "label": "Gear, gems and tree",
+     "go": "build/build"
+    }
+   ]
+  },
+  {
+   "id": "gear",
+   "title": "Gear: what to upgrade and when",
+   "sum": "Life and resistances first, damage second.",
+   "stage": "campaign",
+   "steps": [
+    "resists"
+   ],
+   "parts": [
+    {
+     "h": "What to look for",
+     "tips": [
+      "On armour and jewellery: maximum life and fire, cold and lightning resistance. They keep you alive.",
+      "On your weapon: more of the damage your skill uses. For attacks, the weapon is most of your damage in the campaign.",
+      "On boots: movement speed. Every map and zone gets faster.",
+      "For spells: spell damage or added elemental damage to spells, on wands, sceptres and shields."
+     ]
+    },
+    {
+     "h": "Where to get it",
+     "tips": [
+      "Look at the vendors every time you are in town.",
+      "Identify rares that drop and keep any with life and resistances.",
+      "Buy cheap upgrades on the trade site: many good levelling items cost a Chaos Orb or less.",
+      "Press the Check key (Ctrl+D) on any rare: Orbhoarder shows each line's tier and how it compares with what you wear."
+     ]
+    },
+    {
+     "h": "Resistances in numbers",
+     "tips": [
+      "The cap is 75%. More than that does nothing until something lowers your resistance.",
+      "After Act 5 you need about 30% more on your gear to stay where you were; after Act 10, about 60%.",
+      "Chaos resistance matters later; in the campaign, only if your guide says so."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Build progress",
+     "go": "build/progress"
+    },
+    {
+     "label": "Price check settings",
+     "go": "settings/price"
+    }
+   ]
+  },
+  {
+   "id": "dying",
+   "title": "Dying less",
+   "sum": "Most deaths have a simple fix.",
+   "stage": "always",
+   "parts": [
+    {
+     "h": "When you keep dying",
+     "tips": [
+      "Check resistances first, then maximum life. Most early deaths are one of those two.",
+      "Drink your life flask before you are low, not when you are nearly dead.",
+      "Keep moving. Most big attacks have a wind-up: step out of glowing ground and away from big swings.",
+      "Flask modifiers that remove bleeding and freeze save lives; keep one of each in your slots."
+     ]
+    },
+    {
+     "h": "Learn from it",
+     "tips": [
+      "Orbhoarder's death recap shows the zone and the map's modifiers when you die in a map. League → Recap shows where you die most.",
+      "Some map modifiers are deadly for some builds, like reflect for reflected damage. Mapping → Map mods colours the dangerous ones in the map check.",
+      "In the endgame each death costs some XP. If a map is too hard, leave it; there are more maps."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Recap",
+     "go": "league/recap"
+    },
+    {
+     "label": "Map mods",
+     "go": "mapping/mods"
+    },
+    {
+     "label": "Build progress",
+     "go": "build/progress"
+    }
+   ]
+  },
+  {
+   "id": "loot",
+   "title": "What to pick up (and what to leave)",
+   "sum": "Lots of things drop. A few are worth your time.",
+   "stage": "money",
+   "steps": [
+    "filter"
+   ],
+   "parts": [
+    {
+     "h": "Always pick up",
+     "tips": [
+      "Currency: orbs, scrolls and shards. The small ones add up.",
+      "Unique items (orange). Most are cheap, but price check them: a few are worth a lot.",
+      "Divination cards. A full set turns into the item on the card, and many sell well on their own.",
+      "Maps, once you reach them: you need them to keep mapping."
+     ]
+    },
+    {
+     "h": "Usually leave",
+     "tips": [
+      "Normal and magic items after the first acts, unless your filter shows them.",
+      "Most rares in the endgame. Your filter shows the ones worth a look.",
+      "Anything that takes up lots of bag space for a few orbs: your time is worth more."
+     ]
+    },
+    {
+     "h": "Your loot filter",
+     "tips": [
+      "Use a soft filter while levelling and a stricter one once you run maps.",
+      "Settings → Loot filter can set up NeverSink's filter and keep it up to date.",
+      "If the screen still feels full, go one step stricter."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Loot filter",
+     "go": "settings/filter"
+    },
+    {
+     "label": "Checked items",
+     "go": "market/checked"
+    }
+   ]
+  },
+  {
+   "id": "currency",
+   "title": "Currency and your first Divine Orb",
+   "sum": "Chaos Orbs are small change, Divine Orbs are big money.",
+   "stage": "money",
+   "steps": [
+    "currency",
+    "price"
+   ],
+   "parts": [
+    {
+     "p": "Players trade with orbs, not gold. Each orb also does something to an item, which is why it has value. Prices move during a league, so Orbhoarder follows them for you."
+    },
+    {
+     "h": "What to use, what to keep",
+     "tips": [
+      "Use Orbs of Transmutation, Augmentation and Alteration freely on your own gear early on.",
+      "Keep Chaos Orbs and Divine Orbs for buying gear. Gambling them on your own items rarely beats buying.",
+      "Gold drops from monsters and pays for refunding passive points and trade fees."
+     ]
+    },
+    {
+     "h": "Getting your first Divine Orb",
+     "tips": [
+      "Price check everything that might be worth something: uniques, divination cards, quality gems and rares with good lines.",
+      "Pick up every currency item in maps; the Currency Exchange in your hideout turns small stacks into Chaos Orbs.",
+      "Market → Watched shows what Divine and Chaos Orbs are worth right now.",
+      "Market → Sell list keeps track of what you plan to sell and whether to wait."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Watched prices",
+     "go": "market/watched"
+    },
+    {
+     "label": "Currency counter",
+     "go": "market/counter"
+    },
+    {
+     "label": "Sell list",
+     "go": "market/sell"
+    }
+   ]
+  },
+  {
+   "id": "trading",
+   "title": "Your first trades",
+   "sum": "How to buy and sell without getting scammed.",
+   "stage": "money",
+   "steps": [
+    "trade"
+   ],
+   "parts": [
+    {
+     "h": "Buying",
+     "tips": [
+      "Search the trade site, copy the whisper and paste it in game. The seller invites you to their hideout.",
+      "Listings marked instant buyout can be bought straight away for a gold fee, without whispering anyone.",
+      "Ignore listings far below the others: they are often fake prices from people who won't sell.",
+      "Check the item in the trade window before you accept."
+     ]
+    },
+    {
+     "h": "Selling",
+     "tips": [
+      "Price check first, then price a little under the cheapest similar items to sell fast.",
+      "Currency and other stackables sell on the Currency Exchange without whispers.",
+      "Market → Bulk sell compares poe.ninja with the Currency Exchange before you sell in bulk."
+     ]
+    },
+    {
+     "h": "Stay safe",
+     "tips": [
+      "Trade only in the game's trade window. Never pay outside the game.",
+      "Check the amount and the item names in the window: scammers swap things at the last second.",
+      "Whispers and ledger keeps every trade, so you can see what you paid and earned."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Whispers and ledger",
+     "go": "trade/whispers"
+    },
+    {
+     "label": "Market search",
+     "go": "trade/search"
+    },
+    {
+     "label": "Bulk sell",
+     "go": "trade/bulk"
+    }
+   ]
+  },
+  {
+   "id": "first-maps",
+   "title": "Your first maps",
+   "sum": "The Atlas is the endgame. Go slowly at first.",
+   "stage": "endgame",
+   "steps": [
+    "maps"
+   ],
+   "parts": [
+    {
+     "h": "Getting started",
+     "tips": [
+      "After Act 10 you reach the Atlas. Put a map in the map device to open it.",
+      "Start with low-tier maps. Once they feel easy, make them magic or rare for more modifiers and more loot.",
+      "Read a map's modifiers before you run it and skip the ones your build can't handle.",
+      "Finishing new maps opens more of the Atlas, so you can reach higher tiers."
+     ]
+    },
+    {
+     "h": "Keep your maps coming",
+     "tips": [
+      "Rolled maps drop more maps. Use your cheap orbs on maps before you run them.",
+      "If you run out, run lower maps for a while or buy a few cheap ones."
+     ]
+    },
+    {
+     "h": "Check yourself first",
+     "tips": [
+      "Resistances at 75% and enough life for your level before you push higher tiers.",
+      "Mapping → This session times each map and counts your loot, so you can see whether a change helped.",
+      "Once maps feel easy, the Strategy advisor shows which content pays best right now."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "This session",
+     "go": "mapping/session"
+    },
+    {
+     "label": "Map mods",
+     "go": "mapping/mods"
+    },
+    {
+     "label": "Atlas tree",
+     "go": "mapping/atlas"
+    },
+    {
+     "label": "Strategy advisor",
+     "go": "mapping/advisor"
+    }
+   ]
+  },
+  {
+   "id": "mistakes",
+   "title": "Common new-player mistakes",
+   "sum": "Things almost everyone gets wrong on their first character.",
+   "stage": "always",
+   "parts": [
+    {
+     "tips": [
+      "Spending passive points at random instead of following a plan.",
+      "Forgetting resistances after Act 5 and Act 10.",
+      "Spending Chaos and Divine Orbs on crafting before knowing what they are worth.",
+      "Playing without a loot filter.",
+      "Keeping every item. Stash space runs out, and most rares are worth nothing.",
+      "Never upgrading the weapon. For attack builds it is most of your damage in the campaign.",
+      "Skipping quests that give passive points.",
+      "Starting with a build that needs expensive items to work.",
+      "Buying gear when the real problem is unlinked or low-level gems."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Start here",
+     "go": "learn/start"
+    },
+    {
+     "label": "Build progress",
+     "go": "build/progress"
+    }
+   ]
+  },
+  {
+   "id": "orbhoarder",
+   "title": "Using Orbhoarder while you play",
+   "sum": "Where Orbhoarder helps at each stage.",
+   "stage": "always",
+   "parts": [
+    {
+     "h": "While levelling",
+     "tips": [
+      "Levelling → Levelling guide moves on as you enter zones: quests, gems to take and your next passives.",
+      "Press the Check key (Ctrl+D) on any drop to see its price and how it compares with your gear.",
+      "Build → Build progress ticks off gems, tree steps and gear, and shows your resistances.",
+      "Levelling → Trials shows today's Labyrinth layout."
+     ]
+    },
+    {
+     "h": "In the endgame",
+     "tips": [
+      "The map check colours dangerous map modifiers for your build.",
+      "Mapping → This session times maps and counts loot.",
+      "Mapping → Strategy advisor suggests what to farm."
+     ]
+    },
+    {
+     "h": "Money and trading",
+     "tips": [
+      "Market → Watched follows prices; Sell list tracks what you plan to sell.",
+      "Trade → Whispers and ledger keeps every trade.",
+      "Learn also has Game basics (short lessons), Tours that point at the real buttons, and the Glossary; game words in the guide and on the price card get a dotted underline: hover for the meaning."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Levelling guide",
+     "go": "levelling/guide"
+    },
+    {
+     "label": "Using Orbhoarder",
+     "go": "learn/help"
+    },
+    {
+     "label": "Tours",
+     "go": "learn/tours"
+    }
+   ]
   }
  ]
 }

@@ -1,5 +1,5 @@
 // Deathloom fork (new-player mode, 22 Dec 2026): the coaching cards switch (on unless
-// turned off; they only show while Learning mode is on).
+// turned off). Learning mode, which also gated them, was removed 29 Dec 2026.
 import { COACH_ON_KEY, MAP_CHECK_ON_KEY } from './coach'
 
 export function coachOn (): boolean {

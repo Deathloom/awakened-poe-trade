@@ -4,6 +4,8 @@
 #     newest version tag. Published by GGG for tool makers.
 #   - Campaign route + quest gems: Exile Leveling (github.com/HeartofPhos/exile-leveling),
 #     MIT, attribution kept in the generated files.
+#   - PoE2 campaign guide route: Exile UI's PoE2 levelling guide (github.com/Lailloken/Exile-UI),
+#     MIT, text only, tools/gen-poe2-route.mjs (patch-day checklist, 29 Dec 2026).
 #   - Drop levels and drop sources (price check, Content value, Advisor): the community
 #     wikis' Cargo tables, poewiki.net and poe2wiki.net, CC BY-NC-SA 3.0, credited in the
 #     files and the app (tools/gen-wiki-drops.mjs). The app refreshes its own copy daily;
@@ -49,13 +51,20 @@ jobs:
         git clone -q --depth 1 --branch "$ATLAS_TAG" https://github.com/grindinggear/atlastree-export
         git clone -q --depth 1 https://github.com/HeartofPhos/exile-leveling
         EL_SHA=$(git -C exile-leveling rev-parse --short HEAD)
+        git clone -q --depth 1 --filter=blob:none --sparse https://github.com/Lailloken/Exile-UI exui
+        git -C exui sparse-checkout set --no-cone '/data/english/*leveltracker*'
+        EXUI_SHA=$(git -C exui rev-parse --short HEAD)
         echo "ATLAS_TAG=$ATLAS_TAG" >> "$GITHUB_ENV"
         echo "EL_SHA=$EL_SHA" >> "$GITHUB_ENV"
+        echo "EXUI_SHA=$EXUI_SHA" >> "$GITHUB_ENV"
     - name: Regenerate
       run: |
         python3 -I tools/gen-atlas-tree.py "$RUNNER_TEMP/src/atlastree-export/data.json" "$ATLAS_TAG"
         python3 -I tools/gen-campaign-route.py "$RUNNER_TEMP/src/exile-leveling"
         python3 -I tools/gen-quest-gems.py "$RUNNER_TEMP/src/exile-leveling"
+        X="$RUNNER_TEMP/src/exui/data/english"
+        node tools/gen-poe2-route.mjs "$X/[leveltracker] default guide 2.json" "$X/[leveltracker] areas 2.json" "$EXUI_SHA" \
+          || { git checkout -- renderer/src/web/companion/poe2-route.json; echo "::warning::PoE2 campaign route not refreshed"; }
         node tools/gen-wiki-drops.mjs poe1 || echo "::warning::PoE1 wiki drop data not refreshed"
         node tools/gen-wiki-drops.mjs poe2 || echo "::warning::PoE2 wiki drop data not refreshed"
         (cd main && npm ci --ignore-scripts --no-audit --no-fund) || echo "::warning::main deps not installed"
@@ -76,7 +85,7 @@ jobs:
       run: |
         # idea 44: shape check of every data file before anything is committed
         node tools/check-data.mjs
-        git add -A renderer/public/data
+        git add -A renderer/public/data renderer/src/web/companion/poe2-route.json
         if git diff --cached --quiet; then
           echo "Data is current (atlas $ATLAS_TAG, Exile Leveling $EL_SHA)."
           exit 0
@@ -85,18 +94,18 @@ jobs:
         git config user.name "github-actions[bot]"
         git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
         if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF_NAME" != "dev" ]; then
-          git commit -m "Data refresh: atlas tree $ATLAS_TAG, Exile Leveling $EL_SHA, wiki drops, mod tiers"
+          git commit -m "Data refresh: atlas tree $ATLAS_TAG, Exile Leveling $EL_SHA, Exile UI $EXUI_SHA, wiki drops, mod tiers"
           git push origin "HEAD:$GITHUB_REF_NAME"
           exit 0
         fi
         BRANCH="data-refresh/$(date -u +%Y-%m-%d)"
         git checkout -b "$BRANCH"
-        git commit -m "Data refresh: atlas tree $ATLAS_TAG, Exile Leveling $EL_SHA, wiki drops, mod tiers"
+        git commit -m "Data refresh: atlas tree $ATLAS_TAG, Exile Leveling $EL_SHA, Exile UI $EXUI_SHA, wiki drops, mod tiers"
         git push -f origin "$BRANCH"
         if gh pr list --head "$BRANCH" --json number --jq '.[0].number' | grep -q .; then
           echo "PR already open for $BRANCH (updated)."
         else
           gh pr create --base dev --head "$BRANCH" \
             --title "Data refresh: atlas tree $ATLAS_TAG, Exile Leveling $EL_SHA" \
-            --body "Weekly data refresh found changes. Check the diff (zone names, quest rewards, atlas nodes, wiki drop sources), test the levelling guide and Atlas tab, then merge and release."
+            --body "Weekly data refresh found changes. Check the diff (zone names, quest rewards, atlas nodes, wiki drop sources, the PoE2 route), run node tests/run.mjs (the PoE2 route test checks the acts), test the levelling guides and Atlas tab, then merge and release."
         fi

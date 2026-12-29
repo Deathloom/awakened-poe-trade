@@ -9,9 +9,13 @@ const lf = await import('./.build/loot-filter.mjs')
 const { POE2_SHEETS } = await import('./.build/sheets-poe2.mjs')
 const route = JSON.parse(readFileSync(new URL('../renderer/src/web/companion/poe2-route.json', import.meta.url), 'utf8'))
 
-test('PoE2 route: acts 1-4, three interludes, every step goes somewhere known', () => {
+test('PoE2 route: 1.0 acts 1-6, no interludes, every step goes somewhere known', () => {
   const acts = new Set(route.steps.map(s => s.act))
-  for (const a of ['Act 1', 'Act 2', 'Act 3', 'Act 4', 'Interlude 1', 'Interlude 2', 'Interlude 3']) assert.ok(acts.has(a), a)
+  for (const a of ['Act 1', 'Act 2', 'Act 3', 'Act 4', 'Act 5', 'Act 6']) assert.ok(acts.has(a), a)
+  assert.ok(![...acts].some(a => /Interlude/.test(a)), 'no interludes in 1.0')
+  // Exile UI's own notes about its guide aren't steps
+  assert.ok(!JSON.stringify(route.steps).match(/semi-optimized|need confirmation|turned on in the settings/))
+  assert.ok(!JSON.stringify(route.areas).includes('...'), 'no cut-short area names')
   assert.equal(route.steps[0].zone, 'g1_1')
   for (const mode of ['start', 'twink']) {
     const steps = g.stepsFor(route, mode)
@@ -34,7 +38,19 @@ test('PoE2 guide moves on when Client.txt generates the next zone', () => {
   // a missed zone change (no town line seen): Clearfell from the riverbank moves past the town step
   assert.equal(g.targetOf(steps[1], 'start'), 'g1_2')
   assert.equal(g.advance(steps, 0, 'G1_2', 'start'), 2)
-  // a town never jumps ahead: a later town target isn't matched from far back
+  // skipping zones: entering a zone far ahead jumps to its step, however far
+  const far = steps.findIndex((s, i) => i > 10 && !/_town$/.test(s.zone) && steps.findIndex(t => t.zone === s.zone) === i)
+  assert.ok(far > 10)
+  assert.equal(g.advance(steps, 0, steps[far].zone.toUpperCase(), 'start'), far)
+  // reordering: going back to a zone you skipped doesn't move the guide back
+  assert.equal(g.advance(steps, far, steps[2].zone, 'start'), -1)
+  // staying in (or re-entering) the current step's zone doesn't move it
+  assert.equal(g.advance(steps, far, steps[far].zone, 'start'), -1)
+  // the next act's town from an earlier act jumps there (skipped the rest of the act)
+  const a2 = steps.findIndex(s => s.zone === 'g2_town')
+  assert.ok(a2 > 0)
+  assert.equal(g.advance(steps, 3, 'g2_town', 'start'), a2)
+  // a town never jumps ahead within its own act: a later town target isn't matched from far back
   const later = steps.findIndex((s, i) => i > 3 && g.targetOf(s, 'start') === 'g1_town' && g.targetOf(steps[i - 1], 'start') !== 'g1_town')
   assert.ok(later > 3)
   assert.equal(g.advance(steps, later - 1, 'g1_town', 'start'), -1)
