@@ -19,6 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 - Learning mode removed, PoE1 and PoE2: Game basics, Tours, the Glossary, the glossary underlines (Levelling guide, cheat sheets, price card), coaching cards and the lesson of the day are now on for everyone. Gone: the Learning mode switch (Learn tab, Settings → General → Tips, Ctrl+K), the setup guide's "How well do you know Path of Exile?" question, opening on Learn → Start here, Learn as the first tab and tabs held back until your first map. Coaching cards keep their own switch in Settings → General → Tips (#675)
+- Price check, PoE1 and PoE2: if you used it in the last two weeks, poe.ninja prices download right after Orbhoarder starts, so the first check after a restart doesn't wait for them (backlog #44). The same downloads the first check would start, just earlier; Privacy and Help say so (#677)
 
 ## [1.0.113] - 2026-12-24
 
