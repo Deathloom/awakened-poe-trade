@@ -31,6 +31,36 @@ const P = {
 }
 const bits = (...xs) => xs.reduce((a, b) => a | b, 0n).toString()
 
+// Discord permission names used in discord/server.json
+export const PERM = {
+  CREATE_INSTANT_INVITE: 1n << 0n,
+  ADD_REACTIONS: 1n << 6n,
+  STREAM: 1n << 9n,
+  SEND_TTS_MESSAGES: 1n << 12n,
+  MANAGE_MESSAGES: 1n << 13n,
+  EMBED_LINKS: 1n << 14n,
+  ATTACH_FILES: 1n << 15n,
+  MENTION_EVERYONE: 1n << 17n,
+  USE_EXTERNAL_EMOJIS: 1n << 18n,
+  CHANGE_NICKNAME: 1n << 26n,
+  CREATE_PRIVATE_THREADS: 1n << 36n,
+  USE_EXTERNAL_STICKERS: 1n << 37n,
+  USE_EMBEDDED_ACTIVITIES: 1n << 39n,
+  USE_SOUNDBOARD: 1n << 42n,
+  USE_EXTERNAL_SOUNDS: 1n << 45n,
+  SEND_VOICE_MESSAGES: 1n << 46n,
+  SEND_POLLS: 1n << 49n,
+  USE_EXTERNAL_APPS: 1n << 50n
+}
+export function permBits (names) {
+  let b = 0n
+  for (const n of names ?? []) {
+    if (!(n in PERM)) throw new Error(`Unknown permission ${n} in discord/server.json`)
+    b |= PERM[n]
+  }
+  return b
+}
+
 const lower = s => String(s ?? '').toLowerCase()
 
 // the permission overwrites a channel should have (role id or member id → allow/deny)
@@ -98,6 +128,24 @@ export function planSetup (layout, state) {
       if (Object.keys(p).length) add({ what: `Update role ${have.name}: ${Object.keys(p).join(', ')}`, method: 'PATCH', path: `/guilds/${guildId}/roles/${have.id}`, body: p })
     }
     roleIds[r.key] = have.id
+    // permissions a role should gain (the bot can only grant what it has itself)
+    if (r.add_permissions) {
+      const want = permBits(r.add_permissions)
+      const cur = BigInt(have.permissions ?? '0')
+      if ((cur & want) !== want) {
+        add({ what: `Role ${have.name}: allow ${r.add_permissions.join(', ')}`, method: 'PATCH', path: `/guilds/${guildId}/roles/${have.id}`, body: { permissions: (cur | want).toString() } })
+      }
+    }
+  }
+  // @everyone: only ever takes permissions away
+  if (layout.everyone_remove) {
+    const ev = roles.find(r => r.id === guildId)
+    const cur = BigInt(ev?.permissions ?? '0')
+    const drop = permBits(layout.everyone_remove)
+    if (ev && (cur & drop) !== 0n) {
+      const names = layout.everyone_remove.filter(n => (cur & PERM[n]) !== 0n)
+      add({ what: `@everyone: remove ${names.join(', ')}`, method: 'PATCH', path: `/guilds/${guildId}/roles/${guildId}`, body: { permissions: (cur & ~drop).toString() } })
+    }
   }
   const ctx = { guildId, botId: state.botId, roleIds }
 
@@ -125,6 +173,7 @@ export function planSetup (layout, state) {
         const ref = `new:channel:${ch.name}`
         const body = { name: ch.name, type, parent_id: have.id }
         if (ch.topic && type !== TYPE.voice) body.topic = ch.topic
+        if (ch.slowmode && type !== TYPE.voice) body.rate_limit_per_user = ch.slowmode
         if (overwrites.length) body.permission_overwrites = overwrites
         add({ what: `Create ${label} in ${cat.name}`, method: 'POST', path: `/guilds/${guildId}/channels`, ref, body })
         c = { id: ref, name: ch.name, type, parent_id: have.id, topic: ch.topic, permission_overwrites: overwrites }
@@ -134,6 +183,7 @@ export function planSetup (layout, state) {
         if (c.parent_id !== have.id) p.parent_id = have.id
         if (ch.topic && type !== TYPE.voice && (c.topic ?? '') !== ch.topic) p.topic = ch.topic
         if (c.type === TYPE.text && type === TYPE.announcement) p.type = TYPE.announcement
+        if (ch.slowmode !== undefined && type !== TYPE.voice && (c.rate_limit_per_user ?? 0) !== ch.slowmode) p.rate_limit_per_user = ch.slowmode
         if (Object.keys(p).length) add({ what: `Update ${label}: ${Object.keys(p).join(', ')}`, method: 'PATCH', path: `/channels/${c.id}`, body: p })
         for (const o of overwrites) {
           const ex = c.permission_overwrites.find(x => x.id === o.id)
@@ -170,29 +220,48 @@ export function planSetup (layout, state) {
     if (r.id !== guildId && !r.managed && !layoutRoles.has(r.id)) notes.push(`Kept, not in the layout: role ${r.name}`)
   }
 
-  // ---- AutoMod: made when missing, left alone when there (edit in Discord)
+  // ---- AutoMod: made when missing; an existing rule of the same name is brought in line
+  // (actions, exempt roles, keywords). Rules not in the layout are left alone.
   const exempt = (layout.automod_exempt_roles ?? []).map(k => roleIds[k]).filter(Boolean)
+  const alertId = layout.automod_alert_channel
+    ? (channels.find(c => lower(c.name) === lower(layout.automod_alert_channel) && c.type === TYPE.text)?.id)
+    : undefined
   for (const rule of layout.automod ?? []) {
-    if ((state.automod ?? []).some(x => x.name === rule.name)) continue
-    if (rule.trigger_type === 3 && (state.automod ?? []).some(x => x.trigger_type === 3)) { notes.push('A spam AutoMod rule already exists; kept'); continue }
     const meta = {}
-    if (rule.regex_patterns) meta.regex_patterns = rule.regex_patterns
-    if (rule.mention_total_limit) { meta.mention_total_limit = rule.mention_total_limit; meta.mention_raid_protection_enabled = true }
-    add({
-      what: `AutoMod rule: ${rule.name}`,
-      method: 'POST',
-      path: `/guilds/${guildId}/auto-moderation/rules`,
-      body: {
-        name: rule.name,
-        event_type: 1,
-        trigger_type: rule.trigger_type,
-        trigger_metadata: meta,
-        actions: [{ type: 1, metadata: { custom_message: 'Blocked by the Orbhoarder server rules (see #rules).' } }],
-        enabled: true,
-        exempt_roles: exempt
-      }
-    })
+    for (const k of ['regex_patterns', 'keyword_filter', 'allow_list', 'presets', 'mention_total_limit']) if (rule[k] !== undefined) meta[k] = rule[k]
+    if (rule.mention_total_limit) meta.mention_raid_protection_enabled = true
+    const profile = rule.trigger_type === 6
+    const acts = profile
+      ? [{ type: 4 }]
+      : [{ type: 1, metadata: { custom_message: 'Blocked by the Orbhoarder server rules (see #rules).' } }]
+    if (alertId) acts.push({ type: 2, metadata: { channel_id: alertId } })
+    if (rule.timeout_seconds && !profile) acts.push({ type: 3, metadata: { duration_seconds: rule.timeout_seconds } })
+    const have = (state.automod ?? []).find(x => x.name === rule.name)
+    if (!have && rule.trigger_type === 3 && (state.automod ?? []).some(x => x.trigger_type === 3)) { notes.push('A spam AutoMod rule already exists; kept'); continue }
+    if (!have) {
+      add({
+        what: `AutoMod rule: ${rule.name}`,
+        method: 'POST',
+        path: `/guilds/${guildId}/auto-moderation/rules`,
+        optional: !!rule.optional,
+        body: { name: rule.name, event_type: profile ? 2 : 1, trigger_type: rule.trigger_type, trigger_metadata: meta, actions: acts, enabled: true, exempt_roles: exempt }
+      })
+      continue
+    }
+    const sig = x => JSON.stringify((x ?? []).map(a => [a.type, a.metadata?.channel_id ?? '', a.metadata?.duration_seconds ?? 0]))
+    const sameMeta = Object.keys(meta).every(k => JSON.stringify(have.trigger_metadata?.[k]) === JSON.stringify(meta[k]))
+    const sameExempt = JSON.stringify([...(have.exempt_roles ?? [])].sort()) === JSON.stringify([...exempt].sort())
+    if (sig(have.actions) !== sig(acts) || !sameMeta || !sameExempt || !have.enabled) {
+      add({
+        what: `Update AutoMod rule: ${rule.name}`,
+        method: 'PATCH',
+        path: `/guilds/${guildId}/auto-moderation/rules/${have.id}`,
+        optional: !!rule.optional,
+        body: { trigger_metadata: meta, actions: acts, enabled: true, exempt_roles: exempt }
+      })
+    }
   }
+  if (layout.automod_alert_channel && !alertId) notes.push(`AutoMod alerts start once #${layout.automod_alert_channel} exists (the next run)`)
 
   // ---- Community only: rules and updates channels, description, welcome screen
   const idOf = name => channels.find(c => lower(c.name) === lower(name) && c.type !== TYPE.category && c.type !== TYPE.voice)?.id
