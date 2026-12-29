@@ -12,7 +12,9 @@
 // exists. So once EE2 ships an entry, EE2's own line wins and ours is dropped.
 // tools/poe2-additions/matchers.json fixes option matchers (such as the
 // "Allocates #" notables) in every language: a matcher with the same string gets
-// the listed value and oils, a missing one is added. Run it twice and nothing changes.
+// the listed value and oils, a missing one is added. tools/poe2-additions/tags.json
+// sets exchange tags (tradeTag) on ITEM rows by refName in every language (missing
+// or renamed on the trade site). Run it twice and nothing changes.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -111,7 +113,29 @@ function fixMatchers () {
   return changed
 }
 
+function fixTags () {
+  const fixes = JSON.parse(fs.readFileSync(path.join(addDir, 'tags.json'), 'utf-8'))
+  let changed = 0
+  for (const lang of fs.readdirSync(poe2Dir)) {
+    const file = path.join(poe2Dir, lang, 'items.ndjson')
+    if (!fs.existsSync(file)) continue
+    let fileChanged = false
+    const out = readLines(file).map(line => {
+      const item = JSON.parse(line)
+      const tag = item.namespace === 'ITEM' && Object.hasOwn(fixes, item.refName) && !item.refName.startsWith('_') ? fixes[item.refName] : null
+      if (!tag || item.tradeTag === tag) return line
+      item.tradeTag = tag
+      changed++
+      fileChanged = true
+      return JSON.stringify(item)
+    })
+    if (fileChanged) fs.writeFileSync(file, out.join('\n') + '\n')
+  }
+  return changed
+}
+
 const items = addItems()
 const stats = addStats()
 const matchers = fixMatchers()
-console.log(`poe2 additions: ${items} item lines, ${stats} stat lines added, ${matchers} matchers fixed`)
+const tags = fixTags()
+console.log(`poe2 additions: ${items} item lines, ${stats} stat lines added, ${matchers} matchers fixed, ${tags} trade tags set`)

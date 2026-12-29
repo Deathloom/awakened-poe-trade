@@ -1,5 +1,5 @@
-// Deathloom fork (PoE2 parity P3): PoE2 campaign guide (acts 1-4 + the three
-// interludes). PoE1's guide (campaign-route.ts) is not touched.
+// Deathloom fork (PoE2 parity P3): PoE2 campaign guide (PoE2 1.0: acts 1-6, the
+// interludes are gone). PoE1's guide (campaign-route.ts) is not touched.
 //
 // poe2-route.json comes from Exile UI's PoE2 levelling guide via
 // tools/gen-poe2-route.mjs (MIT, (c) 2022 Lailloken; exile-ui.LICENSE.txt), text only.
@@ -24,7 +24,8 @@ export interface Poe2Route { source: string, areas: Record<string, Poe2Area>, st
 export type Poe2Mode = 'start' | 'twink'
 export interface Poe2Opts { mode: Poe2Mode, optional: boolean }
 
-export const POE2_STEP_KEY = 'deathloom.poe2-guide.step.v1'
+// v2: the 1.0 route (six acts) has other step numbers; the guide finds your place on the next zone change
+export const POE2_STEP_KEY = 'deathloom.poe2-guide.step.v2'
 export const POE2_OPTS_KEY = 'deathloom.poe2-guide.opts.v1'
 
 export function parseOpts (raw: string | null): Poe2Opts {
@@ -61,16 +62,25 @@ export function targetOf (step: Poe2Step, mode: Poe2Mode): string | null {
 
 const isTown = (code: string) => /_town$/.test(code)
 
-// Client.txt area code -> new step index, or -1 to stay. Entering the current
-// step's target moves on one. A target a few steps ahead (a missed zone change)
-// moves there too, but never for a town: towns come up again and again.
+// Client.txt area code -> new step index, or -1 to stay.
+// - Entering the current step's target moves on one.
+// - Entering any zone the route visits later jumps to the first step for that zone,
+//   however far ahead, so skipping or reordering zones never leaves the guide stuck.
+// - Towns come up again and again, so a town only jumps ahead when it belongs to a
+//   later act than the step you're on (you skipped ahead into the next act).
+// - It never moves back by itself: going back to an earlier zone is usually a side trip.
 export function advance (steps: Poe2Step[], index: number, code: string, mode: Poe2Mode): number {
   const c = code.toLowerCase()
   if (!steps.length || index >= steps.length - 1) return -1
   if (targetOf(steps[index], mode) === c) return index + 1
-  if (isTown(c)) return -1
-  for (let i = index + 1; i < Math.min(steps.length - 1, index + 5); i++) {
-    if (targetOf(steps[i], mode) === c) return i + 1
+  if (steps[index].zone === c) return -1
+  const town = isTown(c)
+  const act = steps[index].act
+  for (let i = index + 1; i < steps.length; i++) {
+    const here = steps[i].zone === c || targetOf(steps[i - 1], mode) === c
+    if (!here) continue
+    if (town && steps[i].act === act) return -1
+    return i
   }
   return -1
 }
@@ -87,7 +97,7 @@ export function levelHint (area: Poe2Area | undefined): string {
   return l[0] === l[1] ? `suggested level ${l[0]}` : `suggested level ${l[0]} to ${l[1]}`
 }
 
-// the act / interlude headings in route order, with their first step
+// the act headings in route order, with their first step
 export function actStarts (steps: Poe2Step[]): Array<{ act: string, index: number }> {
   const out: Array<{ act: string, index: number }> = []
   steps.forEach((s, i) => { if (!out.length || out[out.length - 1].act !== s.act) out.push({ act: s.act, index: i }) })
