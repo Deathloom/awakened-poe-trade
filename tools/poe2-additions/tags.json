@@ -1,0 +1,22 @@
+{
+  "_": "Exchange tags (tradeTag) for PoE2 currency-like items, checked against the PoE2 trade site's /api/trade2/data/static list on 29 Dec 2026 (1.0.1). poe2-additions.mjs sets them on ITEM rows with this refName in every language: a missing tag is added, a renamed one replaced. Remove a line once EE2's data has the same tag.",
+  "Sanguar Resin": "sanguar-resin",
+  "Sanguar Thread": "sanguar-thread",
+  "Sanguar Oil": "sanguar-oil",
+  "Idol of Estazunti": "idol-of-estazunti",
+  "Raven's Reflection": "ravens-reflection",
+  "Shattered Triskelion": "shattered-triskelion",
+  "The Triskelion Reforged": "the-triskelion-reforged",
+  "Lavish Wombgift": "lavish-wombgift",
+  "Ornate Wombgift": "ornate-wombgift",
+  "Banded Wombgift": "banded-wombgift",
+  "Signet Wombgift": "signet-wombgift",
+  "Revelatory Wombgift": "revelatory-wombgift",
+  "Panther Idol": "panther-idol",
+  "Hawk Idol": "hawk-idol",
+  "Stoat Idol": "stoat-idol",
+  "Amanamu's Gaze": "amanamus-gaze",
+  "Tecrod's Gaze": "tecrods-gaze",
+  "Kurgal's Gaze": "kurgals-gaze",
+  "Ulaman's Gaze": "ulamans-gaze"
+}
