@@ -289,3 +289,28 @@ test('/price records a reply Discord refused', async () => {
   assert.equal(row.outcome, 'reply-failed')
   assert.match(row.detail, /lists 23\/23, items 1, reply 404/)
 })
+
+test('/price stays under the 50 subrequests a Worker may make, cold and warm', async () => {
+  // Workers count every fetch and every Cache API call as a subrequest
+  let calls = 0
+  const store = new Map()
+  const cache = {
+    async match (req) { calls++; const v = store.get(req.url); return v ? new Response(v) : undefined },
+    async put (req, res) { calls++; store.set(req.url, await res.text()) }
+  }
+  const ninja = fakeNinja()
+  const doFetch = async (url, init) => { calls++; return ninja(url, init) }
+  const run = async () => {
+    calls = 0
+    const c = ctx()
+    await handleInteraction(await signed({
+      type: 2, guild_id: '42', token: TOKEN, data: { name: 'price', options: [{ name: 'item', value: 'Headhunter' }, { name: 'game', value: 'poe2' }] }
+    }), ENV, c, { now: NOW, cache, fetch: doFetch })
+    await c.done()
+    return calls
+  }
+  const cold = await run()
+  const warm = await run()
+  assert.ok(cold <= 30, `cold run made ${cold} subrequests`)
+  assert.ok(warm <= 4, `warm run made ${warm} subrequests`)
+})
