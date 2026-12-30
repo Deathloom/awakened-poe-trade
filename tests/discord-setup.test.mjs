@@ -141,7 +141,7 @@ test('a set-up server with Community on: only Community extras, then nothing', (
     state.channels.push({ id: catId, name: cat.name, type: TYPE.category, permission_overwrites: [] })
     for (const ch of cat.channels) {
       const cid = String(id++)
-      state.channels.push({ id: cid, name: ch.name, type: TYPE[ch.type ?? 'text'], parent_id: catId, topic: ch.topic, rate_limit_per_user: ch.slowmode ?? 0, permission_overwrites: wantedOverwrites(ch, ctx), available_tags: (ch.tags ?? []).map((t, i) => ({ id: `tag${cid}-${i}`, name: typeof t === 'string' ? t : t.name, moderated: typeof t === 'object' && t.moderated === true })) })
+      state.channels.push({ id: cid, name: ch.name, type: TYPE[ch.type ?? 'text'], parent_id: catId, topic: ch.topic, rate_limit_per_user: ch.slowmode ?? 0, permission_overwrites: wantedOverwrites(ch, ctx), available_tags: (ch.tags ?? []).map((t, i) => ({ id: `tag${cid}-${i}`, name: typeof t === 'string' ? t : t.name, moderated: typeof t === 'object' && t.moderated === true })), default_reaction_emoji: ch.default_reaction ? { emoji_id: null, emoji_name: ch.default_reaction } : null })
       if (ch.post) state.botMessages[cid] = [{ id: 'msg' + cid, content: layout.posts[ch.post] }]
     }
   }
@@ -166,6 +166,12 @@ test('a set-up server with Community on: only Community extras, then nothing', (
   state.botMessages[idOf('rules')] = [{ id: 'old', content: 'old rules' }]
   const edit = planSetup(layout, state).actions
   assert.deepEqual(edit.map(a => [a.method, a.path]), [['PATCH', `/channels/${idOf('rules')}/messages/old`]])
+
+  // 30 Dec 2026: #build-showcase gets 🔥 as its default reaction, on create and on update
+  assert.deepEqual(first.actions.find(a => a.what === 'Create #build-showcase in Community')?.body.default_reaction_emoji, { emoji_id: null, emoji_name: '🔥' })
+  state.channels.find(c => c.name === 'build-showcase').default_reaction_emoji = null
+  const fix = planSetup(layout, state).actions.find(a => a.path === `/channels/${idOf('build-showcase')}`)
+  assert.deepEqual(fix?.body.default_reaction_emoji, { emoji_id: null, emoji_name: '🔥' })
 })
 
 test('client waits on rate limits and hides ids in errors', async () => {

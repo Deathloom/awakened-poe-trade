@@ -179,6 +179,8 @@ export function planSetup (layout, state) {
         if (overwrites.length) body.permission_overwrites = overwrites
         // 30 Dec 2026: forum tags (moderators tag #bugs posts "Send to GitHub", builds by game)
         if (type === TYPE.forum && ch.tags?.length) body.available_tags = ch.tags.map(tagSpec).map(t => t.moderated ? { name: t.name, moderated: true } : { name: t.name })
+        // 30 Dec 2026: the reaction a forum post shows by default (🔥 on #build-showcase)
+        if (type === TYPE.forum && ch.default_reaction) body.default_reaction_emoji = { emoji_id: null, emoji_name: ch.default_reaction }
         add({ what: `Create ${label} in ${cat.name}`, method: 'POST', path: `/guilds/${guildId}/channels`, ref, body })
         c = { id: ref, name: ch.name, type, parent_id: have.id, topic: ch.topic, permission_overwrites: overwrites }
         channels.push(c)
@@ -200,6 +202,9 @@ export function planSetup (layout, state) {
           const missing = want.filter(w => !have.some(t => lower(t.name) === lower(w.name)))
           // adds tags, never removes one (Discord allows 20)
           if (missing.length || changed) p.available_tags = [...have, ...missing.map(t => t.moderated ? { name: t.name, moderated: true } : { name: t.name })].slice(0, 20)
+        }
+        if (type === TYPE.forum && ch.default_reaction && c.default_reaction_emoji?.emoji_name !== ch.default_reaction) {
+          p.default_reaction_emoji = { emoji_id: null, emoji_name: ch.default_reaction }
         }
         if (Object.keys(p).length) add({ what: `Update ${label}: ${Object.keys(p).join(', ')}`, method: 'PATCH', path: `/channels/${c.id}`, body: p })
         for (const o of overwrites) {

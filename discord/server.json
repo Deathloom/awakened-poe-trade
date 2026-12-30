@@ -101,6 +101,11 @@
           "readonly": true
         },
         {
+          "name": "showcase-picks",
+          "topic": "Every Thursday: the #build-showcase posts of the week with the most 🔥. The bot posts here.",
+          "readonly": true
+        },
+        {
           "name": "milestones",
           "topic": "Milestones members chose to share from Orbhoarder (off by default; Settings → Discord in the app). The bot posts here.",
           "readonly": true
@@ -113,7 +118,8 @@
         {
           "name": "build-showcase",
           "type": "forum",
-          "topic": "One post per build: say the game, class and what it does. Path of Building links welcome.",
+          "topic": "One post per build: say the game, class and what it does. Path of Building links welcome. React 🔥 to builds you like: the most 🔥 of the week show in #showcase-picks on Thursdays.",
+          "default_reaction": "🔥",
           "needs_community": true,
           "tags": [
             "PoE1",
