@@ -252,6 +252,43 @@ export function poe2Matches (text, exchange, query) {
   return poe2MatchesAt(text, exchange, bestHits(nameHits(text, query), query, 40).map(h => h.at))
 }
 
+// 30 Dec 2026 (idea B1): text already in the Workers cache, or null (never fetches)
+async function cacheOnlyText (cache, url) {
+  if (!cache) return null
+  const hit = await cache.match(new Request(url))
+  return hit ? await hit.text() : null
+}
+
+export function ninjaIndexUrl (game) { return `${NINJA}/${game}/api/data/index-state` }
+export function poe1BlobUrl (league) { return `${NINJA}/poe1/api/economy/current/dense/overviews?league=${encodeURIComponent(league)}&language=en` }
+export function poe2BundleKey (league) { return `${NINJA}/orbhoarder-bot/poe2-bundle?league=${encodeURIComponent(league)}` }
+
+// item names for /price's autocomplete: only from lists /price already cached (no fetch, so
+// Discord's 3-second limit holds); best 25, exact name first, then starts with, then shorter
+export function suggestFromTexts (texts, query, max = 25) {
+  const q = String(query ?? '').replace(/"/g, '').trim()
+  if (q.length < 2) return []
+  const hits = []
+  for (const t of texts) if (t) hits.push(...nameHits(t, q, 200))
+  const out = []
+  for (const h of bestHits(hits, q, 200)) {
+    if (!out.includes(h.name) && h.name.length <= 100) out.push(h.name)
+    if (out.length >= max) break
+  }
+  return out
+}
+
+export async function suggestNames (game, env, cache, query) {
+  const fallback = game === 'poe2' ? env.POE2_LEAGUE : env.POE1_LEAGUE
+  let index = null
+  try { index = JSON.parse(await cacheOnlyText(cache, ninjaIndexUrl(game)) ?? 'null') } catch {}
+  const league = pickLeague(index, fallback)
+  if (!league) return []
+  if (game === 'poe1') return suggestFromTexts([await cacheOnlyText(cache, poe1BlobUrl(league))], query)
+  const bundle = await cacheOnlyText(cache, poe2BundleKey(league))
+  return bundle ? suggestFromTexts(bundle.split(SEP), query) : []
+}
+
 // fetch text through the Workers cache, kept `ttl` seconds
 async function cachedText (doFetch, cache, url, ttl) {
   const req = new Request(url)
