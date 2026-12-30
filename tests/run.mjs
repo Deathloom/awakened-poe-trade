@@ -32,6 +32,7 @@ const MODULES = {
   'seller-memory': 'renderer/src/web/companion/seller-memory.ts',
   'defence-drift': 'renderer/src/web/pob/defence-drift.ts',
   'milestones-app': 'renderer/src/web/milestones/milestones.ts',
+  'weapon-dps': 'renderer/src/web/price-check/open-affixes/weapon-dps.ts',
   'open-affixes': 'renderer/src/web/price-check/open-affixes/open-affixes.ts',
   'item-patch-notes': 'renderer/src/web/price-check/patch-notes-chips/item-patch-notes.ts',
   'spirit-check': 'renderer/src/web/pob/spirit-check.ts',
