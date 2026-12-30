@@ -34,4 +34,3 @@ export function initGameSwitch () {
     if (changed) lastGameSwitch.value = { game: to, live: true, at: Date.now() }
   })
 }
-
