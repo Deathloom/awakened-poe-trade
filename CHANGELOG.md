@@ -14,6 +14,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Orbhoarder Discord server: AutoMod blocks and reports to #mod-log without timing members out, because a timeout needs the bot to hold Timeout Members, which it doesn't (#685)
 - Orbhoarder Discord server setup: Discord's Onboarding replaces the old welcome screen, so the setup job no longer makes one, and a refused Community setting (updates and safety channels, description: Discord keeps those for the owner) no longer stops the rest of the run (#686)
 - Orbhoarder Discord server: the #welcome post links the repository page, which shows the Orbhoarder preview image, and the download link no longer shows GitHub's plain release card. The setup job leaves AutoMod alone with a note once the bot is trimmed to basic rights and can't read it (#688)
+- Price check, PoE1 and PoE2: Last time you checked no longer remembers a price shown while listings were still arriving (#697)
+- Price check, PoE1 and PoE2: the sell ladder lists items worth under 1 chaos (or exalted) in tenths, so the quick sale price is no longer above the cheapest listing (#697)
 
 ### Added
 - Orbhoarder Discord bot, PoE1 and PoE2: in the Orbhoarder Discord server, /price gives an item's poe.ninja price for the current league (add game:PoE2 for PoE2), /download links the newest version and /help lists the commands. Stable releases are announced in #announcements. Runs on the Orbhoarder login service (no app update needed); the bot only answers in that server and can't read messages. The server's roles, channels, welcome and rules posts and AutoMod are set up from discord/server.json by the new Discord setup workflow (a PR shows the plan, merging into dev applies it; it never deletes anything) (#679)

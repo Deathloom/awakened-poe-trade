@@ -38,3 +38,11 @@ test('ago reads like a person would say it', () => {
   assert.equal(l.ago(now - 30 * 3600_000, now), '30 h ago')
   assert.equal(l.ago(now - 3 * 86400_000, now), '3 days ago')
 })
+
+test('a price shown while listings still arrive is not remembered (L1)', () => {
+  assert.equal(l.shouldRemember('Mirror#x', 'About 5 chaos', true, ''), false, 'partial')
+  assert.equal(l.shouldRemember('Mirror#x', 'About 5 chaos', false, ''), true)
+  assert.equal(l.shouldRemember('Mirror#x', 'About 5 chaos', false, 'Mirror#x'), false, 'once per item')
+  assert.equal(l.shouldRemember(null, 'About 5 chaos', false, ''), false)
+  assert.equal(l.shouldRemember('Mirror#x', undefined, false, ''), false)
+})
