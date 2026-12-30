@@ -45,6 +45,9 @@ export interface MilestoneSettings {
   // shown instead of "A player" ('' = anonymous)
   name: string
   showClass: boolean
+  // idea A4: a Share to #drops button on price checks worth at least dropsMin divine (off)
+  drops: boolean
+  dropsMin: number
 }
 
 export interface EarnedMilestone {
@@ -64,7 +67,7 @@ export interface MilestoneStore {
   claim?: { code: string, role: string, at: number }
 }
 
-export const DEFAULT_SETTINGS: MilestoneSettings = { share: false, mode: 'ask', off: [], name: '', showClass: false }
+export const DEFAULT_SETTINGS: MilestoneSettings = { share: false, mode: 'ask', off: [], name: '', showClass: false, drops: false, dropsMin: 5 }
 
 export const milestoneId = (m: Pick<EarnedMilestone, 'key' | 'game' | 'league'>) => `${m.key}|${m.game}|${m.league}`
 
@@ -82,7 +85,9 @@ export function parseMilestoneStore (text: string | null): MilestoneStore {
     mode: s.mode === 'auto' ? 'auto' : 'ask',
     off: Array.isArray(s.off) ? s.off.filter((k: unknown) => typeof k === 'string' && defFor(k)).slice(0, 50) : [],
     name: typeof s.name === 'string' ? s.name.slice(0, 32) : '',
-    showClass: s.showClass === true
+    showClass: s.showClass === true,
+    drops: s.drops === true,
+    dropsMin: typeof s.dropsMin === 'number' && s.dropsMin >= 1 && s.dropsMin <= 1000 ? s.dropsMin : 5
   }
   const earned: EarnedMilestone[] = Array.isArray(v?.earned)
     ? v.earned.filter((e: any) => e && defFor(e.key) && (e.game === 'poe1' || e.game === 'poe2') && typeof e.league === 'string' && typeof e.at === 'number')
@@ -170,4 +175,16 @@ export function previewLine (m: EarnedMilestone, s: MilestoneSettings): string {
 export function markSent (store: MilestoneStore, m: EarnedMilestone): MilestoneStore {
   const id = milestoneId(m)
   return store.sent.includes(id) ? store : { ...store, sent: [...store.sent, id].slice(-500) }
+}
+
+// ---- idea A4: Share to #drops ---------------------------------------------------------------
+// the value band a post shows (never the exact price); null under 1 divine
+export function dropBand (divs: number | undefined): '1-5' | '5-20' | '20-100' | '100+' | null {
+  if (divs == null || !(divs >= 1)) return null
+  return divs < 5 ? '1-5' : divs < 20 ? '5-20' : divs < 100 ? '20-100' : '100+'
+}
+
+// the button shows only with sharing on, drops on, a name poe.ninja can know and enough value
+export function canShareDrop (s: MilestoneSettings, name: string | undefined, divs: number | undefined): boolean {
+  return s.share && s.drops && !!name && /^[A-Za-z0-9 ',-]{2,60}$/.test(name) && divs != null && divs >= Math.max(1, s.dropsMin)
 }

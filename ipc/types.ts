@@ -773,8 +773,11 @@ type IpcUserReportResult =
 type IpcMilestone =
   Event<'CLIENT->MAIN::milestone', {
     requestId: number
-    op: 'post' | 'remove'
+    op: 'post' | 'remove' | 'drop'
     key?: string
+    // drop (idea A4): the item's name and a value band
+    item?: string
+    band?: string
     game?: 'poe1' | 'poe2'
     league?: string
     cls?: string

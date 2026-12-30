@@ -1,6 +1,6 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
-    <price-headline :memo-key="memoKey" :ladder="ladder"
+    <price-headline :memo-key="memoKey" :share-name="shareName" :ladder="ladder"
       :headline="headline"
       :game="2"
       :waiting="!list || !ready"
@@ -338,6 +338,10 @@ export default defineComponent({
     };
     // 22 Dec ideas #3: last time you checked this item
     const memoKey = computed(() => itemMemoKey(props.item))
+    // idea A4: Share to #drops for items poe.ninja names (not rares or magic items)
+    const shareName = computed(() =>
+      props.item.rarity === "Rare" || props.item.rarity === "Magic" ? undefined : props.item.info.refName,
+    );
     const headline = computed(() =>
       slowdown.isReady.value
         ? listingHeadline(rawSpread.value, xchgRate.value, coreId.value)
@@ -410,6 +414,7 @@ export default defineComponent({
       spread,
       headline,
       memoKey,
+      shareName,
       ladder,
       quietNote,
       ready: computed(() => slowdown.isReady.value),

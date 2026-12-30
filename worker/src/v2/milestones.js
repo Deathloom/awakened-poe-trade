@@ -1,6 +1,7 @@
 // Orbhoarder milestones (30 Dec 2026, ideas A2, A6, A7, K3): opt-in posts in #milestones.
 //   POST   /v2/milestone    { key, game, league, cls?, name?, role? } → { queued, claim? }
-//   DELETE /v2/milestones   take down every post of yours and forget them
+//   DELETE /v2/milestones   take down every post of yours (milestones and drops) and forget them
+//   POST   /v2/drop         { item, band, game, league, name? } → { queued } (idea A4)
 // Off by default in the app; only the keys below are accepted, at most PER_DAY a day per
 // account, once per milestone, game and league. The post never names a Discord account unless
 // the player typed /claim in Discord for a role. Pure parts are shared with
@@ -94,13 +95,54 @@ export async function queueMilestone (db, account, raw, nowMs) {
   return claim ? { queued: true, claim } : { queued: true }
 }
 
-// queued ones go at once; posted ones are marked for the workflow to take down
+// queued ones go at once; posted ones are marked for the workflow to take down (drops too)
 export async function removeMilestones (db, account) {
   await db.batch([
     db.prepare('DELETE FROM milestones WHERE account = ? AND (status = ? OR msg_id IS NULL)').bind(account, 'queued'),
-    db.prepare('UPDATE milestones SET status = ?, claim_hash = NULL, claim_user = NULL WHERE account = ?').bind('remove', account)
+    db.prepare('UPDATE milestones SET status = ?, claim_hash = NULL, claim_user = NULL WHERE account = ?').bind('remove', account),
+    db.prepare('DELETE FROM drops WHERE account = ? AND (status = ? OR msg_id IS NULL)').bind(account, 'queued'),
+    db.prepare('UPDATE drops SET status = ? WHERE account = ?').bind('remove', account)
   ])
   return { removed: true }
+}
+
+// ---- idea A4: Share to #drops (manual, off by default) --------------------------------------
+export const BANDS = ['1-5', '5-20', '20-100', '100+']
+export const DROPS_PER_DAY = 3
+
+export function cleanDrop (b) {
+  if (!b || typeof b !== 'object') throw new MilestoneError(400, 'Bad drop')
+  if (b.game !== 'poe1' && b.game !== 'poe2') throw new MilestoneError(400, 'Bad game')
+  const league = typeof b.league === 'string' && /^[A-Za-z0-9 '’:.()-]{2,40}$/.test(b.league.trim()) ? b.league.trim() : null
+  if (!league) throw new MilestoneError(400, 'Bad league')
+  // item names: letters, digits, spaces and ' , - only (the workflow also checks poe.ninja knows it)
+  const item = typeof b.item === 'string' && /^[A-Za-z0-9 ',-]{2,60}$/.test(b.item.trim()) ? b.item.trim().replace(/\s+/g, ' ') : null
+  if (!item) throw new MilestoneError(400, 'Bad item name')
+  if (!BANDS.includes(b.band)) throw new MilestoneError(400, 'Bad value')
+  const name = b.name == null || b.name === '' ? null : cleanName(String(b.name).replace(/[@#*_~`|\\:]/g, ''))
+  return { item, band: b.band, game: b.game, league, name }
+}
+
+export function dropLine (row) {
+  if (!BANDS.includes(row.band)) return null
+  const who = row.name ? `**${row.name}**` : 'A player'
+  return `- ${who} found **${row.item}** (${row.band === '100+' ? '100+' : row.band.replace('-', ' to ')} divine) · ${row.game === 'poe2' ? 'PoE2' : 'PoE1'}, ${row.league}`
+}
+
+export async function queueDrop (db, account, raw, nowMs) {
+  const r = cleanDrop(raw)
+  const now = Math.floor(nowMs / 1000)
+  const since = now - 86400
+  const n = await db.prepare('SELECT COUNT(*) AS n FROM drops WHERE account = ? AND at > ?').bind(account, since).first()
+  if (Number(n?.n ?? 0) >= DROPS_PER_DAY) throw new MilestoneError(429, 'Enough drop posts for today')
+  const same = await db.prepare('SELECT id FROM drops WHERE account = ? AND item = ? AND at > ?').bind(account, r.item, since).first()
+  if (same) return { queued: false, reason: 'already shared today' }
+  await db.batch([
+    db.prepare('INSERT INTO drops (account, item, band, game, league, name, status, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(account, r.item, r.band, r.game, r.league, r.name, 'queued', now),
+    db.prepare('DELETE FROM drops WHERE at < ? AND status != ?').bind(now - KEEP_DAYS * 86400, 'remove')
+  ])
+  return { queued: true }
 }
 
 // /claim code:XXXX-XXXX in Discord: the Discord user id is kept only until the role is given

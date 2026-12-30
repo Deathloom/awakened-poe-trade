@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import { milestoneLine, MILESTONES, KEEP_DAYS } from '../worker/src/v2/milestones.js'
+import { milestoneLine, dropLine, MILESTONES, KEEP_DAYS } from '../worker/src/v2/milestones.js'
 
 export const API = 'https://discord.com/api/v10'
 export const NINJA = 'https://poe.ninja'
@@ -162,6 +162,25 @@ export function removalPlan (removeRows, postedRows) {
     plan.push(keep.length ? { msg, edit: milestoneDigests(keep, 1990)[0]?.text ?? null } : { msg, edit: null })
   }
   return plan
+}
+
+// drops (A4): only items poe.ninja lists are posted, so no free text reaches #drops
+export function ninjaKnows (ninjaText, item) {
+  return String(ninjaText).includes(`"name":${JSON.stringify(item)}`)
+}
+export function dropDigests (rows, known, max = 1900) {
+  const out = []
+  let cur = { text: '**Drops**', ids: [] }
+  for (const r of rows) {
+    if (!known(r)) continue
+    const line = dropLine(r)
+    if (!line) continue
+    if (cur.text.length + 1 + line.length > max && cur.ids.length) { out.push(cur); cur = { text: '**Drops**', ids: [] } }
+    cur.text += '\n' + line
+    cur.ids.push(r.id)
+  }
+  if (cur.ids.length) out.push(cur)
+  return out
 }
 
 // only plain values go into the D1 command line
@@ -338,10 +357,59 @@ async function milestones () {
     }
     console.log(`Handled ${claims.length} role claim(s)`)
   }
-  // 4. forget old rows (the posts stay in Discord) and old daily limits
+  // 4. drops (A4): taken down on Remove my posts, then the queue posted in #drops
+  await drops(d)
+  // 5. forget old rows (the posts stay in Discord) and old daily limits
   const cutoff = Math.floor(Date.now() / 1000) - KEEP_DAYS * 86400
   d1(`DELETE FROM milestones WHERE at < ${cutoff} AND status = 'posted'`)
   d1(`DELETE FROM milestone_limits WHERE day < ${Math.floor(Date.now() / 86400000) - 7}`)
+}
+
+async function drops (d) {
+  const ch = await channelByName(d, 'drops')
+  if (!ch) { console.log('::warning::No #drops the bot can see'); return }
+  const remove = d1("SELECT id, msg_id FROM drops WHERE status = 'remove'") ?? []
+  if (remove.length) {
+    const msgs = [...new Set(remove.filter(r => r.msg_id).map(r => r.msg_id))]
+    const posted = msgs.length ? (d1(`SELECT id, item, band, game, league, name, msg_id FROM drops WHERE status = 'posted' AND msg_id IN (${msgs.map(sqlId).join(',')})`) ?? []) : []
+    for (const msg of msgs) {
+      const keep = posted.filter(r => r.msg_id === msg)
+      try {
+        if (keep.length) await d(`/channels/${ch.id}/messages/${msg}`, { method: 'PATCH', body: JSON.stringify({ content: dropDigests(keep, () => true, 1990)[0]?.text ?? '**Drops**', allowed_mentions: NO_PINGS }) })
+        else await d(`/channels/${ch.id}/messages/${msg}`, { method: 'DELETE' })
+      } catch (e) { if (!/404/.test(e.message)) { console.log(`::warning::${e.message}`); continue } }
+    }
+    d1(`DELETE FROM drops WHERE status = 'remove' AND id IN (${remove.map(r => sqlId(r.id)).join(',')})`)
+  }
+  const queued = d1("SELECT id, item, band, game, league, name FROM drops WHERE status = 'queued' ORDER BY at LIMIT 100") ?? []
+  if (!queued.length) return
+  const text = {}
+  for (const game of new Set(queued.map(r => r.game))) {
+    try {
+      const idx = await (await ninjaJson(`${NINJA}/${game}/api/data/index-state`)).json()
+      const league = pickLeague(idx)
+      if (game === 'poe1') text.poe1 = await (await ninjaJson(`${NINJA}/poe1/api/economy/current/dense/overviews?league=${encodeURIComponent(league)}&language=en`)).text()
+      else {
+        const parts = []
+        for (const [path, type] of [['exchange/current/overview', 'Currency'], ['exchange/current/overview', 'Essences'], ['exchange/current/overview', 'Runes'], ['stash/current/item/overview', 'UniqueWeapons'], ['stash/current/item/overview', 'UniqueArmours'], ['stash/current/item/overview', 'UniqueAccessories'], ['stash/current/item/overview', 'UniqueJewels']]) {
+          try { parts.push(await (await ninjaJson(`${NINJA}/poe2/api/economy/${path}?league=${encodeURIComponent(league)}&type=${type}`)).text()) } catch {}
+        }
+        text.poe2 = parts.join('\n')
+      }
+    } catch (e) { console.log(`::warning::poe.ninja for drops: ${e.message}`) }
+  }
+  // no poe.ninja text for a game: leave its drops queued for the next run
+  const ready = queued.filter(r => text[r.game])
+  const known = r => ninjaKnows(text[r.game], r.item)
+  for (const dg of dropDigests(ready, known)) {
+    const m = await d(`/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify({ content: dg.text, allowed_mentions: NO_PINGS }) })
+    d1(`UPDATE drops SET status = 'posted', msg_id = ${sqlId(m.id)} WHERE status = 'queued' AND id IN (${dg.ids.map(sqlId).join(',')})`)
+  }
+  const unknown = ready.filter(r => !known(r))
+  if (unknown.length) {
+    d1(`DELETE FROM drops WHERE status = 'queued' AND id IN (${unknown.map(r => sqlId(r.id)).join(',')})`)
+    console.log(`Dropped ${unknown.length} share(s) poe.ninja doesn't list`)
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { d1 } from './d1-shim.mjs'
-import { cleanMilestone, queueMilestone, removeMilestones, claimRole, milestoneLine, normaliseClaim, MILESTONES, PER_DAY } from '../worker/src/v2/milestones.js'
+import { cleanMilestone, queueMilestone, removeMilestones, claimRole, milestoneLine, normaliseClaim, MILESTONES, PER_DAY, cleanDrop, queueDrop, dropLine, DROPS_PER_DAY } from '../worker/src/v2/milestones.js'
 
 const NOW = 1_800_000_000_000
 const A = 'a_AAAAAAAAAAAAAAAAAAAAAAAAAA'
@@ -69,4 +69,22 @@ test('the API routes: signed-in only, no sharing account needed', async () => {
   r = await v2api(req('DELETE', '/milestones'), { DB: db }, A, NOW)
   assert.deepEqual(await r.json(), { removed: true })
   await assert.rejects(v2api(req('POST', '/milestone', { key: 'x', game: 'poe1', league: 'Covens' }), { DB: db }, A, NOW), e => e.status === 400)
+})
+
+test('drops (A4): plain item names and bands only, 3 a day, once per item a day, removed with milestones', async () => {
+  assert.throws(() => cleanDrop({ item: 'see https://x.y', band: '1-5', game: 'poe1', league: 'Covens' }), /item/)
+  assert.throws(() => cleanDrop({ item: '@everyone', band: '1-5', game: 'poe1', league: 'Covens' }), /item/)
+  assert.throws(() => cleanDrop({ item: 'Mageblood', band: '1000', game: 'poe1', league: 'Covens' }), /value/)
+  assert.deepEqual(cleanDrop({ item: " Hinekora's  Lock ", band: '100+', game: 'poe1', league: 'Covens', name: '@Gerry' }), { item: "Hinekora's Lock", band: '100+', game: 'poe1', league: 'Covens', name: 'Gerry' })
+  const db = d1()
+  assert.deepEqual(await queueDrop(db, A, { item: 'Mageblood', band: '100+', game: 'poe1', league: 'Covens' }, NOW), { queued: true })
+  assert.deepEqual(await queueDrop(db, A, { item: 'Mageblood', band: '100+', game: 'poe1', league: 'Covens' }, NOW), { queued: false, reason: 'already shared today' })
+  for (const item of ['Headhunter', 'Divine Orb']) await queueDrop(db, A, { item, band: '5-20', game: 'poe1', league: 'Covens' }, NOW)
+  assert.equal(DROPS_PER_DAY, 3)
+  await assert.rejects(queueDrop(db, A, { item: 'Mirror of Kalandra', band: '100+', game: 'poe1', league: 'Covens' }, NOW), /Enough/)
+  await db.prepare('UPDATE drops SET status = ?, msg_id = ? WHERE item = ?').bind('posted', '777', 'Mageblood').run()
+  await removeMilestones(db, A)
+  assert.deepEqual((await db.prepare('SELECT item, status FROM drops').all()).results, [{ item: 'Mageblood', status: 'remove' }])
+  assert.equal(dropLine({ item: 'Mageblood', band: '100+', game: 'poe1', league: 'Covens', name: null }), '- A player found **Mageblood** (100+ divine) · PoE1, Covens')
+  assert.equal(dropLine({ item: 'Divine Orb', band: '5-20', game: 'poe2', league: 'Dawn', name: 'Gerry' }), '- **Gerry** found **Divine Orb** (5 to 20 divine) · PoE2, Dawn')
 })
