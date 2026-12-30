@@ -16,6 +16,9 @@
       <div class="text-gray-400">{{ before.text }}</div>
     </div>
   </div>
+  <!-- 100 ideas C10: when poe.ninja and the listings disagree by half or more -->
+  <div v-if="opinion" class="-mt-1 mb-2 mx-2 px-2 text-xs text-yellow-500" title="Compared with poe.ninja's price for this item">
+    <i class="fas fa-balance-scale mr-1" />{{ opinion }}</div>
   <!-- 22 Dec ideas #2: three prices to list your own item at, each copies its ~price note -->
   <div v-if="ladder && ladder.length" class="-mt-1 mb-2 mx-2 px-2 flex flex-wrap items-center gap-1 text-xs">
     <span class="text-gray-500">Selling one? List at</span>
@@ -38,7 +41,7 @@ import { computed, ref, watch } from 'vue'
 import { milestoneStore, shareDrop } from '@/web/milestones/milestone-state'
 import { canShareDrop } from '@/web/milestones/milestones'
 import { currencyIcon } from '@/web/ui/icons'
-import type { Headline, LadderStep } from './price-headline'
+import { secondOpinion, type Headline, type LadderStep } from './price-headline'
 import { Host } from '@/web/background/IPC'
 import { loadMemos, earlier, saveMemo, ago, shouldRemember } from './last-checked'
 import { calloutSettings, callout } from '@/web/callouts/callouts-store'
@@ -55,6 +58,8 @@ const props = defineProps<{
   ladder?: LadderStep[]
   // idea A4: the item's name for Share to #drops (uniques, currency and the like)
   shareName?: string
+  // 100 ideas C10: poe.ninja's price in divine, for a second opinion (listings only)
+  ninjaDivs?: number
 }>()
 
 const shareState = ref<'' | 'busy' | 'done'>('')
@@ -69,6 +74,7 @@ async function share () {
   shareError.value = r.ok ? '' : `Not shared: ${r.reason ?? 'unknown'}`
 }
 
+const opinion = computed(() => props.waiting ? null : secondOpinion(props.headline?.divs, props.ninjaDivs))
 const copied = ref('')
 let copiedTimer: ReturnType<typeof setTimeout> | null = null
 function copyNote (note: string) {

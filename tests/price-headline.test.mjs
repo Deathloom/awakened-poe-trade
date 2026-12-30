@@ -74,3 +74,11 @@ test('sell ladder under 1 chaos (L1): the quick sale is never above the cheapest
   const steps = h.sellLadder({ low: 0.4, mid: 0.5, high: 0.7, count: 8 }, 150, 'chaos')
   assert.deepEqual(steps.map(x => x.note), ['~price 0.3 chaos', '~price 0.5 chaos', '~price 0.7 chaos'])
 })
+
+test('second opinion (C10): one line only when poe.ninja and the listings differ by half or more', () => {
+  assert.equal(h.secondOpinion(10, 12), null)
+  assert.equal(h.secondOpinion(10, undefined), null)
+  assert.match(h.secondOpinion(4, 12), /^poe\.ninja says about 12 divine\. The listings ask far less/)
+  assert.match(h.secondOpinion(30, 12), /far more/)
+  assert.match(h.secondOpinion(0.1, 0.5), /under 1 divine/)
+})

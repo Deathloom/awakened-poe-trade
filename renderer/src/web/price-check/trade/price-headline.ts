@@ -139,3 +139,16 @@ export function sellLadder (s: SpreadValues | null, divineRate: number | undefin
     return { label, text: `${fmtAmount(n)} ${word}`, note: `~price ${n} ${word}`, hint }
   })
 }
+
+// ---- 100 ideas C10 (30 Dec 2026): second opinion from poe.ninja ----------------------------
+// When the listings' middle price and poe.ninja's differ by half or more, one line says so and
+// which side to doubt. Both in divine.
+export function secondOpinion (listingDivs: number | undefined, ninjaDivs: number | undefined): string | null {
+  if (!(listingDivs! > 0) || !(ninjaDivs! > 0)) return null
+  const ratio = listingDivs! / ninjaDivs!
+  if (ratio >= 0.5 && ratio <= 1.5) return null
+  const ninja = ninjaDivs! >= 1 ? `${fmtAmount(ninjaDivs!)} divine` : 'under 1 divine'
+  return ratio < 0.5
+    ? `poe.ninja says about ${ninja}. The listings ask far less: some may be bait from sellers who won't sell, or the price has just dropped.`
+    : `poe.ninja says about ${ninja}. The listings ask far more: few people sell it right now, or poe.ninja hasn't caught up yet.`
+}

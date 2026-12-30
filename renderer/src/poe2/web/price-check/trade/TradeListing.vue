@@ -1,6 +1,6 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
-    <price-headline :memo-key="memoKey" :share-name="shareName" :ladder="ladder"
+    <price-headline :memo-key="memoKey" :share-name="shareName" :ninja-divs="ninjaDivs" :ladder="ladder"
       :headline="headline"
       :game="2"
       :waiting="!list || !ready"
@@ -221,6 +221,7 @@ import ItemSumPrice from "@/poe2/web/ui/ItemSumPrice.vue";
 import ExtractionValue from "./ExtractionValue.vue";
 import { PricingResult } from "./pathofexile-trade";
 import { usePoeninja } from "@/poe2/web/background/Prices";
+import { getDetailsId } from "../trends/getDetailsId";
 import {
   ageTone,
   liquidity,
@@ -294,7 +295,7 @@ export default defineComponent({
     // Deathloom fork (W2): listing quality (idea from guybnd/woke-poe-trade, MIT,
     // rewritten). Core-currency value at poe.ninja's rate; sort, bait, spread and
     // chips work on the listings already loaded, so they cost no extra trade search.
-    const { xchgRate, xchgRateCurrency } = usePoeninja();
+    const { xchgRate, xchgRateCurrency, findPriceByQuery } = usePoeninja();
     type Row = PricingResult & { listedTimes: number };
     const asQuality = (r: Row): QualityListing & { coreValue?: number } => ({
       ...r,
@@ -342,6 +343,12 @@ export default defineComponent({
     const shareName = computed(() =>
       props.item.rarity === "Rare" || props.item.rarity === "Magic" ? undefined : props.item.info.refName,
     );
+    // 100 ideas C10: poe.ninja's price in divine for the second opinion line
+    const ninjaDivs = computed(() => {
+      const id = getDetailsId(props.item);
+      const value = id ? findPriceByQuery(id)?.primaryValue : undefined;
+      return value != null && xchgRate.value ? value / xchgRate.value : undefined;
+    });
     const headline = computed(() =>
       slowdown.isReady.value
         ? listingHeadline(rawSpread.value, xchgRate.value, coreId.value)
@@ -415,6 +422,7 @@ export default defineComponent({
       headline,
       memoKey,
       shareName,
+      ninjaDivs,
       ladder,
       quietNote,
       ready: computed(() => slowdown.isReady.value),
