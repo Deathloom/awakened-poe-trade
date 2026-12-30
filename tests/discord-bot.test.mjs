@@ -403,3 +403,26 @@ test('/status: moderators only, counts from bot_log', async () => {
   assert.match(j.data.content, /1 failed/)
   assert.match(await statusText({}, NOW), /not set up/)
 })
+
+// idea L3 (30 Dec 2026): fixed poe.ninja samples give fixed /price replies, so a change to the
+// wording, rounding or order of a reply shows up here. Update the text only on purpose.
+test('/price reply snapshots from fixed poe.ninja samples', () => {
+  const blob = '{"lines":[{"name":"Mageblood","variant":"Heavy Belt","chaos":41000.4},{"name":"Divine Orb","chaos":205.3},{"name":"Headhunter","variant":"Leather Belt","chaos":9800},{"name":"Chaos Orb","chaos":1},{"name":"Orb of Alchemy","chaos":0.25},{"name":"Magebane","chaos":12.5}]}'
+  const ex = { core: { primary: 'divine', rates: { exalted: 412.5 } }, items: [{ id: 'div', name: 'Divine Orb' }, { id: 'ex', name: 'Exalted Orb' }, { id: 'pr', name: "Perfect Jeweller's Orb" }], lines: [{ id: 'div', primaryValue: 1 }, { id: 'ex', primaryValue: 0.0024 }, { id: 'pr', primaryValue: 3.25 }] }
+  const uni = { lines: [{ name: "Prospero's Coin", baseType: 'Gold Ring', primaryValue: 18.6, listingCount: 40 }, { name: "Prospero's Coin", baseType: 'Gold Ring', primaryValue: 99, listingCount: 2, corrupted: true }] }
+  const p1 = poe1Items(blob)
+  const rate1 = p1.find(i => i.name === 'Divine Orb').chaos
+  const p2 = [...poe2Items(ex, true), ...poe2Items(uni, false)]
+  const r2 = poe2ExaltedRate(ex)
+  assert.equal(priceReply('poe1', 'Covens', 'mage', p1, rate1),
+    '**PoE1 prices in Covens** (poe.ninja)\n- Mageblood (Heavy Belt): 200 divine (≈ 41,000 chaos)\n- Magebane: 12.5 chaos')
+  assert.equal(priceReply('poe1', 'Covens', 'alchemy', p1, rate1),
+    '**PoE1 prices in Covens** (poe.ninja)\n- Orb of Alchemy: 0.25 chaos')
+  assert.equal(priceReply('poe2', 'Dawn of the Hunt', 'orb', p2, r2),
+    "**PoE2 prices in Dawn of the Hunt** (poe.ninja)\n- Perfect Jeweller's Orb: 3.25 divine (≈ 1,341 exalted)\n- Divine Orb: 1 divine (≈ 413 exalted)\n- Exalted Orb: 0.99 exalted")
+  assert.equal(priceReply('poe2', 'Dawn of the Hunt', "prospero's coin", p2, r2),
+    "**PoE2 prices in Dawn of the Hunt** (poe.ninja)\n- Prospero's Coin (Gold Ring): 18.6 divine (≈ 7,673 exalted)", 'the corrupted copy is left out')
+  assert.equal(priceReply('poe2', 'Dawn of the Hunt', 'zzz', p2, r2),
+    'No PoE2 price on poe.ninja for "zzz" in Dawn of the Hunt. Check the spelling, or try part of the name. Rare items have no poe.ninja price.')
+  assert.equal(priceReply('poe1', '', 'mage', p1, rate1), "I couldn't find the current PoE1 league on poe.ninja. Try again later.")
+})
