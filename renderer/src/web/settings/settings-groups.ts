@@ -19,6 +19,7 @@ import SettingsLootFilter from './loot-filter.vue'
 import SettingsCallouts from './callouts.vue'
 import SettingsCredits from './credits.vue'
 import SettingsPhone from './phone.vue'
+import SettingsMilestones from '../milestones/MilestonesSettings.vue'
 import { movedSettingsPage, pageMatches, pageText } from './settings-search'
 
 export interface SettingsPage {
@@ -76,7 +77,8 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Notifications',
     pages: [
       { id: 'callouts', component: SettingsCallouts, src: './callouts.vue', keywords: 'spoken callouts voice text to speech tts sound alert alerts and sounds chime bell beep mute volume notifications' },
-      { id: 'phone', component: SettingsPhone, src: './phone.vue', keywords: 'phone qr code wifi remote second screen other pc lan link key browser tablet price alerts' }
+      { id: 'phone', component: SettingsPhone, src: './phone.vue', keywords: 'phone qr code wifi remote second screen other pc lan link key browser tablet price alerts' },
+      { id: 'milestones', component: SettingsMilestones, src: '../milestones/MilestonesSettings.vue', keywords: 'milestones achievements discord share post level 100 maps club role claim community opt in' }
     ]
   },
   {

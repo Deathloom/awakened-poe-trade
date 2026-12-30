@@ -40,3 +40,10 @@ test('Get a build: one site list per game (R4)', async () => {
   for (const s of poe2) assert.ok(/poe2|poe-2|pobb\.in/.test(s.url), s.url)
   for (const s of poe1) assert.ok(!/poe2|poe-2/.test(s.url), s.url)
 })
+
+test('tray quick actions (H4): only the two switch targets pick a game', () => {
+  assert.equal(game.trayGameSwitch('switch-game-poe1'), 'poe1')
+  assert.equal(game.trayGameSwitch('switch-game-poe2'), 'poe2')
+  assert.equal(game.trayGameSwitch('hide-cards'), null)
+  assert.equal(game.trayGameSwitch('switch-game-poe3'), null)
+})

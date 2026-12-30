@@ -27,7 +27,10 @@ export class AppTray {
   // Deathloom fork (W15): set by main.ts once the overlay and panels exist
   giveClicksBack: () => void = () => {}
 
+  private server: ServerEvents
+
   constructor (server: ServerEvents) {
+    this.server = server
     let trayImage = nativeImage.createFromPath(
       path.join(
         __dirname,
@@ -62,6 +65,8 @@ export class AppTray {
     if (g === this.game) return
     this.game = g
     this.tray.setToolTip(this.toolTip())
+    // the menu's "Switch to …" names the other game
+    this.rebuildMenu()
   }
 
   private toolTip () {
@@ -87,6 +92,17 @@ export class AppTray {
         label: 'Give clicks back to the game',
         click: () => { this.giveClicksBack() }
       },
+      // Deathloom fork (30 Dec 2026, idea H4): quick actions without opening a window
+      {
+        label: 'Hide or show cards over the game',
+        click: () => { this.server.sendEventTo('broadcast', { name: 'MAIN->CLIENT::widget-action', payload: { target: 'hide-cards' } }) }
+      },
+      ...(this.game
+        ? [{
+            label: this.game === 'poe2' ? 'Switch to Path of Exile 1' : 'Switch to Path of Exile 2',
+            click: () => { this.server.sendEventTo('broadcast', { name: 'MAIN->CLIENT::widget-action', payload: { target: this.game === 'poe2' ? 'switch-game-poe1' : 'switch-game-poe2' } }) }
+          }]
+        : []),
       {
         // Deathloom fork (review 12 Dec 2026): was a box saying to use the overlay's cog
         label: 'Settings',

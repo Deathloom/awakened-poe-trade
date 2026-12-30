@@ -1,5 +1,5 @@
 <template>
-  <!-- 100 ideas #53: in Learning mode the game words get the glossary underline (LearnText) -->
+  <!-- 100 ideas #53: game words get the glossary underline (LearnText) -->
   <span>
     <span v-for="(part, idx) of parts" :key="idx"
       :class="{

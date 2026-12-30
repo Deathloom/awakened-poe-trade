@@ -20,6 +20,9 @@
     <sold-before :name="item.value.info.refName" />
     <drop-info game="poe2" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
     <never-sink-tier game="poe2" :item="item.value" />
+    <item-patch-notes v-if="patchItem" :item="patchItem" />
+    <open-affixes :item="affixItem(item.value)" />
+    <weapon-dps v-if="item.value.weaponAS" :name="item.value.info.name" :weapon="{ phys: item.value.weaponPHYSICAL, ele: item.value.weaponELEMENTAL, chaos: item.value.weaponCHAOS, aps: item.value.weaponAS }" />
     <!-- Deathloom fork (PoE2 wave P4): what the item does to your build (PoB-PoE2) -->
     <build-impact v-if="impactItem" :item="impactItem" class="mx-4 mt-4 -mb-2" />
     <!-- PoE2 wave 5: waystone mods bad for your build -->
@@ -39,6 +42,7 @@ import { useLeagues } from '@/web/background/Leagues'
 import { loadPoe2Data } from './poe2-data'
 import { ItemCategory, ItemRarity, parseClipboard, type ParsedItem } from '@/poe2/parser'
 import { usePoeninja } from '@/poe2/web/background/Prices'
+import { rememberPriceCheck } from '@/web/background/price-warmup'
 import CheckedItem from '@/poe2/web/price-check/CheckedItem.vue'
 import UnidentifiedResolver from '@/poe2/web/price-check/unidentified-resolver/UnidentifiedResolver.vue'
 import UnidSpread from './unidentified-resolver/UnidSpread.vue'
@@ -50,6 +54,11 @@ import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import SoldBefore from './shopping-flag/SoldBefore.vue'
 import DropInfo from './drop-info/DropInfo.vue'
 import NeverSinkTier from './neversink-tier/NeverSinkTier.vue'
+import OpenAffixes from './open-affixes/OpenAffixes.vue'
+import WeaponDps from './open-affixes/WeaponDps.vue'
+import type { AffixItem } from './open-affixes/open-affixes'
+import ItemPatchNotes from './patch-notes-chips/ItemPatchNotes.vue'
+import type { PatchNoteItem } from './patch-notes-chips/item-patch-notes'
 
 // not gear: PoB has nothing to compare
 const NOT_GEAR = new Set<ItemCategory>([
@@ -86,6 +95,22 @@ const impactItem = computed(() => {
   return { rawText: it.rawText || props.clipboard, rarity: it.rarity }
 })
 
+// 30 Dec 2026 (ideas C1–C3): PoE2 1.0.1 notes (old jewellery rolls, Verisium uniques, Prospero's Coin)
+const patchItem = computed<PatchNoteItem | null>(() => {
+  const v = item.value
+  if (!v?.isOk()) return null
+  return {
+    game: 'poe2',
+    rarity: v.value.rarity,
+    uniqueName: v.value.rarity === 'Unique' ? v.value.info.refName : undefined,
+    mods: v.value.newMods.map(m => ({ name: m.info.name, value: m.stats[0]?.roll?.value }))
+  }
+})
+
+// idea D7: what the open prefix / suffix chip reads
+function affixItem (it: ParsedItem): AffixItem {
+  return { rarity: it.rarity, category: it.category, isUnidentified: it.isUnidentified, isCorrupted: it.isCorrupted, isMirrored: it.isMirrored, isUnmodifiable: it.isUnmodifiable, mods: it.newMods.map(m => ({ type: m.info.type, generation: m.info.generation })) }
+}
 const isWaystone = computed(() => {
   const v = item.value
   return Boolean(v?.isOk() && (v.value.category === ItemCategory.Waystone || v.value.category === ItemCategory.Map))
@@ -117,6 +142,7 @@ watch(() => [props.clipboard, props.checkId], async () => {
     })
   if (item.value.isOk()) {
     usePoeninja().queuePricesFetch()
+    rememberPriceCheck('poe2')
   }
 }, { immediate: true })
 </script>

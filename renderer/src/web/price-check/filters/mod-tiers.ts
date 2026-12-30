@@ -2,6 +2,7 @@
 // for the item's base, with the item level each needs. Data comes from the game
 // files via RePoE (tools/gen-mod-tiers.mjs). Idea credit: guybnd/woke-poe-trade
 // (MIT); our own rewrite.
+import { shallowReactive } from 'vue'
 
 export interface TierData {
   v: number
@@ -96,6 +97,25 @@ function rarity (weight: number | undefined, pool: number, tooHigh: boolean): Pi
 
 const loads = new Map<string, Promise<TierData | null>>()
 
+// ---- idea D2 (30 Dec 2026): which game version the tiers come from ----------------------------
+// The newest patch each game is on (major.minor). Raise it on patch day (tools/patch-day.mjs).
+export const GAME_PATCH = { poe1: '3.30', poe2: '1.0' } as const
+// source line of the tier data in use ("RePoE 3.30.0.6"), set once loaded
+export const tierSource = shallowReactive<{ poe1: string, poe2: string }>({ poe1: '', poe2: '' })
+
+const majorMinor = (v: string) => (/(\d+)\.(\d+)/.exec(v) ?? []).slice(1, 3).map(Number)
+export function tierSourceNote (game: 'poe1' | 'poe2', source: string): { text: string, stale: boolean } | null {
+  const m = /([0-9]+(?:\.[0-9]+)+)/.exec(source)
+  if (!m) return null
+  const [dMaj, dMin] = majorMinor(m[1])
+  const [gMaj, gMin] = majorMinor(GAME_PATCH[game])
+  const stale = dMaj < gMaj || (dMaj === gMaj && dMin < gMin)
+  return {
+    text: stale ? `Tiers from game data ${m[1]}, older than patch ${GAME_PATCH[game]}: they may be out of date` : `Tiers from game data ${m[1]}`,
+    stale
+  }
+}
+
 async function getJson (url: string): Promise<TierData> {
   const r = await fetch(url)
   if (!r.ok) throw new Error(String(r.status))
@@ -112,6 +132,7 @@ export function loadModTiers (game: 'poe1' | 'poe2'): Promise<TierData | null> {
     const file = game === 'poe2' ? 'data/poe2/mod-tiers.json' : 'data/mod-tiers.json'
     const mine: Promise<TierData | null> = getJson(`${import.meta.env.BASE_URL}live-data/mod-tiers-${game}.json`)
       .catch(() => getJson(`${import.meta.env.BASE_URL}${file}`))
+      .then(d => { tierSource[game] = typeof d.source === 'string' ? d.source : ''; return d })
       // A failed read is tried again on the next hover.
       .catch(() => { if (loads.get(game) === mine) loads.delete(game); return null })
     job = mine

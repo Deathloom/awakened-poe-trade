@@ -13,6 +13,7 @@ How the protections work technically is in [SECURITY.md](./SECURITY.md).
 - **Private sharing** (Discord sign-in, once it is switched on): your builds are encrypted on your PC before they upload. The login service, and the operator, can't read them. A friend sees them only after you approve their request. The service never stores your Discord ID or name.
 - Older build sharing (GitHub sign-in, or Discord sign-in before private sharing is on) keeps builds in GitHub, where the operator can read them. See [Build sharing](#build-sharing-and-the-login-service).
 - Problem reports are sent only when you turn them on or press Report a bug.
+- **Milestones in Discord** are off until you turn them on. See [Milestones](#milestones-in-discord).
 
 ## On your PC
 
@@ -38,7 +39,7 @@ These calls carry no account or personal data, but each site sees your IP addres
 | Site | When | What is sent |
 |---|---|---|
 | GGG's trade site (pathofexile.com) | You price check or search an item | The item's base and mods as a trade search |
-| poe.ninja | Prices, refreshed while the app runs | Which league and price lists |
+| poe.ninja | Prices, refreshed while the app runs (right after start too, if you used the price check in the last two weeks) | Which league and price lists |
 | poeprices.info | Only with the rare-item price prediction turned on (off by default, PoE1) | The item's text |
 | GitHub (github.com, raw.githubusercontent.com) | Update checks and downloads; Path of Building files from our forks; game data (RePoE, GGG's tree exports, NeverSink's filter tiers) | Which file |
 | poewiki.net, poe2wiki.net | Drop data, at most once a day | Fixed Cargo queries |
@@ -102,6 +103,16 @@ Switched off on 13 Dec 2026 (`LEGACY_GITHUB = "off"`): Orbhoarder 1.0.109 and ol
 Before sending, Orbhoarder removes your Windows user folder, tokens and secrets, account, share and recovery codes, Discord IDs and e-mail addresses. Log lines can still hold character, build and player folder names; untick **Include the log** to leave them out.
 
 Report a bug / Suggest a feature don't go through the login service. **Open on GitHub** and the tray's **Report a problem** open a new issue on [Deathloom/awakened-poe-trade](https://github.com/Deathloom/awakened-poe-trade/issues) in your browser, filled in for you to check before you post it. That repo is public, so anyone can read an issue once you post it. Until 18 Dec 2026 these links went to POE-Builds/poe-builds, which is now archived.
+
+## Milestones in Discord
+
+Settings → Notifications → **Milestones and Discord** lists milestones Orbhoarder has seen on your PC (levels, campaign done, maps this league, PoE2 Conquerors battles, using a test build). They stay on your PC unless you turn on **Post my milestones** (off by default) while signed in with Discord.
+
+| What leaves your PC | What never does |
+|---|---|
+| The milestone, the game and the league; your class only if you tick **Show my class**; a name only if you type one under **Post as** (otherwise the post says "A player") | Character and account names, your Discord name, wealth, stash or log lines |
+
+The login service keeps a post's row with your opaque account id (not your Discord ID) for 30 days, takes at most 5 a day from you, and posts at most once per milestone, game and league. A GitHub workflow posts the queue in the server's #milestones channel about once an hour, without pinging anyone. **Remove my posts** takes every post of yours down within the hour and deletes the rows. **Share to #drops** (its own switch on the same page, off by default) adds a button to price checks worth at least the line you set; each press sends the item's name and a value band such as "5 to 20 divine" (never the exact price), the game, the league and your **Post as** name if you typed one. Only names poe.ninja lists are posted, at most 3 a day. **Post + role** gives you a one-time code; when you type `/claim` with it in Discord, the service keeps your Discord user ID only until the role is given (about an hour), then clears it.
 
 ## Your group's files
 

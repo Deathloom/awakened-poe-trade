@@ -61,8 +61,24 @@ test('clean list price: numbers buyers search for, quick down, patient up', () =
   assert.equal(h.cleanListPrice(137, false, 'up'), 140)
   assert.equal(h.cleanListPrice(243, false, 'near'), 240)
   assert.equal(h.cleanListPrice(17.6, false, 'near'), 18)
-  assert.equal(h.cleanListPrice(0.4, false, 'down'), 1, 'never under 1')
+  // 100 ideas L1: under 1 chaos (or exalted) goes in tenths, so a quick sale stays under the cheapest
+  assert.equal(h.cleanListPrice(0.4, false, 'down'), 0.4)
+  assert.equal(h.cleanListPrice(0.36, false, 'down'), 0.3)
+  assert.equal(h.cleanListPrice(0.04, false, 'down'), 0.1, 'never under 0.1')
   assert.equal(h.cleanListPrice(1.3, true, 'down'), 1.3, 'tenths under 2 divine (no float slip)')
   assert.equal(h.cleanListPrice(4.3, true, 'near'), 4.5)
   assert.equal(h.cleanListPrice(4.3, true, 'down'), 4)
+})
+
+test('sell ladder under 1 chaos (L1): the quick sale is never above the cheapest listing', () => {
+  const steps = h.sellLadder({ low: 0.4, mid: 0.5, high: 0.7, count: 8 }, 150, 'chaos')
+  assert.deepEqual(steps.map(x => x.note), ['~price 0.3 chaos', '~price 0.5 chaos', '~price 0.7 chaos'])
+})
+
+test('second opinion (C10): one line only when poe.ninja and the listings differ by half or more', () => {
+  assert.equal(h.secondOpinion(10, 12), null)
+  assert.equal(h.secondOpinion(10, undefined), null)
+  assert.match(h.secondOpinion(4, 12), /^poe\.ninja says about 12 divine\. The listings ask far less/)
+  assert.match(h.secondOpinion(30, 12), /far more/)
+  assert.match(h.secondOpinion(0.1, 0.5), /under 1 divine/)
 })

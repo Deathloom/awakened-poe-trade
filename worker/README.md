@@ -22,7 +22,7 @@ Actions secrets in Deathloom/awakened-poe-trade (Settings → Secrets and variab
 | `ORB_SESSION_SECRET` | 64 random characters (signs the sign-in tokens; changing it signs everyone out) |
 
 Discord application → OAuth2 → Redirects: `https://orbhoarder-login.<subdomain>.workers.dev/callback`.
-No bot is needed: the sign-in asks for the scopes `identify` and `guilds.members.read`.
+Sign-in needs no bot: it asks for the scopes `identify` and `guilds.members.read`. The Discord bot (slash commands) is separate, see "Discord bot" below.
 
 `wrangler.toml` holds the public settings: Discord application, server and role IDs, the repo,
 and `FOLDER_MAP` (Discord user id → folder name, for friends whose folder isn't their Discord
@@ -102,3 +102,56 @@ them in the Cloudflare dashboard → D1 → orbhoarder-private → Console:
 SELECT key, count, players, version, datetime(last, 'unixepoch') AS last, title FROM reports ORDER BY last DESC;
 SELECT body FROM reports WHERE key = '<key>';
 ```
+
+## Discord bot (29 Dec 2026)
+
+Slash commands for the Orbhoarder Discord server (`DISCORD_GUILD_ID`): `/price` (poe.ninja, PoE1
+or PoE2, current league from poe.ninja's index-state), `/download` and `/help`. Discord sends each
+command to `POST /discord/interactions`; the Worker checks Discord's Ed25519 signature with
+`DISCORD_PUBLIC_KEY` (public, in `wrangler.toml`), answers within 3 seconds and edits the answer in
+through the interaction's own webhook. The Worker holds **no bot token** and the bot reads no
+messages (no gateway connection, no privileged intents). Code: `src/discord/`, tests in
+`tests/discord-bot.test.mjs`, commands in `src/discord/commands.js`.
+
+Setup (Gerhard, once):
+
+1. Discord portal, the Orbhoarder application → Bot: Reset Token, save it in Vaultwarden. Public
+   Bot off, all Privileged Gateway Intents off.
+2. Actions secret `DISCORD_BOT_TOKEN` = that token. The Login worker workflow uses it to register
+   the commands after each deploy (`tools/discord-commands.mjs`); the Release workflow uses it to
+   post stable releases in `#announcements`. It never goes into the Worker.
+3. Invite with scopes `bot applications.commands` and permissions `52224` (View Channels, Send
+   Messages, Embed Links, Attach Files).
+4. Put the application's Public Key in `DISCORD_PUBLIC_KEY` (`wrangler.toml`) and deploy.
+5. Discord portal → General Information → Interactions Endpoint URL:
+   `https://orbhoarder-login.orbhoarder.workers.dev/discord/interactions` (Discord checks it on Save).
+
+`/price` searches the poe.ninja lists as text and parses only the best matches, because the free
+plan allows about 10 ms of CPU per request (parsing every list in full took about 16 ms and the
+answer never arrived). Each `/price` run writes one row to the D1 table `bot_log` (outcome,
+list count, Discord's status code, time; no ids, names or search text; kept 7 days):
+`SELECT * FROM bot_log ORDER BY at DESC LIMIT 20;`
+
+Undo: clear the Interactions Endpoint URL (commands stop answering), kick the bot or reset its
+token, and set `DISCORD_PUBLIC_KEY = ""`. Remove the commands with
+`PUT /applications/<app>/guilds/<guild>/commands` and an empty list.
+
+
+## Rotating a secret (30 Dec 2026, idea K4)
+
+If a secret may have leaked, change it in its own service first, then paste the new value into
+GitHub (repo → Settings → Secrets and variables → Actions, or the `release` environment for the
+signing key) and run the workflow named below. Never paste a secret into an issue, PR, chat or
+commit; keep the current values in Vaultwarden.
+
+| Secret | Where to make a new one | After pasting it | Effect on players |
+| --- | --- | --- | --- |
+| `DISCORD_BOT_TOKEN` | Discord Developer Portal → the app → Bot → Reset Token | Run "Login worker" (registers commands) | None. Discord setup, Discord posts and the test-build post use it on their next run. |
+| `DISCORD_CLIENT_SECRET` | Developer Portal → OAuth2 → Reset Secret | Run "Login worker" (uploads Worker secrets) | Sign-ins fail between the reset and the run. |
+| `ORB_SESSION_SECRET` | 64 random characters (a password manager can make them) | Run "Login worker" | Everyone has to sign in with Discord again. Nothing is lost. |
+| `ORB_ACCOUNT_SECRET` | **Don't rotate** unless you accept losing every private-sharing account. | – | Account ids are made from it, so a new value orphans all uploads, approvals and milestones. A leak only lets someone work out which Discord id has which account id; it gives no access to builds, which are encrypted on players' PCs. |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → the token → Roll | None (used on the next deploy, D1 read or Discord posts run) | None. |
+| `UPDATE_SIGNING_KEY` | Needs a code change first: the app checks updates against one built-in public key (`UPDATE_PUBLIC_KEY` in main/src/update-signature.ts), and the Release workflow refuses a key that doesn't match it (`tools/check-update-key.mjs`). | Ask for a PR that moves to the new key safely | Installed apps that only know the old key refuse updates signed with a new one. |
+
+Discord interactions also use `DISCORD_PUBLIC_KEY` from `wrangler.toml`. It is public and only
+changes if the Discord application is replaced.

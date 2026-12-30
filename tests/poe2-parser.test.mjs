@@ -222,6 +222,44 @@ test('PoE2 data: 1.0 classes, renamed uniques and stat groups', () => {
   assert.ok(poe2.STAT_BY_MATCH_STR('# to Spirit'))
 })
 
+// PoE2 1.0.1 (24 Dec 2026): node 27417 became Explosives Expert, Prospero's Pact moved to 9609
+// (tools/poe2-additions/matchers.json)
+test('PoE2 data: 1.0.1 anointed notables', () => {
+  const want = {
+    'Allocates Explosives Expert': [27417, '9,4,4'],
+    "Allocates Prospero's Pact": [9609, '5,5,1'],
+    'Allocates Harmony of Elements': [16395, '6,1,3'],
+    'Allocates Infinite Incantation': [64037, '6,0,1']
+  }
+  for (const [text, [value, oils]] of Object.entries(want)) {
+    const found = poe2.STAT_BY_MATCH_STR(text)
+    assert.ok(found, text)
+    assert.equal(found.stat.id, 'mod_granted_passive_hash', text)
+    assert.equal(found.matcher.value, value, text)
+    assert.equal(found.matcher.oils, oils, text)
+  }
+})
+
+// PoE2 1.0.1 (29 Dec 2026): items the trade site lists that EE2 hasn't shipped yet,
+// and exchange tags renamed or missing (tools/poe2-additions/items.ndjson, tags.json)
+test('PoE2 data: 1.0.1 items and exchange tags', () => {
+  for (const u of ['Gatecrasher', 'Goldshaper', "Zalatl's Ire", 'Anoint in Blood']) assert.ok(poe2.ITEM_BY_REF('UNIQUE', u)?.length, u)
+  assert.deepEqual(poe2.ITEM_BY_REF('UNIQUE', 'Gatecrasher').map(i => i.unique.base), ['Sturdy Crossbow', 'Runeforged Sturdy Crossbow'])
+  for (const b of ['Enriched Crimson Amulet', 'Enriched Bloodstone Amulet', 'Runeforged Sturdy Crossbow', 'Runemastered Reckoner Jacket']) {
+    assert.ok(poe2.ITEM_BY_REF('ITEM', b)?.length, b)
+  }
+  assert.deepEqual(poe2.ITEM_BY_REF('ITEM', 'Runemastered Reckoner Jacket')[0].armour, { ev: [223, 223], es: [68, 68] })
+  for (const g of ['Toxic Residue', 'Scattered Fragments']) assert.equal(poe2.ITEM_BY_REF('GEM', g)?.[0].craftable.category, 'Support Skill Gem', g)
+  const tag = (n) => poe2.ITEM_BY_REF('ITEM', n)?.[0].tradeTag
+  assert.equal(tag('Essence of the Sanguar'), 'essence-of-the-sanguar')
+  assert.equal(tag('Bloodbound Essence'), 'bloodbound-essence')
+  assert.equal(tag('Bat Idol'), 'bat-idol')
+  // renamed on the trade site in 1.0.1 (were crimson-copper, crimson-leather, crimson-silver)
+  assert.equal(tag('Sanguar Resin'), 'sanguar-resin')
+  assert.equal(tag('Sanguar Oil'), 'sanguar-oil')
+  assert.equal(tag('Hawk Idol'), 'hawk-idol')
+})
+
 test('PoE2 stat groups: resolver picks the right member', () => {
   const { _resolveTranslation } = poe2.statTranslations
   const m = (ref, ids) => ({ ref, matchers: [{ string: '#% increased Armour' }], trade: { ids } })

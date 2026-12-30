@@ -1,6 +1,7 @@
 // Deathloom fork (22 Dec ideas, #22): PoE2 Spirit check (spirit-check.ts)
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 const s = await import('./.build/spirit-check.mjs')
 
 const COSTS = { 'Herald of Ice': 30, Archmage: 100, 'Skeletal Warrior': [60, 44, 33, 27, 25], 'Wind Dancer': 30 }
@@ -52,4 +53,11 @@ test('addable skills skip ones in the build; trade query asks for at least the m
   assert.equal(q.query.stats[0].type, 'count')
   assert.deepEqual(q.query.stats[0].filters.map(f => f.value.min), [34, 34])
   assert.deepEqual(q.sort, { price: 'asc' })
+})
+
+test('a PoE2 build saved without Spirit numbers (L1): no check, and the card says to save it in PoB', () => {
+  assert.equal(s.spiritState(undefined), null)
+  assert.equal(s.spiritState({}), null)
+  const vue = readFileSync(new URL('../renderer/src/web/pob/SpiritCheck.vue', import.meta.url), 'utf8')
+  assert.match(vue, /v-if="!state"[^>]*>[^<]*open and save it once in Path of Building/)
 })

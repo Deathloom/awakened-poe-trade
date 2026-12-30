@@ -1,5 +1,5 @@
 // Deathloom fork (new-player mode, 22 Dec 2026): coaching cards over the game while
-// Learning mode is on. Each tip shows once per game, the first time its moment comes up
+// their switch is on. Each tip shows once per game, the first time its moment comes up
 // in the game log (first level-up, first map, first death…). Pure: which tip a log event
 // gives and its text (tests/learn-data.test.mjs). Numbers come from act-gaps.ts.
 import type { Game } from '@ipc/game'
@@ -12,12 +12,12 @@ export const COACH_SEEN_KEY = 'orbhoarder-local.coach-seen.v1'
 export const COACH_ON_KEY = 'orbhoarder-local.coach-cards.v1'
 
 export type CoachId = 'passive' | 'supports' | 'penalty' | 'trial' | 'map' | 'death' | 'whisper' | 'mapcheck'
-// foot: the card's last line (default: the Learning mode one)
+// foot: the card's last line (default: the new-player tip one)
 export interface CoachTip { id: CoachId, title: string, text: string, icon: string, foot?: string }
 
 // 100 ideas #25, #31: the first map of each play session gets a short checklist card
 // (its own switch, off until you turn it on), and once per league a reminder about a
-// stricter loot filter. Not tied to Learning mode.
+// stricter loot filter.
 export const MAP_CHECK_KEY = 'orbhoarder-local.map-check.v1'
 export const MAP_CHECK_ON_KEY = 'orbhoarder-local.map-check-on.v1'
 export interface MapCheckState { session: number, filterLeague: string }

@@ -57,7 +57,7 @@ jobs:
         persist-credentials: false
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
       with:
-        node-version: 22
+        node-version: 24
     # Deathloom fork: the signing key must match the app's public key, checked before anything
     # is built or published (prints only whether they match)
     - name: Check update signing key
@@ -106,6 +106,21 @@ jobs:
         echo "full=$full" >> "$GITHUB_OUTPUT"
         echo "sha=$sha" >> "$GITHUB_OUTPUT"
         echo "Version: $full from ${sha::7}"
+    # Deathloom fork (29 Dec 2026): release notes from CHANGELOG.md, written before the build
+    # commit is checked out (a stable's "## [x.y.z]" heading is only on master)
+    - name: Write release notes
+      shell: bash
+      env:
+        V: ${{ steps.v.outputs.full }}
+        CHANNEL: ${{ inputs.channel }}
+      run: |
+        node tools/release-notes.mjs github "$V" "$CHANNEL" > "$RUNNER_TEMP/notes.md"
+        node tools/release-notes.mjs discord "$V" "$CHANNEL" > "$RUNNER_TEMP/discord-embed.json"
+        # 30 Dec 2026 (idea J3): test builds list what to test, from the same CHANGELOG lines
+        if [[ "$CHANNEL" == "testing" ]] && node tools/release-notes.mjs checklist "$V" "$CHANNEL" > "$RUNNER_TEMP/checklist.md" 2>/dev/null && [[ -s "$RUNNER_TEMP/checklist.md" ]]; then
+          printf '\n' >> "$RUNNER_TEMP/notes.md"; cat "$RUNNER_TEMP/checklist.md" >> "$RUNNER_TEMP/notes.md"
+        fi
+        cat "$RUNNER_TEMP/notes.md"
     - name: Check out the commit to build
       shell: bash
       env:
@@ -120,11 +135,12 @@ jobs:
         CHANNEL: ${{ inputs.channel }}
       run: |
         source .github/scripts/retry.sh 2>/dev/null || retry () { "$@"; } # older commits have no retry helper
+        notes="$RUNNER_TEMP/notes.md"
+        printf '\n<sub>Built from %s.</sub>\n' "${SHA::7}" >> "$notes"
         if [[ "$CHANNEL" == "testing" ]]; then
-          notes="Orbhoarder $V: test release (built from ${SHA::7}). Only copies with Updates = Testing install it."
-          retry gh release create "v$V" --draft --prerelease --title "$V (test)" --target "$SHA" --notes "$notes"
+          retry gh release create "v$V" --draft --prerelease --title "Orbhoarder $V (test)" --target "$SHA" --notes-file "$notes"
         else
-          retry gh release create "v$V" --draft --title "$V" --target "$SHA" --notes "Orbhoarder $V (built from ${SHA::7})"
+          retry gh release create "v$V" --draft --title "Orbhoarder $V" --target "$SHA" --notes-file "$notes"
         fi
     - run: npm ci
       working-directory: ./renderer
@@ -178,6 +194,33 @@ jobs:
         node tools/sign-update.mjs "$exe" "$V"
         source .github/scripts/retry.sh 2>/dev/null || retry () { "$@"; } # older commits have no retry helper
         retry gh release upload "v$V" "$exe.sig" --clobber
+    # Deathloom fork (30 Dec 2026, ideas K1 and J6): a CycloneDX list of the app's packages (main
+    # and renderer, no dev tools) goes on the release next to the build attestation, and the notes
+    # say how big the installer is and how it changed from the newest older release.
+    - name: Package list and installer size
+      shell: bash
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        V: ${{ steps.v.outputs.full }}
+      run: |
+        source .github/scripts/retry.sh 2>/dev/null || retry () { "$@"; }
+        (cd main && npm sbom --sbom-format cyclonedx --omit dev > "$RUNNER_TEMP/orbhoarder-$V-sbom-main.cdx.json") || echo "::warning::no package list for main"
+        (cd renderer && npm sbom --sbom-format cyclonedx --omit dev > "$RUNNER_TEMP/orbhoarder-$V-sbom-renderer.cdx.json") || echo "::warning::no package list for renderer"
+        for f in "$RUNNER_TEMP"/orbhoarder-"$V"-sbom-*.cdx.json; do
+          [[ -s "$f" ]] && retry gh release upload "v$V" "$f" --clobber
+        done
+        exe="main/dist/Orbhoarder-Setup-$V.exe"
+        size=$(stat -c %s "$exe")
+        prev=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq "[.[] | select(.draft | not) | select(.tag_name != \"v$V\") | {tag: .tag_name, size: ([.assets[] | select(.name | test(\"Setup.*\\\\.exe$\")) | .size] | first)} | select(.size != null)] | first // empty | \"\\(.tag) \\(.size)\"" 2>/dev/null || true)
+        line=$(node -e '
+          const [size, tag, prev] = process.argv.slice(1); const mb = n => (n / 1048576).toFixed(1)
+          let t = `Installer size: ${mb(+size)} MB`
+          if (tag && prev) { const d = (+size - +prev) / 1048576; t += ` (${d >= 0 ? "+" : ""}${d.toFixed(1)} MB from ${tag})` }
+          console.log(t)' "$size" ${prev:-})
+        echo "$line"
+        notes="$RUNNER_TEMP/notes.md"
+        printf '\n<sub>%s</sub>\n' "$line" >> "$notes"
+        retry gh release edit "v$V" --notes-file "$notes"
     - name: Publish release
       if: ${{ !inputs.test_build }}
       shell: bash
@@ -200,6 +243,43 @@ jobs:
           grep -q '^latest.yml$' assets.txt || { echo "latest.yml missing - not publishing"; exit 1; }
           retry gh release edit "v$V" --draft=false --latest
         fi
+    # Posts "Orbhoarder x.y.z is out" in #announcements of the Orbhoarder Discord server, for
+    # stable releases only. Needs the Actions secret DISCORD_BOT_TOKEN (skips without it); a
+    # Discord problem never fails the release.
+    - name: Announce in Discord
+      if: ${{ !inputs.test_build && inputs.channel == 'stable' }}
+      continue-on-error: true
+      shell: bash
+      env:
+        DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        DISCORD_GUILD_ID: '1581442326834716684'
+        EMBED: ${{ runner.temp }}/discord-embed.json
+      run: |
+        if [ -z "$DISCORD_BOT_TOKEN" ]; then echo "::notice::DISCORD_BOT_TOKEN not set, no Discord post"; exit 0; fi
+        node -e '
+          const api = "https://discord.com/api/v10"
+          const h = { Authorization: "Bot " + process.env.DISCORD_BOT_TOKEN, "Content-Type": "application/json" }
+          const embed = JSON.parse(require("fs").readFileSync(process.env.EMBED, "utf8"))
+          ;(async () => {
+            const chans = await (await fetch(`${api}/guilds/${process.env.DISCORD_GUILD_ID}/channels`, { headers: h })).json()
+            const ch = Array.isArray(chans) && chans.find(c => c.name === "announcements" && (c.type === 0 || c.type === 5))
+            if (!ch) { console.log("::warning::No #announcements channel the bot can see"); return }
+            const r = await fetch(`${api}/channels/${ch.id}/messages`, { method: "POST", headers: h, body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } }) })
+            console.log(r.ok ? "Posted in #announcements" : `::warning::Discord answered ${r.status}`)
+          })().catch(e => console.log("::warning::" + e.message))
+        '
+    # Deathloom fork (30 Dec 2026, idea B2): a published test build posts in #testers with its
+    # "What to test" list, pinging the Testers role only. Skips without DISCORD_BOT_TOKEN; a
+    # Discord problem never fails the release.
+    - name: Post test build in #testers
+      if: ${{ !inputs.test_build && inputs.channel == 'testing' }}
+      continue-on-error: true
+      shell: bash
+      env:
+        DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        DISCORD_GUILD_ID: '1581442326834716684'
+        V: ${{ steps.v.outputs.full }}
+      run: node tools/discord-posts.mjs testers "$V" "$RUNNER_TEMP/checklist.md"
     # Signed record (Sigstore) that this installer was built by this workflow from
     # this repo and commit. Check a download with:
     #   gh attestation verify Orbhoarder-Setup-x.y.z.exe -R Deathloom/awakened-poe-trade

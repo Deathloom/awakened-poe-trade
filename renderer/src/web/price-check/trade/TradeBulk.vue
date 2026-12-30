@@ -3,7 +3,7 @@
     <div :class="$style.legacyMessage">
       {{ t(':legacy_bulk_xchg_msg') }}
     </div>
-    <price-headline :memo-key="memoKey" :headline="headline" :game="1" :waiting="!result || !ready" />
+    <price-headline :memo-key="memoKey" :share-name="shareName" :headline="headline" :game="1" :waiting="!result || !ready" />
     <!-- @TODO: fix "Matched" text jumping (min-height: 22px) -->
     <div class="mb-2 flex pl-2 justify-between items-baseline" style="min-height: 1.375rem;">
       <div class="flex items-center text-gray-500">
@@ -338,6 +338,8 @@ export default defineComponent({
     const currencyId = computed(() => CURR_ID[selectedCurr.value])
     // 22 Dec ideas #3: last time you checked this item
     const memoKey = computed(() => itemMemoKey(props.item))
+    // idea A4: Share to #drops for items poe.ninja names (not rares or magic items)
+    const shareName = computed(() => props.item.rarity === 'Rare' || props.item.rarity === 'Magic' ? undefined : props.item.info.refName)
     const headline = computed(() => (result.value && slowdown.isReady.value)
       ? bulkHeadline(result.value[selectedCurr.value].listedLazy.value, CURR_ID[selectedCurr.value])
       : null)
@@ -365,6 +367,7 @@ export default defineComponent({
       currWord,
       headline,
       memoKey,
+      shareName,
       ready: computed(() => slowdown.isReady.value),
       sellerCount,
       sellerTitle,

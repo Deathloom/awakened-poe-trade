@@ -187,7 +187,9 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // Deathloom fork (problem dot): only this PC marks its errors as seen
   'CLIENT->MAIN::problems',
   // Deathloom fork: private sharing keys, recovery code and approvals stay on this PC
-  'CLIENT->MAIN::pob-private'
+  'CLIENT->MAIN::pob-private',
+  // Deathloom fork (milestones): only this PC posts in #milestones or takes posts down
+  'CLIENT->MAIN::milestone'
 ])
 const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-window-view'])
 const POB_SYNC_FROM_OTHER_DEVICES = new Set(['status', 'pull', 'push', 'syncNow'])

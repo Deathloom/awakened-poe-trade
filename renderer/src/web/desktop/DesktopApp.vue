@@ -10,9 +10,6 @@
         :title="`${v.label}: ${titleFor(v, game)}${nf.newFor(v.key) ? `\nNew in this update: ${nf.newFor(v.key)!.what}` : ''}`" :aria-label="v.label" :data-tour="v.key" @click="setView(v.key)">
         <!-- UI review 13 Dec 2026: names show from medium width (icons alone on a narrow window) -->
         <img :src="$icon(TAB_ART[v.key] ?? 'glyph')" class="inline-block w-5 h-5 -my-1 align-middle md:mr-1.5" alt="" /><span class="hidden md:inline">{{ v.label }}</span><span v-if="nf.newFor(v.key)" class="inline-block w-1.5 h-1.5 ml-1 rounded-full bg-blue-400 align-top" aria-label="new in this update" /></button>
-      <!-- 100 ideas #50: Learning mode keeps some tabs back until your first map -->
-      <button v-if="waitingTabs.length" class="shrink-0 px-2 py-1 rounded-md text-xs text-gray-500 hover:text-gray-100 hover:bg-gray-700"
-        :title="`Learning mode shows ${waitingNames} after your first ${poe2 ? 'waystone' : 'map'}. Show them now (for good).`" @click="showAllTabs">+{{ waitingTabs.length }} tabs</button>
       <select v-if="view === 'overview'" class="shrink-0 ml-auto rounded-md bg-transparent text-xs text-gray-400 hover:text-gray-100 px-1 py-1"
         :title="`Which Dashboard layout shows. Auto: Mapping from your first map, Levelling again when a new character starts (${poe2 ? 'The Riverbank' : 'The Twilight Strand'}). Trader: trades, prices and Market search. Each layout is edited on its own.`"
         data-tour="layout" aria-label="Dashboard layout"
@@ -33,7 +30,7 @@
       <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs text-gray-400 hover:text-gray-100 hover:bg-gray-700"
         :title="`Jump to any tab, tool or setting (${paletteKey || 'no key: Settings → Hotkeys'})`" aria-label="Jump to anything" data-tour="palette" @click="paletteOpen = true"><i class="fas fa-search" /></button>
       <!-- layout review 22 Dec 2026 (step 6): Learn, labelled, first of the right-hand buttons -->
-      <button v-if="!learningState.on" class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs" :class="view === 'learn' ? 'bg-blue-600/25 text-blue-100 lg-tab-active' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
+      <button class="shrink-0 ml-3 px-2 py-1 rounded-md text-xs" :class="view === 'learn' ? 'bg-blue-600/25 text-blue-100 lg-tab-active' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700'"
         :title="`Learn: ${titleFor(learnView, game)}`" aria-label="Learn" data-tour="learn" @click="setView('learn')">
         <i class="fas fa-graduation-cap mr-1" />Learn<span v-if="nf.newFor('learn')" class="inline-block w-1.5 h-1.5 ml-1 rounded-full bg-blue-400 align-top" aria-label="new in this update" /></button>
       <!-- wave S1: this tab's part of Help -->
@@ -140,10 +137,6 @@ import {
 } from '../ui/LazyBodies'
 import SplitGutter from './SplitGutter.vue'
 import LeagueBody from './LeagueBody.vue'
-import { learningState, setLearningOn, showAllTabs } from '../learn/learning-store'
-import { useNow } from '../ui/use-now'
-import { orderTabs, tabsWaiting } from '../learn/learning-mode'
-import { readStartFacts } from '../learn/learn-facts'
 import { useSplit } from './split'
 import DesktopSettings from './DesktopSettings.vue'
 import FeedbackDialog from './FeedbackDialog.vue'
@@ -188,10 +181,12 @@ const OnboardingTour = defineAsyncComponent(() => import('../onboarding/Onboardi
 const GuidedTour = defineAsyncComponent(() => import('../learn/GuidedTour.vue'))
 import { useLeagues } from '@/web/background/Leagues'
 import { usePoeninja } from '@/web/background/Prices'
+import { startMilestoneWatch } from '@/web/milestones/milestone-store'
 
 document.documentElement.classList.add('desktop')
 // leagues and poe.ninja prices, like the overlay loads them (market history)
 usePoeninja()
+startMilestoneWatch()
 useLeagues().load()
 
 // the window's tabs (and their sub-tabs): tabs.ts
@@ -207,12 +202,7 @@ function loadView (): View {
     return r ? r.view as View : 'overview'
   } catch { return 'overview' }
 }
-// new-player mode (22 Dec 2026): with Learning mode on, the window opens on Learn → Start here
-function startView (): View {
-  if (learningState.value.on && !IS_DESKTOP2) { setSub('learn', 'start'); return 'learn' as View }
-  return loadView()
-}
-const view = ref<View>(startView())
+const view = ref<View>(loadView())
 // Deathloom fork: Report a bug / Suggest a feature dialog
 const feedback = ref<'bug' | 'idea' | null>(null)
 // a panel's hotkey asked for its tab (panel not shown in the overlay)
@@ -254,7 +244,6 @@ function goTo (go0: string) {
   if (!r) return
   // UI review 13 Dec 2026: commands in Jump to anything
   if (r.action === 'alerts') { bellOpen.value = true; return }
-  if (r.action === 'learning') { const on = !learningState.value.on; setLearningOn(on); if (on) { setSub('learn', 'start'); setView('learn' as View) } return }
   if (r.action === 'reset-tips') { resetHints(); return }
   if (r.action === 'tour') { if (!IS_DESKTOP2) tourOpen.value = true; return }
   if (r.helpKey) { openHelpFor(r.helpKey); return }
@@ -281,7 +270,7 @@ function onWindowKey (e: KeyboardEvent) {
   if (target?.classList?.contains('hk-input')) return
   if (keysHelpOpen.value && e.key === 'Escape') { keysHelpOpen.value = false; e.preventDefault(); return }
   if (isHelpKey(e, isTypingTarget(target as unknown as { tagName?: string, isContentEditable?: boolean, type?: string }))) { keysHelpOpen.value = !keysHelpOpen.value; e.preventDefault(); return }
-  const ids = subTabsFor(view.value, AppConfig().game === 'poe2' ? 'poe2' : 'poe1', learningState.value.on).map(t => t.id)
+  const ids = subTabsFor(view.value, AppConfig().game === 'poe2' ? 'poe2' : 'poe1').map(t => t.id)
   const next = subForKey(ids, shownSub(view.value), e)
   if (next) { setSub(view.value, next); e.preventDefault() }
 }
@@ -313,13 +302,9 @@ function setView (v: View) {
 const shownViews = computed(() => isPoe2() ? VIEWS.filter(v => !POE1_ONLY_VIEWS.has(v.key)) : VIEWS)
 // layout review 22 Dec 2026 (step 6): the tab row; Learn and Settings sit on the right as buttons
 const RIGHT_VIEWS = new Set(['learn', 'settings'])
-// new-player mode (22 Dec 2026): Learning mode puts Learn first in the row (and off the right side)
+// the Learn button on the right says what Learn holds
 const learnView = VIEWS.find(v => v.key === 'learn')!
-// 100 ideas #50: tabs that wait for the first map while Learning mode is on (read every minute)
-const learnClock = useNow(60_000)
-const waitingTabs = computed(() => tabsWaiting(learningState.value, readStartFacts(learnClock.value).maps))
-const waitingNames = computed(() => VIEWS.filter(v => waitingTabs.value.includes(v.key)).map(v => v.label).join(', '))
-const tabViews = computed(() => orderTabs(shownViews.value.filter(v => !RIGHT_VIEWS.has(v.key) && !waitingTabs.value.includes(v.key)), learningState.value.on, learnView))
+const tabViews = computed(() => shownViews.value.filter(v => !RIGHT_VIEWS.has(v.key)))
 const settingsView = VIEWS.find(v => v.key === 'settings')!
 const poe2 = computed(() => isPoe2())
 const game = computed(() => poe2.value ? 'poe2' as const : 'poe1' as const)

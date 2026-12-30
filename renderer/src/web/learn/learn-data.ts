@@ -34,6 +34,9 @@ export interface LearnData {
   checked: string
   glossary: LearnTerm[]
   lessons: Lesson[]
+  // new-player guides (29 Dec 2026): checked one by one in guides.ts (cleanGuides), so an
+  // older app ignores them and a broken one never stops the file loading
+  guides?: unknown
 }
 
 export const learnDataPath = (game: Game) => `data/learn/learn-${game}.json`

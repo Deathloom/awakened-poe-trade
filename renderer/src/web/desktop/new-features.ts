@@ -14,7 +14,10 @@ export interface NewIn {
 export const NEW_IN: readonly NewIn[] = [
   { version: '1.0.112', where: 'league/this', what: 'Conquerors: your own pace per faction, a battle log and a second card page' },
   { version: '1.0.112', where: 'league/recap', what: 'League recap: where you die, per zone' },
-  { version: '1.0.112', where: 'settings', what: 'Appearance: compact spacing and a separate card text size' }
+  { version: '1.0.112', where: 'settings', what: 'Appearance: compact spacing and a separate card text size' },
+  { version: '1.0.115', where: 'settings', what: 'Milestones and Discord: your milestones, and opt-in posts in the Discord server (off by default)' },
+  { version: '1.0.115', where: 'learn/tips', what: 'New guides: Covens of Umbra (PoE1) and What changed in 1.0.1 (PoE2)' },
+  { version: '1.0.115', where: 'learn/glossary', what: 'New words from the latest patches' }
 ]
 
 export const SEEN_KEY = 'deathloom.seen-new.v1'

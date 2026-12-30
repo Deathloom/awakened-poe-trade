@@ -661,6 +661,8 @@ export type IpcEvent =
   IpcScanMisread |
   IpcUserReport |
   IpcUserReportResult |
+  IpcMilestone |
+  IpcMilestoneResult |
   IpcToolsRequest |
   IpcToolsResult |
   IpcLootFilterRequest |
@@ -763,6 +765,34 @@ type IpcUserReportResult =
     sent: boolean
     // opened in the browser instead
     opened?: boolean
+    reason?: string
+  }>
+
+// Deathloom fork (30 Dec 2026, milestones A2–A7): an opt-in post in the Discord server's
+// #milestones, or taking all of yours down. Needs the Discord sign-in (Build sharing).
+type IpcMilestone =
+  Event<'CLIENT->MAIN::milestone', {
+    requestId: number
+    op: 'post' | 'remove' | 'drop'
+    key?: string
+    // drop (idea A4): the item's name and a value band
+    item?: string
+    band?: string
+    game?: 'poe1' | 'poe2'
+    league?: string
+    cls?: string
+    name?: string
+    // ask for a one-time /claim code for the milestone's Discord role
+    role?: boolean
+  }>
+
+type IpcMilestoneResult =
+  Event<'MAIN->CLIENT::milestone', {
+    requestId: number
+    ok: boolean
+    // false: it was already posted
+    queued?: boolean
+    claim?: string
     reason?: string
   }>
 

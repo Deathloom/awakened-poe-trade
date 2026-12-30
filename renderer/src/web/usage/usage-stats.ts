@@ -122,6 +122,8 @@ export function usageText (s: UsageSummary, game: Game, now: number): string {
 // What you think of each panel, next to how often you open tabs. Local only, like the
 // counts (not in backups: the key doesn't start with 'deathloom.').
 export const VOTES_KEY = 'orbhoarder-local.panel-votes.v1'
+// 100 ideas I7 (30 Dec 2026): the same thumbs on Learn guides, per game (gameKey)
+export const GUIDE_VOTES_KEY = 'orbhoarder-local.guide-votes.v1'
 export type Vote = 1 | -1
 export type PanelVotes = Record<string, Vote>
 const VOTE_ID = /^[a-z0-9-]{1,32}$/

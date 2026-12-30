@@ -11,6 +11,8 @@
       GGG only states the count for the single Divine Orb / Orb of Annulment outcomes; for the rest "per item" is all we know, so a high per-item price
       isn't a promise the Fate pays more. Random drops (currency, uniques, gems, …) have no single price. {{ COPIES_RULE }}
     </div>
+    <!-- 30 Dec 2026 (idea F2): GGG 3.30.0f, pathofexile.com/forum/view-thread/4023682 -->
+    <div class="text-gray-400"><i class="fas fa-info-circle mr-1 text-gray-500" />Since 3.30.0f most Fate Empowerments pause while the boss is immune, and most of their damaging effects hit your minions for less, so minion builds can take harder Fates more safely.</div>
     <div v-if="best" class="text-gray-300">
       Highest per item: <b class="text-gray-100">{{ best.outcome.label }}</b> ({{ money(best.low!) }}<template v-if="best.outcome.qty !== 'single'"> per item; how many is not stated by GGG</template>).
     </div>

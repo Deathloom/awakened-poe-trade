@@ -1,12 +1,12 @@
 <template>
-  <!-- Deathloom fork (new-player mode, 22 Dec 2026): a coaching card over the game while
-       Learning mode is on, once per tip and game, when its moment comes up in the game log.
+  <!-- Deathloom fork (new-player mode, 22 Dec 2026): a coaching card over the game (its
+       switch: Settings → General → Tips), once per tip and game, when its moment comes up in the game log.
        Read only and click-through; Shift+Space to move or hide it. -->
   <Widget :config="config" move-handles="corners" readonly :removable="false" :inline-edit="false" card>
     <div v-if="tip" class="widget-default-style p-2 text-xs leading-snug overflow-hidden" style="width: 19rem;">
       <div class="text-gray-100 font-semibold mb-1"><i class="fas mr-1 text-accent" :class="tip.icon" />{{ tip.title }}</div>
       <div class="text-gray-300">{{ tip.text }}</div>
-      <div class="text-gray-600 mt-1">{{ tip.foot ?? 'Learning mode tip, shown once. Off: Settings → General → Tips.' }}</div>
+      <div class="text-gray-600 mt-1">{{ tip.foot ?? 'Tip for new players, shown once. Off: Settings → General → Tips.' }}</div>
     </div>
   </Widget>
 </template>
@@ -29,7 +29,6 @@ import { parseLogLine } from '../companion/game-log'
 import { currentChar, loadCharLevels } from '../companion/char-level'
 import Widget from '../overlay/Widget.vue'
 import type { WidgetManager } from '../overlay/interfaces'
-import { loadLearning } from './learning-mode'
 import { COACH_SEEN_KEY, MAP_CHECK_KEY, coachFor, mapCheckFor, parseMapCheck, parseSeen, type CoachTip } from './coach'
 import { coachOn, mapCheckOn } from './coach-store'
 import { loadPlaySession } from '../companion/play-session'
@@ -85,8 +84,7 @@ function mapCheck (lines: string[]): boolean {
 
 const sub = Host.onEvent('MAIN->CLIENT::game-log', (e) => {
   if (mapCheck(e.lines)) return
-  // Learning mode is read fresh: the switch can change in the Orbhoarder window
-  if (!loadLearning().on || !coachOn()) return
+  if (!coachOn()) return
   const seen = parseSeen(localStorage.getItem(gameKey(COACH_SEEN_KEY)))
   for (const line of e.lines) {
     const ev = parseLogLine(line, AppConfig().language, game())

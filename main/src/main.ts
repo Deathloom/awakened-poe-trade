@@ -301,6 +301,13 @@ app.on('ready', async () => {
       (res) => { send({ name: 'MAIN->CLIENT::user-report', payload: { requestId: req.requestId, ...res } }) },
       (err: Error) => { send({ name: 'MAIN->CLIENT::user-report', payload: { requestId: req.requestId, sent: false, reason: err.message } }) })
   })
+  // Deathloom fork (30 Dec 2026): opt-in #milestones posts (Settings → Milestones and Discord)
+  eventPipe.onEventAnyClient('CLIENT->MAIN::milestone', (req) => {
+    const send = eventPipe.replyTo()
+    void pobSync.privateSharing.milestone(req).then(
+      (res) => { send({ name: 'MAIN->CLIENT::milestone', payload: { requestId: req.requestId, ...res } }) },
+      (err: Error) => { send({ name: 'MAIN->CLIENT::milestone', payload: { requestId: req.requestId, ok: false, reason: err.message } }) })
+  })
   pobImpact.onCodeError = (message, detail) => { errorReporter.capture('pob', message, detail, 'ImpactServer') }
   pobSync.onCodeError = (message) => { errorReporter.capture('pob', message, undefined, 'SyncServer') }
   // Deathloom fork: Orbhoarder's own PoB (downloaded on first run, then kept current)

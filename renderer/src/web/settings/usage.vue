@@ -51,6 +51,14 @@
       <div v-if="votes.disliked.length"><i class="fas fa-thumbs-down text-red-400 mr-1" />{{ votes.disliked.join(', ') }}</div>
       <button v-if="votes.liked.length || votes.disliked.length" class="ui-btn ui-btn-quiet mt-1" @click="clearVotes">Clear ratings</button>
     </div>
+    <!-- 100 ideas I7: Learn guides you rated (this game) -->
+    <div class="mb-4">
+      <div class="text-gray-400 mb-1">Learn guides you rated, this game (the thumbs under each guide)</div>
+      <div v-if="!guideRated.liked.length && !guideRated.disliked.length" class="text-gray-500">None yet.</div>
+      <div v-if="guideRated.liked.length"><i class="fas fa-thumbs-up text-green-400 mr-1" />{{ guideRated.liked.join(', ') }}</div>
+      <div v-if="guideRated.disliked.length"><i class="fas fa-thumbs-down text-red-400 mr-1" />{{ guideRated.disliked.join(', ') }}</div>
+      <button v-if="guideRated.liked.length || guideRated.disliked.length" class="ui-btn ui-btn-quiet mt-1" @click="clearGuideVotes(guideKey)">Clear ratings</button>
+    </div>
 
     <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-gray-700">
       <ui-toggle :modelValue="!off" @update:modelValue="toggle">Count which tabs I open</ui-toggle>
@@ -71,9 +79,12 @@ import type { Game } from '@ipc/game'
 import { Host } from '@/web/background/IPC'
 import { VIEWS, subTabsFor } from '../desktop/tabs'
 import { isPoe2, POE1_ONLY_VIEWS } from '../desktop/panels'
-import { USAGE_KEY, agoText, summarize, usageText, voteLists } from '../usage/usage-stats'
+import { USAGE_KEY, GUIDE_VOTES_KEY, agoText, summarize, usageText, voteLists } from '../usage/usage-stats'
 import { ALL_PANELS } from '../desktop/all-panels'
-import { loadUsage, resetUsage, setUsageOff, usageOff, panelVotes, clearVotes } from '../usage/usage-track'
+import { loadUsage, resetUsage, setUsageOff, usageOff, panelVotes, clearVotes, guideVotes, loadGuideVotes, clearGuideVotes } from '../usage/usage-track'
+import { AppConfig } from '@/web/Config'
+import { gameKey } from '../game-storage'
+import { useLearnData, guidesFor } from '../learn/learn-store'
 import { keepStorage, offerUndo } from '../undo/undo'
 import UiToggle from '@/web/ui/UiToggle.vue'
 
@@ -102,6 +113,10 @@ export default defineComponent({
     const summary = computed(() => summarize(stats.value, game.value, tabs.value))
     // 22 Dec ideas #37
     const votes = computed(() => voteLists(panelVotes.value, id => ALL_PANELS.find(p => p.id === id)?.label))
+    const guideKey = gameKey(GUIDE_VOTES_KEY)
+    loadGuideVotes(guideKey)
+    const learn = useLearnData(AppConfig().game === 'poe2' ? 'poe2' : 'poe1')
+    const guideRated = computed(() => voteLists(guideVotes.value, id => guidesFor(learn.value).find(g => g.id === id)?.title))
     const opened = computed(() => summary.value.rows.filter(r => r.count))
     const max = computed(() => Math.max(1, ...summary.value.rows.map(r => r.count)))
     const hasAny = computed(() => Object.keys(stats.value.counts).length > 0)
@@ -129,6 +144,9 @@ export default defineComponent({
 
     return {
       votes,
+      guideRated,
+      guideKey,
+      clearGuideVotes,
       clearVotes,
       game,
       games,

@@ -67,3 +67,13 @@ test('boss readiness (PoE2 P4): own boss list, PoE1 list unchanged', () => {
   const ids = br.BOSSES_POE2.map(b => b.id)
   assert.equal(new Set(ids).size, ids.length)
 })
+
+test('tier readiness (50 ideas #16): the top map tier comes first, checked against every damage type', () => {
+  const p1 = br.readinessAll(strong, false)
+  assert.equal(p1[0].boss.id, 't16')
+  assert.deepEqual(p1[0].boss.hits, ['Physical', 'Fire', 'Cold', 'Lightning', 'Chaos'])
+  const p2 = br.readinessAll({}, false, 'poe2')
+  assert.equal(p2[0].boss.id, 'p2-t15')
+  assert.equal(p2[0].verdict, 'unknown')
+  assert.ok(br.readinessAll(strong, true).every(r => r.boss.id !== 't16'))
+})
