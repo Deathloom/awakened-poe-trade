@@ -74,6 +74,7 @@
           <drop-info game="poe1" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
           <never-sink-tier game="poe1" :item="item.value" />
           <open-affixes :item="affixItem(item.value)" />
+          <weapon-dps v-if="item.value.weaponAS" :name="item.value.info.name" :weapon="{ phys: item.value.weaponPHYSICAL, ele: item.value.weaponELEMENTAL, aps: item.value.weaponAS }" />
           <checked-item v-if="isLeagueSelected"
             :item="item.value" :advanced-check="advancedCheck" :initial-search="initialSearch" />
         </template>
@@ -124,6 +125,7 @@ import SoldBefore from './shopping-flag/SoldBefore.vue'
 import DropInfo from './drop-info/DropInfo.vue'
 import NeverSinkTier from './neversink-tier/NeverSinkTier.vue'
 import OpenAffixes from './open-affixes/OpenAffixes.vue'
+import WeaponDps from './open-affixes/WeaponDps.vue'
 import { type AffixItem } from './open-affixes/open-affixes'
 import MapValue from '@/web/map-check/MapValue.vue'
 import RateLimiterState from './trade/RateLimiterState.vue'
@@ -174,6 +176,7 @@ export default defineComponent({
     DropInfo,
     NeverSinkTier,
     OpenAffixes,
+    WeaponDps,
     MapValue,
     RateLimiterState,
     CheckPositionCircle,

@@ -22,6 +22,7 @@
     <never-sink-tier game="poe2" :item="item.value" />
     <item-patch-notes v-if="patchItem" :item="patchItem" />
     <open-affixes :item="affixItem(item.value)" />
+    <weapon-dps v-if="item.value.weaponAS" :name="item.value.info.name" :weapon="{ phys: item.value.weaponPHYSICAL, ele: item.value.weaponELEMENTAL, chaos: item.value.weaponCHAOS, aps: item.value.weaponAS }" />
     <!-- Deathloom fork (PoE2 wave P4): what the item does to your build (PoB-PoE2) -->
     <build-impact v-if="impactItem" :item="impactItem" class="mx-4 mt-4 -mb-2" />
     <!-- PoE2 wave 5: waystone mods bad for your build -->
@@ -54,6 +55,7 @@ import SoldBefore from './shopping-flag/SoldBefore.vue'
 import DropInfo from './drop-info/DropInfo.vue'
 import NeverSinkTier from './neversink-tier/NeverSinkTier.vue'
 import OpenAffixes from './open-affixes/OpenAffixes.vue'
+import WeaponDps from './open-affixes/WeaponDps.vue'
 import type { AffixItem } from './open-affixes/open-affixes'
 import ItemPatchNotes from './patch-notes-chips/ItemPatchNotes.vue'
 import type { PatchNoteItem } from './patch-notes-chips/item-patch-notes'
