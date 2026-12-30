@@ -268,6 +268,18 @@ jobs:
             console.log(r.ok ? "Posted in #announcements" : `::warning::Discord answered ${r.status}`)
           })().catch(e => console.log("::warning::" + e.message))
         '
+    # Deathloom fork (30 Dec 2026, idea B2): a published test build posts in #testers with its
+    # "What to test" list, pinging the Testers role only. Skips without DISCORD_BOT_TOKEN; a
+    # Discord problem never fails the release.
+    - name: Post test build in #testers
+      if: ${{ !inputs.test_build && inputs.channel == 'testing' }}
+      continue-on-error: true
+      shell: bash
+      env:
+        DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        DISCORD_GUILD_ID: '1581442326834716684'
+        V: ${{ steps.v.outputs.full }}
+      run: node tools/discord-posts.mjs testers "$V" "$RUNNER_TEMP/checklist.md"
     # Signed record (Sigstore) that this installer was built by this workflow from
     # this repo and commit. Check a download with:
     #   gh attestation verify Orbhoarder-Setup-x.y.z.exe -R Deathloom/awakened-poe-trade

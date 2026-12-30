@@ -175,6 +175,8 @@ export function planSetup (layout, state) {
         if (ch.topic && type !== TYPE.voice) body.topic = ch.topic
         if (ch.slowmode && type !== TYPE.voice) body.rate_limit_per_user = ch.slowmode
         if (overwrites.length) body.permission_overwrites = overwrites
+        // 30 Dec 2026: forum tags (moderators tag #bugs posts "Send to GitHub", builds by game)
+        if (type === TYPE.forum && ch.tags?.length) body.available_tags = ch.tags.map(name => ({ name }))
         add({ what: `Create ${label} in ${cat.name}`, method: 'POST', path: `/guilds/${guildId}/channels`, ref, body })
         c = { id: ref, name: ch.name, type, parent_id: have.id, topic: ch.topic, permission_overwrites: overwrites }
         channels.push(c)
@@ -184,6 +186,12 @@ export function planSetup (layout, state) {
         if (ch.topic && type !== TYPE.voice && (c.topic ?? '') !== ch.topic) p.topic = ch.topic
         if (c.type === TYPE.text && type === TYPE.announcement) p.type = TYPE.announcement
         if (ch.slowmode !== undefined && type !== TYPE.voice && (c.rate_limit_per_user ?? 0) !== ch.slowmode) p.rate_limit_per_user = ch.slowmode
+        if (type === TYPE.forum && ch.tags?.length) {
+          const have = (c.available_tags ?? []).map(t => ({ id: t.id, name: t.name, moderated: t.moderated, emoji_id: t.emoji_id, emoji_name: t.emoji_name }))
+          const missing = ch.tags.filter(n => !have.some(t => lower(t.name) === lower(n)))
+          // adds tags, never removes one (Discord allows 20)
+          if (missing.length) p.available_tags = [...have, ...missing.map(name => ({ name }))].slice(0, 20)
+        }
         if (Object.keys(p).length) add({ what: `Update ${label}: ${Object.keys(p).join(', ')}`, method: 'PATCH', path: `/channels/${c.id}`, body: p })
         for (const o of overwrites) {
           const ex = c.permission_overwrites.find(x => x.id === o.id)
