@@ -485,6 +485,10 @@
   --fa: "\f007";
   --fa--fa: "\f007\f007"; }
 
+.fa-bullhorn {
+  --fa: "\f0a1";
+  --fa--fa: "\f0a1\f0a1"; }
+
 .fa-globe {
   --fa: "\f0ac";
   --fa--fa: "\f0ac\f0ac"; }

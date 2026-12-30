@@ -25,6 +25,12 @@ export const COMMANDS = [
     type: 1
   },
   {
+    name: 'claim',
+    description: 'Get a milestone role with the code from Orbhoarder (Settings → Milestones and Discord)',
+    type: 1,
+    options: [{ type: 3, name: 'code', description: 'The code Orbhoarder showed you, e.g. ABCD-2345', required: true, min_length: 8, max_length: 12 }]
+  },
+  {
     name: 'help',
     description: 'What the Orbhoarder bot can do',
     type: 1

@@ -1,0 +1,72 @@
+// Deathloom fork (30 Dec 2026): opt-in milestone posts on the login service (worker/src/v2/milestones.js)
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { d1 } from './d1-shim.mjs'
+import { cleanMilestone, queueMilestone, removeMilestones, claimRole, milestoneLine, normaliseClaim, MILESTONES, PER_DAY } from '../worker/src/v2/milestones.js'
+
+const NOW = 1_800_000_000_000
+const A = 'a_AAAAAAAAAAAAAAAAAAAAAAAAAA'
+
+test('only allowlisted milestones, games, leagues, classes and plain names', () => {
+  assert.throws(() => cleanMilestone({ key: 'level-999', game: 'poe1', league: 'Covens' }), /Unknown/)
+  assert.throws(() => cleanMilestone({ key: '__proto__', game: 'poe1', league: 'Covens' }), /Unknown/)
+  assert.throws(() => cleanMilestone({ key: 'level-90', game: 'poe3', league: 'Covens' }), /game/)
+  assert.throws(() => cleanMilestone({ key: 'battles-10', game: 'poe1', league: 'Covens' }), /other game/)
+  assert.throws(() => cleanMilestone({ key: 'level-90', game: 'poe1', league: '<script>' }), /league/)
+  const r = cleanMilestone({ key: 'level-90', game: 'poe1', league: 'Covens', cls: 'Hacker', name: '@everyone **Bob**' })
+  assert.equal(r.cls, null)
+  assert.equal(r.name, 'everyone Bob')
+  assert.equal(cleanMilestone({ key: 'level-90', game: 'poe1', league: 'Covens', role: true }).role, false, 'level 90 has no role')
+  assert.equal(cleanMilestone({ key: 'level-100', game: 'poe1', league: 'Covens', role: true }).role, true)
+})
+
+test('queue: once per milestone and league, a daily cap, a claim code only when asked', async () => {
+  const db = d1()
+  assert.deepEqual(await queueMilestone(db, A, { key: 'level-90', game: 'poe1', league: 'Covens' }, NOW), { queued: true })
+  assert.deepEqual(await queueMilestone(db, A, { key: 'level-90', game: 'poe1', league: 'Covens' }, NOW), { queued: false, reason: 'already posted' })
+  const withRole = await queueMilestone(db, A, { key: 'level-100', game: 'poe1', league: 'Covens', role: true }, NOW)
+  assert.match(withRole.claim, /^[2-9B-Z]{4}-[2-9B-Z]{4}$/)
+  const rows = await db.prepare('SELECT * FROM milestones ORDER BY id').all()
+  assert.equal(rows.results.length, 2)
+  assert.ok(rows.results.every(r => r.status === 'queued' && r.claim_user === null))
+  assert.ok(!JSON.stringify(rows.results).includes(withRole.claim), 'only the hash is stored')
+  for (let k = 0; k < PER_DAY; k++) { try { await queueMilestone(db, A, { key: 'maps-100', game: 'poe1', league: 'L' + k }, NOW) } catch {} }
+  await assert.rejects(queueMilestone(db, A, { key: 'maps-500', game: 'poe1', league: 'Covens' }, NOW), /Enough/)
+})
+
+test('/claim: the code works once and keeps the Discord id only for the role', async () => {
+  const db = d1()
+  const { claim } = await queueMilestone(db, A, { key: 'maps-1000', game: 'poe2', league: 'Conquerors', role: true }, NOW)
+  assert.deepEqual(await claimRole(db, 'nope', '123'), { ok: false, reason: 'bad code' })
+  assert.deepEqual(await claimRole(db, claim.toLowerCase().replace('-', ' '), '1234567890'), { ok: true, role: MILESTONES['maps-1000'].role })
+  assert.equal((await db.prepare('SELECT claim_user FROM milestones').first()).claim_user, '1234567890')
+  assert.equal((await claimRole(db, claim, '1234567890')).ok, false, 'used up')
+  assert.equal(normaliseClaim('bcdf2345'), 'BCDF-2345')
+})
+
+test('remove: queued posts go, posted ones are marked for taking down, ids cleared', async () => {
+  const db = d1()
+  await queueMilestone(db, A, { key: 'level-50', game: 'poe1', league: 'Covens' }, NOW)
+  await queueMilestone(db, A, { key: 'level-75', game: 'poe1', league: 'Covens', role: true }, NOW)
+  await db.prepare('UPDATE milestones SET status = ?, msg_id = ?, claim_user = ? WHERE mkey = ?').bind('posted', '999', '42', 'level-75').run()
+  await removeMilestones(db, A)
+  const rows = (await db.prepare('SELECT mkey, status, claim_user FROM milestones').all()).results
+  assert.deepEqual(rows, [{ mkey: 'level-75', status: 'remove', claim_user: null }])
+})
+
+test('the post line names nobody unless they chose a name', () => {
+  assert.equal(milestoneLine({ mkey: 'level-100', game: 'poe1', league: 'Covens' }), '- A player reached level 100 · PoE1, Covens')
+  assert.equal(milestoneLine({ mkey: 'battles-10', game: 'poe2', league: 'Conquerors', name: 'Zed', cls: 'Monk' }), '- **Zed** (Monk) fought 10 Conquerors battles · PoE2, Conquerors')
+  assert.equal(milestoneLine({ mkey: 'nope' }), null)
+})
+
+test('the API routes: signed-in only, no sharing account needed', async () => {
+  const { v2api } = await import('../worker/src/v2/api.js')
+  const db = d1()
+  const req = (m, p, b) => new Request('https://x.example/v2' + p, { method: m, headers: { 'content-type': 'application/json' }, body: b ? JSON.stringify(b) : undefined })
+  let r = await v2api(req('POST', '/milestone', { key: 'tester', game: 'poe2', league: 'Conquerors' }), { DB: db }, A, NOW)
+  assert.deepEqual(await r.json(), { queued: true })
+  r = await v2api(req('DELETE', '/milestones'), { DB: db }, A, NOW)
+  assert.deepEqual(await r.json(), { removed: true })
+  await assert.rejects(v2api(req('POST', '/milestone', { key: 'x', game: 'poe1', league: 'Covens' }), { DB: db }, A, NOW), e => e.status === 400)
+})

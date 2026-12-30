@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: daily or bugs
+        description: daily, bugs (also posts milestones) or milestones
         required: true
         default: daily
 
@@ -42,4 +42,9 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         JOB: ${{ github.event_name == 'workflow_dispatch' && inputs.job || (github.event.schedule == '10 5 * * *' && 'daily' || 'bugs') }}
       run: |
-        case "$JOB" in daily|bugs) node tools/discord-posts.mjs "$JOB" ;; *) echo "Unknown job $JOB"; exit 1 ;; esac
+        case "$JOB" in
+          daily) node tools/discord-posts.mjs daily ;;
+          bugs) node tools/discord-posts.mjs bugs; node tools/discord-posts.mjs milestones ;;
+          milestones) node tools/discord-posts.mjs milestones ;;
+          *) echo "Unknown job $JOB"; exit 1 ;;
+        esac

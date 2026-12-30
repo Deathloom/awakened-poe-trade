@@ -229,7 +229,7 @@ test('command list is valid for Discord', () => {
       assert.ok(o.description.length <= 100, o.name)
     }
   }
-  assert.deepEqual([...names], ['price', 'download', 'help', 'ratio', 'league', 'changelog', 'status'])
+  assert.deepEqual([...names], ['price', 'download', 'claim', 'help', 'ratio', 'league', 'changelog', 'status'])
   assert.equal(COMMANDS.find(c => c.name === 'price').options[0].autocomplete, true)
   assert.equal(COMMANDS.find(c => c.name === 'status').default_member_permissions, '32')
 })
