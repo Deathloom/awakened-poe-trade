@@ -136,3 +136,22 @@ Undo: clear the Interactions Endpoint URL (commands stop answering), kick the bo
 token, and set `DISCORD_PUBLIC_KEY = ""`. Remove the commands with
 `PUT /applications/<app>/guilds/<guild>/commands` and an empty list.
 
+
+## Rotating a secret (30 Dec 2026, idea K4)
+
+If a secret may have leaked, change it in its own service first, then paste the new value into
+GitHub (repo → Settings → Secrets and variables → Actions, or the `release` environment for the
+signing key) and run the workflow named below. Never paste a secret into an issue, PR, chat or
+commit; keep the current values in Vaultwarden.
+
+| Secret | Where to make a new one | After pasting it | Effect on players |
+| --- | --- | --- | --- |
+| `DISCORD_BOT_TOKEN` | Discord Developer Portal → the app → Bot → Reset Token | Run "Login worker" (registers commands) | None. Discord setup, Discord posts and the test-build post use it on their next run. |
+| `DISCORD_CLIENT_SECRET` | Developer Portal → OAuth2 → Reset Secret | Run "Login worker" (uploads Worker secrets) | Sign-ins fail between the reset and the run. |
+| `ORB_SESSION_SECRET` | 64 random characters (a password manager can make them) | Run "Login worker" | Everyone has to sign in with Discord again. Nothing is lost. |
+| `ORB_ACCOUNT_SECRET` | **Don't rotate** unless you accept losing every private-sharing account. | – | Account ids are made from it, so a new value orphans all uploads, approvals and milestones. A leak only lets someone work out which Discord id has which account id; it gives no access to builds, which are encrypted on players' PCs. |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → the token → Roll | None (used on the next deploy, D1 read or Discord posts run) | None. |
+| `UPDATE_SIGNING_KEY` | Needs a code change first: the app checks updates against one built-in public key (`UPDATE_PUBLIC_KEY` in main/src/update-signature.ts), and the Release workflow refuses a key that doesn't match it (`tools/check-update-key.mjs`). | Ask for a PR that moves to the new key safely | Installed apps that only know the old key refuse updates signed with a new one. |
+
+Discord interactions also use `DISCORD_PUBLIC_KEY` from `wrangler.toml`. It is public and only
+changes if the Discord application is replaced.

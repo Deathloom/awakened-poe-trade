@@ -46,6 +46,8 @@
             <input type="checkbox" :checked="read.has(cur.id)" @change="setRead(cur.id, ($event.target as HTMLInputElement).checked)"> Read
           </label>
           <button class="text-gray-400 hover:text-gray-200 text-xs" @click="open('learn/start')"><i class="fas fa-flag-checkered mr-1" />Back to Start here</button>
+          <button class="text-gray-400 hover:text-gray-200 text-xs" title="Copy this guide as short text to paste in Discord or a chat" @click="copy(guideShareText(cur, game), cur.id)">
+            <i class="fas fa-copy mr-1" />{{ copiedKey === cur.id ? 'Copied' : 'Copy to share' }}</button>
           <button v-if="next" class="ml-auto px-2 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-gray-100" @click="readAndNext">Next: {{ next.title }} <i class="fas fa-arrow-right text-xs" /></button>
           <span class="text-xs text-gray-500" :title="`Checked against ${game === 'poe2' ? 'Path of Exile 2' : 'Path of Exile'} ${data.checked}`">checked for {{ data.checked }}</span>
         </div>
@@ -63,11 +65,13 @@ import { openView, settingsPageRequest } from '../help/help-nav'
 import { patchNotes } from '../patch-notes/patch-notes-store'
 import LearnText from './LearnText.vue'
 import { guideOpen, guidesFor, useLearnData } from './learn-store'
-import { GUIDES_READ_KEY, guidesByStage, searchGuides } from './guides'
+import { GUIDES_READ_KEY, guidesByStage, searchGuides, guideShareText } from './guides'
+import { useCopyFeedback } from '@/web/pob/market'
 import { markRead, mayBeStale, parseRead } from './lessons'
 import { startSteps } from './start-here'
 
 const game = computed(() => AppConfig().game === 'poe2' ? 'poe2' as const : 'poe1' as const)
+const { copiedKey, copy } = useCopyFeedback()
 const data = computed(() => useLearnData(game.value).value)
 const guides = computed(() => guidesFor(data.value))
 const readKey = computed(() => gameKey(GUIDES_READ_KEY))

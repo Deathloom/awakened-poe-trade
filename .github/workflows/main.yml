@@ -59,6 +59,17 @@ jobs:
     - name: Hash
       if: ${{ startsWith(matrix.os, 'windows') }}
       run: type .\main\dist\latest.yml
+    # Deathloom fork (30 Dec 2026, idea J8): the Windows installer of each dev build, kept a
+    # week under the run's Artifacts, to try a fix without a beta tag. Not a release, not signed
+    # for app updates.
+    - name: Keep the dev installer
+      if: ${{ startsWith(matrix.os, 'windows') && github.ref == 'refs/heads/dev' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: orbhoarder-dev-windows
+        path: ./main/dist/*.exe
+        retention-days: 7
+        if-no-files-found: warn
     - name: Hash
       if: ${{ startsWith(matrix.os, 'ubuntu') }}
       run: cat ./main/dist/latest-linux.yml

@@ -30,6 +30,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Price check, PoE1 and PoE2: magic and rare gear and jewels show how many prefixes and suffixes are still open (from the advanced item text; not on corrupted or mirrored items) (#696)
 - Price check, PoE1 and PoE2: the mod tier list on hover says which game data the tiers come from, in yellow when that is older than the game's patch (#696)
 - What's new dots for Milestones and Discord, the new guides and the new glossary words (#696)
+- Learn → Tips and guides, PoE1 and PoE2: Copy to share puts a short text copy of the guide on the clipboard, ready to paste in Discord (#698)
+- Build workflow: each dev build keeps its Windows installer for a week under the run's Artifacts, to try a fix without a test release (#698)
+- Login service README: how to rotate each secret if it leaks, and why ORB_ACCOUNT_SECRET and the update signing key must not simply be replaced (#698)
 
 ### Changed
 - Tools: every GitHub workflow runs on Node 24 (release, security, guide links, Discord setup, login worker and Conquerors data were still on Node 22, where 13 tests fail) and uses one actions/checkout version; when the data, Conquerors or PoB pin job opens a new PR, older open PRs from the same job get the label superseded and a comment naming the new one (#689)

@@ -116,3 +116,21 @@ export function searchGuides (guides: readonly Guide[], query: string): Guide[] 
 export function nextUnreadGuide (guides: readonly Guide[], read: ReadonlySet<string>): Guide | undefined {
   return guidesByStage(guides).flatMap(s => s.guides).find(g => !read.has(g.id))
 }
+
+// 100 ideas I5 (30 Dec 2026): a short text copy of a guide to paste in Discord or a chat.
+// Plain text, tips as "- " lines, under Discord's 2,000 characters (cut at a whole line).
+export function guideShareText (g: Pick<Guide, 'title' | 'sum' | 'parts'>, game: 'poe1' | 'poe2', max = 1900): string {
+  const lines = [`**${g.title}** (${game === 'poe2' ? 'PoE2' : 'PoE1'})`, g.sum]
+  for (const p of g.parts) {
+    if (p.h) lines.push('', `__${p.h}__`)
+    if (p.p) lines.push(p.p)
+    for (const t of p.tips ?? []) lines.push(`- ${t}`)
+  }
+  lines.push('', 'From the Orbhoarder app, Learn → Tips and guides')
+  let out = ''
+  for (const l of lines) {
+    if ((out + l + '\n').length > max) break
+    out += l + '\n'
+  }
+  return out.trimEnd()
+}
