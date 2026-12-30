@@ -15,7 +15,7 @@ export const COMMANDS = [
     description: 'Price of an item from poe.ninja (PoE1 or PoE2)',
     type: 1,
     options: [
-      { type: 3, name: 'item', description: 'Item name, or part of it, e.g. Divine Orb or Mageblood', required: true, min_length: 2, max_length: 80 },
+      { type: 3, name: 'item', description: 'Item name, or part of it, e.g. Divine Orb or Mageblood', required: true, min_length: 2, max_length: 80, autocomplete: true },
       GAME_OPTION
     ]
   },
@@ -28,5 +28,27 @@ export const COMMANDS = [
     name: 'help',
     description: 'What the Orbhoarder bot can do',
     type: 1
+  },
+  // 30 Dec 2026 (ideas B3, B4, B5, B9)
+  {
+    name: 'ratio',
+    description: 'What a Divine Orb is worth right now (PoE1 chaos, PoE2 exalted)',
+    type: 1
+  },
+  {
+    name: 'league',
+    description: 'The current PoE1 and PoE2 leagues, and the next ones once announced',
+    type: 1
+  },
+  {
+    name: 'changelog',
+    description: 'What changed in the newest Orbhoarder',
+    type: 1
+  },
+  {
+    name: 'status',
+    description: 'Moderators: how the bot did in the last 24 hours',
+    type: 1,
+    default_member_permissions: String(1 << 5)
   }
 ]

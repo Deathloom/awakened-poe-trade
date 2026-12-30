@@ -44,6 +44,9 @@ DISCORD_PUBLIC_KEY = "5db624f65ac7c54fa9377305f032503ca75174180f3e99f9314f11de78
 # /price takes the current league from poe.ninja; these are used only if that fails
 POE1_LEAGUE = ""
 POE2_LEAGUE = ""
+# /league shows these as the next leagues once GGG announces them (free text, e.g. "3.31 on 6 March 2027"); empty = not shown
+NEXT_LEAGUE_POE1 = ""
+NEXT_LEAGUE_POE2 = ""
 
 # Encrypted builds, access requests and the trade board live here (Cloudflare D1, free plan).
 # Created by Gerhard on 13 Dec 2026 (the id isn't a secret). Commenting this block out again

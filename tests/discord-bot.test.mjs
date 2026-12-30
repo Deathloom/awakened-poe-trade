@@ -4,12 +4,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import worker from '../worker/src/index.js'
 import { verifyDiscordRequest, hexToBytes } from '../worker/src/discord/verify.js'
-import { handleInteraction, HELP_TEXT } from '../worker/src/discord/bot.js'
+import { handleInteraction, HELP_TEXT, ratioText, leagueText, changelogText, isModerator, statusText, ninjaButton } from '../worker/src/discord/bot.js'
 import {
   pickLeague, poe1Items, poe2Items, poe2ExaltedRate, findItems, priceLine, priceReply, loadPrices
 } from '../worker/src/discord/price.js'
 import { COMMANDS } from '../worker/src/discord/commands.js'
-import { objectAround, nameHits, poe2Matches, coreRateFromText, poe1Matches } from '../worker/src/discord/price.js'
+import { objectAround, nameHits, poe2Matches, coreRateFromText, poe1Matches, suggestFromTexts } from '../worker/src/discord/price.js'
 import { d1 } from './d1-shim.mjs'
 import { idsFromToml } from '../tools/discord-commands.mjs'
 
@@ -229,7 +229,9 @@ test('command list is valid for Discord', () => {
       assert.ok(o.description.length <= 100, o.name)
     }
   }
-  assert.deepEqual([...names], ['price', 'download', 'help'])
+  assert.deepEqual([...names], ['price', 'download', 'help', 'ratio', 'league', 'changelog', 'status'])
+  assert.equal(COMMANDS.find(c => c.name === 'price').options[0].autocomplete, true)
+  assert.equal(COMMANDS.find(c => c.name === 'status').default_member_permissions, '32')
 })
 
 test('command registration reads the ids from wrangler.toml', () => {
@@ -313,4 +315,91 @@ test('/price stays under the 50 subrequests a Worker may make, cold and warm', a
   const warm = await run()
   assert.ok(cold <= 30, `cold run made ${cold} subrequests`)
   assert.ok(warm <= 4, `warm run made ${warm} subrequests`)
+})
+
+// ---- 30 Dec 2026: autocomplete, /ratio, /league, /changelog, /status, poe.ninja button ----
+
+function memCache () {
+  const m = new Map()
+  return { match: async r => m.has(r.url) ? new Response(m.get(r.url)) : undefined, put: async (r, res) => { m.set(r.url, await res.text()) }, m }
+}
+
+test('autocomplete: names from the cached lists only, best first, never a fetch', async () => {
+  assert.deepEqual(suggestFromTexts([POE1_BLOB], 'orb'), ['Orb of Alteration', 'Chaos Orb', 'Divine Orb'])
+  assert.deepEqual(suggestFromTexts([POE1_BLOB], 'd'), [])
+  const cache = memCache()
+  const log = []
+  const doFetch = fakeNinja(log)
+  // cold: nothing cached, no fetch, empty choices
+  let r = await handleInteraction(await signed({ type: 4, guild_id: '42', data: { name: 'price', options: [{ name: 'item', value: 'mage', focused: true }] } }), ENV, ctx(), { now: NOW, cache, fetch: doFetch })
+  assert.deepEqual(await r.json(), { type: 8, data: { choices: [] } })
+  assert.equal(log.length, 0)
+  // warm it with one /price, then autocomplete finds Mageblood
+  const c = ctx()
+  await handleInteraction(await signed({ type: 2, guild_id: '42', token: TOKEN, data: { name: 'price', options: [{ name: 'item', value: 'divine' }] } }), ENV, c, { now: NOW, cache, fetch: doFetch })
+  await c.done()
+  const before = log.length
+  r = await handleInteraction(await signed({ type: 4, guild_id: '42', data: { name: 'price', options: [{ name: 'item', value: 'mage', focused: true }] } }), ENV, ctx(), { now: NOW, cache, fetch: doFetch })
+  assert.deepEqual(await r.json(), { type: 8, data: { choices: [{ name: 'Mageblood', value: 'Mageblood' }] } })
+  assert.equal(log.length, before)
+})
+
+test('/price answers carry a poe.ninja link button', async () => {
+  const log = []
+  const c = ctx()
+  await handleInteraction(await signed({ type: 2, guild_id: '42', token: TOKEN, data: { name: 'price', options: [{ name: 'item', value: 'mageblood' }] } }), ENV, c, { now: NOW, cache: null, fetch: fakeNinja(log) })
+  await c.done()
+  const body = JSON.parse(log.find(x => x.url.includes('/webhooks/')).init.body)
+  assert.deepEqual(body.components, ninjaButton('poe1'))
+  assert.equal(body.components[0].components[0].url, 'https://poe.ninja/poe1/economy')
+})
+
+test('/ratio: both games in one answer', async () => {
+  const log = []
+  const c = ctx()
+  const r = await handleInteraction(await signed({ type: 2, guild_id: '42', token: TOKEN, data: { name: 'ratio' } }), ENV, c, { now: NOW, cache: null, fetch: fakeNinja(log) })
+  assert.deepEqual(await r.json(), { type: 5 })
+  await c.done()
+  const body = JSON.parse(log.find(x => x.url.includes('/webhooks/')).init.body)
+  assert.match(body.content, /PoE1\*\* \(Covens\): 1 divine ≈ 250 chaos/)
+  assert.match(body.content, /PoE2\*\* \(Conquerors\): 1 divine ≈ 320 exalted/)
+  assert.match(ratioText({ league: '', rate: undefined }, { league: 'X', rate: 2 }), /PoE1\*\*: no poe.ninja rate/)
+})
+
+test('/league: current leagues and the next ones from wrangler.toml', async () => {
+  const log = []
+  const c = ctx()
+  await handleInteraction(await signed({ type: 2, guild_id: '42', token: TOKEN, data: { name: 'league' } }), { ...ENV, NEXT_LEAGUE_POE1: '3.31 on 6 March' }, c, { now: NOW, cache: null, fetch: fakeNinja(log) })
+  await c.done()
+  const body = JSON.parse(log.find(x => x.url.includes('/webhooks/')).init.body)
+  assert.match(body.content, /PoE1\*\*: Covens · next: 3\.31 on 6 March/)
+  assert.match(body.content, /PoE2\*\*: Conquerors$/m)
+  assert.match(leagueText('', '', {}), /not found on poe.ninja/)
+})
+
+test('/changelog: newest release notes, small print dropped, trimmed', () => {
+  const t = changelogText({ tag_name: 'v1.0.115', body: '**Orbhoarder 1.0.115**\n\n### Added\n- **Price check:** new.\n\n<sub>Built from abc1234.</sub>\n' })
+  assert.match(t, /^\*\*Orbhoarder 1\.0\.115\*\*/)
+  assert.ok(!t.includes('<sub>'))
+  assert.match(t, /releases\/tag\/v1\.0\.115$/)
+  assert.ok(changelogText({ tag_name: 'v1', body: 'x\n'.repeat(2000) }).length <= 1900)
+  assert.match(changelogText(null), /could not read/)
+})
+
+test('/status: moderators only, counts from bot_log', async () => {
+  assert.equal(isModerator({ permissions: String(1 << 5) }), true)
+  assert.equal(isModerator({ permissions: String(1 << 3) }), true)
+  assert.equal(isModerator({ permissions: '0' }), false)
+  assert.equal(isModerator(undefined), false)
+  let r = await handleInteraction(await signed({ type: 2, guild_id: '42', token: TOKEN, member: { permissions: '0' }, data: { name: 'status' } }), ENV, ctx(), { now: NOW, cache: null })
+  assert.match((await r.json()).data.content, /Only moderators/)
+  const DB = d1()
+  await DB.prepare('INSERT INTO bot_log (at, cmd, game, outcome, detail) VALUES (?, ?, ?, ?, ?)').bind(NOW - 60, 'price', 'poe1', 'ok', '').run()
+  await DB.prepare('INSERT INTO bot_log (at, cmd, game, outcome, detail) VALUES (?, ?, ?, ?, ?)').bind(NOW - 60, 'price', 'poe1', 'ninja-failed', '').run()
+  r = await handleInteraction(await signed({ type: 2, guild_id: '42', token: TOKEN, member: { permissions: '32' }, data: { name: 'status' } }), { ...ENV, DB }, ctx(), { now: NOW, cache: null })
+  const j = await r.json()
+  assert.equal(j.data.flags, 64)
+  assert.match(j.data.content, /price · ninja-failed: 1/)
+  assert.match(j.data.content, /1 failed/)
+  assert.match(await statusText({}, NOW), /not set up/)
 })
