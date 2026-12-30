@@ -1,7 +1,7 @@
 // Deathloom fork (30 Dec 2026): scheduled Discord posts (tools/discord-posts.mjs), pure parts
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { poe1Movers, poe2Movers, moversText, isoWeek, allTips, tipText, healthText, statsText, testersPost, bugsToFile, issueFor } from '../tools/discord-posts.mjs'
+import { poe1Movers, poe2Movers, moversText, isoWeek, allTips, tipText, healthText, statsText, testersPost, bugsToFile, issueFor, leagueGate } from '../tools/discord-posts.mjs'
 
 const BLOB = '{"x":[{"name":"Divine Orb","chaos":250,"graph":[1,2,10]},{"name":"Mageblood","variant":"Heavy Belt","chaos":40000,"graph":[-5,-20]},{"name":"Cheap","chaos":2,"graph":[90]},{"name":"Flat","chaos":50,"graph":[]}]}'
 
@@ -49,7 +49,7 @@ test('test build post pings only the Testers role and fits Discord', () => {
 })
 
 test('#bugs: only posts tagged Send to GitHub and not yet On GitHub', () => {
-  const forum = { id: 'f', available_tags: [{ id: 's', name: 'Send to GitHub' }, { id: 'd', name: 'On GitHub' }] }
+  const forum = { id: 'f', available_tags: [{ id: 's', name: 'Send to GitHub', moderated: true }, { id: 'd', name: 'On GitHub', moderated: true }] }
   const threads = [
     { id: '1', parent_id: 'f', name: 'Crash on start', guild_id: 'g', applied_tags: ['s'] },
     { id: '2', parent_id: 'f', name: 'Done', applied_tags: ['s', 'd'] },
@@ -59,6 +59,8 @@ test('#bugs: only posts tagged Send to GitHub and not yet On GitHub', () => {
   const r = bugsToFile(threads, forum)
   assert.deepEqual(r.threads.map(t => t.id), ['1'])
   assert.deepEqual(bugsToFile(threads, { id: 'f', available_tags: [] }).threads, [])
+  // code review 30 Dec: a tag anyone may apply never files an issue
+  assert.deepEqual(bugsToFile(threads, { id: 'f', available_tags: [{ id: 's', name: 'Send to GitHub' }] }).threads, [])
   const issue = issueFor(r.threads[0])
   assert.equal(issue.title, '[Discord bug] Crash on start')
   assert.match(issue.body, /discord\.com\/channels\/g\/1/)
@@ -92,4 +94,19 @@ test('drops (A4): only names poe.ninja lists are posted, whole lines under 2,000
   ]
   const dg = dropDigests(rows, r => ninjaKnows(ninja, r.item))
   assert.deepEqual(dg, [{ text: '**Drops**\n- A player found **Mageblood** (100+ divine) · PoE1, Covens', ids: [1] }])
+})
+
+test('code review 30 Dec: posts only for leagues poe.ninja lists; role codes only for the league on now', () => {
+  const leagues = { poe1: { all: new Set(['Covens', 'Standard']), current: 'Covens' } }
+  const rows = [
+    { id: '1', game: 'poe1', league: 'Covens', claim_hash: 'h' },
+    { id: '2', game: 'poe1', league: 'Standard', claim_hash: 'h' },
+    { id: '3', game: 'poe1', league: 'buy gold here', claim_hash: null },
+    { id: '4', game: 'poe2', league: 'Dawn', claim_hash: null }
+  ]
+  const g = leagueGate(rows, leagues)
+  assert.deepEqual(g.post.map(r => r.id), ['1', '2'])
+  assert.deepEqual(g.drop.map(r => r.id), ['3'])
+  assert.deepEqual(g.unclaim.map(r => r.id), ['2'], 'no role for a Standard milestone')
+  // poe2 leagues unknown (poe.ninja down): row 4 waits
 })

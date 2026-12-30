@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { d1 } from './d1-shim.mjs'
-import { cleanMilestone, queueMilestone, removeMilestones, claimRole, milestoneLine, normaliseClaim, MILESTONES, PER_DAY, cleanDrop, queueDrop, dropLine, DROPS_PER_DAY } from '../worker/src/v2/milestones.js'
+import { safeName, cleanMilestone, queueMilestone, removeMilestones, claimRole, milestoneLine, normaliseClaim, MILESTONES, PER_DAY, cleanDrop, queueDrop, dropLine, DROPS_PER_DAY } from '../worker/src/v2/milestones.js'
 
 const NOW = 1_800_000_000_000
 const A = 'a_AAAAAAAAAAAAAAAAAAAAAAAAAA'
@@ -18,6 +18,8 @@ test('only allowlisted milestones, games, leagues, classes and plain names', () 
   assert.equal(r.name, 'everyone Bob')
   assert.equal(cleanMilestone({ key: 'level-90', game: 'poe1', league: 'Covens', role: true }).role, false, 'level 90 has no role')
   assert.equal(cleanMilestone({ key: 'level-100', game: 'poe1', league: 'Covens', role: true }).role, true)
+  // code review 30 Dec: the service can't check a test build, so Testers is never claimable
+  assert.equal(cleanMilestone({ key: 'tester', game: 'poe1', league: 'Covens', role: true }).role, false)
 })
 
 test('queue: once per milestone and league, a daily cap, a claim code only when asked', async () => {
@@ -38,20 +40,41 @@ test('/claim: the code works once and keeps the Discord id only for the role', a
   const db = d1()
   const { claim } = await queueMilestone(db, A, { key: 'maps-1000', game: 'poe2', league: 'Conquerors', role: true }, NOW)
   assert.deepEqual(await claimRole(db, 'nope', '123'), { ok: false, reason: 'bad code' })
+  // code review 30 Dec: only once the workflow has posted it (it checks the league first)
+  assert.equal((await claimRole(db, claim, '1234567890')).ok, false, 'not posted yet')
+  await db.prepare('UPDATE milestones SET status = ?, msg_id = ?').bind('posted', '5').run()
   assert.deepEqual(await claimRole(db, claim.toLowerCase().replace('-', ' '), '1234567890'), { ok: true, role: MILESTONES['maps-1000'].role })
   assert.equal((await db.prepare('SELECT claim_user FROM milestones').first()).claim_user, '1234567890')
   assert.equal((await claimRole(db, claim, '1234567890')).ok, false, 'used up')
   assert.equal(normaliseClaim('bcdf2345'), 'BCDF-2345')
 })
 
-test('remove: queued posts go, posted ones are marked for taking down, ids cleared', async () => {
+test('code review 30 Dec: one role code per account and milestone, whatever the league', async () => {
+  const db = d1()
+  assert.ok((await queueMilestone(db, A, { key: 'level-100', game: 'poe1', league: 'Covens', role: true }, NOW)).claim)
+  const again = await queueMilestone(db, A, { key: 'level-100', game: 'poe1', league: 'Made Up', role: true }, NOW)
+  assert.deepEqual(again, { queued: true }, 'posted, but no second code')
+  assert.ok((await queueMilestone(db, 'b_BBBBBBBBBBBBBBBBBBBBBBBBBB', { key: 'level-100', game: 'poe1', league: 'Covens', role: true }, NOW)).claim, 'another account still gets one')
+})
+
+test('code review 30 Dec: names in public posts are plain letters, digits, spaces and -', () => {
+  assert.equal(safeName('discord.gg/abc'), 'discordggabc')
+  assert.equal(safeName('Bob\u200b\u202eevil'), 'Bobevil')
+  assert.equal(safeName('Ｂｏｂ'), 'Bob', 'full-width letters fold to plain ones')
+  assert.equal(safeName('Kai_the-Bold'), 'Kaithe-Bold')
+  assert.equal(safeName('!!!'), null)
+  assert.equal(safeName(''), null)
+  assert.equal(milestoneLine({ mkey: 'level-90', game: 'poe1', league: 'Covens', name: 'x.y/z' }), '- **xyz** reached level 90 · PoE1, Covens')
+})
+
+test('remove: every row is marked for the workflow to take down, ids and names cleared', async () => {
   const db = d1()
   await queueMilestone(db, A, { key: 'level-50', game: 'poe1', league: 'Covens' }, NOW)
   await queueMilestone(db, A, { key: 'level-75', game: 'poe1', league: 'Covens', role: true }, NOW)
   await db.prepare('UPDATE milestones SET status = ?, msg_id = ?, claim_user = ? WHERE mkey = ?').bind('posted', '999', '42', 'level-75').run()
   await removeMilestones(db, A)
-  const rows = (await db.prepare('SELECT mkey, status, claim_user FROM milestones').all()).results
-  assert.deepEqual(rows, [{ mkey: 'level-75', status: 'remove', claim_user: null }])
+  const rows = (await db.prepare('SELECT mkey, status, claim_user, msg_id FROM milestones ORDER BY mkey').all()).results
+  assert.deepEqual(rows, [{ mkey: 'level-50', status: 'remove', claim_user: null, msg_id: null }, { mkey: 'level-75', status: 'remove', claim_user: null, msg_id: '999' }])
 })
 
 test('the post line names nobody unless they chose a name', () => {
@@ -84,7 +107,7 @@ test('drops (A4): plain item names and bands only, 3 a day, once per item a day,
   await assert.rejects(queueDrop(db, A, { item: 'Mirror of Kalandra', band: '100+', game: 'poe1', league: 'Covens' }, NOW), /Enough/)
   await db.prepare('UPDATE drops SET status = ?, msg_id = ? WHERE item = ?').bind('posted', '777', 'Mageblood').run()
   await removeMilestones(db, A)
-  assert.deepEqual((await db.prepare('SELECT item, status FROM drops').all()).results, [{ item: 'Mageblood', status: 'remove' }])
+  assert.deepEqual((await db.prepare('SELECT item, status FROM drops ORDER BY item').all()).results.map(r => r.status), ['remove', 'remove', 'remove'])
   assert.equal(dropLine({ item: 'Mageblood', band: '100+', game: 'poe1', league: 'Covens', name: null }), '- A player found **Mageblood** (100+ divine) · PoE1, Covens')
   assert.equal(dropLine({ item: 'Divine Orb', band: '5-20', game: 'poe2', league: 'Dawn', name: 'Gerry' }), '- **Gerry** found **Divine Orb** (5 to 20 divine) · PoE2, Dawn')
 })
