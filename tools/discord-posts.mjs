@@ -91,6 +91,23 @@ export function metaBuildsText (game, lb, week, link) {
     `More on [poe.ninja builds](<${link}>). ↑ and ↓: share going up or down.`].join('\n')
 }
 
+// 30 Dec 2026 (Gerhard's pick in place of off-meta builds): the week's #build-showcase posts
+// with the most 🔥 on their first message, top 5, at least one 🔥. threads: [{ id, name,
+// created (ms), fire }]. Thread mentions link the post and ping nobody.
+export const FIRE = '🔥'
+export function snowflakeMs (id) { return Number((BigInt(id) >> 22n) + 1420070400000n) }
+export function showcasePicksText (threads, week, sinceMs, max = 5) {
+  const clean = t => String(t).replace(/[*_~`|<>@#\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80)
+  const picks = threads
+    .filter(t => t && /^\d{5,25}$/.test(String(t.id)) && t.created >= sinceMs && t.fire >= 1)
+    .sort((a, b) => b.fire - a.fire || a.created - b.created)
+    .slice(0, max)
+  if (!picks.length) return ''
+  return [`**Showcase picks, week ${week}:** the #build-showcase posts with the most ${FIRE} this week`,
+    ...picks.map((t, i) => `${i + 1}. <#${t.id}> ${clean(t.name)}: ${t.fire} ${FIRE}`),
+    `React ${FIRE} in #build-showcase to pick next week's.`].join('\n')
+}
+
 // tip of the week from the app's guides text: alternates games by ISO week, steps through the tips
 export function isoWeek (d) {
   const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
@@ -302,6 +319,8 @@ async function daily (now = new Date()) {
       if (t) await post(d, 'price-checks', { content: t })
     }
   } catch (e) { console.log(`::warning::PoE2 movers: ${e.message}`) }
+  // showcase picks on Thursdays (SHOWCASE_PICKS=off in the repo's Actions variables turns it off)
+  if (now.getUTCDay() === 4 && process.env.SHOWCASE_PICKS !== 'off') await showcasePicks(d, now)
   // most played builds on Mondays (META_BUILDS=off in the repo's Actions variables turns it off)
   if (now.getUTCDay() === 1 && process.env.META_BUILDS !== 'off') await metaBuilds(d, now)
   // tip of the week on Mondays
@@ -347,6 +366,39 @@ async function metaBuilds (d, now) {
       if (t) console.log(`Posted ${label} meta builds`)
     } catch (e) { console.log(`::warning::${label} meta builds: ${e.message}`) }
   }
+}
+
+async function showcasePicks (d, now) {
+  const forum = await channelByName(d, 'build-showcase', [15])
+  const ch = await channelByName(d, 'showcase-picks')
+  if (!forum || !ch) { console.log('::warning::No #build-showcase forum or #showcase-picks the bot can see'); return }
+  const week = isoWeek(now)
+  const me = await d('/users/@me')
+  const last = await d(`/channels/${ch.id}/messages?limit=20`)
+  if ((last ?? []).some(m => m.author?.id === me.id && m.content?.startsWith(`**Showcase picks, week ${week}:**`))) { console.log('Showcase picks already posted this week'); return }
+  const since = now.getTime() - 7 * 86400000
+  const active = (await d(`/guilds/${GUILD}/threads/active`))?.threads ?? []
+  const archived = (await d(`/channels/${forum.id}/threads/archived/public?limit=50`))?.threads ?? []
+  const seen = new Set()
+  const threads = []
+  for (const t of [...active, ...archived]) {
+    if (t.parent_id !== forum.id || seen.has(t.id)) continue
+    seen.add(t.id)
+    const created = snowflakeMs(t.id)
+    if (created < since) continue
+    // a forum post's first message has the thread's id
+    let fire = 0
+    try {
+      const m = await d(`/channels/${t.id}/messages/${t.id}`)
+      fire = (m?.reactions ?? []).find(r => r.emoji?.name === FIRE && !r.emoji?.id)?.count ?? 0
+    } catch (e) { console.log(`::warning::${e.message}`) }
+    threads.push({ id: t.id, name: t.name ?? '', created, fire })
+    if (threads.length >= 60) break
+  }
+  const t = showcasePicksText(threads, week, since)
+  if (!t) { console.log('No showcase post got a fire this week, nothing posted'); return }
+  await d(`/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify({ content: t, allowed_mentions: NO_PINGS }) })
+  console.log('Posted showcase picks')
 }
 
 async function bugs () {
@@ -531,7 +583,7 @@ async function drops (d) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [cmd, a, b] = process.argv.slice(2)
-  const run = cmd === 'daily' ? daily() : cmd === 'meta' ? metaBuilds(bot(), new Date()) : cmd === 'bugs' ? bugs() : cmd === 'milestones' ? milestones() : cmd === 'testers' && /^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(a ?? '') ? testers(a, b) : null
-  if (!run) { console.error('Use: node tools/discord-posts.mjs daily | meta | bugs | milestones | testers <version> <checklist.md>'); process.exit(2) }
+  const run = cmd === 'daily' ? daily() : cmd === 'meta' ? metaBuilds(bot(), new Date()) : cmd === 'showcase' ? showcasePicks(bot(), new Date()) : cmd === 'bugs' ? bugs() : cmd === 'milestones' ? milestones() : cmd === 'testers' && /^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(a ?? '') ? testers(a, b) : null
+  if (!run) { console.error('Use: node tools/discord-posts.mjs daily | meta | showcase | bugs | milestones | testers <version> <checklist.md>'); process.exit(2) }
   run.catch(e => { console.log(`::warning::${e.message}`) })
 }

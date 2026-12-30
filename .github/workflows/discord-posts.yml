@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: daily, meta (the Monday most played builds), bugs (also posts milestones) or milestones
+        description: daily, meta (the Monday most played builds), showcase (the Thursday showcase picks), bugs (also posts milestones) or milestones
         required: true
         default: daily
 
@@ -49,6 +49,8 @@ jobs:
         # set the repository variable META_BUILDS to off (Settings → Secrets and variables →
         # Actions → Variables) to stop the Monday most played builds post
         META_BUILDS: ${{ vars.META_BUILDS }}
+        # SHOWCASE_PICKS=off stops the Thursday showcase picks post
+        SHOWCASE_PICKS: ${{ vars.SHOWCASE_PICKS }}
         JOB: ${{ github.event_name == 'workflow_dispatch' && inputs.job || (github.event.schedule == '10 5 * * *' && 'daily' || 'bugs') }}
       run: |
         case "$JOB" in
@@ -56,5 +58,6 @@ jobs:
           bugs) node tools/discord-posts.mjs bugs; node tools/discord-posts.mjs milestones ;;
           milestones) node tools/discord-posts.mjs milestones ;;
           meta) node tools/discord-posts.mjs meta ;;
+          showcase) node tools/discord-posts.mjs showcase ;;
           *) echo "Unknown job $JOB"; exit 1 ;;
         esac

@@ -1,7 +1,7 @@
 // Deathloom fork (30 Dec 2026): scheduled Discord posts (tools/discord-posts.mjs), pure parts
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { poe1Movers, poe2Movers, moversText, isoWeek, allTips, tipText, healthText, statsText, testersPost, bugsToFile, issueFor, leagueGate, metaLeague, metaBuildsText } from '../tools/discord-posts.mjs'
+import { poe1Movers, poe2Movers, moversText, isoWeek, allTips, tipText, healthText, statsText, testersPost, bugsToFile, issueFor, leagueGate, metaLeague, metaBuildsText, showcasePicksText, snowflakeMs } from '../tools/discord-posts.mjs'
 
 const BLOB = '{"x":[{"name":"Divine Orb","chaos":250,"graph":[1,2,10]},{"name":"Mageblood","variant":"Heavy Belt","chaos":40000,"graph":[-5,-20]},{"name":"Cheap","chaos":2,"graph":[90]},{"name":"Flat","chaos":50,"graph":[]}]}'
 
@@ -134,4 +134,23 @@ test('30 Dec: Monday most played builds from poe.ninja build index, both games',
   assert.match(metaBuildsText('PoE2', p2, 1, 'x'), /\n1\. Master at Arms: 22\.9% ↑\n/)
   assert.equal(metaBuildsText('PoE2', { statistics: [] }, 1, 'x'), '')
   assert.ok(!metaBuildsText('PoE1', { leagueName: '@everyone', statistics: [{ class: '<@1>', percentage: 1 }] }, 1, 'x').includes('@'), 'no mentions from the data')
+})
+
+test('30 Dec: Thursday showcase picks: the week\'s posts with the most 🔥, none when nobody reacted', () => {
+  const now = Date.UTC(2026, 11, 31)
+  const since = now - 7 * 86400000
+  const id = ms => ((BigInt(ms) - 1420070400000n) << 22n).toString()
+  assert.equal(snowflakeMs(id(now - 1000)), now - 1000)
+  const threads = [
+    { id: id(now - 86400000), name: 'RF Chieftain *budget*', created: now - 86400000, fire: 3 },
+    { id: id(now - 2 * 86400000), name: 'Totem @everyone build', created: now - 2 * 86400000, fire: 7 },
+    { id: id(now - 3 * 86400000), name: 'No fire', created: now - 3 * 86400000, fire: 0 },
+    { id: id(now - 9 * 86400000), name: 'Last week', created: now - 9 * 86400000, fire: 50 }
+  ]
+  const t = showcasePicksText(threads, 53, since)
+  assert.equal(t.split('\n')[0], '**Showcase picks, week 53:** the #build-showcase posts with the most 🔥 this week')
+  assert.match(t.split('\n')[1], /^1\. <#\d+> Totem everyone build: 7 🔥$/)
+  assert.match(t.split('\n')[2], /^2\. <#\d+> RF Chieftain budget: 3 🔥$/)
+  assert.ok(!t.includes('Last week') && !t.includes('No fire'))
+  assert.equal(showcasePicksText(threads.slice(2), 53, since), '', 'nothing this week: no post')
 })
