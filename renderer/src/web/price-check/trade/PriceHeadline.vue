@@ -16,6 +16,9 @@
       <div class="text-gray-400">{{ before.text }}</div>
     </div>
   </div>
+  <!-- 100 ideas C10: when poe.ninja and the listings disagree by half or more -->
+  <div v-if="opinion" class="-mt-1 mb-2 mx-2 px-2 text-xs text-yellow-500" title="Compared with poe.ninja's price for this item">
+    <i class="fas fa-balance-scale mr-1" />{{ opinion }}</div>
   <!-- 22 Dec ideas #2: three prices to list your own item at, each copies its ~price note -->
   <div v-if="ladder && ladder.length" class="-mt-1 mb-2 mx-2 px-2 flex flex-wrap items-center gap-1 text-xs">
     <span class="text-gray-500">Selling one? List at</span>
@@ -24,14 +27,23 @@
       {{ st.label }} <span class="text-gray-100">{{ st.text }}</span></button>
     <span v-if="copied" class="text-green-400" role="status">Copied {{ copied }}</span>
   </div>
+  <!-- 30 Dec 2026, idea A4: Share to #drops (Settings → Milestones and Discord, off by default) -->
+  <div v-if="canShare" class="-mt-1 mb-2 mx-2 px-2 flex items-center gap-2 text-xs">
+    <button class="px-1.5 rounded border border-gray-700 bg-gray-900 hover:border-gray-500 text-gray-300" :disabled="shareState === 'busy' || shareState === 'done'"
+      :title="shareState === 'done' ? 'Already shared' : `Posts “${shareName}” and its value band in the Orbhoarder Discord's #drops, within the hour. Nothing else about you is sent.`"
+      @click="share"><i class="fab fa-discord mr-1" />{{ shareState === 'done' ? 'Shared to #drops' : 'Share to #drops' }}</button>
+    <span v-if="shareError" class="text-red-400" role="status">{{ shareError }}</span>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { milestoneStore, shareDrop } from '@/web/milestones/milestone-state'
+import { canShareDrop } from '@/web/milestones/milestones'
 import { currencyIcon } from '@/web/ui/icons'
-import type { Headline, LadderStep } from './price-headline'
+import { secondOpinion, type Headline, type LadderStep } from './price-headline'
 import { Host } from '@/web/background/IPC'
-import { loadMemos, earlier, saveMemo, ago } from './last-checked'
+import { loadMemos, earlier, saveMemo, ago, shouldRemember } from './last-checked'
 import { calloutSettings, callout } from '@/web/callouts/callouts-store'
 import { isValuable } from '@/web/callouts/callouts'
 
@@ -44,8 +56,25 @@ const props = defineProps<{
   memoKey?: string | null
   // 22 Dec ideas #2: sell prices (listings only, not bulk)
   ladder?: LadderStep[]
+  // idea A4: the item's name for Share to #drops (uniques, currency and the like)
+  shareName?: string
+  // 100 ideas C10: poe.ninja's price in divine, for a second opinion (listings only)
+  ninjaDivs?: number
 }>()
 
+const shareState = ref<'' | 'busy' | 'done'>('')
+const shareError = ref('')
+const canShare = computed(() => canShareDrop(milestoneStore.value.settings, props.shareName, props.headline?.divs) && !props.waiting)
+watch(() => props.memoKey, () => { shareState.value = ''; shareError.value = '' })
+async function share () {
+  if (!props.shareName || props.headline?.divs == null) return
+  shareState.value = 'busy'
+  const r = await shareDrop(props.shareName, props.headline.divs)
+  shareState.value = r.ok ? 'done' : ''
+  shareError.value = r.ok ? '' : `Not shared: ${r.reason ?? 'unknown'}`
+}
+
+const opinion = computed(() => props.waiting ? null : secondOpinion(props.headline?.divs, props.ninjaDivs))
 const copied = ref('')
 let copiedTimer: ReturnType<typeof setTimeout> | null = null
 function copyNote (note: string) {
@@ -64,10 +93,10 @@ watch(() => props.memoKey, (key) => {
   const m = key ? earlier(loadMemos(), key, now) : null
   before.value = m ? { text: m.text, when: ago(m.at, now) } : null
 }, { immediate: true })
-watch(() => [props.memoKey, props.headline?.text] as const, ([key, text]) => {
-  if (!key || !text || saved === key) return
-  saved = key
-  saveMemo(key, text)
+watch(() => [props.memoKey, props.headline?.text, props.waiting] as const, ([key, text, waiting]) => {
+  if (!shouldRemember(key, text, waiting, saved)) return
+  saved = key!
+  saveMemo(key!, text!)
 }, { immediate: true })
 
 // 100 ideas #13, #14: the Valuable items line; the sound or callout plays once per item

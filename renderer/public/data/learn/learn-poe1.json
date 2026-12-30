@@ -1,7 +1,7 @@
 {
  "v": 1,
  "game": "poe1",
- "rev": 5,
+ "rev": 6,
  "checked": "3.30",
  "glossary": [
   {
@@ -1018,6 +1018,22 @@
    "meaning": "One area of the game. Each zone has an area level that sets how strong monsters are.",
    "topic": "campaign",
    "plain": true
+  },
+  {
+   "term": "Fate Empowerment",
+   "meaning": "Covens of Umbra: the buff a Fate gives its boss. Since 3.30.0f most pause while the boss is immune, and they hit your minions less hard.",
+   "also": [
+    "Fate Empowerments"
+   ],
+   "topic": "league"
+  },
+  {
+   "term": "Fated Influenced item",
+   "meaning": "Covens of Umbra: an influenced item from a Fated boss. Since 3.30.0f it always has an influenced modifier.",
+   "also": [
+    "Fated Influenced items"
+   ],
+   "topic": "league"
   }
  ],
  "lessons": [
@@ -1835,6 +1851,48 @@
     {
      "label": "Strategy advisor",
      "go": "mapping/advisor"
+    }
+   ]
+  },
+  {
+   "id": "covens",
+   "title": "Covens of Umbra in plain words",
+   "sum": "The 3.30 league mechanic: rituals, Fates, Viscera and the Wickerman, with the 3.30.0f changes.",
+   "stage": "endgame",
+   "parts": [
+    {
+     "h": "How it works",
+     "tips": [
+      "Coven rituals are covenites around a cauldron. Beat the ritual to pick a Fate for that area's boss.",
+      "A Fate makes the boss harder and its loot better. One boss can carry up to 3 Fates.",
+      "Fated bosses drop Viscera. Put Viscera on your Wickerman (head, arm, body and leg) for a buff that lasts while it stays on.",
+      "Pick Fates your build can survive: a stronger boss you can't kill gives nothing."
+     ]
+    },
+    {
+     "h": "Changed in 3.30.0f",
+     "tips": [
+      "Fated Influenced items now always have an influenced modifier.",
+      "Most Fate Empowerments pause while the boss is immune, and they deal less damage to your minions.",
+      "Grand Goal Grind, Astounding Augury, Agonising Adversaries and Adjacent Anomalies now count the way they should."
+     ]
+    },
+    {
+     "h": "Where Orbhoarder helps",
+     "tips": [
+      "League → This league shows what each Fate's rewards are worth today, the Viscera values and the Challenges tracker.",
+      "Price check any Viscera or Fated item to see if it's worth keeping."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "Fate values and Viscera",
+     "go": "league/this"
+    },
+    {
+     "label": "League mechanics",
+     "go": "league/mechanics"
     }
    ]
   },

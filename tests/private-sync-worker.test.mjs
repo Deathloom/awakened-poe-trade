@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { d1 } from './d1-shim.mjs'
-import worker, { DeviceStore } from '../worker/src/index.js'
+import worker, { DeviceStore, discordPostName } from '../worker/src/index.js'
 import { signToken, seal } from '../worker/src/lib.js'
 import { accountId, oldEnough, normaliseShareCode, blockedSet } from '../worker/src/v2/ids.js'
 
@@ -117,6 +117,16 @@ test('v2 sign-in (role gate): tokens carry only the opaque account, nothing of D
   // renew
   const fresh = await (await call(env, '/v2/login/oauth/access_token', form({ grant_type: 'refresh_token', refresh_token: tok.refresh_token }))).json()
   assert.ok(fresh.access_token)
+  // 30 Dec 2026: the app gets the Discord name for "Post as", in the answer only
+  assert.equal(tok.discord_name, 'friendly')
+  assert.equal(fresh.discord_name, 'friendly')
+})
+
+test('discordPostName: display name first, else the username, kept to what a post may show', () => {
+  assert.equal(discordPostName({ global_name: 'Gerhard F', username: 'deathloom' }), 'Gerhard F')
+  assert.equal(discordPostName({ global_name: '✨✨', username: 'death.loom_' }), 'deathloom')
+  assert.equal(discordPostName({ global_name: null, username: '__' }), undefined)
+  assert.equal(discordPostName(null), undefined)
 })
 
 test('v2 open gate: identify scope only, no server membership; too-new and blocked accounts refused', async () => {

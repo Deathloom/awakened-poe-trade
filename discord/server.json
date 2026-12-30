@@ -1,0 +1,292 @@
+{
+  "_about": "Orbhoarder Discord server layout. tools/discord-setup.mjs makes the server match this file: it adds and changes, never deletes. A PR shows the plan in the Discord setup check; merging into dev applies it. Undo: revert the PR (things it made stay; remove them by hand in Discord). Roles with \"milestone\" are given by the Discord posts workflow to members who opted in to milestone roles in the app (never by hand).",
+  "guild": {
+    "name": "Orbhoarder",
+    "icon": "main/build/icons/256x256.png",
+    "verification_level": 3,
+    "default_message_notifications": 1,
+    "explicit_content_filter": 2,
+    "description": "Friends' Path of Exile toolkit: price checks, builds and drops, PoE1 and PoE2."
+  },
+  "roles": [
+    {
+      "key": "friends",
+      "id": "1581442478987288606",
+      "keep_name": true,
+      "add_permissions": [
+        "EMBED_LINKS",
+        "ATTACH_FILES"
+      ]
+    },
+    {
+      "key": "moderators",
+      "name": "Moderators",
+      "color": 15105570,
+      "hoist": true,
+      "mentionable": false,
+      "add_permissions": [
+        "EMBED_LINKS",
+        "ATTACH_FILES",
+        "MANAGE_MESSAGES"
+      ]
+    },
+    {
+      "key": "testers",
+      "name": "Testers",
+      "color": 3447003,
+      "hoist": false,
+      "mentionable": true,
+      "add_permissions": [
+        "EMBED_LINKS",
+        "ATTACH_FILES"
+      ]
+    },
+    {
+      "key": "level100",
+      "name": "Level 100 club",
+      "color": 15844367,
+      "hoist": false,
+      "mentionable": false,
+      "milestone": "level-100"
+    },
+    {
+      "key": "maps1000",
+      "name": "1,000 maps club",
+      "color": 10181046,
+      "hoist": false,
+      "mentionable": false,
+      "milestone": "maps-1000"
+    }
+  ],
+  "categories": [
+    {
+      "name": "Start here",
+      "channels": [
+        {
+          "name": "welcome",
+          "topic": "Start here: what Orbhoarder is and how to get it.",
+          "readonly": true,
+          "post": "welcome"
+        },
+        {
+          "name": "rules",
+          "topic": "Server rules. Short and simple.",
+          "readonly": true,
+          "post": "rules"
+        },
+        {
+          "name": "announcements",
+          "type": "announcement",
+          "topic": "New Orbhoarder releases and server news.",
+          "readonly": true
+        }
+      ]
+    },
+    {
+      "name": "Community",
+      "channels": [
+        {
+          "name": "general",
+          "topic": "Anything Path of Exile, PoE1 or PoE2.",
+          "slowmode": 5
+        },
+        {
+          "name": "milestones",
+          "topic": "Milestones members chose to share from Orbhoarder (off by default; Settings → Discord in the app). The bot posts here.",
+          "readonly": true
+        },
+        {
+          "name": "builds",
+          "topic": "Share builds and Path of Building codes. Say which game (PoE1 or PoE2).",
+          "slowmode": 10
+        },
+        {
+          "name": "build-showcase",
+          "type": "forum",
+          "topic": "One post per build: say the game, class and what it does. Path of Building links welcome.",
+          "needs_community": true,
+          "tags": [
+            "PoE1",
+            "PoE2",
+            "League starter",
+            "Endgame",
+            "Budget",
+            "Bossing"
+          ]
+        },
+        {
+          "name": "drops",
+          "topic": "Big drops and lucky crafts. Screenshots welcome.",
+          "slowmode": 10
+        },
+        {
+          "name": "trade",
+          "topic": "Selling or looking for something? Say the game and league. Trade in game only: staff never DM you about trades, and nobody here sells currency for real money.",
+          "slowmode": 30,
+          "post": "trade"
+        },
+        {
+          "name": "lfg",
+          "topic": "Looking for group: league start, bosses, maps.",
+          "slowmode": 10
+        }
+      ]
+    },
+    {
+      "name": "Orbhoarder",
+      "channels": [
+        {
+          "name": "price-checks",
+          "topic": "Use /price item:<name> (add game:PoE2 for PoE2). /help lists the bot's commands."
+        },
+        {
+          "name": "help",
+          "topic": "Questions about installing or using Orbhoarder."
+        },
+        {
+          "name": "bugs",
+          "type": "forum",
+          "topic": "One post per problem: what you did, what happened, your Orbhoarder version and game.",
+          "needs_community": true,
+          "tags": [
+            {
+              "name": "Send to GitHub",
+              "moderated": true
+            },
+            {
+              "name": "On GitHub",
+              "moderated": true
+            }
+          ]
+        },
+        {
+          "name": "suggestions",
+          "type": "forum",
+          "topic": "One post per idea. React to ideas you want too.",
+          "needs_community": true
+        },
+        {
+          "name": "testers",
+          "topic": "Test builds (betas): what to try and what broke.",
+          "private_to": [
+            "testers",
+            "moderators"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Voice",
+      "channels": [
+        {
+          "name": "Party",
+          "type": "voice"
+        },
+        {
+          "name": "Mapping",
+          "type": "voice"
+        }
+      ]
+    },
+    {
+      "name": "Staff",
+      "channels": [
+        {
+          "name": "mod-log",
+          "topic": "AutoMod catches and moderation notes. Moderators only.",
+          "private_to": [
+            "moderators"
+          ]
+        }
+      ]
+    }
+  ],
+  "posts": {
+    "welcome": "**Welcome to the Orbhoarder server!**\nOrbhoarder is a free Path of Exile overlay for PoE1 and PoE2: price checks, trade, Path of Building builds and private build sharing between friends.\n\n**Get it:** download the Setup .exe from <https://github.com/Deathloom/awakened-poe-trade/releases/latest> (Windows). It updates itself after that.\n**About Orbhoarder:** https://github.com/Deathloom/awakened-poe-trade\n**No app? No problem:** type /price in #price-checks for a poe.ninja price, or /help for the bot's commands.\n**Problems or ideas:** #help for questions, #bugs and #suggestions for reports.\n\nOrbhoarder follows GGG's rules for third-party tools: no automation, no memory reading, prices from poe.ninja and the official trade site.",
+    "rules": "**Rules**\n1. Be decent. No harassment, hate or personal attacks.\n2. No real-money trading, account selling or botting talk.\n3. No spam or advertising, and no invite links to other servers.\n4. Keep things in the right channel, and say which game (PoE1 or PoE2) when it matters.\n5. Don't share anyone's personal details, including your own account details.\n\n**Staying safe**\n- Staff and the Orbhoarder bot never DM you first, and never ask for your password, a code or a payment.\n- Ignore Nitro, Steam gift and giveaway links: they are scams, and AutoMod removes them.\n- New members can post text after 10 minutes. Links and files come with the friends role: ask a moderator.\n\nModerators can remove posts and time out or remove members who break these rules.",
+    "trade": "**Trading safely**\n- Trade in game only. Use the official trade site or your hideout, never a link someone sends you.\n- Staff and the Orbhoarder bot never DM you about trades, giveaways or Nitro.\n- Selling currency or items for real money breaks GGG's rules and ours.\n- Posting links and files is for members with the friends role; ask a moderator if you need it."
+  },
+  "automod": [
+    {
+      "name": "Orbhoarder: spam",
+      "trigger_type": 3
+    },
+    {
+      "name": "Orbhoarder: mention spam",
+      "trigger_type": 5,
+      "mention_total_limit": 5
+    },
+    {
+      "name": "Orbhoarder: invite links",
+      "trigger_type": 1,
+      "regex_patterns": [
+        "(discord\\.gg|discord(app)?\\.com/invite)/\\S+"
+      ]
+    },
+    {
+      "name": "Orbhoarder: slurs and sexual content",
+      "trigger_type": 4,
+      "presets": [
+        2,
+        3
+      ]
+    },
+    {
+      "name": "Orbhoarder: scams",
+      "trigger_type": 1,
+      "keyword_filter": [
+        "*free nitro*",
+        "*nitro free*",
+        "*nitro giveaway*",
+        "discord.gift/*",
+        "*steamcommunity.com/gift*",
+        "*steamcommnunity*",
+        "*steamcomunity*",
+        "*stearncommunity*",
+        "*airdrop*",
+        "*crypto giveaway*",
+        "*dm me for currency*",
+        "*selling divines*",
+        "*buy divines*",
+        "*cheap currency*",
+        "rmt"
+      ]
+    },
+    {
+      "name": "Orbhoarder: fake staff names",
+      "trigger_type": 6,
+      "optional": true,
+      "keyword_filter": [
+        "admin",
+        "*moderator*",
+        "*discord staff*",
+        "*discord support*",
+        "*orbhoarder support*",
+        "*ggg staff*"
+      ]
+    }
+  ],
+  "automod_exempt_roles": [
+    "moderators"
+  ],
+  "community": {
+    "rules_channel": "rules",
+    "updates_channel": "mod-log",
+    "safety_alerts_channel": "mod-log"
+  },
+  "everyone_remove": [
+    "CREATE_INSTANT_INVITE",
+    "MENTION_EVERYONE",
+    "USE_EXTERNAL_APPS",
+    "USE_EXTERNAL_STICKERS",
+    "USE_SOUNDBOARD",
+    "USE_EXTERNAL_SOUNDS",
+    "USE_EMBEDDED_ACTIVITIES",
+    "SEND_TTS_MESSAGES",
+    "CREATE_PRIVATE_THREADS",
+    "SEND_POLLS",
+    "EMBED_LINKS",
+    "ATTACH_FILES"
+  ],
+  "automod_alert_channel": "mod-log"
+}

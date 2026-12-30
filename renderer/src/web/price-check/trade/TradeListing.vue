@@ -3,7 +3,7 @@
     <div v-if="item.info.exchangeable" :class="$style.legacyMessage">
       {{ t(':legacy_bulk_xchg_msg') }}
     </div>
-    <price-headline :memo-key="memoKey" :ladder="ladder" :headline="headline" :game="1" :waiting="!list || !ready"
+    <price-headline :memo-key="memoKey" :share-name="shareName" :ninja-divs="ninjaDivs" :ladder="ladder" :headline="headline" :game="1" :waiting="!list || !ready"
       :empty-text="canValue ? 'Too few priced listings to say what it is worth.' : 'No poe.ninja rate yet, so the listings below are not added up.'" />
     <div class="mb-2 flex pl-2">
       <div class="flex items-baseline text-gray-500 mr-2">
@@ -125,6 +125,7 @@ import { artificialSlowdown } from './artificial-slowdown'
 import OnlineFilter from './OnlineFilter.vue'
 import TradeLinks from './TradeLinks.vue'
 import { usePoeninja } from '@/web/background/Prices'
+import { getDetailsId } from '../trends/getDetailsId'
 import { ITEMS_ITERATOR } from '@/assets/data'
 import { ageTone, liquidity, sortByValue, findBait, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
 import PriceHeadline from './PriceHeadline.vue'
@@ -316,6 +317,14 @@ export default defineComponent({
     const quietOf = (char: string | undefined) => quietSeller(sellers, char, Date.now())
     // 22 Dec ideas #3: last time you checked this item
     const memoKey = computed(() => itemMemoKey(props.item))
+    // idea A4: Share to #drops for items poe.ninja names (not rares or magic items)
+    const shareName = computed(() => props.item.rarity === 'Rare' || props.item.rarity === 'Magic' ? undefined : props.item.info.refName)
+    // 100 ideas C10: poe.ninja's price in divine for the second opinion line
+    const ninjaDivs = computed(() => {
+      const id = getDetailsId(props.item)
+      const chaos = id ? findPriceByQuery(id)?.chaos : undefined
+      return chaos != null && xchgRate.value ? chaos / xchgRate.value : undefined
+    })
     const headline = computed(() => slowdown.isReady.value ? listingHeadline(rawSpread.value, xchgRate.value, 'chaos') : null)
     // 22 Dec ideas #2: prices to list your own item at
     const ladder = computed(() => slowdown.isReady.value ? sellLadder(rawSpread.value, xchgRate.value, 'chaos') : [])
@@ -352,6 +361,8 @@ export default defineComponent({
       spread,
       headline,
       memoKey,
+      shareName,
+      ninjaDivs,
       ladder,
       quietOf,
       quietTitle,

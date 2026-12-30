@@ -57,6 +57,12 @@ export function remember (store: Store, key: string, text: string, now: number):
   return kept
 }
 
+// 100 ideas L1 (30 Dec 2026): remember a price line once per item, and only once the search
+// has finished: a line shown while listings still arrive is a partial price.
+export function shouldRemember (key: string | null | undefined, text: string | undefined, waiting: boolean | undefined, savedKey: string): boolean {
+  return !!key && !!text && !waiting && savedKey !== key
+}
+
 // What to show from an earlier check, or null for none (or one just now).
 export function earlier (store: Store, key: string, now: number): Memo | null {
   const m = store[key]

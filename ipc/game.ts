@@ -156,6 +156,11 @@ export function applyGameSwitch (cfg: GameSwitchable, to: Game): boolean {
   return true
 }
 
+// 30 Dec 2026 (idea H4): the tray's "Switch to Path of Exile 1/2" items
+export function trayGameSwitch (target: string): Game | null {
+  return target === 'switch-game-poe1' ? 'poe1' : target === 'switch-game-poe2' ? 'poe2' : null
+}
+
 // Deathloom fork (wave 6): panels and Orbhoarder window tabs that only work for
 // PoE1 (PoB builds, PoE1 campaign / atlas / league planners, poe.ninja PoE1
 // prices). Hidden everywhere while PoE2 is the active game.

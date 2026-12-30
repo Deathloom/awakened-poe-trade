@@ -9,13 +9,25 @@
         <GameTag :game="game" />
       </div>
       <input v-model="q" type="search" class="w-full mb-1 px-2 py-0.5 rounded bg-gray-900 border border-gray-700 text-xs" placeholder="Search the guides" aria-label="Search the guides">
-      <div v-for="s of groups" :key="s.id" class="mb-1">
-        <div class="px-2 pt-1 text-xs uppercase tracking-wide text-gray-500">{{ s.label }}</div>
-        <button v-for="g of s.guides" :key="g.id" class="w-full text-left px-2 py-1 rounded flex items-baseline gap-x-1.5"
-          :class="g.id === cur?.id ? 'bg-gray-700 text-gray-100' : 'text-gray-300 hover:bg-gray-700/60'" @click="pick(g.id)">
-          <span class="flex-1">{{ g.title }}</span>
-          <i v-if="read.has(g.id)" class="fas fa-check text-green-500 text-xs" title="Read" />
+      <!-- 30 Dec 2026: headings read as section labels (small, bold, spaced, a line above, a
+           count, fold on a click), guides as indented items with a page or tick mark -->
+      <div v-for="(s, si) of groups" :key="s.id" :class="si ? 'mt-2 pt-2 border-t border-gray-700' : 'mt-1'">
+        <button class="w-full flex items-center gap-x-1.5 px-1 pb-1 text-[11px] font-bold uppercase tracking-widest text-gray-500"
+          :aria-expanded="isOpen(s)" @click="toggle(s.id)">
+          <i class="fas text-[9px] w-2.5" :class="isOpen(s) ? 'fa-chevron-down' : 'fa-chevron-right'" aria-hidden="true" />
+          <span class="flex-1 text-left">{{ s.label }}</span>
+          <span class="font-normal normal-case tracking-normal" :title="`${readIn(s)} of ${s.guides.length} read`">{{ readIn(s) }} of {{ s.guides.length }}</span>
         </button>
+        <div v-if="isOpen(s)" class="pl-2">
+          <button v-for="g of s.guides" :key="g.id" class="w-full text-left pl-2 pr-1 py-1 rounded-r border-l flex items-baseline gap-x-2"
+            :class="g.id === cur?.id ? 'border-accent bg-gray-700 text-gray-100' : 'border-gray-700 text-gray-300 hover:bg-gray-700/60 hover:text-gray-100'"
+            @click="pick(g.id)">
+            <i class="fas text-xs shrink-0 w-3" :class="read.has(g.id) ? 'fa-check-circle text-green-500' : 'fa-file-alt text-gray-500'"
+              :title="read.has(g.id) ? 'Read' : 'Not read yet'" aria-hidden="true" />
+            <span class="flex-1">{{ g.title }}</span>
+            <span class="sr-only">{{ read.has(g.id) ? '(read)' : '(not read)' }}</span>
+          </button>
+        </div>
       </div>
       <div v-if="q && !groups.length" class="px-2 text-xs text-gray-500">No guide has "{{ q }}". The Glossary may.</div>
     </div>
@@ -46,6 +58,12 @@
             <input type="checkbox" :checked="read.has(cur.id)" @change="setRead(cur.id, ($event.target as HTMLInputElement).checked)"> Read
           </label>
           <button class="text-gray-400 hover:text-gray-200 text-xs" @click="open('learn/start')"><i class="fas fa-flag-checkered mr-1" />Back to Start here</button>
+          <span class="flex items-center gap-1 text-xs text-gray-500" title="Was this guide useful? Kept on this PC only (Settings → Your data → Tab use)">
+            <button :class="guideVotes[cur.id] === 1 ? 'text-green-400' : 'hover:text-gray-200'" aria-label="This guide helped" @click="voteGuide(votesKey, cur.id, 1)"><i class="fas fa-thumbs-up" /></button>
+            <button :class="guideVotes[cur.id] === -1 ? 'text-red-400' : 'hover:text-gray-200'" aria-label="This guide needs work" @click="voteGuide(votesKey, cur.id, -1)"><i class="fas fa-thumbs-down" /></button>
+          </span>
+          <button class="text-gray-400 hover:text-gray-200 text-xs" title="Copy this guide as short text to paste in Discord or a chat" @click="copy(guideShareText(cur, game), cur.id)">
+            <i class="fas fa-copy mr-1" />{{ copiedKey === cur.id ? 'Copied' : 'Copy to share' }}</button>
           <button v-if="next" class="ml-auto px-2 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-gray-100" @click="readAndNext">Next: {{ next.title }} <i class="fas fa-arrow-right text-xs" /></button>
           <span class="text-xs text-gray-500" :title="`Checked against ${game === 'poe2' ? 'Path of Exile 2' : 'Path of Exile'} ${data.checked}`">checked for {{ data.checked }}</span>
         </div>
@@ -63,11 +81,17 @@ import { openView, settingsPageRequest } from '../help/help-nav'
 import { patchNotes } from '../patch-notes/patch-notes-store'
 import LearnText from './LearnText.vue'
 import { guideOpen, guidesFor, useLearnData } from './learn-store'
-import { GUIDES_READ_KEY, guidesByStage, searchGuides } from './guides'
+import { GUIDES_READ_KEY, guidesByStage, searchGuides, guideShareText } from './guides'
+import { useCopyFeedback } from '@/web/pob/market'
+import { GUIDE_VOTES_KEY } from '../usage/usage-stats'
+import { guideVotes, loadGuideVotes, voteGuide } from '../usage/usage-track'
 import { markRead, mayBeStale, parseRead } from './lessons'
 import { startSteps } from './start-here'
 
 const game = computed(() => AppConfig().game === 'poe2' ? 'poe2' as const : 'poe1' as const)
+const { copiedKey, copy } = useCopyFeedback()
+const votesKey = computed(() => gameKey(GUIDE_VOTES_KEY))
+watch(votesKey, (k) => { loadGuideVotes(k) }, { immediate: true })
 const data = computed(() => useLearnData(game.value).value)
 const guides = computed(() => guidesFor(data.value))
 const readKey = computed(() => gameKey(GUIDES_READ_KEY))
@@ -91,6 +115,19 @@ const stepNames = computed(() => {
 })
 const newestTitle = computed(() => patchNotes.value.known?.title)
 const stale = computed(() => data.value ? mayBeStale(data.value.checked, newestTitle.value) : false)
+
+// folded headings, per game, for this session; a search shows every match
+const folded = ref(new Set<string>())
+watch(game, () => { folded.value = new Set() })
+function isOpen (s: { id: string, guides: Array<{ id: string }> }) {
+  return !!q.value || !folded.value.has(s.id)
+}
+function toggle (id: string) {
+  const f = new Set(folded.value)
+  if (f.has(id)) f.delete(id); else f.add(id)
+  folded.value = f
+}
+function readIn (s: { guides: Array<{ id: string }> }) { return s.guides.filter(g => read.value.has(g.id)).length }
 
 function pick (id: string) { curId.value = id; guideOpen.value = null }
 function setRead (id: string, on: boolean) {

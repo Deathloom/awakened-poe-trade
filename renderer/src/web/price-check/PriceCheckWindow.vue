@@ -73,6 +73,8 @@
           <map-value v-if="item.value.category === 'Map'" :raw-text="item.value.rawText" game="poe1" :item="item.value" class="mt-2" />
           <drop-info game="poe1" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
           <never-sink-tier game="poe1" :item="item.value" />
+          <open-affixes :item="affixItem(item.value)" />
+          <weapon-dps v-if="item.value.weaponAS" :name="item.value.info.name" :weapon="{ phys: item.value.weaponPHYSICAL, ele: item.value.weaponELEMENTAL, aps: item.value.weaponAS }" />
           <checked-item v-if="isLeagueSelected"
             :item="item.value" :advanced-check="advancedCheck" :initial-search="initialSearch" />
         </template>
@@ -122,6 +124,9 @@ import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import SoldBefore from './shopping-flag/SoldBefore.vue'
 import DropInfo from './drop-info/DropInfo.vue'
 import NeverSinkTier from './neversink-tier/NeverSinkTier.vue'
+import OpenAffixes from './open-affixes/OpenAffixes.vue'
+import WeaponDps from './open-affixes/WeaponDps.vue'
+import { type AffixItem } from './open-affixes/open-affixes'
 import MapValue from '@/web/map-check/MapValue.vue'
 import RateLimiterState from './trade/RateLimiterState.vue'
 import UnidentifiedResolver from './unidentified-resolver/UnidentifiedResolver.vue'
@@ -170,6 +175,8 @@ export default defineComponent({
     SoldBefore,
     DropInfo,
     NeverSinkTier,
+    OpenAffixes,
+    WeaponDps,
     MapValue,
     RateLimiterState,
     CheckPositionCircle,
@@ -517,7 +524,12 @@ export default defineComponent({
 
     const { t } = useI18n()
 
+    // idea D7: what the open prefix / suffix chip reads
+    function affixItem (it: ParsedItem): AffixItem {
+      return { rarity: it.rarity, category: it.category, isUnidentified: it.isUnidentified, isCorrupted: !!it.isCorrupted, isMirrored: it.isMirrored, isUnmodifiable: it.isUnmodifiable, mods: it.newMods.map(m => ({ type: m.info.type, generation: m.info.generation })) }
+    }
     return {
+      affixItem,
       t,
       clickPosition,
       isBrowserShown,

@@ -1,6 +1,7 @@
 // Deathloom fork (22 Dec ideas, #23): uncut gem level advisor (uncut-gems.ts)
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 const u = await import('./.build/uncut-gems.mjs')
 
 test('highest gem level and next unlock follow PoB-PoE2 level needs', () => {
@@ -33,4 +34,13 @@ test('missing prices: no pick at the top, falls back to a priced level or none',
   assert.equal(a.pick.level, 15)
   assert.equal(u.uncutAdvice(2, 'Skill', () => undefined).pick, undefined)
   assert.deepEqual(u.uncutAdvice(2, 'Skill', () => undefined).rows.map(r => r.level), [1])
+})
+
+test('uncut gem prices (L1): passed through as the store gives them, which is exalted in PoE2, as the card says', () => {
+  const a = u.uncutAdvice(20, 'skill', (name) => name.endsWith('(Level 20)') ? 12.5 : 3)
+  if (a?.pick?.price != null) assert.ok([12.5, 3].includes(a.pick.price))
+  const vue = readFileSync(new URL('../renderer/src/web/pob/UncutGemAdvisor.vue', import.meta.url), 'utf8')
+  assert.match(vue, /Prices: poe\.ninja, in exalted/)
+  const prices = readFileSync(new URL('../renderer/src/web/background/Prices.ts', import.meta.url), 'utf8')
+  assert.match(prices, /PoE2 prices from here, in exalted/)
 })

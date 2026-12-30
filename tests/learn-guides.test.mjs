@@ -108,3 +108,16 @@ test('what to do next: Start here first, then the next unread guide, then lesson
   // older callers (no guides) are unchanged
   assert.equal(N.whatNext(done, lessons, new Set()).go, 'learn/basics')
 })
+
+test('guide share text (I5): plain lines with the game, under Discord\'s limit, cut at a whole line', () => {
+  const g = { title: 'Your first hour', sum: 'What to do first.', parts: [{ h: 'Before you press Play', tips: ['Play the current league.', 'Pick a starter.'] }, { p: 'Some text.' }] }
+  const t = GD.guideShareText(g, 'poe2')
+  assert.equal(t.split('\n')[0], '**Your first hour** (PoE2)')
+  assert.match(t, /\n__Before you press Play__\n- Play the current league\.\n- Pick a starter\./)
+  assert.match(t, /From the Orbhoarder app, Learn → Tips and guides$/)
+  const long = { ...g, parts: [{ tips: [...Array(200)].map((_, i) => `Tip number ${i} with some words in it.`) }] }
+  const c = GD.guideShareText(long, 'poe1')
+  assert.ok(c.length <= 1900)
+  assert.match(c.split('\n').at(-1), /^- Tip number \d+ with some words in it\.$/)
+  for (const game of ['poe1', 'poe2']) for (const guide of GD.cleanGuides(data[game].guides)) assert.ok(GD.guideShareText(guide, game).length <= 1900, guide.id)
+})

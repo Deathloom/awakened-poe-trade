@@ -7,6 +7,9 @@
       <td :class="$style.level" :title="row.name">ilvl {{ row.level }}</td>
       <td v-if="hasWeights" :class="$style.rarity" :title="rarityTitle(row)">{{ row.oneIn ? `1 in ${row.oneIn}` : '' }}</td>
     </tr>
+    <tr v-if="note">
+      <td colspan="4" :class="note.stale ? $style.staleNote : $style.note">{{ note.text }}</td>
+    </tr>
   </table>
 </template>
 
@@ -17,12 +20,18 @@
 // Spawn weights (PoE1): "1 in N" = roughly how many prefix (or suffix) rolls on
 // this base, at the item's level, give that tier.
 import { computed } from 'vue'
-import type { TierRow } from './mod-tiers'
+import { AppConfig } from '@/web/Config'
+import { tierSource, tierSourceNote, type TierRow } from './mod-tiers'
 
 const props = defineProps<{
   rows?: TierRow[] | null
 }>()
 
+// idea D2: which game data the tiers come from, yellow when older than the game's patch
+const note = computed(() => {
+  const game = AppConfig().game
+  return tierSourceNote(game, tierSource[game])
+})
 const hasWeights = computed(() => props.rows?.some(r => r.weight) ?? false)
 
 function rarityTitle (row: TierRow) {
@@ -54,6 +63,12 @@ function rarityTitle (row: TierRow) {
 }
 .current {
   @apply text-yellow-400;
+}
+.note {
+  @apply pt-1 text-gray-500;
+}
+.staleNote {
+  @apply pt-1 text-yellow-500;
 }
 .current .rarity {
   @apply text-yellow-400;

@@ -28,6 +28,9 @@
 //   POST   /v2/board/<id>/comments       { body, name }
 //   POST   /v2/board/<id>/close          { reason } (poster only)
 //   POST   /v2/report                    { key, title, body, version } problem report (reports.js)
+//   POST   /v2/milestone                 { key, game, league, cls?, name?, role? } opt-in Discord post (milestones.js)
+//   DELETE /v2/milestones                take down your milestone and drop posts
+//   POST   /v2/drop                      { item, band, game, league, name? } Share to #drops (milestones.js)
 
 import {
   validAccount, validObjectId, validPublicKey, normaliseShareCode, randomShareCode, bytesFrom,
@@ -35,6 +38,7 @@ import {
 } from './ids.js'
 import { b64url } from '../lib.js'
 import { storeReport, ReportError } from './reports.js'
+import { queueMilestone, removeMilestones, queueDrop, MilestoneError } from './milestones.js'
 
 export class ApiError extends Error {
   constructor (status, message) { super(message); this.status = status }
@@ -116,6 +120,16 @@ export async function v2api (request, env, me, nowMs) {
       return json(await storeReport(db, me, await body(request, 40_000), nowMs))
     } catch (e) {
       if (e instanceof ReportError) throw new ApiError(e.status, e.message)
+      throw e
+    }
+  }
+  // milestone posts don't need a sharing account either (30 Dec 2026)
+  if ((p === '/milestone' && m === 'POST') || (p === '/milestones' && m === 'DELETE') || (p === '/drop' && m === 'POST')) {
+    try {
+      if (p === '/drop') return json(await queueDrop(db, me, await body(request, 4_000), nowMs))
+      return json(p === '/milestone' ? await queueMilestone(db, me, await body(request, 4_000), nowMs) : await removeMilestones(db, me))
+    } catch (e) {
+      if (e instanceof MilestoneError) throw new ApiError(e.status, e.message)
       throw e
     }
   }

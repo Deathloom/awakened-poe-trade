@@ -41,7 +41,7 @@ jobs:
         persist-credentials: false
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
       with:
-        node-version: 22
+        node-version: 24
     - name: Tool and patch version
       id: ver
       env:
@@ -102,6 +102,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      issues: write # labels and comments on older Conquerors PRs (label-superseded.sh)
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       with:
@@ -139,3 +140,4 @@ jobs:
             --body "Weekly Conquerors data refresh found changes. Run Tests and Security on this branch by hand (a bot PR doesn't start them), check the diff (troops, buildings, battles), open Reference → League → Conquerors in PoE2, then merge.
 
         $(cat "$RUNNER_TEMP/changes.md")"
+        .github/scripts/label-superseded.sh conquerors-data/ "$BRANCH" || echo "::warning::could not label older Conquerors PRs"

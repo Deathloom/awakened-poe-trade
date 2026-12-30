@@ -35,7 +35,7 @@ export class PrivateSharing {
   private state: PrivateSharingState = { on: false, incoming: [], approved: [], friends: [], outgoing: 0 }
 
   constructor (private server: ServerEvents, private logger: Logger, private hooks: SyncHooks) {
-    this.gateway = new PrivateGateway(this.vault, { player: hooks.player, root: hooks.root, loginBase: DISCORD_LOGIN_URL })
+    this.gateway = new PrivateGateway(this.vault, { player: hooks.player, root: hooks.root, loginBase: DISCORD_LOGIN_URL, onDiscordName: (n) => { if (n !== this.state.discordName) this.publish({ discordName: n }) } })
     this.server.onEventAnyClient('CLIENT->MAIN::pob-private', (req) => { void this.handle(req as Req) })
     void this.checkService()
   }
@@ -85,6 +85,29 @@ export class PrivateSharing {
       return { sent: true }
     } catch (e) {
       return { sent: false, reason: (e as Error).message }
+    }
+  }
+
+  // 30 Dec 2026 (milestones A2–A7): an opt-in #milestones post (POST /v2/milestone) or taking
+  // them all down (DELETE /v2/milestones). Needs the Discord sign-in, not private sharing set up.
+  async milestone (r: { op: 'post' | 'remove' | 'drop', key?: string, game?: string, league?: string, cls?: string, name?: string, role?: boolean, item?: string, band?: string }): Promise<{ ok: boolean, queued?: boolean, claim?: string, reason?: string }> {
+    if (this.hooks.login() !== 'discord' || !discordLoginAvailable()) return { ok: false, reason: 'Sign in with Discord under Settings → Path of Building → Build sharing first' }
+    try {
+      await this.ensureToken()
+      if (r.op === 'remove') {
+        await this.vault.call('DELETE', '/milestones')
+        return { ok: true }
+      }
+      if (r.op === 'drop') {
+        const res = await this.vault.call('POST', '/drop', { json: { item: r.item, band: r.band, game: r.game, league: r.league, name: r.name } })
+        const j = await res.json().catch(() => ({})) as { queued?: boolean }
+        return { ok: true, queued: j.queued !== false }
+      }
+      const res = await this.vault.call('POST', '/milestone', { json: { key: r.key, game: r.game, league: r.league, cls: r.cls, name: r.name, role: r.role === true } })
+      const j = await res.json().catch(() => ({})) as { queued?: boolean, claim?: string, reason?: string }
+      return { ok: true, queued: j.queued !== false, claim: typeof j.claim === 'string' ? j.claim : undefined, reason: typeof j.reason === 'string' ? j.reason.slice(0, 120) : undefined }
+    } catch (e) {
+      return { ok: false, reason: (e as Error).message }
     }
   }
 
