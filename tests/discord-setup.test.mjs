@@ -132,6 +132,7 @@ test('a set-up server with Community on: only Community extras, then nothing', (
   const permsOf = k => permBits(layout.roles.find(r => r.key === k).add_permissions).toString()
   state.roles[1].permissions = permsOf('friends')
   state.roles.push({ id: 'm', name: 'Moderators', color: 15105570, hoist: true, mentionable: false, permissions: permsOf('moderators') }, { id: 't', name: 'Testers', color: 3447003, hoist: false, mentionable: true, permissions: permsOf('testers') })
+  state.roles.push({ id: 'l100', name: 'Level 100 club', color: 15844367, hoist: false, mentionable: false, permissions: '0' }, { id: 'm1k', name: '1,000 maps club', color: 10181046, hoist: false, mentionable: false, permissions: '0' })
   state.channels = []
   const ctx = { guildId: GUILD, botId: BOT, roleIds: { friends: FRIENDS, moderators: 'm', testers: 't' } }
   let id = 100
@@ -140,7 +141,7 @@ test('a set-up server with Community on: only Community extras, then nothing', (
     state.channels.push({ id: catId, name: cat.name, type: TYPE.category, permission_overwrites: [] })
     for (const ch of cat.channels) {
       const cid = String(id++)
-      state.channels.push({ id: cid, name: ch.name, type: TYPE[ch.type ?? 'text'], parent_id: catId, topic: ch.topic, rate_limit_per_user: ch.slowmode ?? 0, permission_overwrites: wantedOverwrites(ch, ctx) })
+      state.channels.push({ id: cid, name: ch.name, type: TYPE[ch.type ?? 'text'], parent_id: catId, topic: ch.topic, rate_limit_per_user: ch.slowmode ?? 0, permission_overwrites: wantedOverwrites(ch, ctx), available_tags: (ch.tags ?? []).map((name, i) => ({ id: `tag${cid}-${i}`, name })) })
       if (ch.post) state.botMessages[cid] = [{ id: 'msg' + cid, content: layout.posts[ch.post] }]
     }
   }
@@ -208,4 +209,18 @@ test('the welcome post shows the repo link with its preview and hides the plain 
   const w = layout.posts.welcome
   assert.match(w, /<https:\/\/github\.com\/Deathloom\/awakened-poe-trade\/releases\/latest>/)
   assert.match(w, /(^|\s)https:\/\/github\.com\/Deathloom\/awakened-poe-trade(\s|$)/)
+})
+
+test('forum tags: made with the forum, missing ones added later, none removed', () => {
+  const first = planSetup(layout, emptyServer(['COMMUNITY']))
+  const bugs = first.actions.find(a => a.what === 'Create #bugs in Orbhoarder')
+  assert.deepEqual(bugs.body.available_tags.map(t => t.name), ['Send to GitHub', 'On GitHub'])
+  assert.ok(first.actions.some(a => a.what === 'Create #milestones in Community'))
+  assert.ok(first.actions.some(a => a.what === 'Create role Level 100 club'))
+  const state = emptyServer(['COMMUNITY'])
+  state.channels.push({ id: 'cat', name: 'Orbhoarder', type: TYPE.category, permission_overwrites: [] },
+    { id: 'b', name: 'bugs', type: TYPE.forum, parent_id: 'cat', topic: layout.categories.find(c => c.name === 'Orbhoarder').channels.find(c => c.name === 'bugs').topic, rate_limit_per_user: 0, permission_overwrites: [], available_tags: [{ id: 'x', name: 'Fixed' }, { id: 'y', name: 'send to github' }] })
+  const upd = planSetup(layout, state).actions.find(a => a.path === '/channels/b')
+  assert.deepEqual(upd.body.available_tags.map(t => t.name), ['Fixed', 'send to github', 'On GitHub'])
+  assert.equal(upd.body.available_tags[0].id, 'x')
 })

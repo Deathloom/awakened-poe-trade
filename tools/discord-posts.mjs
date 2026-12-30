@@ -1,0 +1,271 @@
+// Deathloom fork (30 Dec 2026, ideas B2, B7, B9, B12, B13, B14): scheduled posts in the
+// Orbhoarder Discord server, run by .github/workflows/discord-posts.yml with the Actions secret
+// DISCORD_BOT_TOKEN (the Worker keeps holding no bot token). Every post has allowed_mentions
+// that ping nobody, except the test-build post, which pings the Testers role only.
+//   node tools/discord-posts.mjs daily            → movers (daily), tip (Mondays), stats (1st of month), health
+//   node tools/discord-posts.mjs bugs             → #bugs posts tagged "Send to GitHub" become GitHub issues
+//   node tools/discord-posts.mjs testers <version> <checklist.md>  → test build post in #testers
+// Pure parts are exported for tests/discord-posts.test.mjs. Needs Node 20+ (fetch).
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
+
+export const API = 'https://discord.com/api/v10'
+export const NINJA = 'https://poe.ninja'
+const GUILD = process.env.DISCORD_GUILD_ID || '1581442326834716684'
+const REPO = 'Deathloom/awakened-poe-trade'
+const UA = 'Orbhoarder-Discord-posts (+https://github.com/Deathloom/awakened-poe-trade)'
+export const NO_PINGS = { parse: [] }
+
+// ---------- pure parts ----------
+
+const isNum = v => typeof v === 'number' && Number.isFinite(v)
+const pct = n => `${n > 0 ? '+' : ''}${Math.round(n)}%`
+
+// PoE1 dense overview blob → [{ name, value, change }] (change = poe.ninja's 7-day % from "graph")
+export function poe1Movers (blob, minChaos = 20) {
+  const out = []
+  for (const m of String(blob).matchAll(/\{"name":[^{}]*\}/g)) {
+    try {
+      const it = JSON.parse(m[0])
+      const g = Array.isArray(it.graph) ? it.graph.filter(isNum) : []
+      if (typeof it.name === 'string' && isNum(it.chaos) && it.chaos >= minChaos && g.length) {
+        out.push({ name: it.variant ? `${it.name} (${it.variant})` : it.name, value: it.chaos, change: g[g.length - 1] })
+      }
+    } catch {}
+  }
+  return out
+}
+
+// PoE2 lists (exchange and unique) → [{ name, value (divine), change }] from sparkline.totalChange
+export function poe2Movers (lists, minDivine = 0.05) {
+  const out = []
+  for (const json of lists) {
+    if (!json || typeof json !== 'object') continue
+    const names = new Map((Array.isArray(json.items) ? json.items : []).map(i => [i && i.id, i && i.name]))
+    for (const l of Array.isArray(json.lines) ? json.lines : []) {
+      const name = typeof l?.name === 'string' ? (l.baseType ? `${l.name} (${l.baseType})` : l.name) : names.get(l?.id)
+      const change = (l?.sparkline ?? l?.sparkLine)?.totalChange
+      if (typeof name === 'string' && isNum(l.primaryValue) && l.primaryValue >= minDivine && isNum(change) && !l.corrupted) {
+        out.push({ name, value: l.primaryValue, change })
+      }
+    }
+  }
+  return out
+}
+
+// the 5 biggest risers and fallers, one line each
+export function moversText (game, league, rows, unit) {
+  const seen = new Set()
+  const uniq = rows.filter(r => !seen.has(r.name) && seen.add(r.name))
+  const up = uniq.filter(r => r.change > 0).sort((a, b) => b.change - a.change).slice(0, 5)
+  const down = uniq.filter(r => r.change < 0).sort((a, b) => a.change - b.change).slice(0, 5)
+  if (!up.length && !down.length) return ''
+  const v = n => n >= 100 ? Math.round(n).toLocaleString('en-US') : n >= 10 ? n.toFixed(1) : n.toFixed(2)
+  const line = r => `- ${r.name}: ${pct(r.change)} · ${v(r.value)} ${unit}`
+  return [`**${game} price movers in ${league}** (poe.ninja, change over 7 days)`,
+    up.length ? '**Up**' : '', ...up.map(line), down.length ? '**Down**' : '', ...down.map(line)].filter(Boolean).join('\n')
+}
+
+// tip of the week from the app's guides text: alternates games by ISO week, steps through the tips
+export function isoWeek (d) {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
+  const day = t.getUTCDay() || 7
+  t.setUTCDate(t.getUTCDate() + 4 - day)
+  const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1))
+  return Math.ceil(((t - y) / 86400000 + 1) / 7)
+}
+export function allTips (learn) {
+  const out = []
+  for (const g of Array.isArray(learn?.guides) ? learn.guides : []) {
+    for (const p of g.parts ?? []) for (const t of p.tips ?? []) if (typeof t === 'string' && t.length <= 400) out.push({ guide: g.title, tip: t })
+  }
+  return out
+}
+export function tipText (learnPoe1, learnPoe2, now) {
+  const w = isoWeek(now)
+  const game = w % 2 ? 'PoE1' : 'PoE2'
+  const tips = allTips(game === 'PoE1' ? learnPoe1 : learnPoe2)
+  if (!tips.length) return ''
+  const t = tips[Math.floor(w / 2) % tips.length]
+  return `**Tip of the week (${game})**: ${t.tip}\n_From the Orbhoarder guide "${t.guide}" (Learn → Tips and guides)._`
+}
+
+// bot_log rows ({ cmd, outcome, n }) → a health line, or '' when nothing failed often enough
+export function healthText (rows, threshold = 3) {
+  const bad = rows.filter(r => !['ok', 'no-match'].includes(r.outcome))
+  const n = bad.reduce((a, r) => a + Number(r.n || 0), 0)
+  if (n < threshold) return ''
+  return `**Bot health:** ${n} failed commands in the last 24 hours (${bad.map(r => `${r.cmd} ${r.outcome} ${r.n}`).join(', ')}). Check poe.ninja, then the bot log: SELECT * FROM bot_log ORDER BY at DESC LIMIT 20`
+}
+
+export function statsText (guild, rows, month) {
+  const total = rows.reduce((a, r) => a + Number(r.n || 0), 0)
+  const by = rows.map(r => `${r.cmd} ${r.n}`).join(', ')
+  return [`**Server stats, ${month}**`,
+    `- Members: ${guild?.approximate_member_count ?? '?'} (online now: ${guild?.approximate_presence_count ?? '?'})`,
+    `- Bot commands in the last 7 days: ${total}${by ? ` (${by})` : ''}`,
+    '- AutoMod catches are in #mod-log above.'].join('\n')
+}
+
+// test build post: version, release link, what to test, pinging Testers only
+export function testersPost (version, checklist, testersRoleId) {
+  const body = String(checklist || '').replace(/^### What to test\s*/i, '').trim()
+  let text = `${testersRoleId ? `<@&${testersRoleId}> ` : ''}**Test build ${version} is out.** Copies set to Settings → General → Updates = Testing get it on their next start.\n<https://github.com/${REPO}/releases/tag/v${version}>`
+  if (body) text += `\n\n**What to test**\n${body}`
+  if (text.length > 1900) text = text.slice(0, text.lastIndexOf('\n', 1850)) + '\n…and more on the release page.'
+  return { content: text, allowed_mentions: testersRoleId ? { parse: [], roles: [testersRoleId] } : NO_PINGS }
+}
+
+// #bugs forum threads with the "Send to GitHub" tag and without "On GitHub" → what to file
+export function bugsToFile (threads, forum) {
+  const tags = new Map((forum?.available_tags ?? []).map(t => [String(t.name).toLowerCase(), t.id]))
+  const send = tags.get('send to github')
+  const done = tags.get('on github')
+  if (!send) return { send, done, threads: [] }
+  return {
+    send, done,
+    threads: (threads ?? []).filter(t => t.parent_id === forum.id && (t.applied_tags ?? []).includes(send) && !(done && (t.applied_tags ?? []).includes(done)))
+  }
+}
+export function issueFor (thread) {
+  const title = `[Discord bug] ${String(thread.name).slice(0, 200)}`
+  const body = `Reported in the Orbhoarder Discord server, #bugs: https://discord.com/channels/${thread.guild_id}/${thread.id}\n\nA moderator tagged it "Send to GitHub". Read the post in Discord for the details (the bot doesn't copy what members wrote).\n\n---\n_Filed by the Discord posts workflow (tools/discord-posts.mjs)._`
+  return { title, body, labels: ['from-discord'] }
+}
+
+// ---------- doing it ----------
+
+function bot () {
+  const token = process.env.DISCORD_BOT_TOKEN
+  if (!token) { console.log('::notice::DISCORD_BOT_TOKEN not set, nothing posted'); process.exit(0) }
+  const h = { Authorization: `Bot ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/Deathloom/awakened-poe-trade, 1)' }
+  return async (path, init = {}) => {
+    const r = await fetch(API + path, { ...init, headers: { ...h, ...(init.headers ?? {}) } })
+    if (r.status === 204) return null
+    const j = await r.json().catch(() => null)
+    if (!r.ok) throw new Error(`Discord ${init.method ?? 'GET'} ${path.split('?')[0]}: ${r.status} ${j?.message ?? ''}`)
+    return j
+  }
+}
+
+async function channelByName (d, name, types = [0, 5]) {
+  const chans = await d(`/guilds/${GUILD}/channels`)
+  return (chans ?? []).find(c => c.name === name && types.includes(c.type))
+}
+
+async function post (d, channelName, payload) {
+  const ch = await channelByName(d, channelName)
+  if (!ch) { console.log(`::warning::No #${channelName} the bot can see`); return }
+  await d(`/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify({ allowed_mentions: NO_PINGS, ...payload }) })
+  console.log(`Posted in #${channelName}`)
+}
+
+async function ninjaJson (url) {
+  const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } })
+  if (!r.ok) throw new Error(`poe.ninja ${r.status}`)
+  return r
+}
+
+function pickLeague (index) {
+  for (const l of index?.economyLeagues ?? []) {
+    const n = l?.name ?? ''
+    if (n && !/hardcore|\bhc\b|ssf|solo self|ruthless|\(pl\d+\)|standard|qualifier|exilecon|event|race/i.test(n)) return n
+  }
+  return ''
+}
+
+// reads D1 through wrangler (Actions secrets CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID)
+function d1 (sql) {
+  if (!process.env.CLOUDFLARE_API_TOKEN) return null
+  try {
+    const out = execFileSync('npx', ['--yes', 'wrangler@4.173.1', 'd1', 'execute', 'orbhoarder-private', '--remote', '--json', '--command', sql], { cwd: 'worker', encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    return JSON.parse(out)?.[0]?.results ?? []
+  } catch (e) { console.log(`::warning::D1 read failed: ${String(e.message).slice(0, 200)}`); return null }
+}
+
+async function daily (now = new Date()) {
+  const d = bot()
+  // movers, both games
+  try {
+    const i1 = await (await ninjaJson(`${NINJA}/poe1/api/data/index-state`)).json()
+    const l1 = pickLeague(i1)
+    if (l1) {
+      const blob = await (await ninjaJson(`${NINJA}/poe1/api/economy/current/dense/overviews?league=${encodeURIComponent(l1)}&language=en`)).text()
+      const t = moversText('PoE1', l1, poe1Movers(blob), 'chaos')
+      if (t) await post(d, 'price-checks', { content: t })
+    }
+  } catch (e) { console.log(`::warning::PoE1 movers: ${e.message}`) }
+  try {
+    const i2 = await (await ninjaJson(`${NINJA}/poe2/api/data/index-state`)).json()
+    const l2 = pickLeague(i2)
+    if (l2) {
+      const lists = []
+      for (const [path, type] of [['exchange/current/overview', 'Currency'], ['exchange/current/overview', 'Essences'], ['exchange/current/overview', 'Runes'], ['stash/current/item/overview', 'UniqueWeapons'], ['stash/current/item/overview', 'UniqueArmours'], ['stash/current/item/overview', 'UniqueAccessories']]) {
+        try { lists.push(await (await ninjaJson(`${NINJA}/poe2/api/economy/${path}?league=${encodeURIComponent(l2)}&type=${type}`)).json()) } catch {}
+      }
+      const t = moversText('PoE2', l2, poe2Movers(lists), 'divine')
+      if (t) await post(d, 'price-checks', { content: t })
+    }
+  } catch (e) { console.log(`::warning::PoE2 movers: ${e.message}`) }
+  // tip of the week on Mondays
+  if (now.getUTCDay() === 1) {
+    try {
+      const l1 = JSON.parse(readFileSync('renderer/public/data/learn/learn-poe1.json', 'utf8'))
+      const l2 = JSON.parse(readFileSync('renderer/public/data/learn/learn-poe2.json', 'utf8'))
+      const t = tipText(l1, l2, now)
+      if (t) await post(d, 'general', { content: t })
+    } catch (e) { console.log(`::warning::tip: ${e.message}`) }
+  }
+  // bot health from the bot log
+  const sinceDay = Math.floor(now / 1000) - 24 * 3600
+  const rows = d1(`SELECT cmd, outcome, COUNT(*) AS n FROM bot_log WHERE at >= ${sinceDay} GROUP BY cmd, outcome`)
+  if (rows) {
+    const t = healthText(rows)
+    if (t) await post(d, 'mod-log', { content: t })
+  }
+  // server stats on the 1st
+  if (now.getUTCDate() === 1) {
+    try {
+      const g = await d(`/guilds/${GUILD}?with_counts=true`)
+      const week = d1(`SELECT cmd, COUNT(*) AS n FROM bot_log WHERE at >= ${Math.floor(now / 1000) - 7 * 24 * 3600} GROUP BY cmd`) ?? []
+      await post(d, 'mod-log', { content: statsText(g, week, now.toISOString().slice(0, 7)) })
+    } catch (e) { console.log(`::warning::stats: ${e.message}`) }
+  }
+}
+
+async function bugs () {
+  const d = bot()
+  const forum = await channelByName(d, 'bugs', [15])
+  if (!forum) { console.log('No #bugs forum'); return }
+  const { threads: active } = await d(`/guilds/${GUILD}/threads/active`)
+  const { send, done, threads } = bugsToFile(active, forum)
+  if (!send) { console.log('::notice::#bugs has no "Send to GitHub" tag yet (Discord setup adds it)'); return }
+  for (const t of threads) {
+    const issue = issueFor(t)
+    try { execFileSync('gh', ['label', 'create', 'from-discord', '--color', '5865F2', '--description', 'Reported in the Orbhoarder Discord server'], { stdio: 'ignore' }) } catch {}
+    const url = execFileSync('gh', ['issue', 'create', '--repo', REPO, '--title', issue.title, '--body', issue.body, '--label', 'from-discord'], { encoding: 'utf8' }).trim()
+    console.log(`Filed ${url} for thread ${t.id}`)
+    try {
+      const tags = [...(t.applied_tags ?? []).filter(x => x !== send), ...(done ? [done] : [])].slice(0, 5)
+      await d(`/channels/${t.id}`, { method: 'PATCH', body: JSON.stringify({ applied_tags: tags }) })
+    } catch (e) { console.log(`::warning::could not retag ${t.id}: ${e.message}`) }
+    try { await d(`/channels/${t.id}/messages`, { method: 'POST', body: JSON.stringify({ content: `Filed on GitHub: <${url}>`, allowed_mentions: NO_PINGS }) }) } catch {}
+  }
+}
+
+async function testers (version, checklistFile) {
+  const d = bot()
+  let checklist = ''
+  try { checklist = readFileSync(checklistFile, 'utf8') } catch {}
+  const roles = await d(`/guilds/${GUILD}/roles`)
+  const role = (roles ?? []).find(r => r.name === 'Testers')
+  await post(d, 'testers', testersPost(version, checklist, role?.id))
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const [cmd, a, b] = process.argv.slice(2)
+  const run = cmd === 'daily' ? daily() : cmd === 'bugs' ? bugs() : cmd === 'testers' && /^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(a ?? '') ? testers(a, b) : null
+  if (!run) { console.error('Use: node tools/discord-posts.mjs daily | bugs | testers <version> <checklist.md>'); process.exit(2) }
+  run.catch(e => { console.log(`::warning::${e.message}`) })
+}

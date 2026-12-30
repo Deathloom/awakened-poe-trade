@@ -1,5 +1,5 @@
 {
-  "_about": "Orbhoarder Discord server layout. tools/discord-setup.mjs makes the server match this file: it adds and changes, never deletes. A PR shows the plan in the Discord setup check; merging into dev applies it. Undo: revert the PR (things it made stay; remove them by hand in Discord).",
+  "_about": "Orbhoarder Discord server layout. tools/discord-setup.mjs makes the server match this file: it adds and changes, never deletes. A PR shows the plan in the Discord setup check; merging into dev applies it. Undo: revert the PR (things it made stay; remove them by hand in Discord). Roles with \"milestone\" are given by the Discord posts workflow to members who opted in to milestone roles in the app (never by hand).",
   "guild": {
     "name": "Orbhoarder",
     "icon": "main/build/icons/256x256.png",
@@ -40,6 +40,22 @@
         "EMBED_LINKS",
         "ATTACH_FILES"
       ]
+    },
+    {
+      "key": "level100",
+      "name": "Level 100 club",
+      "color": 15844367,
+      "hoist": false,
+      "mentionable": false,
+      "milestone": "level-100"
+    },
+    {
+      "key": "maps1000",
+      "name": "1,000 maps club",
+      "color": 10181046,
+      "hoist": false,
+      "mentionable": false,
+      "milestone": "maps-1000"
     }
   ],
   "categories": [
@@ -75,9 +91,28 @@
           "slowmode": 5
         },
         {
+          "name": "milestones",
+          "topic": "Milestones members chose to share from Orbhoarder (off by default; Settings → Discord in the app). The bot posts here.",
+          "readonly": true
+        },
+        {
           "name": "builds",
           "topic": "Share builds and Path of Building codes. Say which game (PoE1 or PoE2).",
           "slowmode": 10
+        },
+        {
+          "name": "build-showcase",
+          "type": "forum",
+          "topic": "One post per build: say the game, class and what it does. Path of Building links welcome.",
+          "needs_community": true,
+          "tags": [
+            "PoE1",
+            "PoE2",
+            "League starter",
+            "Endgame",
+            "Budget",
+            "Bossing"
+          ]
         },
         {
           "name": "drops",
@@ -112,7 +147,11 @@
           "name": "bugs",
           "type": "forum",
           "topic": "One post per problem: what you did, what happened, your Orbhoarder version and game.",
-          "needs_community": true
+          "needs_community": true,
+          "tags": [
+            "Send to GitHub",
+            "On GitHub"
+          ]
         },
         {
           "name": "suggestions",
