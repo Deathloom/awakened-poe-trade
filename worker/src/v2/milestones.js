@@ -24,7 +24,8 @@ export const MILESTONES = {
   'maps-1000': { text: 'ran 1,000 maps this league', role: '1,000 maps club' },
   'battles-10': { text: 'fought 10 Conquerors battles', game: 'poe2' },
   'battles-50': { text: 'fought 50 Conquerors battles', game: 'poe2' },
-  tester: { text: 'is helping test Orbhoarder test builds', role: 'Testers' }
+  // no role: the service can't check that someone runs a test build, and Testers opens #testers
+  tester: { text: 'is helping test Orbhoarder test builds' }
 }
 
 // PoE1 and PoE2 class names a post may show (the player ticks "show my class")
@@ -32,6 +33,14 @@ export const CLASSES = new Set([
   'Marauder', 'Duelist', 'Ranger', 'Shadow', 'Witch', 'Templar', 'Scion',
   'Warrior', 'Mercenary', 'Monk', 'Sorceress', 'Huntress', 'Druid'
 ])
+
+// A name shown in #milestones or #drops: letters, digits, spaces and - only (code review 30 Dec:
+// free text in a public channel invites spam, links and look-alike names)
+export function safeName (raw) {
+  if (raw == null || raw === '') return null
+  const s = String(raw).normalize('NFKC').replace(/[^A-Za-z0-9 -]/g, '').replace(/\s+/g, ' ').trim()
+  return cleanName(s)
+}
 
 export class MilestoneError extends Error {
   constructor (status, message) { super(message); this.status = status }
@@ -46,7 +55,7 @@ export function cleanMilestone (b) {
   const league = typeof b.league === 'string' && /^[A-Za-z0-9 '’:.()-]{2,40}$/.test(b.league.trim()) ? b.league.trim() : null
   if (!league) throw new MilestoneError(400, 'Bad league')
   const cls = typeof b.cls === 'string' && CLASSES.has(b.cls) ? b.cls : null
-  const name = b.name == null || b.name === '' ? null : cleanName(String(b.name).replace(/[@#*_~`|\\:]/g, ''))
+  const name = safeName(b.name)
   return { key: b.key, game: b.game, league, cls, name, role: b.role === true && !!m.role }
 }
 
@@ -54,7 +63,7 @@ export function cleanMilestone (b) {
 export function milestoneLine (row) {
   const m = MILESTONES[row.mkey]
   if (!m) return null
-  const who = row.name ? `**${row.name}**` : 'A player'
+  const who = safeName(row.name) ? `**${safeName(row.name)}**` : 'A player'
   const g = row.game === 'poe2' ? 'PoE2' : 'PoE1'
   return `- ${who}${row.cls ? ` (${row.cls})` : ''} ${m.text} · ${g}, ${row.league}`
 }
@@ -84,24 +93,32 @@ export async function queueMilestone (db, account, raw, nowMs) {
   if (Number(lim?.n ?? 0) >= PER_DAY) throw new MilestoneError(429, 'Enough milestone posts for today')
   const have = await db.prepare('SELECT id FROM milestones WHERE account = ? AND mkey = ? AND game = ? AND league = ?').bind(account, r.key, r.game, r.league).first()
   if (have) return { queued: false, reason: 'already posted' }
-  const claim = r.role ? claimCode() : null
+  // one role code per account per milestone, whatever the league (code review 30 Dec)
+  const roled = r.role ? await db.prepare('SELECT id FROM milestones WHERE account = ? AND mkey = ? AND role_asked = 1').bind(account, r.key).first() : null
+  const claim = r.role && !roled ? claimCode() : null
+  try {
   await db.batch([
-    db.prepare('INSERT INTO milestones (account, mkey, game, league, cls, name, status, claim_hash, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(account, r.key, r.game, r.league, r.cls, r.name, 'queued', claim ? await sha256hex(claim) : null, now),
+    db.prepare('INSERT INTO milestones (account, mkey, game, league, cls, name, status, claim_hash, role_asked, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(account, r.key, r.game, r.league, r.cls, r.name, 'queued', claim ? await sha256hex(claim) : null, claim ? 1 : 0, now),
     db.prepare('INSERT INTO milestone_limits (account, day, n) VALUES (?, ?, 1) ON CONFLICT (account, day) DO UPDATE SET n = n + 1').bind(account, day),
-    db.prepare('DELETE FROM milestones WHERE at < ? AND status != ?').bind(now - KEEP_DAYS * 86400, 'remove'),
+    // a row still queued after 30 days never went out; posted rows stay while the post is up
+    db.prepare('DELETE FROM milestones WHERE at < ? AND status = ?').bind(now - KEEP_DAYS * 86400, 'queued'),
     db.prepare('DELETE FROM milestone_limits WHERE day < ?').bind(day - 2)
   ])
+  } catch (e) {
+    // two requests at once for the same milestone: the UNIQUE index stops the second
+    if (/UNIQUE/i.test(String(e?.message))) return { queued: false, reason: 'already posted' }
+    throw e
+  }
   return claim ? { queued: true, claim } : { queued: true }
 }
 
-// queued ones go at once; posted ones are marked for the workflow to take down (drops too)
+// every row is marked for the workflow, which takes posts down and then deletes the rows
+// (code review 30 Dec: deleting queued rows here could miss a post going out at that moment)
 export async function removeMilestones (db, account) {
   await db.batch([
-    db.prepare('DELETE FROM milestones WHERE account = ? AND (status = ? OR msg_id IS NULL)').bind(account, 'queued'),
-    db.prepare('UPDATE milestones SET status = ?, claim_hash = NULL, claim_user = NULL WHERE account = ?').bind('remove', account),
-    db.prepare('DELETE FROM drops WHERE account = ? AND (status = ? OR msg_id IS NULL)').bind(account, 'queued'),
-    db.prepare('UPDATE drops SET status = ? WHERE account = ?').bind('remove', account)
+    db.prepare('UPDATE milestones SET status = ?, name = NULL, cls = NULL, claim_hash = NULL, claim_user = NULL WHERE account = ?').bind('remove', account),
+    db.prepare('UPDATE drops SET status = ?, name = NULL WHERE account = ?').bind('remove', account)
   ])
   return { removed: true }
 }
@@ -119,13 +136,13 @@ export function cleanDrop (b) {
   const item = typeof b.item === 'string' && /^[A-Za-z0-9 ',-]{2,60}$/.test(b.item.trim()) ? b.item.trim().replace(/\s+/g, ' ') : null
   if (!item) throw new MilestoneError(400, 'Bad item name')
   if (!BANDS.includes(b.band)) throw new MilestoneError(400, 'Bad value')
-  const name = b.name == null || b.name === '' ? null : cleanName(String(b.name).replace(/[@#*_~`|\\:]/g, ''))
+  const name = safeName(b.name)
   return { item, band: b.band, game: b.game, league, name }
 }
 
 export function dropLine (row) {
   if (!BANDS.includes(row.band)) return null
-  const who = row.name ? `**${row.name}**` : 'A player'
+  const who = safeName(row.name) ? `**${safeName(row.name)}**` : 'A player'
   return `- ${who} found **${row.item}** (${row.band === '100+' ? '100+' : row.band.replace('-', ' to ')} divine) · ${row.game === 'poe2' ? 'PoE2' : 'PoE1'}, ${row.league}`
 }
 
@@ -140,7 +157,7 @@ export async function queueDrop (db, account, raw, nowMs) {
   await db.batch([
     db.prepare('INSERT INTO drops (account, item, band, game, league, name, status, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(account, r.item, r.band, r.game, r.league, r.name, 'queued', now),
-    db.prepare('DELETE FROM drops WHERE at < ? AND status != ?').bind(now - KEEP_DAYS * 86400, 'remove')
+    db.prepare('DELETE FROM drops WHERE at < ? AND status = ?').bind(now - KEEP_DAYS * 86400, 'queued')
   ])
   return { queued: true }
 }
@@ -150,8 +167,11 @@ export async function claimRole (db, code, discordUserId) {
   const c = normaliseClaim(code)
   if (!c || !/^\d{1,25}$/.test(String(discordUserId))) return { ok: false, reason: 'bad code' }
   const hash = await sha256hex(c)
-  const row = await db.prepare('SELECT id, mkey FROM milestones WHERE claim_hash = ? AND status != ?').bind(hash, 'remove').first()
+  // only once the post is up: the workflow posts a role milestone only for the league that is on
+  // now, and clears the code otherwise (code review 30 Dec)
+  const row = await db.prepare('SELECT id, mkey FROM milestones WHERE claim_hash = ? AND status = ?').bind(hash, 'posted').first()
   if (!row) return { ok: false, reason: 'unknown code' }
-  await db.prepare('UPDATE milestones SET claim_user = ?, claim_hash = NULL WHERE id = ?').bind(String(discordUserId), row.id).run()
+  const u = await db.prepare('UPDATE milestones SET claim_user = ?, claim_hash = NULL WHERE id = ? AND claim_hash = ?').bind(String(discordUserId), row.id, hash).run()
+  if (!(u?.meta?.changes > 0)) return { ok: false, reason: 'unknown code' }
   return { ok: true, role: MILESTONES[row.mkey]?.role }
 }

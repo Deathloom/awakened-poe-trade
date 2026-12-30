@@ -23,7 +23,7 @@ const GEAR = new Set([
 ])
 const JEWELS = new Set(['Jewel', 'Abyss Jewel'])
 // modifier kinds that take a prefix or suffix slot
-const COUNTED = new Set(['explicit', 'crafted', 'fractured', 'desecrated'])
+const COUNTED = new Set(['explicit', 'crafted', 'fractured', 'desecrated', 'veiled'])
 
 export interface OpenAffixes { prefix: number, suffix: number, maxEach: number }
 

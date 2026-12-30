@@ -141,7 +141,7 @@ test('a set-up server with Community on: only Community extras, then nothing', (
     state.channels.push({ id: catId, name: cat.name, type: TYPE.category, permission_overwrites: [] })
     for (const ch of cat.channels) {
       const cid = String(id++)
-      state.channels.push({ id: cid, name: ch.name, type: TYPE[ch.type ?? 'text'], parent_id: catId, topic: ch.topic, rate_limit_per_user: ch.slowmode ?? 0, permission_overwrites: wantedOverwrites(ch, ctx), available_tags: (ch.tags ?? []).map((name, i) => ({ id: `tag${cid}-${i}`, name })) })
+      state.channels.push({ id: cid, name: ch.name, type: TYPE[ch.type ?? 'text'], parent_id: catId, topic: ch.topic, rate_limit_per_user: ch.slowmode ?? 0, permission_overwrites: wantedOverwrites(ch, ctx), available_tags: (ch.tags ?? []).map((t, i) => ({ id: `tag${cid}-${i}`, name: typeof t === 'string' ? t : t.name, moderated: typeof t === 'object' && t.moderated === true })) })
       if (ch.post) state.botMessages[cid] = [{ id: 'msg' + cid, content: layout.posts[ch.post] }]
     }
   }
@@ -223,4 +223,7 @@ test('forum tags: made with the forum, missing ones added later, none removed', 
   const upd = planSetup(layout, state).actions.find(a => a.path === '/channels/b')
   assert.deepEqual(upd.body.available_tags.map(t => t.name), ['Fixed', 'send to github', 'On GitHub'])
   assert.equal(upd.body.available_tags[0].id, 'x')
+  // code review 30 Dec: the #bugs tags are moderated (only moderators may apply them)
+  assert.deepEqual(upd.body.available_tags.map(t => !!t.moderated), [false, true, true])
+  assert.ok(bugs.body.available_tags.every(t => t.moderated === true))
 })
