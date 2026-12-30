@@ -6,6 +6,8 @@
 // no token, nothing written. Run it on patch day, on any PC with Node and git:
 //   node tools/patch-day.mjs           both games
 //   node tools/patch-day.mjs poe2      one game
+//   node tools/patch-day.mjs guides poe2 notes.txt   which Learn guides, lessons and glossary
+//                                                    words name things the patch notes change
 // The weekly jobs (Data refresh, Conquerors data) open PRs by themselves; this also
 // lists the ones still open, because their data reaches players only once merged.
 import { execFileSync } from 'node:child_process'
@@ -84,6 +86,7 @@ export function formatRows (rows, game) {
 export const MANUAL = {
   poe1: [
     'Read the PC patch notes (pathofexile.com forum, Patch Notes) and note new uniques, bases, currency and mods.',
+    'Guides: save the patch notes as a .txt and run node tools/patch-day.mjs guides poe1 notes.txt to list Learn guides, lessons and glossary words that name what changed.',
     'Trade lists: run the Trade data refresh steps (Notion setup page) for PoE1, then python3 -I tools/gen-trade-data.py.',
     'New league: add the league theme (DEVELOPING.md "Adding a league theme"), the League tab rows and cheat sheets.',
     'New league (3.31 next): update the atlas tree layout test in tests/data-guards.test.mjs ("atlas tree: 3.30.0c layout") to the new atlas version, refresh the Challenges list (renderer/src/web/cheats/challenges.ts) and the Thread planner facts (threads.ts: GGG said Thread mods and counts will change), and add a patch-notes chip (web/price-check/patch-notes-chips) for items whose value the patch changed.',
@@ -92,6 +95,7 @@ export const MANUAL = {
   ],
   poe2: [
     'Read the patch notes and the hotfix list; note new uniques, bases, supports, essences and changed notables.',
+    'Guides: save the patch notes as a .txt and run node tools/patch-day.mjs guides poe2 notes.txt to list Learn guides, lessons and glossary words that name what changed.',
     'Trade lists: on the PoE2 trade site (in Chrome) compare /api/trade2/data/items, /stats and /static with our data; add what EE2 lacks to tools/poe2-additions (items.ndjson, stats.ndjson, tags.json, matchers.json), then node tools/poe2-additions.mjs.',
     'Path of Building PoE2: merge the upstream release into the fork dev (LuaJIT 2460b3ff build, busted per spec file, smoke), fork release and pin only on Gerhard\'s go.',
     'Campaign guide: if Exile UI changed, regenerate the route (row above); check the act list in tests/poe2-content.test.mjs.',
@@ -143,7 +147,61 @@ export function countNewer (ours, theirs) {
   return n
 }
 
+// ---- 100 ideas I2 (30 Dec 2026): guides that may be stale after a patch ----------------------
+// Names in patch notes: runs of capitalised words ("Edge of Confluence", "Blackblooded"), with
+// small joining words allowed inside; sentence starters and common words are dropped.
+const SMALL = new Set(['of', 'the', 'and', 'to', 'in', 'on'])
+const COMMON = new Set(['The', 'This', 'These', 'That', 'Those', 'It', 'Its', 'A', 'An', 'We', 'You', 'Your', 'If', 'When', 'Now', 'Fixed', 'Added', 'Removed', 'Changed', 'Increased', 'Reduced', 'Updated', 'Some', 'All', 'For', 'With', 'Players', 'Previously', 'Patch', 'Notes', 'Bug', 'Fixes', 'Improvements', 'Note'])
+export function patchNames (text) {
+  const out = new Set()
+  for (const line of String(text ?? '').split(/\n/)) {
+    const words = line.replace(/[^\p{L}\p{N}'’ -]/gu, ' ').split(/\s+/).filter(Boolean)
+    let run = []
+    const flush = () => {
+      while (run.length && SMALL.has(run[run.length - 1])) run.pop()
+      while (run.length && COMMON.has(run[0])) run.shift()
+      const name = run.join(' ')
+      if (name.length >= 4 && !/^\d/.test(name)) out.add(name)
+      run = []
+    }
+    for (const w of words) {
+      if (/^\p{Lu}/u.test(w)) run.push(w)
+      else if (run.length && SMALL.has(w)) run.push(w)
+      else flush()
+    }
+    flush()
+  }
+  return [...out]
+}
+
+// which guide, lesson or glossary entry names one of those (whole words, any case)
+export function staleLearn (learn, names) {
+  const hits = []
+  const look = (where, text) => {
+    const found = names.filter(n => new RegExp(`(^|[^\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu').test(text))
+    if (found.length) hits.push({ where, names: found })
+  }
+  for (const g of learn?.guides ?? []) look(`guide "${g.title}"`, JSON.stringify(g.parts))
+  for (const l of learn?.lessons ?? []) look(`lesson "${l.title}"`, JSON.stringify(l.parts))
+  for (const t of learn?.glossary ?? []) look(`glossary "${t.term}"`, `${t.term} ${(t.also ?? []).join(' ')} ${t.meaning}`)
+  return hits
+}
+
+function guidesCheck (game, file) {
+  const names = patchNames(readFileSync(file, 'utf8'))
+  const hits = staleLearn(readJson(`renderer/public/data/learn/learn-${game}.json`), names)
+  console.log(`${names.length} names in the patch notes; ${hits.length} Learn entries name one of them:`)
+  for (const h of hits) console.log(`  ${h.where}: ${h.names.slice(0, 6).join(', ')}`)
+  if (hits.length) console.log('Check each one still says the right thing, then raise "rev" in the Learn file.')
+}
+
 async function main () {
+  if (process.argv[2] === 'guides') {
+    const [game, file] = process.argv.slice(3)
+    if (!['poe1', 'poe2'].includes(game) || !file) { console.error('Use: node tools/patch-day.mjs guides poe1|poe2 <patch notes .txt>'); process.exit(2) }
+    guidesCheck(game, file)
+    return
+  }
   const game = ['poe1', 'poe2'].includes(process.argv[2]) ? process.argv[2] : null
   const pin = (file, name) => (new RegExp(`${name} = '([0-9a-f]{40})'`).exec(readText(file)) ?? [])[1] ?? null
   const ours = dataKeys(readText('renderer/public/data/poe2/en/items.ndjson'), readText('renderer/public/data/poe2/en/stats.ndjson'))

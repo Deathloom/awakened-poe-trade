@@ -48,3 +48,19 @@ test('patch day: manual steps for both games', () => {
   assert.ok(pd.MANUAL.poe1.length >= 4 && pd.MANUAL.poe2.length >= 4 && pd.MANUAL.both.length >= 1)
   assert.ok(pd.MANUAL.poe2.some(s => /poe2-additions/.test(s)))
 })
+
+test('patch day guides check (I2): names in patch notes, and the Learn entries that mention them', () => {
+  const names = pd.patchNames('Fixed a bug where Omen of Blackblooded did not work on Swords.\nThe Edge of Confluence can now be upgraded with Verisium.\nIncreased the damage of Cyclone.')
+  assert.ok(names.includes('Omen of Blackblooded'))
+  assert.ok(names.includes('Edge of Confluence'))
+  assert.ok(names.includes('Verisium'))
+  assert.ok(names.includes('Cyclone'))
+  assert.ok(!names.some(n => /^(Fixed|The|Increased)\b/.test(n)), names.join('|'))
+  const learn = {
+    guides: [{ title: 'Patch', parts: [{ tips: ['Upgrade with verisium.'] }] }],
+    lessons: [{ title: 'Skills', parts: [{ p: 'Cyclones spin.' }] }],
+    glossary: [{ term: 'Edge of Confluence', meaning: 'A unique.' }]
+  }
+  const hits = pd.staleLearn(learn, names)
+  assert.deepEqual(hits.map(h => h.where), ['guide "Patch"', 'glossary "Edge of Confluence"'])
+})
