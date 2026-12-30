@@ -31,7 +31,19 @@ const P = (dps: number, maxHit: number, chaosRes: number) => ({ dps, maxHit, cha
 const NORMAL = P(2_000_000, 7_000, 0)
 const UBER = P(20_000_000, 12_000, 40)
 
+// 3 Dec 50 ideas #16 (30 Dec 2026): top map tier first, as a sibling of the bosses. Every
+// damage type counts for maps (mods vary); bars are a lower guess than the pinnacles'.
+const ALL_HITS: HitType[] = ['Physical', 'Fire', 'Cold', 'Lightning', 'Chaos']
+
 export const BOSSES: Boss[] = [
+  {
+    id: 't16',
+    name: 'Tier 16 maps',
+    uber: false,
+    hits: ALL_HITS,
+    ...P(500_000, 5_000, 0),
+    mechanics: ['Not a boss: whether the build is ready to farm the top map tier with common mods.', 'Check the map mods before you go in (Mapping → Map mods colours the dangerous ones).']
+  },
   {
     id: 'exarch',
     name: 'The Searing Exarch',
@@ -211,6 +223,7 @@ export function verdictOf (checks: ReadinessCheck[]): Verdict {
 const P2 = P(1_000_000, 6_000, 0)
 const P2_UBER = P(5_000_000, 10_000, 30)
 export const BOSSES_POE2: Boss[] = [
+  { id: 'p2-t15', name: 'Tier 15 waystones', uber: false, hits: ALL_HITS, ...P(300_000, 4_500, 0), mechanics: ['Not a boss: whether the build is ready to farm top-tier waystones with common mods.', 'Waystone mods change a lot: price check a waystone to see warnings for your build.'] },
   { id: 'p2-arbiter', name: 'The Arbiter of Ash', uber: false, hits: ['Fire', 'Physical'], ...P2, mechanics: ['Big fire slams and burning ground: cap fire resistance and keep moving off the ash.', 'Watch the wind-up of his large attacks and dodge-roll through or away.'] },
   { id: 'p2-xesht', name: 'Xesht, We That Are One', uber: false, hits: ['Lightning', 'Physical'], ...P2, mechanics: ['Breach boss: several bodies and tentacles; keep an eye on all of them.', 'Lightning beams and ground hands: step out of the marked areas.'] },
   { id: 'p2-king', name: 'The King in the Mists', uber: false, hits: ['Cold', 'Physical'], ...P2, mechanics: ['Ritual boss: the fog hides attacks; stay where you can see the arena edge.', 'Cold hits and chilled ground: cap cold resistance and keep moving.'] },

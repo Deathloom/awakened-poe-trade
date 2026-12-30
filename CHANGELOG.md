@@ -36,6 +36,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Tray menu, PoE1 and PoE2: Hide or show cards over the game, and Switch to Path of Exile 1 or 2 (pins that game, as picking it in Settings → General does; Automatic there undoes it) (#699)
 - Share to #drops, PoE1 and PoE2 (Settings → Milestones and Discord, off by default): a button on price checks worth at least the divine line you set posts the item's name and a value band (never the exact price) in the Discord server's #drops. Only names poe.ninja lists are posted, at most 3 a day; Remove my posts takes them down too (#700)
 - Price check, PoE1 and PoE2: when the listings and poe.ninja disagree by half or more, a line under the price says so and which side to doubt (bait listings, a fresh price drop, few sellers or poe.ninja behind) (#701)
+- Boss and map readiness, PoE1 and PoE2: Tier 16 maps (PoE1) and Tier 15 waystones (PoE2) come first, checked against every damage type with lower rule-of-thumb bars than the pinnacle bosses (#702)
 
 ### Changed
 - Tools: every GitHub workflow runs on Node 24 (release, security, guide links, Discord setup, login worker and Conquerors data were still on Node 22, where 13 tests fail) and uses one actions/checkout version; when the data, Conquerors or PoB pin job opens a new PR, older open PRs from the same job get the label superseded and a comment naming the new one (#689)

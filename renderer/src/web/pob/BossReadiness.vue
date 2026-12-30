@@ -5,7 +5,7 @@
        PoB); nothing is read from the game or GGG's site. -->
   <div class="rounded px-2 py-1.5 mb-2 bg-gray-900">
     <div class="lg-head flex items-baseline"><i class="fas fa-skull mr-1 text-gray-500" />
-      <span>Boss readiness</span>
+      <span>Boss and map readiness</span>
       <span class="ml-2 text-gray-600 normal-case">rule of thumb</span>
       <button class="ml-auto ui-btn ui-btn-quiet text-xs" :class="{ 'ui-btn-on': uber }" title="Show the uber versions instead" @click="setUber(!uber)">Uber</button>
       <button class="ml-1 ui-btn ui-btn-quiet text-xs" :disabled="notesBusy" title="Read the build file again (after saving in Path of Building)" aria-label="Read the build file again (after saving in Path of Building)" @click="loadNotes()">
