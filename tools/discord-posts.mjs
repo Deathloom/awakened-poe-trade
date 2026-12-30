@@ -7,7 +7,8 @@
 //   node tools/discord-posts.mjs testers <version> <checklist.md>  → test build post in #testers
 //   node tools/discord-posts.mjs milestones       → opt-in milestones queue → #milestones, removals, /claim roles
 // Pure parts are exported for tests/discord-posts.test.mjs. Needs Node 20+ (fetch).
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { milestoneLine, dropLine, MILESTONES, KEEP_DAYS } from '../worker/src/v2/milestones.js'
@@ -185,6 +186,22 @@ export function dropDigests (rows, known, max = 1900) {
 }
 
 // only plain values go into the D1 command line
+// Code review 30 Dec: a post's league must be one poe.ninja lists for that game, and a role code
+// counts only for the league that is on now. leagues[game] = { all: Set, current } or missing
+// (poe.ninja down: the row waits). Returns which rows to post, which to delete (never posted)
+// and which row's role code to clear.
+export function leagueGate (rows, leagues) {
+  const post = []; const drop = []; const unclaim = []
+  for (const r of rows) {
+    const l = leagues[r.game]
+    if (!l) continue
+    if (!l.all.has(r.league)) { drop.push(r); continue }
+    post.push(r)
+    if (r.claim_hash && r.league !== l.current) unclaim.push(r)
+  }
+  return { post, drop, unclaim }
+}
+
 export const sqlId = v => { const s = String(v); if (!/^[A-Za-z0-9_-]{1,64}$/.test(s)) throw new Error('bad id'); return `'${s}'` }
 
 function bot () {
@@ -226,11 +243,16 @@ function pickLeague (index) {
   return ''
 }
 
+// the locked wrangler from worker/package-lock.json (the workflow installs it); npx for a local run
+const WRANGLER = resolve('worker/node_modules/.bin/wrangler')
+function wrangler () { return existsSync(WRANGLER) ? [WRANGLER, []] : ['npx', ['--yes', 'wrangler@4.173.1']] }
+
 // reads D1 through wrangler (Actions secrets CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID)
 function d1 (sql) {
   if (!process.env.CLOUDFLARE_API_TOKEN) return null
   try {
-    const out = execFileSync('npx', ['--yes', 'wrangler@4.173.1', 'd1', 'execute', 'orbhoarder-private', '--remote', '--json', '--command', sql], { cwd: 'worker', encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    const [cmd, pre] = wrangler()
+    const out = execFileSync(cmd, [...pre, 'd1', 'execute', 'orbhoarder-private', '--remote', '--json', '--command', sql], { cwd: 'worker', encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
     return JSON.parse(out)?.[0]?.results ?? []
   } catch (e) { console.log(`::warning::D1 read failed: ${String(e.message).slice(0, 200)}`); return null }
 }
@@ -345,6 +367,18 @@ function markPosted (table, msgId, ids) {
   d1Must(`UPDATE ${table} SET msg_id = ${sqlId(msgId)}, status = CASE WHEN status = 'queued' THEN 'posted' ELSE status END WHERE id IN (${ids.map(sqlId).join(',')})`)
 }
 
+async function ninjaLeagues (games) {
+  const out = {}
+  for (const game of games) {
+    try {
+      const idx = await (await ninjaJson(`${NINJA}/${game}/api/data/index-state`)).json()
+      const all = new Set((idx?.economyLeagues ?? []).map(l => l?.name).filter(Boolean))
+      if (all.size) out[game] = { all, current: pickLeague(idx), idx }
+    } catch (e) { console.log(`::warning::poe.ninja leagues for ${game}: ${e.message}`) }
+  }
+  return out
+}
+
 async function milestones () {
   const d = bot()
   if (!process.env.CLOUDFLARE_API_TOKEN) { console.log('::notice::No Cloudflare token, milestones skipped'); return }
@@ -359,8 +393,14 @@ async function milestones () {
     console.log(`Removed ${n} milestone post(s)`)
   }
   // 2. post the queue as digests (A8), oldest first, no pings
-  const queued = d1("SELECT id, mkey, game, league, cls, name FROM milestones WHERE status = 'queued' ORDER BY at LIMIT 200") ?? []
-  for (const dg of milestoneDigests(queued)) {
+  const queued = d1("SELECT id, mkey, game, league, cls, name, claim_hash FROM milestones WHERE status = 'queued' ORDER BY at LIMIT 200") ?? []
+  const gate = leagueGate(queued, queued.length ? await ninjaLeagues(new Set(queued.map(r => r.game))) : {})
+  if (gate.drop.length) {
+    d1Must(`DELETE FROM milestones WHERE status = 'queued' AND id IN (${gate.drop.map(r => sqlId(r.id)).join(',')})`)
+    console.log(`Dropped ${gate.drop.length} milestone(s) for a league poe.ninja doesn't list`)
+  }
+  if (gate.unclaim.length) d1Must(`UPDATE milestones SET claim_hash = NULL WHERE id IN (${gate.unclaim.map(r => sqlId(r.id)).join(',')})`)
+  for (const dg of milestoneDigests(gate.post)) {
     const m = await d(`/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify({ content: dg.text, allowed_mentions: NO_PINGS }) })
     markPosted('milestones', m.id, dg.ids)
     console.log(`Posted ${dg.ids.length} milestone(s)`)
@@ -413,11 +453,16 @@ async function drops (d) {
   }
   const queued = d1("SELECT id, item, band, game, league, name FROM drops WHERE status = 'queued' ORDER BY at LIMIT 100") ?? []
   if (!queued.length) return
+  const leagues = await ninjaLeagues(new Set(queued.map(r => r.game)))
+  const gate = leagueGate(queued, leagues)
+  if (gate.drop.length) {
+    d1(`DELETE FROM drops WHERE status = 'queued' AND id IN (${gate.drop.map(r => sqlId(r.id)).join(',')})`)
+    console.log(`Dropped ${gate.drop.length} share(s) for a league poe.ninja doesn't list`)
+  }
   const text = {}
-  for (const game of new Set(queued.map(r => r.game))) {
+  for (const game of new Set(gate.post.map(r => r.game))) {
     try {
-      const idx = await (await ninjaJson(`${NINJA}/${game}/api/data/index-state`)).json()
-      const league = pickLeague(idx)
+      const league = leagues[game].current
       if (game === 'poe1') text.poe1 = await (await ninjaJson(`${NINJA}/poe1/api/economy/current/dense/overviews?league=${encodeURIComponent(league)}&language=en`)).text()
       else {
         const parts = []
@@ -429,7 +474,7 @@ async function drops (d) {
     } catch (e) { console.log(`::warning::poe.ninja for drops: ${e.message}`) }
   }
   // no poe.ninja text for a game: leave its drops queued for the next run
-  const ready = queued.filter(r => text[r.game])
+  const ready = gate.post.filter(r => text[r.game])
   const known = r => ninjaKnows(text[r.game], r.item)
   for (const dg of dropDigests(ready, known)) {
     const m = await d(`/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify({ content: dg.text, allowed_mentions: NO_PINGS }) })

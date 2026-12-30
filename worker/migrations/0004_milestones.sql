@@ -3,7 +3,8 @@
 -- Discord) queues one here; the Discord posts workflow posts the queue in #milestones about once
 -- an hour and keeps the message id so "Remove my posts" can take it down. No Discord id is
 -- stored, except for a player who types /claim in Discord to get a milestone role: then only
--- until the role is given (an hour or so), then it is cleared. Rows go after 30 days.
+-- until the role is given (an hour or so), then it is cleared. A queued row that never went out goes
+-- after 30 days; a posted row stays while its post is up, with name and class cleared after 30 days.
 CREATE TABLE IF NOT EXISTS milestones (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   account TEXT NOT NULL,            -- opaque a_... id (never a Discord id)
