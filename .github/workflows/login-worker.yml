@@ -19,12 +19,14 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    # the Cloudflare key is only given to the steps that use it, not to the install step
+    # (code review 30 Dec)
     steps:
     - name: Check setup
       id: setup
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       run: |
         if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
           echo "::notice::Cloudflare secrets not set yet, nothing deployed (see worker/README.md)"
@@ -40,23 +42,36 @@ jobs:
       if: steps.setup.outputs.ready == 'true'
       with:
         node-version: 24
+    # wrangler and its dependencies from worker/package-lock.json, with no install scripts
+    - name: Install wrangler
+      if: steps.setup.outputs.ready == 'true'
+      working-directory: worker
+      run: npm ci --ignore-scripts --no-audit --no-fund
     - name: Update the private sharing database (D1)
       if: steps.setup.outputs.ready == 'true'
       working-directory: worker
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       run: |
         if grep -q '^\[\[d1_databases\]\]' wrangler.toml; then
-          npx --yes wrangler@4.173.1 d1 migrations apply DB --remote
+          npx --no-install wrangler d1 migrations apply DB --remote
         else
           echo "::notice::No D1 database in wrangler.toml yet, private sharing stays off"
         fi
     - name: Deploy
       if: steps.setup.outputs.ready == 'true'
       working-directory: worker
-      run: npx --yes wrangler@4.173.1 deploy
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      run: npx --no-install wrangler deploy
     - name: Upload Worker secrets
       if: steps.setup.outputs.ready == 'true'
       working-directory: worker
       env:
+        CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
         ORB_SESSION_SECRET: ${{ secrets.ORB_SESSION_SECRET }}
         ORB_ACCOUNT_SECRET: ${{ secrets.ORB_ACCOUNT_SECRET }}
@@ -69,7 +84,7 @@ jobs:
           }
           require("fs").writeFileSync(process.env.RUNNER_TEMP + "/worker-secrets.json", JSON.stringify(out), { mode: 0o600 })
         '
-        npx --yes wrangler@4.173.1 secret bulk "$RUNNER_TEMP/worker-secrets.json"
+        npx --no-install wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json"
         rm -f "$RUNNER_TEMP/worker-secrets.json"
     - name: Register the Discord bot's slash commands
       if: steps.setup.outputs.ready == 'true'
