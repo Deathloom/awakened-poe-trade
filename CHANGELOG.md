@@ -49,6 +49,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Covens of Umbra, PoE1: the Challenges tracker notes the 3.30.0f counting changes for Grand Goal Grind, Astounding Augury, Agonising Adversaries and Adjacent Anomalies; the Fate value helper says most Fate Empowerments now pause while the boss is immune and hit minions for less; the Thread planner warns that GGG has said Thread mods and counts will change (#691)
 - Tools: the PoE1 patch-day steps (node tools/patch-day.mjs poe1) list what a new league like 3.31 needs: the atlas layout test, the Challenges list, the Thread facts and patch-notes chips (#691)
 - Learn → Tips and guides: the list's headings now read as section labels (small and bold, a line above, a read count such as 2 of 3, and a click folds them), and guides as indented items with a page mark, or a tick once read (#709)
+- Milestones and Discord: Post as starts as your Discord name from the sign-in (you can still change or clear it), and a milestone you took down with Remove my posts, or chose not to post, can be posted again (#710)
 
 ## [1.0.114] - 2026-12-29
 

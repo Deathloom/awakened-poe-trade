@@ -6,7 +6,7 @@ import type { IpcEventPayload } from '@ipc/types'
 import { Host } from '@/web/background/IPC'
 import { AppConfig } from '@/web/Config'
 import {
-  MILESTONES_KEY, parseMilestoneStore, milestonePayload, markSent, dropBand,
+  MILESTONES_KEY, parseMilestoneStore, milestonePayload, markSent, dropBand, nameFromDiscord,
   type MilestoneStore, type EarnedMilestone
 } from './milestones'
 
@@ -19,6 +19,12 @@ export function saveMilestones (s: MilestoneStore) {
   milestoneStore.value = s
   try { localStorage.setItem(MILESTONES_KEY, JSON.stringify(s)) } catch {}
 }
+
+// the Discord name from the sign-in fills "Post as" until the player sets it themselves
+Host.onEvent('MAIN->CLIENT::pob-private-state', (e) => {
+  const next = nameFromDiscord(milestoneStore.value.settings, e.discordName)
+  if (next) saveMilestones({ ...milestoneStore.value, settings: next })
+})
 
 let requestId = 700_000
 const pending = new Map<number, (r: IpcEventPayload<'MAIN->CLIENT::milestone'>) => void>()
@@ -42,6 +48,11 @@ export async function postMilestone (m: EarnedMilestone, role: boolean): Promise
   if (!s.settings.share) return { ok: false, reason: 'Sharing is off' }
   const res = await ask({ op: 'post', ...milestonePayload(m, s.settings, role) })
   if (!res.ok) return { ok: false, reason: res.reason }
+  // 30 Dec 2026: the service said no (already posted, or still being taken down)
+  if (res.queued === false) {
+    saveMilestones(markSent(milestoneStore.value, m))
+    return { ok: false, reason: res.reason ?? 'already posted' }
+  }
   let next = markSent(milestoneStore.value, m)
   if (res.claim) next = { ...next, claim: { code: res.claim, role: m.key, at: Date.now() } }
   saveMilestones(next)

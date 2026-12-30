@@ -12,7 +12,11 @@
         <li v-for="m of earnedHere" :key="id(m)" class="flex items-center gap-2">
           <i class="fas fa-check text-green-400" />
           <span class="flex-1">{{ label(m.key) }}<span v-if="m.cls" class="text-gray-400"> ({{ m.cls }})</span></span>
-          <span v-if="sentIds.has(id(m))" class="text-gray-500">done</span>
+          <template v-if="sentIds.has(id(m))">
+            <span class="text-gray-500">done</span>
+            <!-- 30 Dec 2026: after Remove my posts (or a Don't post), it can go out again -->
+            <button v-if="s.settings.share && !s.settings.off.includes(m.key)" class="ui-btn ui-btn-quiet" :disabled="busy" @click="post(m, false)">Post again</button>
+          </template>
           <template v-else-if="s.settings.share && !s.settings.off.includes(m.key)">
             <button class="ui-btn ui-btn-primary" :disabled="busy" @click="post(m, false)">Post</button>
             <button v-if="role(m.key)" class="ui-btn" :disabled="busy" :title="`Post and get a code for the ${role(m.key)} role`" @click="post(m, true)">Post + role</button>
@@ -46,7 +50,8 @@
         <div class="flex items-center gap-2">
           <span class="text-gray-400">Post as</span>
           <input class="px-1 rounded bg-gray-900 w-48" maxlength="32" placeholder="A player" :value="s.settings.name"
-            @change="set({ name: ($event.target as HTMLInputElement).value.trim() })">
+            title="Starts as your Discord name from the sign-in. Type another name, or clear it to post as &quot;A player&quot;."
+            @change="set({ name: ($event.target as HTMLInputElement).value.trim(), nameSet: true })">
           <ui-checkbox :modelValue="s.settings.showClass" @update:modelValue="set({ showClass: $event })">Show my class</ui-checkbox>
         </div>
         <div v-if="preview" class="setting-help">Preview: <span class="text-gray-200">{{ preview }}</span></div>

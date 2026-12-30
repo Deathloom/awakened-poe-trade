@@ -44,6 +44,8 @@ export interface MilestoneSettings {
   off: string[]
   // shown instead of "A player" ('' = anonymous)
   name: string
+  // the player typed or cleared the name themselves, so the Discord name no longer fills it
+  nameSet: boolean
   showClass: boolean
   // idea A4: a Share to #drops button on price checks worth at least dropsMin divine (off)
   drops: boolean
@@ -70,7 +72,7 @@ export interface MilestoneStore {
   runTags: Record<string, string>
 }
 
-export const DEFAULT_SETTINGS: MilestoneSettings = { share: false, mode: 'ask', off: [], name: '', showClass: false, drops: false, dropsMin: 5 }
+export const DEFAULT_SETTINGS: MilestoneSettings = { share: false, mode: 'ask', off: [], name: '', nameSet: false, showClass: false, drops: false, dropsMin: 5 }
 
 export const milestoneId = (m: Pick<EarnedMilestone, 'key' | 'game' | 'league'>) => `${m.key}|${m.game}|${m.league}`
 
@@ -88,6 +90,8 @@ export function parseMilestoneStore (text: string | null): MilestoneStore {
     mode: s.mode === 'auto' ? 'auto' : 'ask',
     off: Array.isArray(s.off) ? s.off.filter((k: unknown) => typeof k === 'string' && defFor(k)).slice(0, 50) : [],
     name: typeof s.name === 'string' ? s.name.slice(0, 32) : '',
+    // a name saved before 30 Dec counts as typed
+    nameSet: s.nameSet === true || (typeof s.name === 'string' && s.name.trim() !== ''),
     showClass: s.showClass === true,
     drops: s.drops === true,
     dropsMin: typeof s.dropsMin === 'number' && s.dropsMin >= 1 && s.dropsMin <= 1000 ? s.dropsMin : 5
@@ -206,4 +210,11 @@ export function dropBand (divs: number | undefined): '1-5' | '5-20' | '20-100' |
 // the button shows only with sharing on, drops on, a name poe.ninja can know and enough value
 export function canShareDrop (s: MilestoneSettings, name: string | undefined, divs: number | undefined): boolean {
   return s.share && s.drops && !!name && /^[A-Za-z0-9 ',-]{2,60}$/.test(name) && divs != null && divs >= Math.max(1, s.dropsMin)
+}
+
+// 30 Dec 2026 (Gerhard's idea): "Post as" starts as the Discord name from the sign-in, until the
+// player types or clears it. Returns the new settings, or null when nothing changes.
+export function nameFromDiscord (s: MilestoneSettings, discordName: string | undefined): MilestoneSettings | null {
+  if (s.nameSet || !discordName || !/^[A-Za-z0-9 -]{1,32}$/.test(discordName) || s.name === discordName) return null
+  return { ...s, name: discordName }
 }

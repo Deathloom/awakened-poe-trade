@@ -35,7 +35,7 @@ export class PrivateSharing {
   private state: PrivateSharingState = { on: false, incoming: [], approved: [], friends: [], outgoing: 0 }
 
   constructor (private server: ServerEvents, private logger: Logger, private hooks: SyncHooks) {
-    this.gateway = new PrivateGateway(this.vault, { player: hooks.player, root: hooks.root, loginBase: DISCORD_LOGIN_URL })
+    this.gateway = new PrivateGateway(this.vault, { player: hooks.player, root: hooks.root, loginBase: DISCORD_LOGIN_URL, onDiscordName: (n) => { if (n !== this.state.discordName) this.publish({ discordName: n }) } })
     this.server.onEventAnyClient('CLIENT->MAIN::pob-private', (req) => { void this.handle(req as Req) })
     void this.checkService()
   }
@@ -104,8 +104,8 @@ export class PrivateSharing {
         return { ok: true, queued: j.queued !== false }
       }
       const res = await this.vault.call('POST', '/milestone', { json: { key: r.key, game: r.game, league: r.league, cls: r.cls, name: r.name, role: r.role === true } })
-      const j = await res.json().catch(() => ({})) as { queued?: boolean, claim?: string }
-      return { ok: true, queued: j.queued !== false, claim: typeof j.claim === 'string' ? j.claim : undefined }
+      const j = await res.json().catch(() => ({})) as { queued?: boolean, claim?: string, reason?: string }
+      return { ok: true, queued: j.queued !== false, claim: typeof j.claim === 'string' ? j.claim : undefined, reason: typeof j.reason === 'string' ? j.reason.slice(0, 120) : undefined }
     } catch (e) {
       return { ok: false, reason: (e as Error).message }
     }
