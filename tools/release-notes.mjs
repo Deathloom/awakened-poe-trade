@@ -1,6 +1,7 @@
 // Release notes from CHANGELOG.md, for the GitHub release page and the Discord post.
 //   node tools/release-notes.mjs github <version> <testing|stable>     → Markdown on stdout
 //   node tools/release-notes.mjs discord <version> <testing|stable>    → Discord embed JSON on stdout
+//   node tools/release-notes.mjs checklist <version> <testing|stable>  → "What to test" list (Markdown) on stdout
 // Stable versions read their own "## [x.y.z]" section; test builds read "## [Unreleased]".
 // Pure functions are tested in tests/release-notes.test.mjs.
 import { readFileSync } from 'node:fs'
@@ -71,6 +72,21 @@ export function githubNotes (version, channel, section) {
   return out.join('\n')
 }
 
+// Deathloom fork (30 Dec 2026, idea J3): a tick list of what to test in a test build, one line
+// per player-facing change (developer lines left out), so every beta comes with its checklist.
+export function testChecklist (section) {
+  const items = []
+  for (const g of ordered(section?.groups ?? [])) {
+    for (const item of g.items) {
+      if (devOnly(item)) continue
+      const { area, text } = splitItem(item)
+      items.push(`- [ ] ${area ? `**${area}:** ` : ''}${shortText(text, 160)}`)
+    }
+  }
+  if (!items.length) return ''
+  return ['### What to test', ...items].join('\n')
+}
+
 // a Discord embed for the release: icon, colour, the main changes, download link
 export function discordEmbed (version, channel, section, now = new Date()) {
   const url = `${REPO}/releases/tag/v${version}`
@@ -107,11 +123,12 @@ export function discordEmbed (version, channel, section, now = new Date()) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [kind, version, channel] = process.argv.slice(2)
-  if (!['github', 'discord'].includes(kind) || !/^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(version ?? '') || !['testing', 'stable'].includes(channel)) {
-    console.error('Use: node tools/release-notes.mjs <github|discord> <version> <testing|stable>')
+  if (!['github', 'discord', 'checklist'].includes(kind) || !/^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(version ?? '') || !['testing', 'stable'].includes(channel)) {
+    console.error('Use: node tools/release-notes.mjs <github|discord|checklist> <version> <testing|stable>')
     process.exit(2)
   }
   const text = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8')
   const section = changelogSection(text, channel === 'testing' ? 'Unreleased' : version)
-  process.stdout.write(kind === 'github' ? githubNotes(version, channel, section) + '\n' : JSON.stringify(discordEmbed(version, channel, section)))
+  if (kind === 'checklist') process.stdout.write(testChecklist(section) + '\n')
+  else process.stdout.write(kind === 'github' ? githubNotes(version, channel, section) + '\n' : JSON.stringify(discordEmbed(version, channel, section)))
 }

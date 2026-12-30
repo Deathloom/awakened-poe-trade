@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { changelogSection, splitItem, shortText, githubNotes, discordEmbed, EMBED_COLOR } from '../tools/release-notes.mjs'
+import { changelogSection, splitItem, shortText, githubNotes, discordEmbed, testChecklist, EMBED_COLOR } from '../tools/release-notes.mjs'
 
 const CL = `# Changelog
 
@@ -89,4 +89,22 @@ test('the real CHANGELOG has a section the tool can read', () => {
   assert.ok(s && s.groups.length >= 2)
   const e = discordEmbed('1.0.114', 'stable', s)
   assert.ok(e.description.length > 50 && e.description.length <= 4096)
+})
+
+test('test checklist: one tick line per player change, developer lines left out', () => {
+  const section = changelogSection(`## [Unreleased]
+
+### Added
+- Price check, PoE1 and PoE2: new thing. More words (#700)
+- Tools: a script only developers use (#701)
+
+### Fixed
+- Map check, PoE2: a fix (#702)
+`, 'Unreleased')
+  const md = testChecklist(section)
+  assert.match(md, /^### What to test/)
+  assert.match(md, /- \[ \] \*\*Price check, PoE1 and PoE2:\*\* new thing\./)
+  assert.match(md, /- \[ \] \*\*Map check, PoE2:\*\* a fix/)
+  assert.ok(!/Tools/.test(md))
+  assert.equal(testChecklist({ groups: [] }), '')
 })
