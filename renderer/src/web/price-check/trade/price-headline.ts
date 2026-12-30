@@ -112,14 +112,15 @@ export function listingHeadline (s: SpreadValues | null, divineRate: number | un
 export interface LadderStep { label: string, text: string, note: string, hint: string }
 
 // 100 ideas #11: list prices buyers search for. Divines: tenths under 2, halves from 2;
-// other currency: whole numbers under 20, fives under 200, tens from 200. Quick sale rounds
+// other currency: tenths under 1 (100 ideas L1: a 0.3 chaos item no longer lists at 1),
+// whole numbers under 20, fives under 200, tens from 200. Quick sale rounds
 // down (stays under the cheapest), patient rounds up, fair to the nearest.
 export function cleanListPrice (n: number, inDiv: boolean, mode: 'down' | 'near' | 'up'): number {
   if (!(n > 0)) return n
-  const step = inDiv ? (n < 2 ? 0.1 : 0.5) : (n < 20 ? 1 : n < 200 ? 5 : 10)
+  const step = inDiv ? (n < 2 ? 0.1 : 0.5) : (n < 1 ? 0.1 : n < 20 ? 1 : n < 200 ? 5 : 10)
   const f = mode === 'down' ? Math.floor : mode === 'up' ? Math.ceil : Math.round
   const v = f(Math.round((n / step) * 1e6) / 1e6) * step
-  const min = inDiv ? 0.1 : 1
+  const min = 0.1
   return Math.max(min, Math.round(v * 10) / 10)
 }
 

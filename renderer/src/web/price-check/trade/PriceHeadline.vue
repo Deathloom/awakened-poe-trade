@@ -31,7 +31,7 @@ import { computed, ref, watch } from 'vue'
 import { currencyIcon } from '@/web/ui/icons'
 import type { Headline, LadderStep } from './price-headline'
 import { Host } from '@/web/background/IPC'
-import { loadMemos, earlier, saveMemo, ago } from './last-checked'
+import { loadMemos, earlier, saveMemo, ago, shouldRemember } from './last-checked'
 import { calloutSettings, callout } from '@/web/callouts/callouts-store'
 import { isValuable } from '@/web/callouts/callouts'
 
@@ -64,10 +64,10 @@ watch(() => props.memoKey, (key) => {
   const m = key ? earlier(loadMemos(), key, now) : null
   before.value = m ? { text: m.text, when: ago(m.at, now) } : null
 }, { immediate: true })
-watch(() => [props.memoKey, props.headline?.text] as const, ([key, text]) => {
-  if (!key || !text || saved === key) return
-  saved = key
-  saveMemo(key, text)
+watch(() => [props.memoKey, props.headline?.text, props.waiting] as const, ([key, text, waiting]) => {
+  if (!shouldRemember(key, text, waiting, saved)) return
+  saved = key!
+  saveMemo(key!, text!)
 }, { immediate: true })
 
 // 100 ideas #13, #14: the Valuable items line; the sound or callout plays once per item
