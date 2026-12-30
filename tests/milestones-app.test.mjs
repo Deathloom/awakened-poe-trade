@@ -85,3 +85,13 @@ test('Share to #drops (A4): off by default, value bands only, plain names, your 
   assert.equal(m.canShareDrop(on, 'Weird://name', 300), false)
   assert.equal(m.parseMilestoneStore(JSON.stringify({ settings: { dropsMin: 99999 } })).settings.dropsMin, 5)
 })
+
+test('30 Dec: Post as starts as the Discord name until the player sets it', () => {
+  const s = m.parseMilestoneStore(null).settings
+  assert.equal(s.nameSet, false)
+  assert.equal(m.nameFromDiscord(s, 'Deathloom').name, 'Deathloom')
+  assert.equal(m.nameFromDiscord({ ...s, nameSet: true }, 'Deathloom'), null, 'typed or cleared: left alone')
+  assert.equal(m.nameFromDiscord(s, 'bad<name>'), null)
+  assert.equal(m.nameFromDiscord(s, undefined), null)
+  assert.equal(m.parseMilestoneStore(JSON.stringify({ settings: { name: 'Bob' } })).settings.nameSet, true, 'a name saved earlier counts as typed')
+})

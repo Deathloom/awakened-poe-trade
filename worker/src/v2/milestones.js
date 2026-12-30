@@ -91,7 +91,17 @@ export async function queueMilestone (db, account, raw, nowMs) {
   const now = Math.floor(nowMs / 1000)
   const lim = await db.prepare('SELECT n FROM milestone_limits WHERE account = ? AND day = ?').bind(account, day).first()
   if (Number(lim?.n ?? 0) >= PER_DAY) throw new MilestoneError(429, 'Enough milestone posts for today')
-  const have = await db.prepare('SELECT id FROM milestones WHERE account = ? AND mkey = ? AND game = ? AND league = ?').bind(account, r.key, r.game, r.league).first()
+  const have = await db.prepare('SELECT id, status, msg_id FROM milestones WHERE account = ? AND mkey = ? AND game = ? AND league = ?').bind(account, r.key, r.game, r.league).first()
+  if (have && have.status === 'remove') {
+    // 30 Dec 2026: posted again after Remove my posts. Not yet out: it goes back in the queue
+    // (no role code: one was handed out or turned down already). Still up: it comes down first.
+    if (have.msg_id) return { queued: false, reason: 'still being taken down, try again in an hour' }
+    await db.batch([
+      db.prepare('UPDATE milestones SET status = ?, cls = ?, name = ?, at = ? WHERE id = ? AND status = ? AND msg_id IS NULL').bind('queued', r.cls, r.name, now, have.id, 'remove'),
+      db.prepare('INSERT INTO milestone_limits (account, day, n) VALUES (?, ?, 1) ON CONFLICT (account, day) DO UPDATE SET n = n + 1').bind(account, day)
+    ])
+    return { queued: true }
+  }
   if (have) return { queued: false, reason: 'already posted' }
   // one role code per account per milestone, whatever the league (code review 30 Dec)
   const roled = r.role ? await db.prepare('SELECT id FROM milestones WHERE account = ? AND mkey = ? AND role_asked = 1').bind(account, r.key).first() : null

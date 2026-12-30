@@ -1361,6 +1361,8 @@ export interface PrivateSharingState {
   outgoing: number
   // your account id as the service knows it (not your Discord ID): for a block request
   account?: string
+  // 30 Dec 2026: your Discord display name from the last sign-in, offered as "Post as"
+  discordName?: string
 }
 
 type IpcPrivateSharingRequest =

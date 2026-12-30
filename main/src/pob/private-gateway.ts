@@ -18,6 +18,8 @@ export interface GatewayContext {
   root: () => string
   // the login service, for the device sign-in
   loginBase: string
+  // 30 Dec 2026: the Discord name the sign-in answer carries, offered as "Post as" for milestones
+  onDiscordName?: (name: string) => void
 }
 
 const BOARD_MARKER = '<!-- loot-goblin-board:v1 -->'
@@ -135,6 +137,10 @@ export class PrivateGateway {
       })
       const j = await r.json().catch(() => ({ error: 'server_error' })) as any
       if (typeof j?.access_token === 'string') this.vault.setToken(j.access_token)
+      if (typeof j?.discord_name === 'string') {
+        if (/^[A-Za-z0-9 -]{1,32}$/.test(j.discord_name)) this.ctx.onDiscordName?.(j.discord_name)
+        delete j.discord_name // PoB doesn't need it
+      }
       return { status: r.status, body: j }
     }
     const token = /^Bearer (\S+)$/i.exec(auth ?? '')?.[1]

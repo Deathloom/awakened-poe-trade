@@ -23,6 +23,7 @@ import {
 import { accountId, oldEnough, blockedSet, rateLimiter, validAccount, limits } from './v2/ids.js'
 import { v2api, ApiError } from './v2/api.js'
 import { handleInteraction } from './discord/bot.js'
+import { safeName } from './v2/milestones.js'
 
 const DISCORD = 'https://discord.com/api/v10'
 const GITHUB = 'https://api.github.com'
@@ -386,29 +387,39 @@ function legacyOff (env) {
 const NOT_ALLOWED_V2 = 'This Discord account can\'t use Orbhoarder\'s build sharing. If you think that is wrong, ask in the Orbhoarder Discord.'
 const TOO_NEW = 'Your Discord account is too new to use build sharing yet. Try again in a few days.'
 
-async function discordUserId (env, accessToken) {
+async function discordUser (env, accessToken) {
   const res = await fetch(`${DISCORD}/users/@me`, { headers: { Authorization: 'Bearer ' + accessToken } })
   if (res.status >= 500 || res.status === 429) throw new HttpError(503, 'Discord is busy, try again in a minute')
   if (!res.ok) return null
   const u = await res.json().catch(() => null)
-  return typeof u?.id === 'string' ? u.id : null
+  return typeof u?.id === 'string' ? u : null
+}
+
+// 30 Dec 2026: the name the app offers as "Post as" for milestone posts (still editable): the
+// Discord display name, else the username, kept to what a post may show. Only the app that
+// signed in gets it, in the token answer; the service doesn't store it (it waits in the
+// device store with the tokens only until the app collects them, a minute at most after that).
+export function discordPostName (user) {
+  return safeName(user?.global_name) ?? safeName(user?.username) ?? undefined
 }
 
 // { account } when this Discord sign-in may use private sync, else { status, message }
 async function admitV2 (env, accessToken) {
-  let discordId
+  let discordId, user
   if (gate(env) === 'role') {
     const member = await discordMember(env, accessToken)
     if (!member || !hasRole(member, env.DISCORD_ROLE_ID)) return { status: 'norole', message: NOT_IN_GROUP }
-    discordId = member.user?.id
+    user = member.user
+    discordId = user?.id
   } else {
-    discordId = await discordUserId(env, accessToken)
+    user = await discordUser(env, accessToken)
+    discordId = user?.id ?? null
   }
   if (!discordId) return { status: 'error', message: 'Discord didn\'t say who you are. Sign in again.' }
   if (!oldEnough(discordId, env.MIN_DISCORD_ACCOUNT_DAYS, Date.now())) return { status: 'error', message: TOO_NEW }
   const account = await accountId(env.ORB_ACCOUNT_SECRET, discordId)
   if (blockedSet(env.BLOCKED_ACCOUNTS).has(account)) return { status: 'error', message: NOT_ALLOWED_V2 }
-  return { account }
+  return { account, name: discordPostName(user) }
 }
 
 async function issueTokensV2 (env, account, discordRefresh, accessSeconds = ACCESS_SECONDS) {
@@ -428,7 +439,7 @@ async function callbackV2 (env, tok, finish) {
     await finish(who.status === 'norole' ? 'norole' : 'error', { message: who.message })
     return page('No access', `<p>${escapeHtml(who.message)}</p>`, 403)
   }
-  const ok = await finish('approved', await issueTokensV2(env, who.account, tok.refresh_token))
+  const ok = await finish('approved', { ...(await issueTokensV2(env, who.account, tok.refresh_token)), ...(who.name ? { discord_name: who.name } : {}) })
   if (!ok.ok) return page('Sign-in code expired', '<p>Start the sign-in again in Orbhoarder.</p>', 400)
   return page('Signed in', '<p>Signed in. Go back to Orbhoarder; it finishes by itself. You can close this tab.</p>')
 }
@@ -464,7 +475,7 @@ async function tokenEndpointV2 (request, env) {
     }
     if (!who.account) return json({ error: who.status === 'norole' ? 'not_in_group' : 'sign_in_failed', error_description: who.message })
     if (who.account !== rt.sub) return json(runOut)
-    return json(await issueTokensV2(env, who.account, tok.refresh_token))
+    return json({ ...(await issueTokensV2(env, who.account, tok.refresh_token)), ...(who.name ? { discord_name: who.name } : {}) })
   }
   return json({ error: 'unsupported_grant_type' })
 }

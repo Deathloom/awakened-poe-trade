@@ -292,3 +292,20 @@ test('the gateway answers only on 127.0.0.1 under its random path', async () => 
     alice.gw.stop()
   }
 })
+
+test('30 Dec: the sign-in answer hands the Discord name to the app, not to Path of Building', async () => {
+  const names = []
+  const pl = await player('alice', 'Alice')
+  const gw = new PrivateGateway(pl.vault, { player: () => 'Alice', root: () => 'poe1', loginBase: 'https://login.test', onDiscordName: (n) => names.push(n) })
+  const real = globalThis.fetch
+  globalThis.fetch = async () => Response.json({ access_token: 'orb_x', discord_name: 'Deathloom' })
+  try {
+    const r = await gw.route('POST', '/login/oauth/access_token', new URLSearchParams(), undefined, Buffer.from('grant_type=refresh_token'))
+    assert.equal(r.body.access_token, 'orb_x')
+    assert.equal(r.body.discord_name, undefined)
+    assert.deepEqual(names, ['Deathloom'])
+    globalThis.fetch = async () => Response.json({ access_token: 'orb_y', discord_name: '<b>x</b>' })
+    await gw.route('POST', '/login/oauth/access_token', new URLSearchParams(), undefined, Buffer.from(''))
+    assert.deepEqual(names, ['Deathloom'], 'a name a post could not show is dropped')
+  } finally { globalThis.fetch = real }
+})

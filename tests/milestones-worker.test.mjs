@@ -111,3 +111,19 @@ test('drops (A4): plain item names and bands only, 3 a day, once per item a day,
   assert.equal(dropLine({ item: 'Mageblood', band: '100+', game: 'poe1', league: 'Covens', name: null }), '- A player found **Mageblood** (100+ divine) · PoE1, Covens')
   assert.equal(dropLine({ item: 'Divine Orb', band: '5-20', game: 'poe2', league: 'Dawn', name: 'Gerry' }), '- **Gerry** found **Divine Orb** (5 to 20 divine) · PoE2, Dawn')
 })
+
+test('30 Dec: a milestone can go out again after Remove my posts, once its old post is down', async () => {
+  const db = d1()
+  await queueMilestone(db, A, { key: 'battles-10', game: 'poe2', league: 'Conquerors', name: 'Old' }, NOW)
+  await removeMilestones(db, A)
+  // not posted yet: back in the queue, with the new name
+  assert.deepEqual(await queueMilestone(db, A, { key: 'battles-10', game: 'poe2', league: 'Conquerors', name: 'Deathloom' }, NOW), { queued: true })
+  let row = await db.prepare('SELECT status, name, msg_id FROM milestones').first()
+  assert.deepEqual({ ...row }, { status: 'queued', name: 'Deathloom', msg_id: null })
+  // posted, then removed: it comes down first
+  await db.prepare('UPDATE milestones SET status = ?, msg_id = ?').bind('posted', '55').run()
+  await removeMilestones(db, A)
+  assert.deepEqual(await queueMilestone(db, A, { key: 'battles-10', game: 'poe2', league: 'Conquerors' }, NOW), { queued: false, reason: 'still being taken down, try again in an hour' })
+  row = await db.prepare('SELECT status FROM milestones').first()
+  assert.equal(row.status, 'remove')
+})
