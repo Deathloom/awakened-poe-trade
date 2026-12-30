@@ -1,0 +1,115 @@
+// Orbhoarder milestones (30 Dec 2026, ideas A2, A6, A7, K3): opt-in posts in #milestones.
+//   POST   /v2/milestone    { key, game, league, cls?, name?, role? } → { queued, claim? }
+//   DELETE /v2/milestones   take down every post of yours and forget them
+// Off by default in the app; only the keys below are accepted, at most PER_DAY a day per
+// account, once per milestone, game and league. The post never names a Discord account unless
+// the player typed /claim in Discord for a role. Pure parts are shared with
+// tools/discord-posts.mjs, which posts the queue. Tested in tests/milestones-worker.test.mjs.
+import { dayNumber, cleanName } from './ids.js'
+
+export const PER_DAY = 5
+export const KEEP_DAYS = 30
+
+// key → what the post says; role = server.json role key a /claim can give
+export const MILESTONES = {
+  'level-50': { text: 'reached level 50' },
+  'level-75': { text: 'reached level 75' },
+  'level-90': { text: 'reached level 90' },
+  'level-95': { text: 'reached level 95' },
+  'level-100': { text: 'reached level 100', role: 'Level 100 club' },
+  'campaign-done': { text: 'finished the campaign and reached maps' },
+  'maps-100': { text: 'ran 100 maps this league' },
+  'maps-500': { text: 'ran 500 maps this league' },
+  'maps-1000': { text: 'ran 1,000 maps this league', role: '1,000 maps club' },
+  'battles-10': { text: 'fought 10 Conquerors battles', game: 'poe2' },
+  'battles-50': { text: 'fought 50 Conquerors battles', game: 'poe2' },
+  tester: { text: 'is helping test Orbhoarder test builds', role: 'Testers' }
+}
+
+// PoE1 and PoE2 class names a post may show (the player ticks "show my class")
+export const CLASSES = new Set([
+  'Marauder', 'Duelist', 'Ranger', 'Shadow', 'Witch', 'Templar', 'Scion',
+  'Warrior', 'Mercenary', 'Monk', 'Sorceress', 'Huntress', 'Druid'
+])
+
+export class MilestoneError extends Error {
+  constructor (status, message) { super(message); this.status = status }
+}
+
+export function cleanMilestone (b) {
+  if (!b || typeof b !== 'object') throw new MilestoneError(400, 'Bad milestone')
+  const m = typeof b.key === 'string' ? MILESTONES[b.key] : undefined
+  if (!m || !Object.hasOwn(MILESTONES, b.key)) throw new MilestoneError(400, 'Unknown milestone')
+  if (b.game !== 'poe1' && b.game !== 'poe2') throw new MilestoneError(400, 'Bad game')
+  if (m.game && m.game !== b.game) throw new MilestoneError(400, 'That milestone is for the other game')
+  const league = typeof b.league === 'string' && /^[A-Za-z0-9 '’:.()-]{2,40}$/.test(b.league.trim()) ? b.league.trim() : null
+  if (!league) throw new MilestoneError(400, 'Bad league')
+  const cls = typeof b.cls === 'string' && CLASSES.has(b.cls) ? b.cls : null
+  const name = b.name == null || b.name === '' ? null : cleanName(String(b.name).replace(/[@#*_~`|\\:]/g, ''))
+  return { key: b.key, game: b.game, league, cls, name, role: b.role === true && !!m.role }
+}
+
+// what #milestones shows for one row (no pings: posted with allowed_mentions none)
+export function milestoneLine (row) {
+  const m = MILESTONES[row.mkey]
+  if (!m) return null
+  const who = row.name ? `**${row.name}**` : 'A player'
+  const g = row.game === 'poe2' ? 'PoE2' : 'PoE1'
+  return `- ${who}${row.cls ? ` (${row.cls})` : ''} ${m.text} · ${g}, ${row.league}`
+}
+
+const enc = new TextEncoder()
+async function sha256hex (s) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))
+  return [...h].map(b => b.toString(16).padStart(2, '0')).join('')
+}
+const CLAIM_LETTERS = '23456789BCDFGHJKLMNPQRSTVWXZ'
+export function claimCode () {
+  const r = crypto.getRandomValues(new Uint8Array(8))
+  let s = ''
+  for (let i = 0; i < 8; i++) s += CLAIM_LETTERS[r[i] % CLAIM_LETTERS.length]
+  return `${s.slice(0, 4)}-${s.slice(4)}`
+}
+export function normaliseClaim (code) {
+  const s = String(code ?? '').toUpperCase().replace(/[\s-]/g, '')
+  return s.length === 8 && [...s].every(c => CLAIM_LETTERS.includes(c)) ? `${s.slice(0, 4)}-${s.slice(4)}` : null
+}
+
+export async function queueMilestone (db, account, raw, nowMs) {
+  const r = cleanMilestone(raw)
+  const day = dayNumber(nowMs)
+  const now = Math.floor(nowMs / 1000)
+  const lim = await db.prepare('SELECT n FROM milestone_limits WHERE account = ? AND day = ?').bind(account, day).first()
+  if (Number(lim?.n ?? 0) >= PER_DAY) throw new MilestoneError(429, 'Enough milestone posts for today')
+  const have = await db.prepare('SELECT id FROM milestones WHERE account = ? AND mkey = ? AND game = ? AND league = ?').bind(account, r.key, r.game, r.league).first()
+  if (have) return { queued: false, reason: 'already posted' }
+  const claim = r.role ? claimCode() : null
+  await db.batch([
+    db.prepare('INSERT INTO milestones (account, mkey, game, league, cls, name, status, claim_hash, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(account, r.key, r.game, r.league, r.cls, r.name, 'queued', claim ? await sha256hex(claim) : null, now),
+    db.prepare('INSERT INTO milestone_limits (account, day, n) VALUES (?, ?, 1) ON CONFLICT (account, day) DO UPDATE SET n = n + 1').bind(account, day),
+    db.prepare('DELETE FROM milestones WHERE at < ? AND status != ?').bind(now - KEEP_DAYS * 86400, 'remove'),
+    db.prepare('DELETE FROM milestone_limits WHERE day < ?').bind(day - 2)
+  ])
+  return claim ? { queued: true, claim } : { queued: true }
+}
+
+// queued ones go at once; posted ones are marked for the workflow to take down
+export async function removeMilestones (db, account) {
+  await db.batch([
+    db.prepare('DELETE FROM milestones WHERE account = ? AND (status = ? OR msg_id IS NULL)').bind(account, 'queued'),
+    db.prepare('UPDATE milestones SET status = ?, claim_hash = NULL, claim_user = NULL WHERE account = ?').bind('remove', account)
+  ])
+  return { removed: true }
+}
+
+// /claim code:XXXX-XXXX in Discord: the Discord user id is kept only until the role is given
+export async function claimRole (db, code, discordUserId) {
+  const c = normaliseClaim(code)
+  if (!c || !/^\d{1,25}$/.test(String(discordUserId))) return { ok: false, reason: 'bad code' }
+  const hash = await sha256hex(c)
+  const row = await db.prepare('SELECT id, mkey FROM milestones WHERE claim_hash = ? AND status != ?').bind(hash, 'remove').first()
+  if (!row) return { ok: false, reason: 'unknown code' }
+  await db.prepare('UPDATE milestones SET claim_user = ?, claim_hash = NULL WHERE id = ?').bind(String(discordUserId), row.id).run()
+  return { ok: true, role: MILESTONES[row.mkey]?.role }
+}

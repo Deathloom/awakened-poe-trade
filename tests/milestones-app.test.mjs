@@ -1,0 +1,65 @@
+// Deathloom fork (30 Dec 2026, ideas A1–A8): milestones in the app and what a post sends
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+const m = await import('./.build/milestones-app.mjs')
+const { MILESTONES } = await import('../worker/src/v2/milestones.js')
+
+const NOW = Date.UTC(2026, 11, 30)
+const base = { game: 'poe1', league: 'Keepers', now: NOW, runs: [], farmRuns: [], battles: [], version: '1.0.115' }
+
+test('sharing is off by default and a broken store reads as empty', () => {
+  const s = m.parseMilestoneStore(null)
+  assert.equal(s.settings.share, false)
+  assert.equal(s.settings.mode, 'ask')
+  assert.deepEqual(m.parseMilestoneStore('{oops').earned, [])
+  assert.equal(m.parseMilestoneStore(JSON.stringify({ settings: { share: 'yes' } })).settings.share, false)
+})
+
+test('every app milestone is one the login service accepts, for the same game', () => {
+  for (const d of m.MILESTONE_DEFS) {
+    assert.ok(MILESTONES[d.key], d.key)
+    assert.equal(MILESTONES[d.key].game, d.game, d.key)
+    assert.equal(MILESTONES[d.key].role, d.role, d.key)
+  }
+  assert.equal(m.MILESTONE_DEFS.length, Object.keys(MILESTONES).length)
+})
+
+test('levels count only from recently played runs; maps only in this league', () => {
+  const runs = [
+    { level: 92, cls: 'Witch', endgame: true, updatedAt: NOW - 1000 },
+    { level: 100, cls: 'Templar', endgame: true, updatedAt: NOW - 60 * 24 * 3600e3 }
+  ]
+  const farmRuns = [...Array(120)].map(() => ({ league: 'Keepers', at: NOW })).concat([...Array(500)].map(() => ({ league: 'Old', at: NOW })))
+  const keys = m.milestonesNow({ ...base, runs, farmRuns }).map(x => x.key)
+  assert.deepEqual(keys, ['level-50', 'level-75', 'level-90', 'campaign-done', 'maps-100'])
+  assert.deepEqual(m.milestonesNow({ ...base, league: '', runs, farmRuns }), [])
+})
+
+test('Conquerors battles only on PoE2; test builds earn tester', () => {
+  const battles = [...Array(12)].map(() => ({ start: NOW - 1000 }))
+  assert.deepEqual(m.milestonesNow({ ...base, battles }).map(x => x.key), [])
+  assert.deepEqual(m.milestonesNow({ ...base, game: 'poe2', battles }).map(x => x.key), ['battles-10'])
+  assert.deepEqual(m.milestonesNow({ ...base, version: '1.0.115-beta.1' }).map(x => x.key), ['tester'])
+})
+
+test('nothing waits to post until sharing is on; unticked and sent ones never do', () => {
+  let s = m.parseMilestoneStore(null)
+  s = m.recordEarned(s, [{ key: 'level-50', cls: 'Witch' }, { key: 'maps-100' }], 'poe1', 'Keepers', NOW)
+  assert.equal(m.recordEarned(s, [{ key: 'level-50' }], 'poe1', 'Keepers', NOW + 1), s)
+  assert.equal(m.waitingToPost(s).length, 0)
+  s = { ...s, settings: { ...s.settings, share: true, off: ['maps-100'] } }
+  assert.deepEqual(m.waitingToPost(s).map(e => e.key), ['level-50'])
+  s = m.markSent(s, s.earned[0])
+  assert.deepEqual(m.waitingToPost(s), [])
+})
+
+test('a post sends no class or name unless chosen, and only roles that exist', () => {
+  const e = { key: 'level-100', game: 'poe2', league: 'Dawn', cls: 'Monk', at: NOW }
+  const off = m.parseMilestoneStore(null).settings
+  assert.deepEqual(m.milestonePayload(e, off, true), { key: 'level-100', game: 'poe2', league: 'Dawn', cls: undefined, name: undefined, role: true })
+  const on = { ...off, showClass: true, name: ' Gerry ' }
+  assert.deepEqual(m.milestonePayload(e, on, false), { key: 'level-100', game: 'poe2', league: 'Dawn', cls: 'Monk', name: 'Gerry', role: false })
+  assert.equal(m.milestonePayload({ ...e, key: 'level-50' }, off, true).role, false)
+  assert.equal(m.previewLine(e, off), 'A player: reached level 100 · PoE2, Dawn')
+  assert.equal(m.previewLine(e, on), 'Gerry (Monk): reached level 100 · PoE2, Dawn')
+})

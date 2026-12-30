@@ -31,6 +31,7 @@ const MODULES = {
   'palette-data': 'renderer/src/web/palette/palette-data.ts',
   'seller-memory': 'renderer/src/web/companion/seller-memory.ts',
   'defence-drift': 'renderer/src/web/pob/defence-drift.ts',
+  'milestones-app': 'renderer/src/web/milestones/milestones.ts',
   'item-patch-notes': 'renderer/src/web/price-check/patch-notes-chips/item-patch-notes.ts',
   'spirit-check': 'renderer/src/web/pob/spirit-check.ts',
   'uncut-gems': 'renderer/src/web/pob/uncut-gems.ts',

@@ -5,10 +5,12 @@
 //   node tools/discord-posts.mjs daily            → movers (daily), tip (Mondays), stats (1st of month), health
 //   node tools/discord-posts.mjs bugs             → #bugs posts tagged "Send to GitHub" become GitHub issues
 //   node tools/discord-posts.mjs testers <version> <checklist.md>  → test build post in #testers
+//   node tools/discord-posts.mjs milestones       → opt-in milestones queue → #milestones, removals, /claim roles
 // Pure parts are exported for tests/discord-posts.test.mjs. Needs Node 20+ (fetch).
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { milestoneLine, MILESTONES, KEEP_DAYS } from '../worker/src/v2/milestones.js'
 
 export const API = 'https://discord.com/api/v10'
 export const NINJA = 'https://poe.ninja'
@@ -135,6 +137,35 @@ export function issueFor (thread) {
 }
 
 // ---------- doing it ----------
+
+// ---- milestones (30 Dec 2026, ideas A4, A6, A7, A8) ------------------------------------------
+// queued rows → digest messages of whole lines, each under Discord's 2,000 characters
+export function milestoneDigests (rows, max = 1900) {
+  const out = []
+  let cur = { text: '**New milestones**', ids: [] }
+  for (const r of rows) {
+    const line = milestoneLine(r)
+    if (!line) continue
+    if (cur.text.length + 1 + line.length > max && cur.ids.length) { out.push(cur); cur = { text: '**New milestones**', ids: [] } }
+    cur.text += '\n' + line
+    cur.ids.push(r.id)
+  }
+  if (cur.ids.length) out.push(cur)
+  return out
+}
+
+// rows marked remove → per message: delete it, or edit it down to the lines still posted
+export function removalPlan (removeRows, postedRows) {
+  const plan = []
+  for (const msg of new Set(removeRows.filter(r => r.msg_id).map(r => r.msg_id))) {
+    const keep = postedRows.filter(r => r.msg_id === msg)
+    plan.push(keep.length ? { msg, edit: milestoneDigests(keep, 1990)[0]?.text ?? null } : { msg, edit: null })
+  }
+  return plan
+}
+
+// only plain values go into the D1 command line
+export const sqlId = v => { const s = String(v); if (!/^[A-Za-z0-9_-]{1,64}$/.test(s)) throw new Error('bad id'); return `'${s}'` }
 
 function bot () {
   const token = process.env.DISCORD_BOT_TOKEN
@@ -263,9 +294,59 @@ async function testers (version, checklistFile) {
   await post(d, 'testers', testersPost(version, checklist, role?.id))
 }
 
+async function milestones () {
+  const d = bot()
+  if (!process.env.CLOUDFLARE_API_TOKEN) { console.log('::notice::No Cloudflare token, milestones skipped'); return }
+  const ch = await channelByName(d, 'milestones')
+  if (!ch) { console.log('::warning::No #milestones the bot can see'); return }
+  // 1. take down posts players removed (A6)
+  const remove = d1("SELECT id, msg_id FROM milestones WHERE status = 'remove'") ?? []
+  if (remove.length) {
+    const msgs = [...new Set(remove.filter(r => r.msg_id).map(r => r.msg_id))]
+    const posted = msgs.length ? (d1(`SELECT id, mkey, game, league, cls, name, msg_id FROM milestones WHERE status = 'posted' AND msg_id IN (${msgs.map(sqlId).join(',')})`) ?? []) : []
+    for (const p of removalPlan(remove, posted)) {
+      try {
+        if (p.edit) await d(`/channels/${ch.id}/messages/${p.msg}`, { method: 'PATCH', body: JSON.stringify({ content: p.edit, allowed_mentions: NO_PINGS }) })
+        else await d(`/channels/${ch.id}/messages/${p.msg}`, { method: 'DELETE' })
+      } catch (e) { if (!/404/.test(e.message)) { console.log(`::warning::${e.message}`); continue } }
+    }
+    d1(`DELETE FROM milestones WHERE status = 'remove' AND id IN (${remove.map(r => sqlId(r.id)).join(',')})`)
+    console.log(`Removed ${remove.length} milestone post(s)`)
+  }
+  // 2. post the queue as digests (A8), oldest first, no pings
+  const queued = d1("SELECT id, mkey, game, league, cls, name FROM milestones WHERE status = 'queued' ORDER BY at LIMIT 200") ?? []
+  for (const dg of milestoneDigests(queued)) {
+    const m = await d(`/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify({ content: dg.text, allowed_mentions: NO_PINGS }) })
+    d1(`UPDATE milestones SET status = 'posted', msg_id = ${sqlId(m.id)} WHERE status = 'queued' AND id IN (${dg.ids.map(sqlId).join(',')})`)
+    console.log(`Posted ${dg.ids.length} milestone(s)`)
+  }
+  // 3. roles for /claim codes (A7); the Discord id is cleared once the role is given or fails
+  const claims = d1("SELECT id, mkey, claim_user FROM milestones WHERE claim_user IS NOT NULL") ?? []
+  if (claims.length) {
+    const roles = await d(`/guilds/${GUILD}/roles`)
+    const me = await d('/users/@me')
+    const member = await d(`/guilds/${GUILD}/members/${me.id}`)
+    const top = Math.max(0, ...(roles ?? []).filter(r => member?.roles?.includes(r.id)).map(r => r.position))
+    for (const c of claims) {
+      const role = (roles ?? []).find(r => r.name === MILESTONES[c.mkey]?.role)
+      if (!role) console.log(`::warning::No role for ${c.mkey}`)
+      else if (role.position >= top) console.log(`::warning::The bot's role must sit above "${role.name}" in Server Settings → Roles to give it`)
+      else {
+        try { await d(`/guilds/${GUILD}/members/${String(c.claim_user).replace(/\D/g, '')}/roles/${role.id}`, { method: 'PUT', headers: { 'X-Audit-Log-Reason': 'Orbhoarder milestone claim' } }) } catch (e) { console.log(`::warning::${e.message}`) }
+      }
+      d1(`UPDATE milestones SET claim_user = NULL WHERE id = ${sqlId(c.id)}`)
+    }
+    console.log(`Handled ${claims.length} role claim(s)`)
+  }
+  // 4. forget old rows (the posts stay in Discord) and old daily limits
+  const cutoff = Math.floor(Date.now() / 1000) - KEEP_DAYS * 86400
+  d1(`DELETE FROM milestones WHERE at < ${cutoff} AND status = 'posted'`)
+  d1(`DELETE FROM milestone_limits WHERE day < ${Math.floor(Date.now() / 86400000) - 7}`)
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [cmd, a, b] = process.argv.slice(2)
-  const run = cmd === 'daily' ? daily() : cmd === 'bugs' ? bugs() : cmd === 'testers' && /^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(a ?? '') ? testers(a, b) : null
-  if (!run) { console.error('Use: node tools/discord-posts.mjs daily | bugs | testers <version> <checklist.md>'); process.exit(2) }
+  const run = cmd === 'daily' ? daily() : cmd === 'bugs' ? bugs() : cmd === 'milestones' ? milestones() : cmd === 'testers' && /^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(a ?? '') ? testers(a, b) : null
+  if (!run) { console.error('Use: node tools/discord-posts.mjs daily | bugs | milestones | testers <version> <checklist.md>'); process.exit(2) }
   run.catch(e => { console.log(`::warning::${e.message}`) })
 }

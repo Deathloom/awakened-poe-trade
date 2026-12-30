@@ -181,10 +181,12 @@ const OnboardingTour = defineAsyncComponent(() => import('../onboarding/Onboardi
 const GuidedTour = defineAsyncComponent(() => import('../learn/GuidedTour.vue'))
 import { useLeagues } from '@/web/background/Leagues'
 import { usePoeninja } from '@/web/background/Prices'
+import { startMilestoneWatch } from '@/web/milestones/milestone-store'
 
 document.documentElement.classList.add('desktop')
 // leagues and poe.ninja prices, like the overlay loads them (market history)
 usePoeninja()
+startMilestoneWatch()
 useLeagues().load()
 
 // the window's tabs (and their sub-tabs): tabs.ts

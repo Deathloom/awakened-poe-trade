@@ -6,6 +6,7 @@
 
 import { verifyDiscordRequest } from './verify.js'
 import { loadPrices, priceReply, suggestNames, pickLeague, ninjaIndexUrl } from './price.js'
+import { claimRole } from '../v2/milestones.js'
 
 const API = 'https://discord.com/api/v10'
 const RELEASES = 'https://github.com/Deathloom/awakened-poe-trade/releases'
@@ -39,6 +40,7 @@ export const HELP_TEXT = [
   '- `/league`: the current PoE1 and PoE2 leagues, and the next ones once announced.',
   '- `/download`: where to get Orbhoarder, and the newest version.',
   '- `/changelog`: what changed in the newest Orbhoarder.',
+  '- `/claim code:<code>`: get a milestone role with the code Orbhoarder shows you (Settings → Milestones and Discord).',
   '- `/help`: this list.',
   'Prices are poe.ninja averages for the current league, not live trade listings.'
 ].join('\n')
@@ -234,6 +236,15 @@ export async function handleInteraction (request, env, ctx, deps = {}) {
   if (name === 'status') {
     if (!isModerator(i.member)) return message('Only moderators can use /status.', true)
     return message(await statusText(env, nowSeconds), true)
+  }
+  // 30 Dec 2026 (idea A7): /claim code:<from the app> asks for a milestone role. The Discord
+  // user id is kept only until the Discord posts workflow gives the role (about an hour).
+  if (name === 'claim') {
+    const userId = i.member?.user?.id ?? i.user?.id
+    if (!env.DB) return message('Milestone roles are not set up yet.', true)
+    let r = { ok: false }
+    try { r = await claimRole(env.DB, option(i.data, 'code'), userId) } catch {}
+    return message(r.ok ? `Thanks! You get the ${r.role ?? 'milestone'} role within the hour.` : 'That code didn\'t work. Copy it again from Orbhoarder (Settings → Milestones and Discord); each code works once.', true)
   }
   if (name === 'help') return message(HELP_TEXT, true)
   if (name === 'download') return message(await downloadText(doFetch, cache))
