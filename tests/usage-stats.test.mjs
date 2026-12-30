@@ -82,3 +82,13 @@ test('panel votes: cast, change, take back; junk dropped; named lists', () => {
   assert.deepEqual(u.parseVotes('{"farm":1,"split":-1,"x":2,"BAD":1}'), { farm: 1, split: -1 })
   assert.deepEqual(u.voteLists({ farm: 1, split: -1, guide: 1 }, id => ({ farm: 'Farming', guide: 'Levelling guide' })[id]), { liked: ['Farming', 'Levelling guide'], disliked: ['split'] })
 })
+
+test('guide thumbs (I7): every bundled guide id can take a vote; same thumb again takes it back', async () => {
+  const { readFileSync } = await import('node:fs')
+  assert.equal(u.GUIDE_VOTES_KEY, 'orbhoarder-local.guide-votes.v1')
+  for (const game of ['poe1', 'poe2']) {
+    const guides = JSON.parse(readFileSync(new URL(`../renderer/public/data/learn/learn-${game}.json`, import.meta.url), 'utf8')).guides
+    for (const g of guides) assert.deepEqual(u.castVote({}, g.id, 1), { [g.id]: 1 }, `${game} ${g.id}`)
+  }
+  assert.deepEqual(u.castVote({ covens: 1 }, 'covens', 1), {})
+})

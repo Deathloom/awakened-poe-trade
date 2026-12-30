@@ -4,7 +4,7 @@
 // fine for a rough "what gets used" view.
 import { ref, watch } from 'vue'
 import type { Game } from '@ipc/game'
-import { USAGE_KEY, USAGE_OFF_KEY, VOTES_KEY, emptyStats, parseStats, recordOpen, parseVotes, castVote, type UsageStats, type Vote } from './usage-stats'
+import { USAGE_KEY, USAGE_OFF_KEY, VOTES_KEY, emptyStats, parseStats, recordOpen, parseVotes, castVote, type UsageStats, type Vote, type PanelVotes } from './usage-stats'
 import { subTabsFor } from '../desktop/tabs'
 
 function readOff (): boolean {
@@ -85,4 +85,19 @@ export function votePanel (id: string, v: Vote) {
 export function clearVotes () {
   panelVotes.value = {}
   try { localStorage.removeItem(VOTES_KEY) } catch {}
+}
+
+// 100 ideas I7: guide thumbs, per game; only this PC sees them (Settings → Your data → Tab use)
+export const guideVotes = ref<PanelVotes>({})
+export function loadGuideVotes (key: string) {
+  try { guideVotes.value = parseVotes(localStorage.getItem(key)) } catch { guideVotes.value = {} }
+  return guideVotes.value
+}
+export function voteGuide (key: string, id: string, v: Vote) {
+  guideVotes.value = castVote(loadGuideVotes(key), id, v)
+  try { localStorage.setItem(key, JSON.stringify(guideVotes.value)) } catch {}
+}
+export function clearGuideVotes (key: string) {
+  guideVotes.value = {}
+  try { localStorage.removeItem(key) } catch {}
 }
