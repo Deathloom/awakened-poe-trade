@@ -6,7 +6,7 @@
 import { shallowRef } from 'vue'
 import { Host } from './IPC'
 import { AppConfig, saveConfig, pushHostConfig } from '@/web/Config'
-import { applyGameSwitch, type Game } from '@ipc/game'
+import { applyGameSwitch, trayGameSwitch, type Game } from '@ipc/game'
 
 export const lastGameSwitch = shallowRef<{ game: Game, live: boolean, at: number } | null>(null)
 
@@ -20,5 +20,17 @@ export function initGameSwitch () {
     saveConfig({ force: true })
     pushHostConfig()
     if (changed) lastGameSwitch.value = { game, live, at: Date.now() }
+  })
+  // 30 Dec 2026 (idea H4): the tray's "Switch to Path of Exile 2" pins that game, as picking it
+  // in Settings → General does (Automatic there undoes it)
+  Host.onEvent('MAIN->CLIENT::widget-action', ({ target }) => {
+    const to = trayGameSwitch(target)
+    if (!to) return
+    const cfg = AppConfig()
+    cfg.gameMode = to
+    const changed = applyGameSwitch(cfg, to)
+    saveConfig({ force: true })
+    pushHostConfig()
+    if (changed) lastGameSwitch.value = { game: to, live: true, at: Date.now() }
   })
 }
