@@ -86,6 +86,7 @@ export function formatRows (rows, game) {
 export const MANUAL = {
   poe1: [
     'Read the PC patch notes (pathofexile.com forum, Patch Notes) and note new uniques, bases, currency and mods.',
+    'Mod tiers: when the patch number changes (3.31), raise GAME_PATCH.poe1 in renderer/src/web/price-check/filters/mod-tiers.ts so older tier data shows in yellow.',
     'Guides: save the patch notes as a .txt and run node tools/patch-day.mjs guides poe1 notes.txt to list Learn guides, lessons and glossary words that name what changed.',
     'Trade lists: run the Trade data refresh steps (Notion setup page) for PoE1, then python3 -I tools/gen-trade-data.py.',
     'New league: add the league theme (DEVELOPING.md "Adding a league theme"), the League tab rows and cheat sheets.',
@@ -95,6 +96,7 @@ export const MANUAL = {
   ],
   poe2: [
     'Read the patch notes and the hotfix list; note new uniques, bases, supports, essences and changed notables.',
+    'Mod tiers: when the patch number changes (1.1), raise GAME_PATCH.poe2 in renderer/src/web/price-check/filters/mod-tiers.ts so older tier data shows in yellow; merge the mod-tier data PR once it is current.',
     'Guides: save the patch notes as a .txt and run node tools/patch-day.mjs guides poe2 notes.txt to list Learn guides, lessons and glossary words that name what changed.',
     'Trade lists: on the PoE2 trade site (in Chrome) compare /api/trade2/data/items, /stats and /static with our data; add what EE2 lacks to tools/poe2-additions (items.ndjson, stats.ndjson, tags.json, matchers.json), then node tools/poe2-additions.mjs.',
     'Path of Building PoE2: merge the upstream release into the fork dev (LuaJIT 2460b3ff build, busted per spec file, smoke), fork release and pin only on Gerhard\'s go.',
