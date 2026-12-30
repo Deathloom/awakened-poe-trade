@@ -70,6 +70,27 @@ export function moversText (game, league, rows, unit) {
     up.length ? '**Up**' : '', ...up.map(line), down.length ? '**Down**' : '', ...down.map(line)].filter(Boolean).join('\n')
 }
 
+// 30 Dec 2026 (Gerhard's watchers): the week's most played builds per game, from poe.ninja's
+// build index (its public ladder summary: the top ten class and skill shares of the league).
+// leagueBuilds[] = { leagueName, leagueUrl, total, hardcore, frozen, statistics: [{ class, skill?, percentage, trend }] }
+export function metaLeague (index, league) {
+  const list = Array.isArray(index?.leagueBuilds) ? index.leagueBuilds : []
+  return list.find(l => l?.leagueName === league && !l.hardcore) ??
+    list.find(l => l && !l.hardcore && !l.frozen && Array.isArray(l.statistics) && l.statistics.length) ?? null
+}
+export function metaBuildsText (game, lb, week, link) {
+  const rows = (Array.isArray(lb?.statistics) ? lb.statistics : [])
+    .filter(r => r && typeof r.class === 'string' && typeof r.percentage === 'number')
+    .slice(0, 10)
+  if (!rows.length) return ''
+  const clean = t => String(t).replace(/[*_~`|<>@#\\]/g, '').slice(0, 60)
+  const arrow = t => t > 0 ? ' ↑' : t < 0 ? ' ↓' : ''
+  const total = typeof lb.total === 'number' ? ` of ${lb.total.toLocaleString('en-US')} characters` : ''
+  return [`**${game} most played builds in ${clean(lb.leagueName)}, week ${week}** (poe.ninja${total})`,
+    ...rows.map((r, i) => `${i + 1}. ${clean(r.class)}${r.skill ? ` · ${clean(r.skill)}` : ''}: ${r.percentage.toFixed(1)}%${arrow(r.trend)}`),
+    `More on [poe.ninja builds](<${link}>). ↑ and ↓: share going up or down.`].join('\n')
+}
+
 // tip of the week from the app's guides text: alternates games by ISO week, steps through the tips
 export function isoWeek (d) {
   const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
@@ -281,6 +302,8 @@ async function daily (now = new Date()) {
       if (t) await post(d, 'price-checks', { content: t })
     }
   } catch (e) { console.log(`::warning::PoE2 movers: ${e.message}`) }
+  // most played builds on Mondays (META_BUILDS=off in the repo's Actions variables turns it off)
+  if (now.getUTCDay() === 1 && process.env.META_BUILDS !== 'off') await metaBuilds(d, now)
   // tip of the week on Mondays
   if (now.getUTCDay() === 1) {
     try {
@@ -304,6 +327,25 @@ async function daily (now = new Date()) {
       const week = d1(`SELECT cmd, COUNT(*) AS n FROM bot_log WHERE at >= ${Math.floor(now / 1000) - 7 * 24 * 3600} GROUP BY cmd`) ?? []
       await post(d, 'mod-log', { content: statsText(g, week, now.toISOString().slice(0, 7)) })
     } catch (e) { console.log(`::warning::stats: ${e.message}`) }
+  }
+}
+
+async function metaBuilds (d, now) {
+  const ch = await channelByName(d, 'meta-builds')
+  if (!ch) { console.log('::warning::No #meta-builds the bot can see'); return }
+  const week = isoWeek(now)
+  // no double posts: a rerun the same week finds its own post
+  const last = await d(`/channels/${ch.id}/messages?limit=20`)
+  const me = await d('/users/@me')
+  for (const [game, label] of [['poe1', 'PoE1'], ['poe2', 'PoE2']]) {
+    try {
+      if ((last ?? []).some(m => m.author?.id === me.id && m.content?.startsWith(`**${label} most played builds`) && m.content.includes(`, week ${week}**`))) continue
+      const league = pickLeague(await (await ninjaJson(`${NINJA}/${game}/api/data/index-state`)).json())
+      const lb = metaLeague(await (await ninjaJson(`${NINJA}/${game}/api/data/build-index-state`)).json(), league)
+      const t = lb && metaBuildsText(label, lb, week, `${NINJA}/${game}/builds/${encodeURIComponent(lb.leagueUrl ?? '')}`)
+      if (t) await d(`/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify({ content: t, allowed_mentions: NO_PINGS }) })
+      if (t) console.log(`Posted ${label} meta builds`)
+    } catch (e) { console.log(`::warning::${label} meta builds: ${e.message}`) }
   }
 }
 
@@ -489,7 +531,7 @@ async function drops (d) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [cmd, a, b] = process.argv.slice(2)
-  const run = cmd === 'daily' ? daily() : cmd === 'bugs' ? bugs() : cmd === 'milestones' ? milestones() : cmd === 'testers' && /^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(a ?? '') ? testers(a, b) : null
-  if (!run) { console.error('Use: node tools/discord-posts.mjs daily | bugs | milestones | testers <version> <checklist.md>'); process.exit(2) }
+  const run = cmd === 'daily' ? daily() : cmd === 'meta' ? metaBuilds(bot(), new Date()) : cmd === 'bugs' ? bugs() : cmd === 'milestones' ? milestones() : cmd === 'testers' && /^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(a ?? '') ? testers(a, b) : null
+  if (!run) { console.error('Use: node tools/discord-posts.mjs daily | meta | bugs | milestones | testers <version> <checklist.md>'); process.exit(2) }
   run.catch(e => { console.log(`::warning::${e.message}`) })
 }

@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: daily, bugs (also posts milestones) or milestones
+        description: daily, meta (the Monday most played builds), bugs (also posts milestones) or milestones
         required: true
         default: daily
 
@@ -46,11 +46,15 @@ jobs:
         CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         GH_TOKEN: ${{ github.token }}
+        # set the repository variable META_BUILDS to off (Settings → Secrets and variables →
+        # Actions → Variables) to stop the Monday most played builds post
+        META_BUILDS: ${{ vars.META_BUILDS }}
         JOB: ${{ github.event_name == 'workflow_dispatch' && inputs.job || (github.event.schedule == '10 5 * * *' && 'daily' || 'bugs') }}
       run: |
         case "$JOB" in
           daily) node tools/discord-posts.mjs daily ;;
           bugs) node tools/discord-posts.mjs bugs; node tools/discord-posts.mjs milestones ;;
           milestones) node tools/discord-posts.mjs milestones ;;
+          meta) node tools/discord-posts.mjs meta ;;
           *) echo "Unknown job $JOB"; exit 1 ;;
         esac
