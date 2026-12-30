@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.115] - 2026-12-30
+
 ### Fixed
 - Discord bot, PoE1 and PoE2: /price no longer stays on "thinking". It searched every poe.ninja list in full, which ran past Cloudflare's free CPU limit; it now searches the lists as text and reads only the best matches. poe.ninja calls time out after 8 seconds, and each /price run leaves one row in the login service's D1 table bot_log (outcome and status codes only, kept 7 days) (#682)
 - Discord bot, PoE2: /price no longer fails every 20 minutes when its poe.ninja copy runs out. Workers may make 50 calls per request and each cache read or write counts, so fetching and caching the 23 PoE2 lists one by one hit the limit; they're now cached together as one entry (#683)
@@ -43,6 +45,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Price check, PoE1 and PoE2: weapons show their DPS in one line (total, physical, elemental and, in PoE2, chaos) with Copy, for trade chat or Discord (#703)
 - Learn → Tips and guides, PoE1 and PoE2: thumbs up or down under each guide, kept on this PC; Settings → Your data → Tab use lists the guides you rated (#704)
 - Orbhoarder Discord bot, PoE1 and PoE2: /price suggests item names as you type and adds an "Open poe.ninja" button; new /ratio (a Divine Orb in chaos for PoE1 and exalted for PoE2), /league (current leagues, and the next ones once set in wrangler.toml), /changelog (the newest release's notes) and /status (moderators only: the bot's last 24 hours from its log) (#692)
+- Orbhoarder Discord server: every Monday, #meta-builds shows the most played builds per game (PoE1 class and skill, PoE2 class) from poe.ninja's ladder summary, with whether each is rising or falling; never twice in a week, and the Actions variable META_BUILDS=off stops it. New #patch-notes channel for following GGG's official patch notes (#712)
 
 ### Changed
 - Tools: every GitHub workflow runs on Node 24 (release, security, guide links, Discord setup, login worker and Conquerors data were still on Node 22, where 13 tests fail) and uses one actions/checkout version; when the data, Conquerors or PoB pin job opens a new PR, older open PRs from the same job get the label superseded and a comment naming the new one (#689)
