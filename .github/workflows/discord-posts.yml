@@ -52,5 +52,6 @@ jobs:
           daily) node tools/discord-posts.mjs daily ;;
           bugs) node tools/discord-posts.mjs bugs; node tools/discord-posts.mjs milestones ;;
           milestones) node tools/discord-posts.mjs milestones ;;
+          probe) node tools/watch-probe.mjs ;;
           *) echo "Unknown job $JOB"; exit 1 ;;
         esac
