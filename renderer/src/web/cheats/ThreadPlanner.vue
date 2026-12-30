@@ -15,6 +15,8 @@
       notables from GGG's atlas tree data. The cost is the full price (Subtle Manipulations sometimes keeps the Threads).
     </div>
 
+    <!-- 30 Dec 2026 (idea F6): GGG has said Thread mods and counts will change -->
+    <div class="text-yellow-300/80"><i class="fas fa-exclamation-circle mr-1" />GGG has said Thread modifiers and counts will change; these numbers are from 3.30.0b–c and may be out of date after the next patch.</div>
     <div>
       <div class="text-gray-100 font-semibold mb-0.5">In the map</div>
       <ul class="list-disc pl-4 text-gray-300 space-y-1">

@@ -25,6 +25,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 - Tools: every GitHub workflow runs on Node 24 (release, security, guide links, Discord setup, login worker and Conquerors data were still on Node 22, where 13 tests fail) and uses one actions/checkout version; when the data, Conquerors or PoB pin job opens a new PR, older open PRs from the same job get the label superseded and a comment naming the new one (#689)
 
+### Changed
+- Covens of Umbra, PoE1: the Challenges tracker notes the 3.30.0f counting changes for Grand Goal Grind, Astounding Augury, Agonising Adversaries and Adjacent Anomalies; the Fate value helper says most Fate Empowerments now pause while the boss is immune and hit minions for less; the Thread planner warns that GGG has said Thread mods and counts will change (#691)
+- Tools: the PoE1 patch-day steps (node tools/patch-day.mjs poe1) list what a new league like 3.31 needs: the atlas layout test, the Challenges list, the Thread facts and patch-notes chips (#691)
+
 ## [1.0.114] - 2026-12-29
 
 ### Fixed

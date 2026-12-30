@@ -86,6 +86,7 @@ export const MANUAL = {
     'Read the PC patch notes (pathofexile.com forum, Patch Notes) and note new uniques, bases, currency and mods.',
     'Trade lists: run the Trade data refresh steps (Notion setup page) for PoE1, then python3 -I tools/gen-trade-data.py.',
     'New league: add the league theme (DEVELOPING.md "Adding a league theme"), the League tab rows and cheat sheets.',
+    'New league (3.31 next): update the atlas tree layout test in tests/data-guards.test.mjs ("atlas tree: 3.30.0c layout") to the new atlas version, refresh the Challenges list (renderer/src/web/cheats/challenges.ts) and the Thread planner facts (threads.ts: GGG said Thread mods and counts will change), and add a patch-notes chip (web/price-check/patch-notes-chips) for items whose value the patch changed.',
     'Path of Building: merge the upstream release into the fork dev (busted, headless, ModCache checks), fork release only on Gerhard\'s go.',
     'Strategy advisor and Learn text: check rows and facts that the patch changed; bump "rev" in learn-poe1.json if text changed.'
   ],
