@@ -120,3 +120,14 @@ test('mod tiers: shipped PoE1 data has weights, PoE2 has none', () => {
   const rows = tierLadder(p1, 'Vaal Regalia', { name: 'Prime', generation: 'prefix' }, 86)
   assert.ok(rows.some(r => r.oneIn > 1))
 })
+
+test('tier data age note (D2): amber when the data is older than the game patch', async () => {
+  const { tierSourceNote, GAME_PATCH } = await import('./.build/mod-tiers.mjs')
+  assert.equal(GAME_PATCH.poe1, '3.30')
+  assert.deepEqual(tierSourceNote('poe1', 'RePoE 3.30.0.6'), { text: 'Tiers from game data 3.30.0.6', stale: false })
+  assert.equal(tierSourceNote('poe1', 'RePoE 3.29.1.2').stale, true)
+  const n = tierSourceNote('poe2', 'RePoE 0.5.5.10')
+  assert.equal(n.stale, true)
+  assert.match(n.text, /older than patch 1\.0/)
+  assert.equal(tierSourceNote('poe2', ''), null)
+})

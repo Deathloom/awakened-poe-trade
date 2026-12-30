@@ -25,6 +25,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Milestones and Discord (Settings → Notifications): milestones Orbhoarder sees on your PC, and opt-in posts in the Discord server's #milestones channel, off by default, with per-milestone ticks, Ask or Auto, an optional name and class, a preview, Remove my posts, and a one-time /claim code for the Level 100 club, 1,000 maps club and Testers roles (#694)
 - Learn: Covens of Umbra in plain words (PoE1, with the 3.30.0f changes) and What changed in 1.0.1 (PoE2) guides, and glossary words Fate Empowerment, Fated Influenced item, Verisium, Hunting Grounds and Armaments of Evil (#695)
 - Patch day: node tools/patch-day.mjs guides poe1|poe2 notes.txt lists Learn guides, lessons and glossary words that name what a patch changed (#695)
+- Price check, PoE1 and PoE2: magic and rare gear and jewels show how many prefixes and suffixes are still open (from the advanced item text; not on corrupted or mirrored items) (#696)
+- Price check, PoE1 and PoE2: the mod tier list on hover says which game data the tiers come from, in yellow when that is older than the game's patch (#696)
+- What's new dots for Milestones and Discord, the new guides and the new glossary words (#696)
 
 ### Changed
 - Tools: every GitHub workflow runs on Node 24 (release, security, guide links, Discord setup, login worker and Conquerors data were still on Node 22, where 13 tests fail) and uses one actions/checkout version; when the data, Conquerors or PoB pin job opens a new PR, older open PRs from the same job get the label superseded and a comment naming the new one (#689)

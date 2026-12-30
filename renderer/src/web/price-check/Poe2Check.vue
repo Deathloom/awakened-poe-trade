@@ -21,6 +21,7 @@
     <drop-info game="poe2" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
     <never-sink-tier game="poe2" :item="item.value" />
     <item-patch-notes v-if="patchItem" :item="patchItem" />
+    <open-affixes :item="affixItem(item.value)" />
     <!-- Deathloom fork (PoE2 wave P4): what the item does to your build (PoB-PoE2) -->
     <build-impact v-if="impactItem" :item="impactItem" class="mx-4 mt-4 -mb-2" />
     <!-- PoE2 wave 5: waystone mods bad for your build -->
@@ -52,6 +53,8 @@ import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import SoldBefore from './shopping-flag/SoldBefore.vue'
 import DropInfo from './drop-info/DropInfo.vue'
 import NeverSinkTier from './neversink-tier/NeverSinkTier.vue'
+import OpenAffixes from './open-affixes/OpenAffixes.vue'
+import type { AffixItem } from './open-affixes/open-affixes'
 import ItemPatchNotes from './patch-notes-chips/ItemPatchNotes.vue'
 import type { PatchNoteItem } from './patch-notes-chips/item-patch-notes'
 
@@ -102,6 +105,10 @@ const patchItem = computed<PatchNoteItem | null>(() => {
   }
 })
 
+// idea D7: what the open prefix / suffix chip reads
+function affixItem (it: ParsedItem): AffixItem {
+  return { rarity: it.rarity, category: it.category, isUnidentified: it.isUnidentified, isCorrupted: it.isCorrupted, isMirrored: it.isMirrored, isUnmodifiable: it.isUnmodifiable, mods: it.newMods.map(m => ({ type: m.info.type, generation: m.info.generation })) }
+}
 const isWaystone = computed(() => {
   const v = item.value
   return Boolean(v?.isOk() && (v.value.category === ItemCategory.Waystone || v.value.category === ItemCategory.Map))
