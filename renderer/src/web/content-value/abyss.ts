@@ -76,6 +76,7 @@ export const ABYSS_CONTENT_POE2: ContentDef = {
     'Spec the Abyss atlas passives and use Abyss Precursor Tablets on your Towers.',
     'Follow each crack to the end and take the Abyssal Depths when they open.',
     'Sell bones on the Currency Exchange: the top of this list (Ancient bones, Preserved ones for high item levels) is where the money is.',
+    'Atlas passive Armaments of Evil (since PoE2 1.0.1) lets you pick what Tier 5 rares from Abyssal monsters get: 1 Desecrated modifier, a 10% chance of 2, or maximum sockets. Pick 2 mods for crafting bases you will sell, max sockets for gear you will rune up yourself.',
     'Unsure: the omen rows are from 0.3 (Rise of the Abyssal); check them again after the 11 Dec league start.'
   ],
   sources: [

@@ -20,6 +20,7 @@
     <sold-before :name="item.value.info.refName" />
     <drop-info game="poe2" :unique="item.value.rarity === 'Unique'" :name="item.value.info.refName" :base="item.value.info.unique?.base ?? item.value.info.refName" />
     <never-sink-tier game="poe2" :item="item.value" />
+    <item-patch-notes v-if="patchItem" :item="patchItem" />
     <!-- Deathloom fork (PoE2 wave P4): what the item does to your build (PoB-PoE2) -->
     <build-impact v-if="impactItem" :item="impactItem" class="mx-4 mt-4 -mb-2" />
     <!-- PoE2 wave 5: waystone mods bad for your build -->
@@ -51,6 +52,8 @@ import ShoppingFlag from './shopping-flag/ShoppingFlag.vue'
 import SoldBefore from './shopping-flag/SoldBefore.vue'
 import DropInfo from './drop-info/DropInfo.vue'
 import NeverSinkTier from './neversink-tier/NeverSinkTier.vue'
+import ItemPatchNotes from './patch-notes-chips/ItemPatchNotes.vue'
+import type { PatchNoteItem } from './patch-notes-chips/item-patch-notes'
 
 // not gear: PoB has nothing to compare
 const NOT_GEAR = new Set<ItemCategory>([
@@ -85,6 +88,18 @@ const impactItem = computed(() => {
   const it = v.value
   if (it.category == null || NOT_GEAR.has(it.category)) return null
   return { rawText: it.rawText || props.clipboard, rarity: it.rarity }
+})
+
+// 30 Dec 2026 (ideas C1–C3): PoE2 1.0.1 notes (old jewellery rolls, Verisium uniques, Prospero's Coin)
+const patchItem = computed<PatchNoteItem | null>(() => {
+  const v = item.value
+  if (!v?.isOk()) return null
+  return {
+    game: 'poe2',
+    rarity: v.value.rarity,
+    uniqueName: v.value.rarity === 'Unique' ? v.value.info.refName : undefined,
+    mods: v.value.newMods.map(m => ({ name: m.info.name, value: m.stats[0]?.roll?.value }))
+  }
 })
 
 const isWaystone = computed(() => {
