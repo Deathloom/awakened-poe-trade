@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.115] - 2026-12-30
+
 ### Fixed
 - Discord bot, PoE1 and PoE2: /price no longer stays on "thinking". It searched every poe.ninja list in full, which ran past Cloudflare's free CPU limit; it now searches the lists as text and reads only the best matches. poe.ninja calls time out after 8 seconds, and each /price run leaves one row in the login service's D1 table bot_log (outcome and status codes only, kept 7 days) (#682)
 - Discord bot, PoE2: /price no longer fails every 20 minutes when its poe.ninja copy runs out. Workers may make 50 calls per request and each cache read or write counts, so fetching and caching the 23 PoE2 lists one by one hit the limit; they're now cached together as one entry (#683)
