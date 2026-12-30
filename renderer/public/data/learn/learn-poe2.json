@@ -1,7 +1,7 @@
 {
  "v": 1,
  "game": "poe2",
- "rev": 5,
+ "rev": 6,
  "checked": "1.0.0c",
  "glossary": [
   {
@@ -1009,6 +1009,21 @@
    "meaning": "One area of the game. Each zone has an area level that sets how strong monsters are.",
    "topic": "campaign",
    "plain": true
+  },
+  {
+   "term": "Verisium",
+   "meaning": "Upgrades some uniques to a stronger version. Patch 1.0.1 added eight more uniques that can be upgraded.",
+   "topic": "items"
+  },
+  {
+   "term": "Hunting Grounds",
+   "meaning": "Patch 1.0.1 content with vampire shrines, which brought new items such as the Bat Idol, Enriched amulets and Sanguar essences.",
+   "topic": "league"
+  },
+  {
+   "term": "Armaments of Evil",
+   "meaning": "An Abyss choice: one desecrated modifier, a 10% chance of two, or the most sockets the item can have.",
+   "topic": "league"
   }
  ],
  "lessons": [
@@ -1824,6 +1839,47 @@
     {
      "label": "Strategy advisor",
      "go": "mapping/advisor"
+    }
+   ]
+  },
+  {
+   "id": "patch-101",
+   "title": "What changed in 1.0.1",
+   "sum": "The 1.0.1 changes that matter for your items and builds, in a few lines.",
+   "stage": "always",
+   "parts": [
+    {
+     "h": "Your items",
+     "tips": [
+      "Ring elemental and chaos damage, and amulet spell damage, now roll higher. Items rolled before 1.0.1 keep their old numbers: price check flags them.",
+      "Eight more uniques can be upgraded with Verisium: Redbeak, Bluetongue, Greentusk, Edge of Confluence, Winter's Bite, Seske's Spoon, Viper's Pledge and Ancestral Arbalest.",
+      "Prospero's Coin got better ranges, but only on new copies.",
+      "Blackblooded, Sovereign and Liege omens now work on swords, traps and daggers too."
+     ]
+    },
+    {
+     "h": "New things to find",
+     "tips": [
+      "Hunting Grounds added vampire shrines and new items: the Bat Idol, Enriched Crimson and Bloodstone Amulets, Essence of the Sanguar and Bloodbound Essence.",
+      "Armaments of Evil lets you pick one desecrated modifier, a 10% chance of two, or the most sockets."
+     ]
+    },
+    {
+     "h": "Builds",
+     "tips": [
+      "Trap builds can have 7 traps out, and each throw starts one cooldown (Weaver's Trap works its own way).",
+      "Commanders need less power than before."
+     ]
+    }
+   ],
+   "helps": [
+    {
+     "label": "League helper",
+     "go": "league/this"
+    },
+    {
+     "label": "Rewards today",
+     "go": "league/rewards"
     }
    ]
   },
