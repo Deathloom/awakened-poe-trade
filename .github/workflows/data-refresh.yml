@@ -27,6 +27,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write # labels and comments on older data PRs (label-superseded.sh)
 
 concurrency:
   group: data-refresh
@@ -109,3 +110,4 @@ jobs:
             --title "Data refresh: atlas tree $ATLAS_TAG, Exile Leveling $EL_SHA" \
             --body "Weekly data refresh found changes. Check the diff (zone names, quest rewards, atlas nodes, wiki drop sources, the PoE2 route), run node tests/run.mjs (the PoE2 route test checks the acts), test the levelling guides and Atlas tab, then merge and release."
         fi
+        .github/scripts/label-superseded.sh data-refresh/ "$BRANCH" || echo "::warning::could not label older data PRs"

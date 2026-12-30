@@ -39,7 +39,7 @@ jobs:
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
       if: steps.setup.outputs.ready == 'true'
       with:
-        node-version: 22
+        node-version: 24
     - name: Update the private sharing database (D1)
       if: steps.setup.outputs.ready == 'true'
       working-directory: worker

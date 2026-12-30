@@ -57,7 +57,7 @@ jobs:
         persist-credentials: false
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
       with:
-        node-version: 22
+        node-version: 24
     # Deathloom fork: the signing key must match the app's public key, checked before anything
     # is built or published (prints only whether they match)
     - name: Check update signing key
@@ -116,6 +116,10 @@ jobs:
       run: |
         node tools/release-notes.mjs github "$V" "$CHANNEL" > "$RUNNER_TEMP/notes.md"
         node tools/release-notes.mjs discord "$V" "$CHANNEL" > "$RUNNER_TEMP/discord-embed.json"
+        # 30 Dec 2026 (idea J3): test builds list what to test, from the same CHANGELOG lines
+        if [[ "$CHANNEL" == "testing" ]] && node tools/release-notes.mjs checklist "$V" "$CHANNEL" > "$RUNNER_TEMP/checklist.md" 2>/dev/null && [[ -s "$RUNNER_TEMP/checklist.md" ]]; then
+          printf '\n' >> "$RUNNER_TEMP/notes.md"; cat "$RUNNER_TEMP/checklist.md" >> "$RUNNER_TEMP/notes.md"
+        fi
         cat "$RUNNER_TEMP/notes.md"
     - name: Check out the commit to build
       shell: bash
@@ -190,6 +194,33 @@ jobs:
         node tools/sign-update.mjs "$exe" "$V"
         source .github/scripts/retry.sh 2>/dev/null || retry () { "$@"; } # older commits have no retry helper
         retry gh release upload "v$V" "$exe.sig" --clobber
+    # Deathloom fork (30 Dec 2026, ideas K1 and J6): a CycloneDX list of the app's packages (main
+    # and renderer, no dev tools) goes on the release next to the build attestation, and the notes
+    # say how big the installer is and how it changed from the newest older release.
+    - name: Package list and installer size
+      shell: bash
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        V: ${{ steps.v.outputs.full }}
+      run: |
+        source .github/scripts/retry.sh 2>/dev/null || retry () { "$@"; }
+        (cd main && npm sbom --sbom-format cyclonedx --omit dev > "$RUNNER_TEMP/orbhoarder-$V-sbom-main.cdx.json") || echo "::warning::no package list for main"
+        (cd renderer && npm sbom --sbom-format cyclonedx --omit dev > "$RUNNER_TEMP/orbhoarder-$V-sbom-renderer.cdx.json") || echo "::warning::no package list for renderer"
+        for f in "$RUNNER_TEMP"/orbhoarder-"$V"-sbom-*.cdx.json; do
+          [[ -s "$f" ]] && retry gh release upload "v$V" "$f" --clobber
+        done
+        exe="main/dist/Orbhoarder-Setup-$V.exe"
+        size=$(stat -c %s "$exe")
+        prev=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq "[.[] | select(.draft | not) | select(.tag_name != \"v$V\") | {tag: .tag_name, size: ([.assets[] | select(.name | test(\"Setup.*\\\\.exe$\")) | .size] | first)} | select(.size != null)] | first // empty | \"\\(.tag) \\(.size)\"" 2>/dev/null || true)
+        line=$(node -e '
+          const [size, tag, prev] = process.argv.slice(1); const mb = n => (n / 1048576).toFixed(1)
+          let t = `Installer size: ${mb(+size)} MB`
+          if (tag && prev) { const d = (+size - +prev) / 1048576; t += ` (${d >= 0 ? "+" : ""}${d.toFixed(1)} MB from ${tag})` }
+          console.log(t)' "$size" ${prev:-})
+        echo "$line"
+        notes="$RUNNER_TEMP/notes.md"
+        printf '\n<sub>%s</sub>\n' "$line" >> "$notes"
+        retry gh release edit "v$V" --notes-file "$notes"
     - name: Publish release
       if: ${{ !inputs.test_build }}
       shell: bash
