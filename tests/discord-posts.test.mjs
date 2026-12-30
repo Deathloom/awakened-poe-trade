@@ -1,7 +1,7 @@
 // Deathloom fork (30 Dec 2026): scheduled Discord posts (tools/discord-posts.mjs), pure parts
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { poe1Movers, poe2Movers, moversText, isoWeek, allTips, tipText, healthText, statsText, testersPost, bugsToFile, issueFor, leagueGate } from '../tools/discord-posts.mjs'
+import { poe1Movers, poe2Movers, moversText, isoWeek, allTips, tipText, healthText, statsText, testersPost, bugsToFile, issueFor, leagueGate, metaLeague, metaBuildsText } from '../tools/discord-posts.mjs'
 
 const BLOB = '{"x":[{"name":"Divine Orb","chaos":250,"graph":[1,2,10]},{"name":"Mageblood","variant":"Heavy Belt","chaos":40000,"graph":[-5,-20]},{"name":"Cheap","chaos":2,"graph":[90]},{"name":"Flat","chaos":50,"graph":[]}]}'
 
@@ -109,4 +109,29 @@ test('code review 30 Dec: posts only for leagues poe.ninja lists; role codes onl
   assert.deepEqual(g.drop.map(r => r.id), ['3'])
   assert.deepEqual(g.unclaim.map(r => r.id), ['2'], 'no role for a Standard milestone')
   // poe2 leagues unknown (poe.ninja down): row 4 waits
+})
+
+// shape from poe.ninja's build-index-state, read 30 Dec 2026
+test('30 Dec: Monday most played builds from poe.ninja build index, both games', () => {
+  const idx = { leagueBuilds: [
+    { leagueName: 'HC Covens', leagueUrl: 'covenshc', total: 9000, hardcore: true, frozen: false, statistics: [{ class: 'Juggernaut', skill: 'Cyclone', percentage: 9, trend: 0 }] },
+    { leagueName: 'Covens', leagueUrl: 'covens', total: 124424, hardcore: false, frozen: false, statistics: [
+      { class: 'Elementalist', skill: 'Ethereal Knives of the Massacre', percentage: 5.12523806079892, trend: -1 },
+      { class: 'Chieftain', skill: 'Righteous Fire', percentage: 4.535409786006444, trend: 1 },
+      { class: 'Slayer', skill: 'Cyclone of Tumult', percentage: 3.525308775905435, trend: 0 }] }
+  ] }
+  const lb = metaLeague(idx, 'Covens')
+  assert.equal(lb.leagueUrl, 'covens')
+  assert.equal(metaLeague(idx, 'Unknown').leagueUrl, 'covens', 'falls back to the first softcore league with figures')
+  assert.equal(metaBuildsText('PoE1', lb, 1, 'https://poe.ninja/poe1/builds/covens'),
+    '**PoE1 most played builds in Covens, week 1** (poe.ninja of 124,424 characters)\n' +
+    '1. Elementalist · Ethereal Knives of the Massacre: 5.1% ↓\n' +
+    '2. Chieftain · Righteous Fire: 4.5% ↑\n' +
+    '3. Slayer · Cyclone of Tumult: 3.5%\n' +
+    'More on [poe.ninja builds](<https://poe.ninja/poe1/builds/covens>). ↑ and ↓: share going up or down.')
+  // PoE2's index gives classes only
+  const p2 = { leagueName: 'Conquerors of Wraeclast', leagueUrl: 'conquerorsofwraeclast', total: 248350, statistics: [{ class: 'Master at Arms', percentage: 22.92, trend: 1 }] }
+  assert.match(metaBuildsText('PoE2', p2, 1, 'x'), /\n1\. Master at Arms: 22\.9% ↑\n/)
+  assert.equal(metaBuildsText('PoE2', { statistics: [] }, 1, 'x'), '')
+  assert.ok(!metaBuildsText('PoE1', { leagueName: '@everyone', statistics: [{ class: '<@1>', percentage: 1 }] }, 1, 'x').includes('@'), 'no mentions from the data')
 })

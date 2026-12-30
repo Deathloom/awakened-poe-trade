@@ -91,6 +91,16 @@
           "slowmode": 5
         },
         {
+          "name": "patch-notes",
+          "topic": "GGG's patch notes for PoE1 and PoE2, followed from the official Path of Exile Discord.",
+          "readonly": true
+        },
+        {
+          "name": "meta-builds",
+          "topic": "The most played builds per game every Monday, from poe.ninja's ladder summary. The bot posts here.",
+          "readonly": true
+        },
+        {
           "name": "milestones",
           "topic": "Milestones members chose to share from Orbhoarder (off by default; Settings → Discord in the app). The bot posts here.",
           "readonly": true
