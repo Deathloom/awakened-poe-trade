@@ -90,13 +90,18 @@ export class PrivateSharing {
 
   // 30 Dec 2026 (milestones A2–A7): an opt-in #milestones post (POST /v2/milestone) or taking
   // them all down (DELETE /v2/milestones). Needs the Discord sign-in, not private sharing set up.
-  async milestone (r: { op: 'post' | 'remove', key?: string, game?: string, league?: string, cls?: string, name?: string, role?: boolean }): Promise<{ ok: boolean, queued?: boolean, claim?: string, reason?: string }> {
+  async milestone (r: { op: 'post' | 'remove' | 'drop', key?: string, game?: string, league?: string, cls?: string, name?: string, role?: boolean, item?: string, band?: string }): Promise<{ ok: boolean, queued?: boolean, claim?: string, reason?: string }> {
     if (this.hooks.login() !== 'discord' || !discordLoginAvailable()) return { ok: false, reason: 'Sign in with Discord under Settings → Path of Building → Build sharing first' }
     try {
       await this.ensureToken()
       if (r.op === 'remove') {
         await this.vault.call('DELETE', '/milestones')
         return { ok: true }
+      }
+      if (r.op === 'drop') {
+        const res = await this.vault.call('POST', '/drop', { json: { item: r.item, band: r.band, game: r.game, league: r.league, name: r.name } })
+        const j = await res.json().catch(() => ({})) as { queued?: boolean }
+        return { ok: true, queued: j.queued !== false }
       }
       const res = await this.vault.call('POST', '/milestone', { json: { key: r.key, game: r.game, league: r.league, cls: r.cls, name: r.name, role: r.role === true } })
       const j = await res.json().catch(() => ({})) as { queued?: boolean, claim?: string }

@@ -79,3 +79,17 @@ test('milestones: digests keep whole lines under 2,000 characters and name nobod
   assert.equal(sqlId('a_x-1'), "'a_x-1'")
   assert.throws(() => sqlId("1'; DROP TABLE milestones; --"))
 })
+
+test('drops (A4): only names poe.ninja lists are posted, whole lines under 2,000 characters', async () => {
+  const { ninjaKnows, dropDigests } = await import('../tools/discord-posts.mjs')
+  const ninja = '{"lines":[{"name":"Mageblood","chaos":1}],"x":{"name":"Hinekora\'s Lock"}}'
+  assert.equal(ninjaKnows(ninja, 'Mageblood'), true)
+  assert.equal(ninjaKnows(ninja, "Hinekora's Lock"), true)
+  assert.equal(ninjaKnows(ninja, 'Mage'), false)
+  const rows = [
+    { id: 1, item: 'Mageblood', band: '100+', game: 'poe1', league: 'Covens', name: null },
+    { id: 2, item: 'Made up thing', band: '1-5', game: 'poe1', league: 'Covens', name: null }
+  ]
+  const dg = dropDigests(rows, r => ninjaKnows(ninja, r.item))
+  assert.deepEqual(dg, [{ text: '**Drops**\n- A player found **Mageblood** (100+ divine) · PoE1, Covens', ids: [1] }])
+})

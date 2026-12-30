@@ -63,3 +63,20 @@ test('a post sends no class or name unless chosen, and only roles that exist', (
   assert.equal(m.previewLine(e, off), 'A player: reached level 100 · PoE2, Dawn')
   assert.equal(m.previewLine(e, on), 'Gerry (Monk): reached level 100 · PoE2, Dawn')
 })
+
+test('Share to #drops (A4): off by default, value bands only, plain names, your line', () => {
+  const off = m.parseMilestoneStore(null).settings
+  assert.equal(off.drops, false)
+  assert.equal(off.dropsMin, 5)
+  assert.equal(m.dropBand(0.5), null)
+  assert.equal(m.dropBand(1), '1-5')
+  assert.equal(m.dropBand(19.9), '5-20')
+  assert.equal(m.dropBand(250), '100+')
+  const on = { ...off, share: true, drops: true }
+  assert.equal(m.canShareDrop(off, 'Mageblood', 300), false)
+  assert.equal(m.canShareDrop({ ...off, drops: true }, 'Mageblood', 300), false, 'needs sharing on too')
+  assert.equal(m.canShareDrop(on, 'Mageblood', 300), true)
+  assert.equal(m.canShareDrop(on, 'Mageblood', 4), false, 'under your line')
+  assert.equal(m.canShareDrop(on, 'Weird://name', 300), false)
+  assert.equal(m.parseMilestoneStore(JSON.stringify({ settings: { dropsMin: 99999 } })).settings.dropsMin, 5)
+})

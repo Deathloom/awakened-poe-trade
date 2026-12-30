@@ -56,8 +56,18 @@
           <button class="ui-btn ui-btn-quiet" @click="clearClaim">Hide</button>
         </div>
         <div>
+          <ui-toggle :modelValue="s.settings.drops" @update:modelValue="set({ drops: $event })">Show a Share to #drops button on price checks</ui-toggle>
+          <div v-if="s.settings.drops" class="flex items-center gap-2 mt-1">
+            <span class="text-gray-400">for items worth at least</span>
+            <input type="number" min="1" max="1000" class="px-1 rounded bg-gray-900 w-20" :value="s.settings.dropsMin"
+              @change="set({ dropsMin: Math.min(1000, Math.max(1, Number(($event.target as HTMLInputElement).value) || 5)) })">
+            <span class="text-gray-400">divine</span>
+          </div>
+          <div class="setting-help">Nothing is posted until you press the button. A post names the item (only items poe.ninja lists, such as uniques and currency) and a value band like "5 to 20 divine", never the exact price. At most 3 a day.</div>
+        </div>
+        <div>
           <button class="ui-btn" :disabled="busy" @click="removeAll">Remove my posts</button>
-          <span class="setting-help ml-1">Takes down every #milestones post of yours within the hour, and the service forgets them.</span>
+          <span class="setting-help ml-1">Takes down every #milestones and #drops post of yours within the hour, and the service forgets them.</span>
         </div>
       </template>
       <div v-if="msg" :class="msgBad ? 'text-red-400' : 'text-green-400'">{{ msg }}</div>
