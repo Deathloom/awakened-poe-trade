@@ -21,6 +21,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Releases: the GitHub release page now lists that version's changes from CHANGELOG.md (new, changed, fixed), with the download line, instead of only "built from <commit>", so a release link in Discord or elsewhere shows what changed. The Discord post in #announcements is now a styled card with the Orbhoarder icon, gold colour, the main changes and a download link. New link preview image for the repository: .github/social-preview.png (#687)
 - Price check, PoE2: notes from GGG's 1.0.1 patch notes on the card: a ring or amulet damage roll below its new range is marked as an old roll that a Divine Orb would raise (needs the advanced item text), the eight uniques that gained Verisium upgrades say so, and Prospero's Coin warns that only new coins got the higher ranges. Reference → Content value → Abyss (PoE2) explains the Armaments of Evil choice (#690)
 
+### Changed
+- Covens of Umbra, PoE1: the Challenges tracker notes the 3.30.0f counting changes for Grand Goal Grind, Astounding Augury, Agonising Adversaries and Adjacent Anomalies; the Fate value helper says most Fate Empowerments now pause while the boss is immune and hit minions for less; the Thread planner warns that GGG has said Thread mods and counts will change (#691)
+- Tools: the PoE1 patch-day steps (node tools/patch-day.mjs poe1) list what a new league like 3.31 needs: the atlas layout test, the Challenges list, the Thread facts and patch-notes chips (#691)
+
 ## [1.0.114] - 2026-12-29
 
 ### Fixed
