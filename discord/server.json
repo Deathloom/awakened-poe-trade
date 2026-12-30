@@ -149,8 +149,14 @@
           "topic": "One post per problem: what you did, what happened, your Orbhoarder version and game.",
           "needs_community": true,
           "tags": [
-            "Send to GitHub",
-            "On GitHub"
+            {
+              "name": "Send to GitHub",
+              "moderated": true
+            },
+            {
+              "name": "On GitHub",
+              "moderated": true
+            }
           ]
         },
         {

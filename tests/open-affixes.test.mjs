@@ -14,6 +14,10 @@ test('rare gear: 3 of each, crafted and fractured count, implicits do not', () =
   assert.equal(openAffixText({ prefix: 0, suffix: 0, maxEach: 3 }), 'No open prefix or suffix')
 })
 
+test('veiled mods take a slot (code review 30 Dec)', () => {
+  assert.deepEqual(openAffixes({ rarity: 'Rare', category: 'Helmet', mods: [p, p, { type: 'veiled', generation: 'prefix' }, s] }), { prefix: 0, suffix: 2, maxEach: 3 })
+})
+
 test('PoE2 names, desecrated mods, jewels and magic items', () => {
   assert.deepEqual(openAffixes({ rarity: 'Rare', category: 'One Hand Mace', mods: [p, { type: 'desecrated', generation: 'suffix' }] }), { prefix: 2, suffix: 2, maxEach: 3 })
   assert.deepEqual(openAffixes({ rarity: 'Rare', category: 'Jewel', mods: [p, s, s] }), { prefix: 1, suffix: 0, maxEach: 2 })

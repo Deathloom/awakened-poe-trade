@@ -7,7 +7,8 @@
 //   node tools/discord-posts.mjs testers <version> <checklist.md>  → test build post in #testers
 //   node tools/discord-posts.mjs milestones       → opt-in milestones queue → #milestones, removals, /claim roles
 // Pure parts are exported for tests/discord-posts.test.mjs. Needs Node 20+ (fetch).
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { milestoneLine, dropLine, MILESTONES, KEEP_DAYS } from '../worker/src/v2/milestones.js'
@@ -120,10 +121,11 @@ export function testersPost (version, checklist, testersRoleId) {
 }
 
 // #bugs forum threads with the "Send to GitHub" tag and without "On GitHub" → what to file
+// only a moderated "Send to GitHub" tag counts: a post's author can apply any tag that isn't
 export function bugsToFile (threads, forum) {
-  const tags = new Map((forum?.available_tags ?? []).map(t => [String(t.name).toLowerCase(), t.id]))
-  const send = tags.get('send to github')
-  const done = tags.get('on github')
+  const tags = new Map((forum?.available_tags ?? []).map(t => [String(t.name).toLowerCase(), t]))
+  const send = tags.get('send to github')?.moderated === true ? tags.get('send to github').id : undefined
+  const done = tags.get('on github')?.id
   if (!send) return { send, done, threads: [] }
   return {
     send, done,
@@ -154,7 +156,7 @@ export function milestoneDigests (rows, max = 1900) {
   return out
 }
 
-// rows marked remove → per message: delete it, or edit it down to the lines still posted
+// rows marked remove → per message: delete it, or edit it down to the lines still posted (tests)
 export function removalPlan (removeRows, postedRows) {
   const plan = []
   for (const msg of new Set(removeRows.filter(r => r.msg_id).map(r => r.msg_id))) {
@@ -184,6 +186,22 @@ export function dropDigests (rows, known, max = 1900) {
 }
 
 // only plain values go into the D1 command line
+// Code review 30 Dec: a post's league must be one poe.ninja lists for that game, and a role code
+// counts only for the league that is on now. leagues[game] = { all: Set, current } or missing
+// (poe.ninja down: the row waits). Returns which rows to post, which to delete (never posted)
+// and which row's role code to clear.
+export function leagueGate (rows, leagues) {
+  const post = []; const drop = []; const unclaim = []
+  for (const r of rows) {
+    const l = leagues[r.game]
+    if (!l) continue
+    if (!l.all.has(r.league)) { drop.push(r); continue }
+    post.push(r)
+    if (r.claim_hash && r.league !== l.current) unclaim.push(r)
+  }
+  return { post, drop, unclaim }
+}
+
 export const sqlId = v => { const s = String(v); if (!/^[A-Za-z0-9_-]{1,64}$/.test(s)) throw new Error('bad id'); return `'${s}'` }
 
 function bot () {
@@ -225,11 +243,16 @@ function pickLeague (index) {
   return ''
 }
 
+// the locked wrangler from worker/package-lock.json (the workflow installs it); npx for a local run
+const WRANGLER = resolve('worker/node_modules/.bin/wrangler')
+function wrangler () { return existsSync(WRANGLER) ? [WRANGLER, []] : ['npx', ['--yes', 'wrangler@4.173.1']] }
+
 // reads D1 through wrangler (Actions secrets CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID)
 function d1 (sql) {
   if (!process.env.CLOUDFLARE_API_TOKEN) return null
   try {
-    const out = execFileSync('npx', ['--yes', 'wrangler@4.173.1', 'd1', 'execute', 'orbhoarder-private', '--remote', '--json', '--command', sql], { cwd: 'worker', encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    const [cmd, pre] = wrangler()
+    const out = execFileSync(cmd, [...pre, 'd1', 'execute', 'orbhoarder-private', '--remote', '--json', '--command', sql], { cwd: 'worker', encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
     return JSON.parse(out)?.[0]?.results ?? []
   } catch (e) { console.log(`::warning::D1 read failed: ${String(e.message).slice(0, 200)}`); return null }
 }
@@ -290,7 +313,7 @@ async function bugs () {
   if (!forum) { console.log('No #bugs forum'); return }
   const { threads: active } = await d(`/guilds/${GUILD}/threads/active`)
   const { send, done, threads } = bugsToFile(active, forum)
-  if (!send) { console.log('::notice::#bugs has no "Send to GitHub" tag yet (Discord setup adds it)'); return }
+  if (!send) { console.log('::notice::#bugs has no moderated "Send to GitHub" tag yet (Discord setup adds it)'); return }
   for (const t of threads) {
     const issue = issueFor(t)
     try { execFileSync('gh', ['label', 'create', 'from-discord', '--color', '5865F2', '--description', 'Reported in the Orbhoarder Discord server'], { stdio: 'ignore' }) } catch {}
@@ -313,6 +336,49 @@ async function testers (version, checklistFile) {
   await post(d, 'testers', testersPost(version, checklist, role?.id))
 }
 
+// a D1 write that must happen: stop the run rather than post again next hour (code review 30 Dec)
+function d1Must (sql) {
+  const r = d1(sql)
+  if (r == null) throw new Error('D1 write failed, stopping so nothing is posted twice')
+  return r
+}
+
+// Take down removed posts: delete a message, or edit it down to the lines still posted.
+// A row goes only once its message is gone (or never existed); others wait for the next run.
+async function takeDown (d, ch, table, removeRows, postedRows, render) {
+  const done = removeRows.filter(r => !r.msg_id).map(r => r.id)
+  for (const msg of [...new Set(removeRows.filter(r => r.msg_id).map(r => r.msg_id))]) {
+    const keep = postedRows.filter(r => r.msg_id === msg)
+    try {
+      if (keep.length) await d(`/channels/${ch.id}/messages/${msg}`, { method: 'PATCH', body: JSON.stringify({ content: render(keep), allowed_mentions: NO_PINGS }) })
+      else await d(`/channels/${ch.id}/messages/${msg}`, { method: 'DELETE' })
+    } catch (e) {
+      if (!/: 404 /.test(e.message + ' ')) { console.log(`::warning::${e.message} (tried again next run)`); continue }
+    }
+    for (const r of removeRows) if (r.msg_id === msg) done.push(r.id)
+  }
+  if (done.length) d1Must(`DELETE FROM ${table} WHERE status = 'remove' AND id IN (${done.map(sqlId).join(',')})`)
+  return done.length
+}
+
+// After posting a digest: its rows get the message id whatever their status, so a row marked
+// remove while the post went out is taken down on the next run.
+function markPosted (table, msgId, ids) {
+  d1Must(`UPDATE ${table} SET msg_id = ${sqlId(msgId)}, status = CASE WHEN status = 'queued' THEN 'posted' ELSE status END WHERE id IN (${ids.map(sqlId).join(',')})`)
+}
+
+async function ninjaLeagues (games) {
+  const out = {}
+  for (const game of games) {
+    try {
+      const idx = await (await ninjaJson(`${NINJA}/${game}/api/data/index-state`)).json()
+      const all = new Set((idx?.economyLeagues ?? []).map(l => l?.name).filter(Boolean))
+      if (all.size) out[game] = { all, current: pickLeague(idx), idx }
+    } catch (e) { console.log(`::warning::poe.ninja leagues for ${game}: ${e.message}`) }
+  }
+  return out
+}
+
 async function milestones () {
   const d = bot()
   if (!process.env.CLOUDFLARE_API_TOKEN) { console.log('::notice::No Cloudflare token, milestones skipped'); return }
@@ -323,20 +389,20 @@ async function milestones () {
   if (remove.length) {
     const msgs = [...new Set(remove.filter(r => r.msg_id).map(r => r.msg_id))]
     const posted = msgs.length ? (d1(`SELECT id, mkey, game, league, cls, name, msg_id FROM milestones WHERE status = 'posted' AND msg_id IN (${msgs.map(sqlId).join(',')})`) ?? []) : []
-    for (const p of removalPlan(remove, posted)) {
-      try {
-        if (p.edit) await d(`/channels/${ch.id}/messages/${p.msg}`, { method: 'PATCH', body: JSON.stringify({ content: p.edit, allowed_mentions: NO_PINGS }) })
-        else await d(`/channels/${ch.id}/messages/${p.msg}`, { method: 'DELETE' })
-      } catch (e) { if (!/404/.test(e.message)) { console.log(`::warning::${e.message}`); continue } }
-    }
-    d1(`DELETE FROM milestones WHERE status = 'remove' AND id IN (${remove.map(r => sqlId(r.id)).join(',')})`)
-    console.log(`Removed ${remove.length} milestone post(s)`)
+    const n = await takeDown(d, ch, 'milestones', remove, posted, keep => milestoneDigests(keep, 1990)[0]?.text ?? '**New milestones**')
+    console.log(`Removed ${n} milestone post(s)`)
   }
   // 2. post the queue as digests (A8), oldest first, no pings
-  const queued = d1("SELECT id, mkey, game, league, cls, name FROM milestones WHERE status = 'queued' ORDER BY at LIMIT 200") ?? []
-  for (const dg of milestoneDigests(queued)) {
+  const queued = d1("SELECT id, mkey, game, league, cls, name, claim_hash FROM milestones WHERE status = 'queued' ORDER BY at LIMIT 200") ?? []
+  const gate = leagueGate(queued, queued.length ? await ninjaLeagues(new Set(queued.map(r => r.game))) : {})
+  if (gate.drop.length) {
+    d1Must(`DELETE FROM milestones WHERE status = 'queued' AND id IN (${gate.drop.map(r => sqlId(r.id)).join(',')})`)
+    console.log(`Dropped ${gate.drop.length} milestone(s) for a league poe.ninja doesn't list`)
+  }
+  if (gate.unclaim.length) d1Must(`UPDATE milestones SET claim_hash = NULL WHERE id IN (${gate.unclaim.map(r => sqlId(r.id)).join(',')})`)
+  for (const dg of milestoneDigests(gate.post)) {
     const m = await d(`/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify({ content: dg.text, allowed_mentions: NO_PINGS }) })
-    d1(`UPDATE milestones SET status = 'posted', msg_id = ${sqlId(m.id)} WHERE status = 'queued' AND id IN (${dg.ids.map(sqlId).join(',')})`)
+    markPosted('milestones', m.id, dg.ids)
     console.log(`Posted ${dg.ids.length} milestone(s)`)
   }
   // 3. roles for /claim codes (A7); the Discord id is cleared once the role is given or fails
@@ -359,11 +425,22 @@ async function milestones () {
   }
   // 4. drops (A4): taken down on Remove my posts, then the queue posted in #drops
   await drops(d)
-  // 5. forget old rows (the posts stay in Discord) and old daily limits
+  // 5. after 30 days a posted row keeps only what "Remove my posts" needs (account, message id);
+  //    the post's name and class are cleared. Old daily limits go.
   const cutoff = Math.floor(Date.now() / 1000) - KEEP_DAYS * 86400
-  d1(`DELETE FROM milestones WHERE at < ${cutoff} AND status = 'posted'`)
+  d1(`UPDATE milestones SET name = NULL, cls = NULL WHERE at < ${cutoff} AND status = 'posted'`)
+  d1(`UPDATE drops SET name = NULL WHERE at < ${cutoff} AND status = 'posted'`)
   d1(`DELETE FROM milestone_limits WHERE day < ${Math.floor(Date.now() / 86400000) - 7}`)
 }
+
+// PoE2 lists the drops check names against: the same ones the bot's /price reads
+const POE2_DROP_LISTS = [
+  ['Currency', true], ['Fragments', true], ['Abyss', true], ['UncutGems', true], ['LineageSupportGems', true],
+  ['Essences', true], ['SoulCores', true], ['Idols', true], ['Runes', true], ['Ritual', true], ['Expedition', true],
+  ['Delirium', true], ['Breach', true], ['Verisium', true], ['Forgemarks', true],
+  ['UniqueWeapons', false], ['UniqueArmours', false], ['UniqueAccessories', false], ['UniqueFlasks', false],
+  ['UniqueCharms', false], ['UniqueJewels', false], ['UniqueSanctumRelics', false], ['UniqueTablets', false]
+]
 
 async function drops (d) {
   const ch = await channelByName(d, 'drops')
@@ -372,38 +449,36 @@ async function drops (d) {
   if (remove.length) {
     const msgs = [...new Set(remove.filter(r => r.msg_id).map(r => r.msg_id))]
     const posted = msgs.length ? (d1(`SELECT id, item, band, game, league, name, msg_id FROM drops WHERE status = 'posted' AND msg_id IN (${msgs.map(sqlId).join(',')})`) ?? []) : []
-    for (const msg of msgs) {
-      const keep = posted.filter(r => r.msg_id === msg)
-      try {
-        if (keep.length) await d(`/channels/${ch.id}/messages/${msg}`, { method: 'PATCH', body: JSON.stringify({ content: dropDigests(keep, () => true, 1990)[0]?.text ?? '**Drops**', allowed_mentions: NO_PINGS }) })
-        else await d(`/channels/${ch.id}/messages/${msg}`, { method: 'DELETE' })
-      } catch (e) { if (!/404/.test(e.message)) { console.log(`::warning::${e.message}`); continue } }
-    }
-    d1(`DELETE FROM drops WHERE status = 'remove' AND id IN (${remove.map(r => sqlId(r.id)).join(',')})`)
+    await takeDown(d, ch, 'drops', remove, posted, keep => dropDigests(keep, () => true, 1990)[0]?.text ?? '**Drops**')
   }
   const queued = d1("SELECT id, item, band, game, league, name FROM drops WHERE status = 'queued' ORDER BY at LIMIT 100") ?? []
   if (!queued.length) return
+  const leagues = await ninjaLeagues(new Set(queued.map(r => r.game)))
+  const gate = leagueGate(queued, leagues)
+  if (gate.drop.length) {
+    d1(`DELETE FROM drops WHERE status = 'queued' AND id IN (${gate.drop.map(r => sqlId(r.id)).join(',')})`)
+    console.log(`Dropped ${gate.drop.length} share(s) for a league poe.ninja doesn't list`)
+  }
   const text = {}
-  for (const game of new Set(queued.map(r => r.game))) {
+  for (const game of new Set(gate.post.map(r => r.game))) {
     try {
-      const idx = await (await ninjaJson(`${NINJA}/${game}/api/data/index-state`)).json()
-      const league = pickLeague(idx)
+      const league = leagues[game].current
       if (game === 'poe1') text.poe1 = await (await ninjaJson(`${NINJA}/poe1/api/economy/current/dense/overviews?league=${encodeURIComponent(league)}&language=en`)).text()
       else {
         const parts = []
-        for (const [path, type] of [['exchange/current/overview', 'Currency'], ['exchange/current/overview', 'Essences'], ['exchange/current/overview', 'Runes'], ['stash/current/item/overview', 'UniqueWeapons'], ['stash/current/item/overview', 'UniqueArmours'], ['stash/current/item/overview', 'UniqueAccessories'], ['stash/current/item/overview', 'UniqueJewels']]) {
-          try { parts.push(await (await ninjaJson(`${NINJA}/poe2/api/economy/${path}?league=${encodeURIComponent(league)}&type=${type}`)).text()) } catch {}
+        for (const [type, cx] of POE2_DROP_LISTS) {
+          try { parts.push(await (await ninjaJson(`${NINJA}/poe2/api/economy/${cx ? 'exchange/current/overview' : 'stash/current/item/overview'}?league=${encodeURIComponent(league)}&type=${type}`)).text()) } catch {}
         }
-        text.poe2 = parts.join('\n')
+        if (parts.length) text.poe2 = parts.join('\n')
       }
     } catch (e) { console.log(`::warning::poe.ninja for drops: ${e.message}`) }
   }
   // no poe.ninja text for a game: leave its drops queued for the next run
-  const ready = queued.filter(r => text[r.game])
+  const ready = gate.post.filter(r => text[r.game])
   const known = r => ninjaKnows(text[r.game], r.item)
   for (const dg of dropDigests(ready, known)) {
     const m = await d(`/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify({ content: dg.text, allowed_mentions: NO_PINGS }) })
-    d1(`UPDATE drops SET status = 'posted', msg_id = ${sqlId(m.id)} WHERE status = 'queued' AND id IN (${dg.ids.map(sqlId).join(',')})`)
+    markPosted('drops', m.id, dg.ids)
   }
   const unknown = ready.filter(r => !known(r))
   if (unknown.length) {
