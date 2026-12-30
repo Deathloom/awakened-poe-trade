@@ -28,12 +28,12 @@ export const MILESTONE_DEFS: readonly MilestoneDef[] = [
   { key: 'maps-1000', label: '1,000 maps this league', role: '1,000 maps club' },
   { key: 'battles-10', label: '10 Conquerors battles', game: 'poe2' },
   { key: 'battles-50', label: '50 Conquerors battles', game: 'poe2' },
-  { key: 'tester', label: 'Using a test build', role: 'Testers' }
+  { key: 'tester', label: 'Using a test build' }
 ]
 
 export const MILESTONES_KEY = 'deathloom.milestones.v1'
-// a run or battle older than this isn't counted for the league you play now
-export const RECENT_MS = 14 * 24 * 60 * 60 * 1000
+// a pace run is tagged with the game and league in use only while it is moving (updated this recently)
+export const LIVE_MS = 15 * 60 * 1000
 
 export interface MilestoneSettings {
   // off by default (A2)
@@ -65,6 +65,9 @@ export interface MilestoneStore {
   sent: string[]
   // the last role claim code the service gave (shown until used)
   claim?: { code: string, role: string, at: number }
+  // pace run id -> "game|league" it was played in (code review 30 Dec: pace runs keep no game or
+  // league, so a run is tagged when it moves while that game and league are the ones picked)
+  runTags: Record<string, string>
 }
 
 export const DEFAULT_SETTINGS: MilestoneSettings = { share: false, mode: 'ask', off: [], name: '', showClass: false, drops: false, dropsMin: 5 }
@@ -97,7 +100,11 @@ export function parseMilestoneStore (text: string | null): MilestoneStore {
   const sent: string[] = Array.isArray(v?.sent) ? v.sent.filter((k: unknown) => typeof k === 'string').slice(-500) : []
   const c = v?.claim
   const claim = c && typeof c.code === 'string' && typeof c.role === 'string' && typeof c.at === 'number' ? { code: c.code, role: c.role, at: c.at } : undefined
-  return { settings, earned, sent, claim }
+  const runTags: Record<string, string> = {}
+  if (v?.runTags && typeof v.runTags === 'object' && !Array.isArray(v.runTags)) {
+    for (const [k, t] of Object.entries(v.runTags).slice(-200)) if (typeof t === 'string' && /^poe[12]\|/.test(t)) runTags[k.slice(0, 100)] = t.slice(0, 50)
+  }
+  return { settings, earned, sent, claim, runTags }
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -105,8 +112,9 @@ export interface MilestoneInputs {
   game: MilestoneGame
   league: string
   now: number
-  // pace runs (PoE1 and PoE2 share one list; only recently updated runs count)
-  runs: Array<{ level: number, cls: string, endgame: boolean, updatedAt: number }>
+  // pace runs (PoE1 and PoE2 share one list; only runs tagged with this game and league count)
+  runs: Array<{ id: string, level: number, cls: string, endgame: boolean, updatedAt: number }>
+  runTags: Record<string, string>
   // farming runs (map runs) with their league
   farmRuns: Array<{ league?: string, at: number }>
   // Conquerors battles (PoE2)
@@ -118,7 +126,7 @@ export interface MilestoneInputs {
 export function milestonesNow (i: MilestoneInputs): Array<{ key: string, cls?: string }> {
   const out: Array<{ key: string, cls?: string }> = []
   if (!i.league) return out
-  const recent = i.runs.filter(r => i.now - r.updatedAt <= RECENT_MS)
+  const recent = i.runs.filter(r => i.runTags[r.id] === `${i.game}|${i.league}`)
   for (const lv of [50, 75, 90, 95, 100]) {
     const r = recent.find(x => x.level >= lv)
     if (r) out.push({ key: `level-${lv}`, cls: r.cls || undefined })
@@ -133,6 +141,17 @@ export function milestonesNow (i: MilestoneInputs): Array<{ key: string, cls?: s
   }
   if (/-beta\.\d+$/.test(i.version)) out.push({ key: 'tester' })
   return out
+}
+
+// Tag runs that are moving now with the game and league in use (a run keeps its first tag).
+export function tagRuns (tags: Record<string, string>, runs: ReadonlyArray<{ id: string, updatedAt: number }>, game: MilestoneGame, league: string, now: number): Record<string, string> {
+  if (!league) return tags
+  const add = runs.filter(r => !(r.id in tags) && now - r.updatedAt <= LIVE_MS)
+  if (!add.length) return tags
+  const next = { ...tags }
+  for (const r of add) next[r.id] = `${game}|${league}`
+  const keys = Object.keys(next)
+  return keys.length > 200 ? Object.fromEntries(keys.slice(-200).map(k => [k, next[k]])) : next
 }
 
 // Add what is new to the store's earned list (no change when nothing is new).

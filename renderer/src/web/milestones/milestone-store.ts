@@ -9,7 +9,7 @@ import { onPriceTick } from '@/web/background/price-tick'
 import { loadPaceStore } from '@/web/companion/pace-log'
 import { loadFarmRuns } from '@/web/market-history/market-tools'
 import { loadBattles } from '@/web/cheats/conquerors-battles'
-import { milestonesNow, recordEarned, waitingToPost, type MilestoneStore } from './milestones'
+import { milestonesNow, recordEarned, tagRuns, waitingToPost, type MilestoneStore } from './milestones'
 import { milestoneStore, saveMilestones, postMilestone } from './milestone-state'
 
 export { milestoneStore, saveMilestones, postMilestone, dismissMilestone, removeMyPosts, shareDrop } from './milestone-state'
@@ -18,16 +18,20 @@ export { milestoneStore, saveMilestones, postMilestone, dismissMilestone, remove
 export function checkMilestones (now = Date.now()): MilestoneStore {
   const game = AppConfig().game
   const league = useLeagues().selectedId.value ?? ''
+  const runs = loadPaceStore().runs
+  const runTags = tagRuns(milestoneStore.value.runTags, runs, game, league, now)
   const found = milestonesNow({
     game,
     league,
     now,
-    runs: loadPaceStore().runs,
+    runs,
+    runTags,
     farmRuns: loadFarmRuns(),
     battles: game === 'poe2' ? loadBattles().battles : [],
     version: Host.version.value
   })
-  const next = recordEarned(milestoneStore.value, found, game, league, now)
+  const base = runTags === milestoneStore.value.runTags ? milestoneStore.value : { ...milestoneStore.value, runTags }
+  const next = recordEarned(base, found, game, league, now)
   if (next !== milestoneStore.value) saveMilestones(next)
   return next
 }

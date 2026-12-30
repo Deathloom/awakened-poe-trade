@@ -62,6 +62,8 @@ export function permBits (names) {
 }
 
 const lower = s => String(s ?? '').toLowerCase()
+// forum tags in the layout: "Name" or { "name": "Name", "moderated": true } (only moderators may apply it)
+export const tagSpec = t => typeof t === 'string' ? { name: t, moderated: false } : { name: String(t?.name ?? ''), moderated: t?.moderated === true }
 
 // the permission overwrites a channel should have (role id or member id → allow/deny)
 export function wantedOverwrites (ch, ctx) {
@@ -176,7 +178,7 @@ export function planSetup (layout, state) {
         if (ch.slowmode && type !== TYPE.voice) body.rate_limit_per_user = ch.slowmode
         if (overwrites.length) body.permission_overwrites = overwrites
         // 30 Dec 2026: forum tags (moderators tag #bugs posts "Send to GitHub", builds by game)
-        if (type === TYPE.forum && ch.tags?.length) body.available_tags = ch.tags.map(name => ({ name }))
+        if (type === TYPE.forum && ch.tags?.length) body.available_tags = ch.tags.map(tagSpec).map(t => t.moderated ? { name: t.name, moderated: true } : { name: t.name })
         add({ what: `Create ${label} in ${cat.name}`, method: 'POST', path: `/guilds/${guildId}/channels`, ref, body })
         c = { id: ref, name: ch.name, type, parent_id: have.id, topic: ch.topic, permission_overwrites: overwrites }
         channels.push(c)
@@ -187,10 +189,17 @@ export function planSetup (layout, state) {
         if (c.type === TYPE.text && type === TYPE.announcement) p.type = TYPE.announcement
         if (ch.slowmode !== undefined && type !== TYPE.voice && (c.rate_limit_per_user ?? 0) !== ch.slowmode) p.rate_limit_per_user = ch.slowmode
         if (type === TYPE.forum && ch.tags?.length) {
-          const have = (c.available_tags ?? []).map(t => ({ id: t.id, name: t.name, moderated: t.moderated, emoji_id: t.emoji_id, emoji_name: t.emoji_name }))
-          const missing = ch.tags.filter(n => !have.some(t => lower(t.name) === lower(n)))
+          const want = ch.tags.map(tagSpec)
+          let changed = false
+          // a tag the layout marks moderated (only moderators may apply it) is made moderated
+          const have = (c.available_tags ?? []).map(t => {
+            const mod = want.find(w => lower(w.name) === lower(t.name))?.moderated === true && t.moderated !== true
+            if (mod) changed = true
+            return { id: t.id, name: t.name, moderated: mod ? true : t.moderated, emoji_id: t.emoji_id, emoji_name: t.emoji_name }
+          })
+          const missing = want.filter(w => !have.some(t => lower(t.name) === lower(w.name)))
           // adds tags, never removes one (Discord allows 20)
-          if (missing.length) p.available_tags = [...have, ...missing.map(name => ({ name }))].slice(0, 20)
+          if (missing.length || changed) p.available_tags = [...have, ...missing.map(t => t.moderated ? { name: t.name, moderated: true } : { name: t.name })].slice(0, 20)
         }
         if (Object.keys(p).length) add({ what: `Update ${label}: ${Object.keys(p).join(', ')}`, method: 'PATCH', path: `/channels/${c.id}`, body: p })
         for (const o of overwrites) {

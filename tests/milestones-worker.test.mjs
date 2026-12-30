@@ -18,6 +18,8 @@ test('only allowlisted milestones, games, leagues, classes and plain names', () 
   assert.equal(r.name, 'everyone Bob')
   assert.equal(cleanMilestone({ key: 'level-90', game: 'poe1', league: 'Covens', role: true }).role, false, 'level 90 has no role')
   assert.equal(cleanMilestone({ key: 'level-100', game: 'poe1', league: 'Covens', role: true }).role, true)
+  // code review 30 Dec: the service can't check a test build, so Testers is never claimable
+  assert.equal(cleanMilestone({ key: 'tester', game: 'poe1', league: 'Covens', role: true }).role, false)
 })
 
 test('queue: once per milestone and league, a daily cap, a claim code only when asked', async () => {
@@ -44,14 +46,14 @@ test('/claim: the code works once and keeps the Discord id only for the role', a
   assert.equal(normaliseClaim('bcdf2345'), 'BCDF-2345')
 })
 
-test('remove: queued posts go, posted ones are marked for taking down, ids cleared', async () => {
+test('remove: every row is marked for the workflow to take down, ids and names cleared', async () => {
   const db = d1()
   await queueMilestone(db, A, { key: 'level-50', game: 'poe1', league: 'Covens' }, NOW)
   await queueMilestone(db, A, { key: 'level-75', game: 'poe1', league: 'Covens', role: true }, NOW)
   await db.prepare('UPDATE milestones SET status = ?, msg_id = ?, claim_user = ? WHERE mkey = ?').bind('posted', '999', '42', 'level-75').run()
   await removeMilestones(db, A)
-  const rows = (await db.prepare('SELECT mkey, status, claim_user FROM milestones').all()).results
-  assert.deepEqual(rows, [{ mkey: 'level-75', status: 'remove', claim_user: null }])
+  const rows = (await db.prepare('SELECT mkey, status, claim_user, msg_id FROM milestones ORDER BY mkey').all()).results
+  assert.deepEqual(rows, [{ mkey: 'level-50', status: 'remove', claim_user: null, msg_id: null }, { mkey: 'level-75', status: 'remove', claim_user: null, msg_id: '999' }])
 })
 
 test('the post line names nobody unless they chose a name', () => {
@@ -84,7 +86,7 @@ test('drops (A4): plain item names and bands only, 3 a day, once per item a day,
   await assert.rejects(queueDrop(db, A, { item: 'Mirror of Kalandra', band: '100+', game: 'poe1', league: 'Covens' }, NOW), /Enough/)
   await db.prepare('UPDATE drops SET status = ?, msg_id = ? WHERE item = ?').bind('posted', '777', 'Mageblood').run()
   await removeMilestones(db, A)
-  assert.deepEqual((await db.prepare('SELECT item, status FROM drops').all()).results, [{ item: 'Mageblood', status: 'remove' }])
+  assert.deepEqual((await db.prepare('SELECT item, status FROM drops ORDER BY item').all()).results.map(r => r.status), ['remove', 'remove', 'remove'])
   assert.equal(dropLine({ item: 'Mageblood', band: '100+', game: 'poe1', league: 'Covens', name: null }), '- A player found **Mageblood** (100+ divine) · PoE1, Covens')
   assert.equal(dropLine({ item: 'Divine Orb', band: '5-20', game: 'poe2', league: 'Dawn', name: 'Gerry' }), '- **Gerry** found **Divine Orb** (5 to 20 divine) · PoE2, Dawn')
 })

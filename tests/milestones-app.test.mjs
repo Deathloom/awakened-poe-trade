@@ -5,7 +5,7 @@ const m = await import('./.build/milestones-app.mjs')
 const { MILESTONES } = await import('../worker/src/v2/milestones.js')
 
 const NOW = Date.UTC(2026, 11, 30)
-const base = { game: 'poe1', league: 'Keepers', now: NOW, runs: [], farmRuns: [], battles: [], version: '1.0.115' }
+const base = { game: 'poe1', league: 'Keepers', now: NOW, runs: [], runTags: {}, farmRuns: [], battles: [], version: '1.0.115' }
 
 test('sharing is off by default and a broken store reads as empty', () => {
   const s = m.parseMilestoneStore(null)
@@ -24,15 +24,20 @@ test('every app milestone is one the login service accepts, for the same game', 
   assert.equal(m.MILESTONE_DEFS.length, Object.keys(MILESTONES).length)
 })
 
-test('levels count only from recently played runs; maps only in this league', () => {
+test('levels count only from runs played in this game and league; maps only in this league', () => {
   const runs = [
-    { level: 92, cls: 'Witch', endgame: true, updatedAt: NOW - 1000 },
-    { level: 100, cls: 'Templar', endgame: true, updatedAt: NOW - 60 * 24 * 3600e3 }
+    { id: 'w', level: 92, cls: 'Witch', endgame: true, updatedAt: NOW - 1000 },
+    { id: 't', level: 100, cls: 'Templar', endgame: true, updatedAt: NOW - 60 * 24 * 3600e3 }
   ]
+  // code review 30 Dec: only a run moving now gets the game and league in use; old runs stay untagged
+  const runTags = m.tagRuns({}, runs, 'poe1', 'Keepers', NOW)
+  assert.deepEqual(runTags, { w: 'poe1|Keepers' })
+  assert.equal(m.tagRuns(runTags, runs, 'poe2', 'Dawn', NOW), runTags, 'a run keeps its first tag')
+  assert.deepEqual(m.milestonesNow({ ...base, game: 'poe2', league: 'Dawn', runs, runTags }).map(x => x.key), [], 'a PoE1 run never counts for PoE2')
   const farmRuns = [...Array(120)].map(() => ({ league: 'Keepers', at: NOW })).concat([...Array(500)].map(() => ({ league: 'Old', at: NOW })))
-  const keys = m.milestonesNow({ ...base, runs, farmRuns }).map(x => x.key)
+  const keys = m.milestonesNow({ ...base, runs, runTags, farmRuns }).map(x => x.key)
   assert.deepEqual(keys, ['level-50', 'level-75', 'level-90', 'campaign-done', 'maps-100'])
-  assert.deepEqual(m.milestonesNow({ ...base, league: '', runs, farmRuns }), [])
+  assert.deepEqual(m.milestonesNow({ ...base, league: '', runs, runTags, farmRuns }), [])
 })
 
 test('Conquerors battles only on PoE2; test builds earn tester', () => {

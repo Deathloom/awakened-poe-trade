@@ -24,7 +24,8 @@ export const MILESTONES = {
   'maps-1000': { text: 'ran 1,000 maps this league', role: '1,000 maps club' },
   'battles-10': { text: 'fought 10 Conquerors battles', game: 'poe2' },
   'battles-50': { text: 'fought 50 Conquerors battles', game: 'poe2' },
-  tester: { text: 'is helping test Orbhoarder test builds', role: 'Testers' }
+  // no role: the service can't check that someone runs a test build, and Testers opens #testers
+  tester: { text: 'is helping test Orbhoarder test builds' }
 }
 
 // PoE1 and PoE2 class names a post may show (the player ticks "show my class")
@@ -89,19 +90,19 @@ export async function queueMilestone (db, account, raw, nowMs) {
     db.prepare('INSERT INTO milestones (account, mkey, game, league, cls, name, status, claim_hash, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(account, r.key, r.game, r.league, r.cls, r.name, 'queued', claim ? await sha256hex(claim) : null, now),
     db.prepare('INSERT INTO milestone_limits (account, day, n) VALUES (?, ?, 1) ON CONFLICT (account, day) DO UPDATE SET n = n + 1').bind(account, day),
-    db.prepare('DELETE FROM milestones WHERE at < ? AND status != ?').bind(now - KEEP_DAYS * 86400, 'remove'),
+    // a row still queued after 30 days never went out; posted rows stay while the post is up
+    db.prepare('DELETE FROM milestones WHERE at < ? AND status = ?').bind(now - KEEP_DAYS * 86400, 'queued'),
     db.prepare('DELETE FROM milestone_limits WHERE day < ?').bind(day - 2)
   ])
   return claim ? { queued: true, claim } : { queued: true }
 }
 
-// queued ones go at once; posted ones are marked for the workflow to take down (drops too)
+// every row is marked for the workflow, which takes posts down and then deletes the rows
+// (code review 30 Dec: deleting queued rows here could miss a post going out at that moment)
 export async function removeMilestones (db, account) {
   await db.batch([
-    db.prepare('DELETE FROM milestones WHERE account = ? AND (status = ? OR msg_id IS NULL)').bind(account, 'queued'),
-    db.prepare('UPDATE milestones SET status = ?, claim_hash = NULL, claim_user = NULL WHERE account = ?').bind('remove', account),
-    db.prepare('DELETE FROM drops WHERE account = ? AND (status = ? OR msg_id IS NULL)').bind(account, 'queued'),
-    db.prepare('UPDATE drops SET status = ? WHERE account = ?').bind('remove', account)
+    db.prepare('UPDATE milestones SET status = ?, name = NULL, cls = NULL, claim_hash = NULL, claim_user = NULL WHERE account = ?').bind('remove', account),
+    db.prepare('UPDATE drops SET status = ?, name = NULL WHERE account = ?').bind('remove', account)
   ])
   return { removed: true }
 }
@@ -140,7 +141,7 @@ export async function queueDrop (db, account, raw, nowMs) {
   await db.batch([
     db.prepare('INSERT INTO drops (account, item, band, game, league, name, status, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(account, r.item, r.band, r.game, r.league, r.name, 'queued', now),
-    db.prepare('DELETE FROM drops WHERE at < ? AND status != ?').bind(now - KEEP_DAYS * 86400, 'remove')
+    db.prepare('DELETE FROM drops WHERE at < ? AND status = ?').bind(now - KEEP_DAYS * 86400, 'queued')
   ])
   return { queued: true }
 }

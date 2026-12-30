@@ -49,7 +49,7 @@ test('test build post pings only the Testers role and fits Discord', () => {
 })
 
 test('#bugs: only posts tagged Send to GitHub and not yet On GitHub', () => {
-  const forum = { id: 'f', available_tags: [{ id: 's', name: 'Send to GitHub' }, { id: 'd', name: 'On GitHub' }] }
+  const forum = { id: 'f', available_tags: [{ id: 's', name: 'Send to GitHub', moderated: true }, { id: 'd', name: 'On GitHub', moderated: true }] }
   const threads = [
     { id: '1', parent_id: 'f', name: 'Crash on start', guild_id: 'g', applied_tags: ['s'] },
     { id: '2', parent_id: 'f', name: 'Done', applied_tags: ['s', 'd'] },
@@ -59,6 +59,8 @@ test('#bugs: only posts tagged Send to GitHub and not yet On GitHub', () => {
   const r = bugsToFile(threads, forum)
   assert.deepEqual(r.threads.map(t => t.id), ['1'])
   assert.deepEqual(bugsToFile(threads, { id: 'f', available_tags: [] }).threads, [])
+  // code review 30 Dec: a tag anyone may apply never files an issue
+  assert.deepEqual(bugsToFile(threads, { id: 'f', available_tags: [{ id: 's', name: 'Send to GitHub' }] }).threads, [])
   const issue = issueFor(r.threads[0])
   assert.equal(issue.title, '[Discord bug] Crash on start')
   assert.match(issue.body, /discord\.com\/channels\/g\/1/)
