@@ -114,6 +114,10 @@ Settings → Notifications → **Milestones and Discord** lists milestones Orbho
 
 The login service keeps a post's row with your opaque account id (not your Discord ID) while the post is up, so **Remove my posts** can always find it; after 30 days the row keeps only the account id, the milestone and the message id (the name and class you posted with are cleared). It takes at most 5 a day from you, and posts at most once per milestone, game and league. A GitHub workflow posts the queue in the server's #milestones channel about once an hour, without pinging anyone. **Remove my posts** takes every post of yours down within the hour and deletes the rows. **Share to #drops** (its own switch on the same page, off by default) adds a button to price checks worth at least the line you set; each press sends the item's name and a value band such as "5 to 20 divine" (never the exact price), the game, the league and your **Post as** name if you typed one. Only names poe.ninja lists are posted, at most 3 a day. **Post + role** gives you a one-time code; when you type `/claim` with it in Discord, the service keeps your Discord user ID only until the role is given (about an hour), then clears it.
 
+## Settings sync (off by default)
+
+Turned on in Settings → General → Settings sync, or used with its Save now button: your settings go to your own space on Orbhoarder's login service, encrypted on your PC with a key made from your build sharing keys. The login service can't read them, and neither can friends you share builds with. Left out: your game folders, window title and where your panels sit. Remove from my account deletes the copy. Your recovery code brings them back on a new PC.
+
 ## The Orbhoarder Discord server
 
 - **#bugs to GitHub:** when a moderator tags a #bugs post "Send to GitHub", the issue on the public GitHub repo says only "#bugs post" with a link that opens for server members. It carries none of the post's words and no member's name (since 1 Jan 2027).

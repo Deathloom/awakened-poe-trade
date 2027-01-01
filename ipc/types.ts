@@ -165,6 +165,9 @@ export interface PobConfig {
   chatButtons: 'copy' | 'send'
   // Deathloom fork: 'testing' also installs test releases (x.y.z-beta.N); missing = 'stable'
   updateChannel?: 'stable' | 'testing'
+  // Deathloom fork (1 Jan 2027, idea H7): save settings to your Discord sign-in when you press
+  // Save in Settings (missing = off; encrypted on this PC, without folders and panel places)
+  settingsSync?: boolean
   // Trade buttons (price check, build gear, market search) open GGG's trade
   // site in the Orbhoarder window's Trade site tab instead of the browser
   // (undefined = on)
@@ -663,6 +666,8 @@ export type IpcEvent =
   IpcUserReport |
   IpcUserReportResult |
   IpcMilestone |
+  IpcSettingsSync |
+  IpcSettingsSyncResult |
   IpcMilestoneResult |
   IpcToolsRequest |
   IpcToolsResult |
@@ -785,6 +790,25 @@ type IpcMilestone =
     name?: string
     // ask for a one-time /claim code for the milestone's Discord role
     role?: boolean
+  }>
+
+// Deathloom fork (1 Jan 2027, idea H7): settings sync through the Discord sign-in (off by
+// default). save: contents is already without this PC's folders and panel places.
+type IpcSettingsSync =
+  Event<'CLIENT->MAIN::settings-sync', {
+    requestId: number
+    op: 'save' | 'load' | 'remove'
+    contents?: string
+  }>
+
+type IpcSettingsSyncResult =
+  Event<'MAIN->CLIENT::settings-sync', {
+    requestId: number
+    ok: boolean
+    reason?: string
+    // load: the saved settings (JSON), or null when none are saved yet
+    contents?: string | null
+    savedAt?: number
   }>
 
 type IpcMilestoneResult =

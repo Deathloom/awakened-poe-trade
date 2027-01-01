@@ -13,6 +13,7 @@ import { PrivateVault, PrivateGateway, VaultError } from './private-gateway'
 import { privateKeyStore } from './private-key-store'
 import { keyCheck } from './vault-crypto'
 import { DISCORD_LOGIN_URL, discordLoginAvailable, privateSyncArgs, pobSupportsPrivate } from './discord-login'
+import { checkSettingsText } from '../../../ipc/settings-sync'
 
 type Req = { op: string, code?: string, shareCode?: string, name?: string, message?: string, id?: string, account?: string }
 
@@ -112,6 +113,31 @@ export class PrivateSharing {
   }
 
   // Why builds can't sync now (undefined = they can)
+  // 1 Jan 2027 (idea H7): settings sync. Needs the Discord sign-in and build sharing's keys
+  // (set up once under Build → Build sync), because the file is encrypted with them.
+  async settings (r: { op: 'save' | 'load' | 'remove', contents?: string }): Promise<{ ok: boolean, reason?: string, contents?: string | null }> {
+    if (this.hooks.login() !== 'discord' || !discordLoginAvailable()) return { ok: false, reason: 'Sign in with Discord under Build → Build sync first' }
+    try {
+      await this.ensureToken()
+      if (await this.vault.keyState() !== 'ready') return { ok: false, reason: 'Set up build sharing once under Build → Build sync (it makes the keys your settings are encrypted with)' }
+      if (r.op === 'save') {
+        if (!checkSettingsText(r.contents ?? '')) return { ok: false, reason: 'These settings look wrong, so they were not saved' }
+        await this.vault.saveSettings(Buffer.from(r.contents!, 'utf8'))
+        return { ok: true }
+      }
+      if (r.op === 'remove') {
+        await this.vault.removeSettings()
+        return { ok: true }
+      }
+      const plain = await this.vault.loadSettings()
+      if (!plain) return { ok: true, contents: null }
+      const text = plain.toString('utf8')
+      return checkSettingsText(text) ? { ok: true, contents: text } : { ok: false, reason: 'The saved settings could not be read' }
+    } catch (e) {
+      return { ok: false, reason: (e as Error).message }
+    }
+  }
+
   offReason (): string | undefined {
     if (this.hooks.login() !== 'discord') return 'Build sharing works with the Discord sign-in'
     if (!discordLoginAvailable()) return 'This Orbhoarder has no build sharing service set'

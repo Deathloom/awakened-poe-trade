@@ -12,7 +12,7 @@ import { keyCheck } from './.build/vault-crypto.mjs'
 const SECRET = 'x'.repeat(64)
 const ACCT = 'y'.repeat(64)
 const BASE = 'https://orbhoarder-login.example.workers.dev'
-const IDS = { alice: '219820285749100554', bob: '319820285749100555', carol: '419820285749100556', dave: '519820285749100557', eve: '619820285749100558' }
+const IDS = { alice: '219820285749100554', bob: '319820285749100555', carol: '419820285749100556', dave: '519820285749100557', eve: '619820285749100558', frank: '719820285749100559', grace: '819820285749100560' }
 
 function makeEnv () {
   const m = new Map()
@@ -308,4 +308,39 @@ test('30 Dec: the sign-in answer hands the Discord name to the app, not to Path 
     await gw.route('POST', '/login/oauth/access_token', new URLSearchParams(), undefined, Buffer.from(''))
     assert.deepEqual(names, ['Deathloom'], 'a name a post could not show is dropped')
   } finally { globalThis.fetch = real }
+})
+
+test('settings sync: encrypted with a key friends never get, out of the build list, back on a new PC', async () => {
+  const eve = await player('frank', 'Eve')
+  const code = await eve.vault.setUp()
+  await put(eve, 'poe1/Eve/Build.xml', '<e/>')
+  const settings = JSON.stringify({ leagueId: 'Standard', widgets: [] })
+  assert.equal(await eve.vault.loadSettings(), null)
+  await eve.vault.saveSettings(Buffer.from(settings))
+  await eve.vault.saveSettings(Buffer.from(settings.replace('Standard', 'Keepers'))) // second save replaces it
+  assert.equal((await eve.vault.loadSettings()).toString(), settings.replace('Standard', 'Keepers'))
+  // not a build: the gateway's tree shows only the build
+  assert.deepEqual((await tree(eve)).map(e => e.path), ['poe1/Eve/Build.xml'])
+  // the service only holds ciphertext
+  const list = await eve.vault.call('GET', '/vault/me').then(r => r.json())
+  for (const f of list.files) {
+    const raw = Buffer.from(await (await eve.vault.call('GET', `/vault/${eve.store.peek().account}/${f.id}`)).arrayBuffer())
+    assert.equal(raw.toString().includes('Keepers'), false)
+  }
+  // a friend Eve approves sees her build but not her settings
+  const dave = await player('grace', 'Dave')
+  await dave.vault.setUp()
+  await dave.vault.requestAccess((await eve.vault.me(true)).shareCode, 'Dave')
+  await eve.vault.approve((await eve.vault.requests()).incoming[0], 'Eve')
+  dave.vault.forget()
+  dave.vault.setToken(dave.token)
+  const friend = (await dave.vault.friends())[0]
+  const theirs = await dave.vault.listFriend(friend)
+  assert.deepEqual(theirs.map(f => f.meta.path), ['Build.xml'])
+  // a new PC with Eve's recovery code reads them back; removing deletes them
+  const eve2 = await player('frank', 'Eve')
+  await eve2.vault.restore(code)
+  assert.equal((await eve2.vault.loadSettings()).toString(), settings.replace('Standard', 'Keepers'))
+  await eve2.vault.removeSettings()
+  assert.equal(await eve.vault.loadSettings(), null)
 })
