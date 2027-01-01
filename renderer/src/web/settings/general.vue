@@ -124,6 +124,16 @@
           Testing installs test versions (like 1.0.89-beta.1) as soon as they're out, and the stable release when it comes.
           Switching back to Stable keeps the version you have until a newer stable release.
         </div>
+        <!-- 1 Jan 2027 (idea #45): testers can go back one version -->
+        <div v-if="(pob.updateChannel ?? (/-beta\.\d+$/.test(appVersion) ? 'testing' : 'stable')) === 'testing'" class="mt-2">
+          <button v-if="!confirmRollback" class="ui-btn" @click="confirmRollback = true"><i class="fas fa-undo mr-1" />Go back one version</button>
+          <span v-else class="flex flex-wrap items-center gap-2">
+            <span>Install the version before {{ appVersion }}? Your settings stay.</span>
+            <button class="ui-btn ui-btn-primary" @click="confirmRollback = false; rollBack()">Go back</button>
+            <button class="ui-btn" @click="confirmRollback = false">Cancel</button>
+          </span>
+          <div v-if="rollbackText" class="setting-help" role="status">{{ rollbackText }}</div>
+        </div>
       </div>
       <div>
         <ui-toggle :modelValue="pob.errorReports === true" @update:modelValue="pob.errorReports = $event">Send problem reports automatically</ui-toggle>
@@ -180,6 +190,7 @@ import { configModelValue, configProp } from './utils'
 import { AppConfig } from '@/web/Config'
 import { applyGameSwitch, isDefaultWindowTitle, type GameMode } from '@ipc/game'
 import { resetHints } from '@/web/onboarding/hints'
+import { rollBack, rollbackText } from './rollback-store'
 
 export default defineComponent({
   name: 'settings.general',
@@ -203,6 +214,9 @@ export default defineComponent({
     }
 
     return {
+      confirmRollback: ref(false),
+      rollBack,
+      rollbackText,
       coach: coachRef,
       setCoach (on: boolean) { setCoachOn(on); coachRef.value = coachOn() },
       mapCheck: mapCheckRef,

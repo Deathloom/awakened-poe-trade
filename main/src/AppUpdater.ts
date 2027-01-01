@@ -1,10 +1,13 @@
 import { app, Notification, powerMonitor } from 'electron'
+import * as fs from 'fs'
+import * as path from 'path'
 import { execFile } from 'child_process'
 import { autoUpdater } from 'electron-updater'
 import type { ServerEvents } from './server'
 import type { UpdateInfo } from '../../ipc/types'
 import type { Logger } from './RemoteLogger'
 import { UPDATE_PUBLIC_KEY, fileSha512, signatureUrl, verifyUpdate } from './update-signature'
+import { previousVersion, isHeld, type ReleaseLite } from '../../ipc/update-rollback'
 
 export class AppUpdater {
   private _checkedAtStartup = false
@@ -93,6 +96,8 @@ export class AppUpdater {
         this.check()
       } else if (action === 'update-and-restart') {
         this.installNow()
+      } else if (action === 'roll-back') {
+        void this.rollBack()
       }
     })
 
@@ -113,6 +118,12 @@ export class AppUpdater {
       autoUpdater.autoDownload = false
       this.noAutoUpdatesReason = 'disabled-by-flag'
     }
+
+    // Deathloom fork (1 Jan 2027, #45): after going back a version, that version isn't
+    // downloaded again; a newer one is. autoDownload stays off while a hold is set.
+    this._autoDownload = autoUpdater.autoDownload
+    this._held = this.readHold()
+    if (this._held) autoUpdater.autoDownload = false
 
     // Deathloom fork: upstream installs silently on quit and doesn't start the app
     // again. We install on quit ourselves, with progress, then relaunch.
@@ -135,6 +146,17 @@ export class AppUpdater {
       this.info = { state: 'checking-for-update' }
     })
     autoUpdater.on('update-available', (info: { version: string }) => {
+      if (this._rollback !== info.version && isHeld(info.version, this._held)) {
+        this.logger?.write(`info [updater] ${info.version} skipped: you went back from it`)
+        this.info = { state: 'update-not-available', checkedAt: Date.now() }
+        return
+      }
+      if (this._held && this._rollback !== info.version) {
+        // a newer version than the one gone back from: updates as usual again
+        this.writeHold(null)
+        autoUpdater.autoDownload = this._autoDownload
+        if (this._autoDownload && this.noAutoUpdatesReason == null) void autoUpdater.downloadUpdate().catch(() => {})
+      }
       this.downloadingVersion = info.version
       this.info = { state: 'update-available', version: info.version, noDownloadReason: this.noAutoUpdatesReason }
       if (this.noAutoUpdatesReason == null && this._notifiedVersion !== info.version) {
@@ -146,9 +168,11 @@ export class AppUpdater {
     })
     autoUpdater.on('error', () => {
       this.info = { state: 'error', checkedAt: Date.now() }
+      if (this._rollback) { this.writeHold(null); this.endRollback(); this.reply({ ok: false, reason: 'failed' }) }
     })
     autoUpdater.on('update-downloaded', (info: { version: string }) => {
       this.info = { state: 'update-downloaded', version: info.version }
+      if (this._rollback) this.endRollback()
       if (this._notifiedVersion !== info.version) {
         this._notifiedVersion = info.version
         this.notify(`Orbhoarder ${info.version} is ready`,
@@ -158,6 +182,67 @@ export class AppUpdater {
       this.installWhenGameClosed()
     })
     // on('download-progress') https://github.com/electron-userland/electron-builder/issues/2521
+  }
+
+  // Deathloom fork (1 Jan 2027, idea #45): testers can go back one version. The older
+  // release's own beta.yml is read from its GitHub release (generic feed), downgrade is
+  // allowed for that one check, and the download goes through the same signature check.
+  private _autoDownload = true
+  private _held: string | null = null
+  private _rollback: string | null = null
+  private holdFile () { return path.join(app.getPath('userData'), 'apt-data', 'update-hold.json') }
+  private readHold (): string | null {
+    try {
+      const v = JSON.parse(fs.readFileSync(this.holdFile(), 'utf8'))?.held
+      return typeof v === 'string' && /^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(v) ? v : null
+    } catch { return null }
+  }
+  private writeHold (v: string | null) {
+    this._held = v
+    try {
+      if (v) {
+        fs.mkdirSync(path.dirname(this.holdFile()), { recursive: true })
+        fs.writeFileSync(this.holdFile(), JSON.stringify({ held: v }))
+      } else fs.rmSync(this.holdFile(), { force: true })
+    } catch {}
+  }
+  private reply (payload: { ok: true, version: string } | { ok: false, reason: 'not-testing' | 'not-supported' | 'none' | 'failed' }) {
+    this.server.sendEventTo('broadcast', { name: 'MAIN->CLIENT::rollback', payload })
+  }
+  private async rollBack () {
+    if (this._rollback) return
+    if (this._channel !== 'testing') { this.reply({ ok: false, reason: 'not-testing' }); return }
+    if (process.platform !== 'win32' || !app.isPackaged || this.noAutoUpdatesReason != null) { this.reply({ ok: false, reason: 'not-supported' }); return }
+    try {
+      const res = await fetch('https://api.github.com/repos/Deathloom/awakened-poe-trade/releases?per_page=30',
+        { headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(30_000) })
+      if (!res.ok) { this.reply({ ok: false, reason: 'failed' }); return }
+      const prev = previousVersion(app.getVersion(), await res.json() as ReleaseLite[], true)
+      if (!prev) { this.reply({ ok: false, reason: 'none' }); return }
+      this._rollback = prev
+      this.writeHold(app.getVersion())
+      autoUpdater.autoDownload = true
+      autoUpdater.allowDowngrade = true
+      autoUpdater.allowPrerelease = true
+      autoUpdater.setFeedURL({ provider: 'generic', url: `https://github.com/Deathloom/awakened-poe-trade/releases/download/v${prev}`, channel: 'beta' })
+      this.logger?.write(`info [updater] going back from ${app.getVersion()} to ${prev}`)
+      this.reply({ ok: true, version: prev })
+      await this.check()
+    } catch (e) {
+      this.logger?.write(`warn [updater] going back failed: ${(e as Error)?.message ?? String(e)}`)
+      this.writeHold(null)
+      this.endRollback()
+      this.reply({ ok: false, reason: 'failed' })
+    }
+  }
+  // back to the usual GitHub feed; the hold keeps the version gone back from away
+  private endRollback () {
+    this._rollback = null
+    autoUpdater.setFeedURL({ provider: 'github', owner: 'Deathloom', repo: 'awakened-poe-trade' })
+    const ch = this._channel
+    this._channel = null
+    this.setChannel(ch ?? undefined)
+    autoUpdater.autoDownload = this._held ? false : this._autoDownload
   }
 
   // the version being downloaded (the signature names it)
