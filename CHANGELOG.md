@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 - Orbhoarder Discord server: every Thursday, #showcase-picks shows the week's #build-showcase posts with the most 🔥 (top 5, nothing when no post got one, never twice in a week; the Actions variable SHOWCASE_PICKS=off stops it), and 🔥 is #build-showcase's default reaction (#715)
+- Help: the tab, sub-tab and tool links now open the place and point an arrow at it for a few seconds (any click ends it). Price check (PoE1): a vendor recipe hint when selling the item to a vendor pays more than poe.ninja says it is worth, for 6-linked items (20 Orbs of Fusing), 20% quality gems (Gemcutter's Prism) and 20% quality flasks (Glassblower's Bauble) (#720)
 
 ### Fixed
 - Updated js-yaml, minimatch, node-tar and ws inside the app's packages for security advisories published on 1 Jan 2027, including the minimatch update Dependabot raised in #708 (#719)

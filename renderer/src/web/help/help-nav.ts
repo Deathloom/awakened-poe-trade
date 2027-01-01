@@ -18,3 +18,13 @@ export function openHelpFor (key: string) {
 export function openView (key: string) {
   viewRequest.value = key
 }
+
+// Deathloom fork (1 Jan 2027, "show me where"): Help's links open the place and point an
+// arrow at it. showMePending tells the window to set pointRequest once it has moved tabs
+// (it knows about renamed sub-tabs); ShowMeArrow draws the arrow at that data-tour key.
+export const showMePending = ref(false)
+export const pointRequest = ref<string | null>(null)
+export function showMe (key: string) {
+  showMePending.value = true
+  viewRequest.value = key
+}

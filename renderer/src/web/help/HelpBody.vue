@@ -31,11 +31,11 @@
           <h2>Where is what (the Orbhoarder window)</h2>
           <p>A normal window for your second screen with everything in one place. Open it from the tray (double-click), or let it open when the game starts (Settings → General). Click a name to go there.</p>
           <div v-for="v of index" :key="v.key" :id="`help-${v.key}`" class="mt-2 rounded px-2 py-1" :class="{ 'help-hit': hit === v.key }">
-            <h3><button class="hover:underline" @click="openView(v.key)"><i class="fas mr-1 text-gray-400" :class="v.icon" />{{ v.label }}</button></h3>
+            <h3><button class="hover:underline" @click="showMe(v.key)"><i class="fas mr-1 text-gray-400" :class="v.icon" />{{ v.label }}</button></h3>
             <p v-html="v.text" />
             <ul v-if="v.subs.length">
               <li v-for="t of v.subs" :key="t.id" :id="`help-${v.key}/${t.id}`" :class="{ 'help-hit': hit === `${v.key}/${t.id}` }">
-                <button class="text-gray-100 font-bold hover:underline" @click="openView(`${v.key}/${t.id}`)">{{ t.label }}</button>: <span v-html="t.text" /></li>
+                <button class="text-gray-100 font-bold hover:underline" @click="showMe(`${v.key}/${t.id}`)">{{ t.label }}</button>: <span v-html="t.text" /></li>
             </ul>
           </div>
         </section>
@@ -97,7 +97,7 @@
           <div v-for="t of tools" :key="t.id" :id="`help-tool:${t.id}`" class="py-0.5 px-2 rounded" :class="{ 'help-hit': hit === `tool:${t.id}` }">
             <b class="text-gray-100">{{ t.name }}</b>
             <span class="text-xs text-gray-400 ml-1">
-              <button v-if="t.where !== 'game'" class="hover:underline text-blue-300" @click="openView(t.where)">{{ t.whereLabel }}</button>
+              <button v-if="t.where !== 'game'" class="hover:underline text-blue-300" @click="showMe(t.where)">{{ t.whereLabel }}</button>
               <template v-else>in game</template><template v-if="t.how">: {{ t.how }}</template></span>
             <p class="pl-3" v-html="t.text" />
           </div>
@@ -162,7 +162,7 @@ import { buildSitesFor, ATLAS_SITES } from './build-sites'
 import { VIEWS, allSubTabs, subTabsFor } from '@/web/desktop/tabs'
 import { ALL_PANELS, panelForGame } from '@/web/desktop/all-panels'
 import { PANEL_HELP, TAB_HELP, TOOL_HELP, helpText, toolForGame, toolName } from './help-index'
-import { helpFocus, openView } from './help-nav'
+import { helpFocus, showMe } from './help-nav'
 
 const props = defineProps<{ start?: 'use' | 'builds' | 'faq' }>()
 const SECTIONS = [
