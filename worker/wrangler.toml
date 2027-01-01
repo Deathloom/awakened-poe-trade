@@ -22,10 +22,11 @@ GITHUB_BRANCH = "main"
 FOLDER_MAP = '{"219820285749100554":"Deathloom"}'
 
 # ---- private sharing (v2, /v2/*) ----
-# Who may sign in: "role" = members with DISCORD_ROLE_ID only (as today), "open" = anyone with a
-# Discord account at least MIN_DISCORD_ACCOUNT_DAYS old. Changing this is Gerhard's call.
-# Opened to anyone on Gerhard's ask, 13 Dec 2026. Back to "role" closes it again.
-ACCESS_GATE = "open"
+# Who may sign in: "role" = members with DISCORD_ROLE_ID only, "member" = anyone in the Discord
+# server (DISCORD_GUILD_ID), no role needed, "open" = anyone with a Discord account. All need an
+# account at least MIN_DISCORD_ACCOUNT_DAYS old. Changing this is Gerhard's call.
+# Opened to anyone on Gerhard's ask, 13 Dec 2026; server members only on his pick, 1 Jan 2027.
+ACCESS_GATE = "member"
 MIN_DISCORD_ACCOUNT_DAYS = "14"
 # Opaque account ids (a_...) that may not sign in, comma separated. Shown in the account's own
 # Orbhoarder settings; never a Discord id or name.

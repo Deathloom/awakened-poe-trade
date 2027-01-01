@@ -16,6 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 - Player data only by the player's own choice: a #bugs post sent to GitHub no longer copies its title (the public issue says "#bugs post" and links to it), #showcase-picks shows only posts whose author added the new Pick me tag, and Privacy says what the Discord server does. Checked every other feature: milestones, Share to #drops, problem reports, build sync and Discord sign-in were already off until you turn them on, and tab and guide stats stay on your PC (#717)
+- Build sharing sign-in is for members of the Orbhoarder Discord server (no role needed), checked again each time the sign-in renews. Accounts must still be at least 14 days old. Everyone signed in before signs in once more, because Discord now has to confirm the server membership (#723)
 ### Fixed
 - Updated js-yaml, minimatch, node-tar and ws inside the app's packages for security advisories published on 1 Jan 2027, including the minimatch update Dependabot raised in #708 (#719)
 

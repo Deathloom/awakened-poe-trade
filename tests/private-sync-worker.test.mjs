@@ -43,7 +43,7 @@ function makeEnv (over = {}) {
   }
 }
 
-function fakeDiscord ({ roles = ['222'], id = OLD_ID, username = 'friendly' } = {}) {
+function fakeDiscord ({ roles = ['222'], id = OLD_ID, username = 'friendly', member = true } = {}) {
   const seen = []
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(url)
@@ -51,7 +51,7 @@ function fakeDiscord ({ roles = ['222'], id = OLD_ID, username = 'friendly' } = 
     if (u.host === 'discord.com' && u.pathname === '/api/v10/oauth2/token') {
       return Response.json({ access_token: 'dacc', refresh_token: 'dref-' + Math.random(), expires_in: 604800 })
     }
-    if (u.host === 'discord.com' && u.pathname === '/api/v10/users/@me/guilds/111/member') return Response.json({ roles, user: { id, username } })
+    if (u.host === 'discord.com' && u.pathname === '/api/v10/users/@me/guilds/111/member') return member ? Response.json({ roles, user: { id, username } }) : Response.json({ message: 'Unknown Guild' }, { status: 404 })
     if (u.host === 'discord.com' && u.pathname === '/api/v10/users/@me') return Response.json({ id, username })
     throw new Error('unexpected fetch ' + url)
   }
@@ -158,6 +158,28 @@ test('v2 role gate: no role, no access', async () => {
   const { cb, tok } = await signInV2(makeEnv())
   assert.equal(cb.status, 403)
   assert.equal(tok.error, 'not_in_group')
+})
+
+test('v2 member gate: any member of the server, no role needed; not a member, no access', async () => {
+  const seen = fakeDiscord({ roles: [] })
+  const env = makeEnv({ ACCESS_GATE: 'member' })
+  const { html, cb, tok } = await signInV2(env)
+  assert.match(html, /scope=identify\+guilds\.members\.read&/)
+  assert.equal(cb.status, 200)
+  assert.ok(tok.access_token)
+  assert.ok(seen.some(p => p.includes('/guilds/111/member')))
+  assert.equal((await (await call(env, '/v2/info')).json()).gate, 'member')
+
+  fakeDiscord({ member: false })
+  const out = await signInV2(makeEnv({ ACCESS_GATE: 'member' }))
+  assert.equal(out.cb.status, 403)
+  assert.equal(out.tok.error, 'not_in_group')
+  assert.match(out.tok.error_description, /members of the Orbhoarder Discord server/)
+
+  // too-new accounts are still refused
+  const brandNew = ((BigInt(Date.now() - 86400000 - 1420070400000)) << 22n).toString()
+  fakeDiscord({ id: brandNew })
+  assert.equal((await signInV2(makeEnv({ ACCESS_GATE: 'member' }))).cb.status, 403)
 })
 
 test('/v2 is off until set up; /v2/info says so', async () => {
