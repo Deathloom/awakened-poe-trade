@@ -5,7 +5,7 @@
     <div class="text-gray-200 truncate">{{ q.label }}</div>
     <div v-if="ninja" class="text-gray-400">poe.ninja: <b class="text-gray-200">{{ ninja }}</b></div>
     <div class="flex gap-2 mt-1">
-      <button class="btn" :disabled="!league" @click="openTrade">Trade search <i class="fas fa-external-link-alt text-xs" /></button>
+      <button class="btn" :disabled="!league" :title="!league ? 'Pick a league first (Settings → Price check)' : undefined" @click="openTrade">Trade search <i class="fas fa-external-link-alt text-xs" /></button>
     </div>
   </div>
 </template>

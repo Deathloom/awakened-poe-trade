@@ -24,7 +24,7 @@
       </div>
       <div v-if="folder" class="text-gray-500 truncate" :title="folder">{{ folder }}</div>
 
-      <ui-toggle :modelValue="settings.auto" :disabled="!settings.source" @update:modelValue="(on: boolean) => setLfSettings({ auto: on })">Keep it updated when the Shopping list changes</ui-toggle>
+      <ui-toggle :modelValue="settings.auto" :disabled="!settings.source" :title="!settings.source ? 'Pick your loot filter above first' : undefined" @update:modelValue="(on: boolean) => setLfSettings({ auto: on })">Keep it updated when the Shopping list changes</ui-toggle>
       <div class="setting-help">
         Writes the add-on again a few seconds after the list changes: you tick something as got, or switch builds. Orbhoarder works the list out
         while Market → Shopping is open (in any window, pinned too). The game only reads a filter when you pick it or press reload, so reload it in

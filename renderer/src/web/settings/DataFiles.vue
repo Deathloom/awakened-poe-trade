@@ -3,7 +3,7 @@
        and the errors per feature this session -->
   <div class="max-w-2xl px-2 pt-3">
     <div class="flex items-center gap-2 font-medium"><i class="fas fa-database" />Data files
-      <button class="ml-auto px-2 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-sm font-normal" :disabled="busy" @click="refresh">
+      <button class="ml-auto px-2 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-sm font-normal" :disabled="busy" :title="busy ? 'Refreshing…' : undefined" @click="refresh">
         <i class="fas fa-sync-alt mr-1" :class="{ 'fa-spin': busy }" />Refresh now</button>
     </div>
     <div class="setting-help mt-0">Game data, prices tiers and texts that update without a new Orbhoarder version. Refresh now downloads them all again (once every 5 minutes at most).</div>
