@@ -21,6 +21,7 @@ import WidgetConquerorsCard from '../cheats/WidgetConquerorsCard.vue'
 import WidgetDeathRecap from '../companion/WidgetDeathRecap.vue'
 import WidgetHideoutNews from '../companion/WidgetHideoutNews.vue'
 import WidgetLevelPing from '../companion/WidgetLevelPing.vue'
+import WidgetMiniBar from '../mini-bar/WidgetMiniBar.vue'
 import WidgetCoachCard from '../learn/WidgetCoachCard.vue'
 import WidgetTreeOverlay from '../pob/WidgetTreeOverlay.vue'
 import WidgetEssenceScan from '../essence-scan/WidgetEssenceScan.vue'
@@ -75,6 +76,7 @@ const COMPONENTS: Record<string, unknown> = {
   [WidgetHideoutNews.widget.type]: WidgetHideoutNews,
   // backlog #11: level-up card
   [WidgetLevelPing.widget.type]: WidgetLevelPing,
+  [WidgetMiniBar.widget.type]: WidgetMiniBar,
   // new-player mode: coaching cards (once per tip and game)
   [WidgetCoachCard.widget.type]: WidgetCoachCard,
   // passive tree over the game's own tree (screen only)

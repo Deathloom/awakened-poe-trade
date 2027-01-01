@@ -389,6 +389,21 @@ export const LEVEL_PING_SPEC = {
   })
 } satisfies WidgetSpec
 
+// mini-bar/WidgetMiniBar.vue (1 Jan 2027, 3 Dec #15): one line over the game, off by default
+export const MINI_BAR_SPEC = {
+  type: 'mini-bar',
+  instances: 'single',
+  initInstance: (): WidgetT & { anchor: Anchor } => ({
+    wmId: 0,
+    wmType: 'mini-bar',
+    wmTitle: '{icon=fa-grip-lines}',
+    wmWants: 'hide',
+    wmZorder: null,
+    wmFlags: ['menu::skip'],
+    anchor: { pos: 'tc', x: 50, y: 2 }
+  })
+} satisfies WidgetSpec
+
 // learn/WidgetCoachCard.vue (new-player mode, 22 Dec 2026)
 export const COACH_CARD_SPEC = {
   type: 'coach-card',
@@ -479,6 +494,8 @@ export const WIDGET_SPECS: readonly WidgetSpec[] = [
   HIDEOUT_NEWS_SPEC,
   // new-player mode (22 Dec 2026): after the older cards, so existing numbering stays
   COACH_CARD_SPEC,
+  // 1 Jan 2027: after the older cards, so existing numbering stays
+  MINI_BAR_SPEC,
   ...panelWidgetSpecs()
 ]
 
