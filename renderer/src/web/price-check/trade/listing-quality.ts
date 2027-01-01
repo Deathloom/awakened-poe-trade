@@ -87,6 +87,27 @@ export function findBait<T extends QualityListing> (items: readonly T[], valueOf
   return bait
 }
 
+/** Price fixer filter (1 Jan 2027, idea C11): listings under this share of the first page's median are hidden. */
+export const FIXER_SHARE = 0.5
+export const FIXER_PAGE = 20
+
+/**
+ * Ids of listings priced under half the median of the first page (the 20 cheapest valued
+ * listings loaded), plus the bait findBait already marks. The price check hides them until
+ * you press the chip that shows them again. Needs at least 4 valued listings.
+ */
+export function priceFixers<T extends QualityListing> (items: readonly T[], valueOf: ValueOf<T>, bait: ReadonlySet<string>): Set<string> {
+  const valued = sortByValue(items, valueOf)
+    .map(l => ({ l, v: valueOf(l) }))
+    .filter((x): x is { l: T, v: number } => x.v != null && x.v > 0)
+    .slice(0, FIXER_PAGE)
+  const out = new Set<string>([...bait])
+  if (valued.length < 4) return out
+  const mid = median(valued.map(x => x.v))
+  for (const { l, v } of valued) if (v < mid * FIXER_SHARE) out.add(l.id)
+  return out
+}
+
 export interface PriceSpread {
   low: number
   mid: number
