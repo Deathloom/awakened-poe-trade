@@ -112,6 +112,23 @@
       </div>
     </SettingsCard>
 
+    <!-- 1 Jan 2027 (idea H7): settings sync, off by default -->
+    <SettingsCard title="Settings sync" game="both" icon="fa-cloud">
+      <div>
+        <ui-toggle :modelValue="pob.settingsSync === true" @update:modelValue="pob.settingsSync = $event">Save my settings to my Discord sign-in when I press Save</ui-toggle>
+        <div class="setting-help">
+          Off unless you turn it on. Your settings are encrypted on this PC with your build sharing keys before they leave, so the login
+          service and friends you share builds with can't read them. This PC's game folders, window title and where your panels sit are left out.
+          Needs the Discord sign-in and build sharing set up once (Build → Build sync).
+        </div>
+        <div class="flex flex-wrap gap-2 mt-1">
+          <button class="ui-btn" :disabled="syncBusy" :title="syncBusy ? 'Busy…' : undefined" @click="saveNow"><i class="fas fa-cloud-upload-alt mr-1" />Save now</button>
+          <button class="ui-btn" :disabled="syncBusy" :title="syncBusy ? 'Busy…' : undefined" @click="loadNow"><i class="fas fa-cloud-download-alt mr-1" />Load from my account</button>
+          <button class="ui-btn" :disabled="syncBusy" :title="syncBusy ? 'Busy…' : undefined" @click="removeSettingsFromAccount"><i class="fas fa-trash-alt mr-1" />Remove from my account</button>
+        </div>
+        <div v-if="syncText" class="setting-help" role="status">{{ syncText }}</div>
+      </div>
+    </SettingsCard>
     <SettingsCard title="Updates and problem reports" game="both" icon="fa-sync-alt">
       <div>
         <div class="mb-1">Updates</div>
@@ -180,6 +197,7 @@ import { configModelValue, configProp } from './utils'
 import { AppConfig } from '@/web/Config'
 import { applyGameSwitch, isDefaultWindowTitle, type GameMode } from '@ipc/game'
 import { resetHints } from '@/web/onboarding/hints'
+import { saveSettingsToAccount, loadSettingsFromAccount, removeSettingsFromAccount, settingsSyncText, settingsSyncBusy } from './settings-sync-store'
 
 export default defineComponent({
   name: 'settings.general',
@@ -202,7 +220,19 @@ export default defineComponent({
       tipsTimer = setTimeout(() => { tipsReset.value = false }, 4000)
     }
 
+    // 1 Jan 2027 (idea H7): settings sync. A load puts the merged settings on screen; Save keeps them.
+    async function loadNow () {
+      const merged = await loadSettingsFromAccount(props.config)
+      if (!merged) return
+      const target = props.config as unknown as Record<string, unknown>
+      for (const k of Object.keys(merged)) target[k] = merged[k]
+    }
     return {
+      syncText: settingsSyncText,
+      syncBusy: settingsSyncBusy,
+      saveNow () { saveSettingsToAccount(props.config).catch(() => {}) },
+      loadNow,
+      removeSettingsFromAccount,
       coach: coachRef,
       setCoach (on: boolean) { setCoachOn(on); coachRef.value = coachOn() },
       mapCheck: mapCheckRef,

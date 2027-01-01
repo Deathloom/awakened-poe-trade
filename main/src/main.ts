@@ -308,6 +308,13 @@ app.on('ready', async () => {
       (res) => { send({ name: 'MAIN->CLIENT::milestone', payload: { requestId: req.requestId, ...res } }) },
       (err: Error) => { send({ name: 'MAIN->CLIENT::milestone', payload: { requestId: req.requestId, ok: false, reason: err.message } }) })
   })
+  // 1 Jan 2027 (idea H7): settings sync (off by default, Settings → General)
+  eventPipe.onEventAnyClient('CLIENT->MAIN::settings-sync', (req) => {
+    const send = eventPipe.replyTo()
+    void pobSync.privateSharing.settings(req).then(
+      (res) => { send({ name: 'MAIN->CLIENT::settings-sync', payload: { requestId: req.requestId, ...res } }) },
+      (err: Error) => { send({ name: 'MAIN->CLIENT::settings-sync', payload: { requestId: req.requestId, ok: false, reason: err.message } }) })
+  })
   pobImpact.onCodeError = (message, detail) => { errorReporter.capture('pob', message, detail, 'ImpactServer') }
   pobSync.onCodeError = (message) => { errorReporter.capture('pob', message, undefined, 'SyncServer') }
   // Deathloom fork: Orbhoarder's own PoB (downloaded on first run, then kept current)

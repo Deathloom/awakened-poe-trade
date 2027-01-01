@@ -10,6 +10,7 @@ import {
   sealGrant, openGrant, sealNote, openNote, newRecoveryCode, normaliseRecoveryCode, recoveryKey,
   backupKeys, restoreKeys, keyHash, keyCheck
 } from './vault-crypto'
+import * as crypto from 'crypto'
 
 // What this PC keeps (encrypted with the Windows user's key, see private-key-store.ts)
 export interface StoredVault {
@@ -257,6 +258,49 @@ export class PrivateVault {
 
   async remove (id: string, rev: number) {
     await this.call('DELETE', `/vault/me/${id}?rev=${rev}`)
+  }
+
+  // ---- settings sync (1 Jan 2027, idea H7) -------------------------------------
+  // One file, encrypted with a key made from idKey, which never leaves your own keys (friends
+  // get vault keys only). So friends you share builds with skip it like any file they can't
+  // open, and the build list skips it too. A recovery code brings it back on a new PC.
+  private settingsKeys (v: StoredVault, kv: number): Record<string, string> {
+    const k = crypto.createHash('sha256').update('orb-settings-v1:').update(Buffer.from(v.keys.idKey, 'base64')).digest('base64')
+    return { [kv]: k }
+  }
+
+  private async settingsEntry (v: StoredVault) {
+    const id = objectId(v.keys, '.orbhoarder', 'settings.json')
+    const list = await this.getJson('/vault/me')
+    const f = (list.files ?? []).find((x: any) => x.id === id)
+    return { id, file: f ? { rev: Number(f.rev), kv: Number(f.keyVersion) } : null }
+  }
+
+  async saveSettings (plain: Uint8Array): Promise<void> {
+    const v = await this.keys()
+    const { id, file } = await this.settingsEntry(v)
+    const kv = v.keys.keyVersion
+    const keys = this.settingsKeys(v, kv)
+    const meta = encryptMeta(keys, kv, v.account, id, { root: '.orbhoarder', path: 'settings.json', sha: gitBlobSha(plain), size: plain.length })
+    const data = encryptFile(keys, kv, v.account, id, plain)
+    await this.call('PUT', '/vault/me/' + id, {
+      body: data,
+      headers: { 'X-Orb-Meta': meta.toString('base64url'), 'X-Orb-Key-Version': String(kv), 'X-Orb-If-Rev': String(file?.rev ?? 0) }
+    })
+  }
+
+  async loadSettings (): Promise<Buffer | null> {
+    const v = await this.keys()
+    const { id, file } = await this.settingsEntry(v)
+    if (!file) return null
+    const data = new Uint8Array(await (await this.call('GET', `/vault/${v.account}/${id}`)).arrayBuffer())
+    return decryptFile(this.settingsKeys(v, file.kv), file.kv, v.account, id, data, 1024 * 1024)
+  }
+
+  async removeSettings (): Promise<void> {
+    const v = await this.keys()
+    const { id, file } = await this.settingsEntry(v)
+    if (file) await this.remove(id, file.rev)
   }
 
   // ---- access requests -------------------------------------------------------

@@ -593,6 +593,10 @@
   --fa: "\f04c";
   --fa--fa: "\f04c\f04c"; }
 
+.fa-cloud-upload-alt {
+  --fa: "\f0ee";
+  --fa--fa: "\f0ee\f0ee"; }
+
 .fa-seedling {
   --fa: "\f4d8";
   --fa--fa: "\f4d8\f4d8"; }
@@ -600,6 +604,10 @@
 .fa-sort-amount-down {
   --fa: "\f160";
   --fa--fa: "\f160\f160"; }
+
+.fa-cloud-download-alt {
+  --fa: "\f0ed";
+  --fa--fa: "\f0ed\f0ed"; }
 
 .fa-shield-alt {
   --fa: "\f3ed";

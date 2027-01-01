@@ -36,6 +36,7 @@ import { SETTINGS_SPEC } from '../overlay/widget-specs'
 import { defineComponent, shallowRef, computed, Component, PropType, nextTick, inject, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig, updateConfig, saveConfig, pushHostConfig, Config } from '@/web/Config'
+import { saveSettingsToAccount } from './settings-sync-store'
 import { Host } from '@/web/background/IPC'
 import type { Widget, WidgetManager } from '@/web/overlay/interfaces'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
@@ -141,6 +142,8 @@ export default defineComponent({
         updateConfig(clone)
         saveConfig()
         pushHostConfig()
+        // 1 Jan 2027 (idea H7): settings sync, only when turned on
+        if (clone.pob?.settingsSync === true) saveSettingsToAccount(clone, true).catch(() => {})
 
         wm.hide(props.config.wmId)
         // Deathloom fork: saveConfig skips while this (exclusive) window is open,

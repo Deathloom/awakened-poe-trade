@@ -189,7 +189,9 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // Deathloom fork: private sharing keys, recovery code and approvals stay on this PC
   'CLIENT->MAIN::pob-private',
   // Deathloom fork (milestones): only this PC posts in #milestones or takes posts down
-  'CLIENT->MAIN::milestone'
+  'CLIENT->MAIN::milestone',
+  // Deathloom fork (1 Jan 2027): settings sync uses this PC's keys and replaces its settings
+  'CLIENT->MAIN::settings-sync'
 ])
 const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-window-view'])
 const POB_SYNC_FROM_OTHER_DEVICES = new Set(['status', 'pull', 'push', 'syncNow'])
