@@ -270,7 +270,8 @@ async function devicePage (request, env) {
   const nonce = randomCode()
   const v2 = found.v === 2
   const state = await signToken(env.ORB_SESSION_SECRET, { t: 's', uc: code, n: await sha('orb-nonce:' + nonce), exp: now() + DEVICE_SECONDS, v: v2 ? 2 : 1 })
-  const roleGate = !v2 || gate(env) === 'role'
+  // the server membership is read for the old sign-in and for the 'role' and 'member' gates
+  const roleGate = !v2 || gate(env) !== 'open'
   const auth = new URL('https://discord.com/oauth2/authorize')
   auth.searchParams.set('client_id', env.DISCORD_CLIENT_ID)
   auth.searchParams.set('response_type', 'code')
@@ -375,12 +376,16 @@ async function tokenEndpoint (request, env) {
 
 
 // ---- private sync (v2) sign-in ------------------------------------------------
-// Who may sign in: 'role' = only members with the group's role (as before), 'open' = anyone with
-// a Discord account (old enough, not blocked). The Discord id is used once to make the opaque
-// account id and is then dropped: it is not stored, logged or put in any token.
+// Who may sign in: 'role' = only members with the group's role (as before), 'member' = anyone in
+// the Orbhoarder Discord server, no role needed (1 Jan 2027, Gerhard's pick), 'open' = anyone with
+// a Discord account. All three still need an old enough account that isn't blocked. The Discord
+// id is used once to make the opaque account id and is then dropped: it is not stored, logged or
+// put in any token. 'member' and 'role' are checked again at every refresh, so leaving the server
+// ends access within a day.
 function gate (env) {
-  return env.ACCESS_GATE === 'open' ? 'open' : 'role'
+  return env.ACCESS_GATE === 'open' ? 'open' : env.ACCESS_GATE === 'member' ? 'member' : 'role'
 }
+const NOT_MEMBER = 'Build sharing is for members of the Orbhoarder Discord server. Join the server, then sign in again.'
 function legacyOff (env) {
   return env.LEGACY_GITHUB === 'off'
 }
@@ -409,6 +414,11 @@ async function admitV2 (env, accessToken) {
   if (gate(env) === 'role') {
     const member = await discordMember(env, accessToken)
     if (!member || !hasRole(member, env.DISCORD_ROLE_ID)) return { status: 'norole', message: NOT_IN_GROUP }
+    user = member.user
+    discordId = user?.id
+  } else if (gate(env) === 'member') {
+    const member = await discordMember(env, accessToken)
+    if (!member) return { status: 'norole', message: NOT_MEMBER }
     user = member.user
     discordId = user?.id
   } else {
@@ -452,7 +462,8 @@ async function tokenEndpointV2 (request, env) {
     if (r.status === 'pending') return json({ error: 'authorization_pending' })
     if (r.status === 'approved') return json(r.result)
     if (r.status === 'denied') return json({ error: 'access_denied' })
-    if (r.status === 'norole') return json({ error: 'not_in_group', error_description: NOT_IN_GROUP })
+    // the v2 sign-in keeps why (no role, or not in the server) with the result
+    if (r.status === 'norole') return json({ error: 'not_in_group', error_description: typeof r.result?.message === 'string' ? r.result.message : NOT_IN_GROUP })
     if (r.status === 'error') return json({ error: 'sign_in_failed', error_description: r.result?.message ?? 'Sign-in failed' })
     return json({ error: 'expired_token' })
   }
@@ -487,6 +498,7 @@ function v2Problem (env) {
   if (!secretOk(env.ORB_ACCOUNT_SECRET)) return 'ORB_ACCOUNT_SECRET'
   if (!env.DISCORD_CLIENT_SECRET || !env.DISCORD_CLIENT_ID) return 'Discord application'
   if (gate(env) === 'role' && (!env.DISCORD_GUILD_ID || !env.DISCORD_ROLE_ID)) return 'Discord IDs in wrangler.toml'
+  if (gate(env) === 'member' && !env.DISCORD_GUILD_ID) return 'Discord IDs in wrangler.toml'
   if (!env.DB) return 'D1 database'
   return null
 }
