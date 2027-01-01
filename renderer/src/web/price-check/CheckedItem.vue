@@ -44,6 +44,7 @@
       {{ t('item.complexity_hint') }}
     </p>
     <stack-value :filters="itemFilters" :item="item"/>
+    <vendor-hint :item="item" />
     <claude-link v-if="claudeOn" game="poe1" :league="itemFilters.trade.league" :raw-text="item.rawText"
       :get-link="claudeLinkUrl" :get-trade="claudeTrade" />
     <dust-value v-if="item.dustEquivalent" :item="item"/>
@@ -61,6 +62,7 @@ import { defineComponent, PropType, watch, ref, nextTick, computed, ComponentPub
 import { useI18n } from 'vue-i18n'
 import { ItemRarity, ItemCategory, ParsedItem } from '@/parser'
 import TradeListing from './trade/TradeListing.vue'
+import VendorHint from './vendor-hint/VendorHint.vue'
 import TradeBulk from './trade/TradeBulk.vue'
 import TradeLinks from './trade/TradeLinks.vue'
 import { apiToSatisfySearch, getTradeEndpoint } from './trade/common'
@@ -88,6 +90,7 @@ export default defineComponent({
   components: {
     PricePrediction,
     TradeListing,
+    VendorHint,
     TradeBulk,
     TradeLinks,
     PriceTrend,

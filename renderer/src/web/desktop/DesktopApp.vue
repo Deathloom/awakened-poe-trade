@@ -104,6 +104,8 @@
     </div>
     <!-- new-player mode (22 Dec 2026): a "do it" tour from Learn → Tours -->
     <GuidedTour v-if="guidedTour && !tourOpen && !IS_DESKTOP2" :key="guidedTour" />
+    <!-- "show me where" (1 Jan 2027): Help's links point an arrow at what they opened -->
+    <ShowMeArrow v-if="!IS_DESKTOP2" />
     <FeedbackDialog v-if="feedback" :initial="feedback" @close="feedback = null" />
     <CommandPalette v-model:open="paletteOpen" @pick="e => goTo(e.go)" />
     <!-- UI review 13 Dec 2026: first-time tips (one at a time, each once; Help → Show tips again) -->
@@ -154,7 +156,8 @@ import { currentSub, resolveView, setSub, shownSub } from './view-route'
 import { isHelpKey, isTypingTarget, subForKey, windowKeys, viewForThisWindow } from './window-keys'
 import FirstTimeHint from '../ui/FirstTimeHint.vue'
 import { resetHints } from '../onboarding/hints'
-import { openHelpFor, settingsPageRequest, viewRequest } from '../help/help-nav'
+import { openHelpFor, settingsPageRequest, viewRequest, showMePending, pointRequest } from '../help/help-nav'
+import { showMeTarget } from '../learn/show-me'
 import CommandPalette from '../palette/CommandPalette.vue'
 import UndoToast from '../undo/UndoToast.vue'
 import ProblemDot from '../problems/ProblemDot.vue'
@@ -179,6 +182,7 @@ import { autoTourWanted, tourOpen } from '../onboarding/tour-state'
 import { guidedTour } from '../learn/tour-store'
 const OnboardingTour = defineAsyncComponent(() => import('../onboarding/OnboardingTour.vue'))
 const GuidedTour = defineAsyncComponent(() => import('../learn/GuidedTour.vue'))
+const ShowMeArrow = defineAsyncComponent(() => import('../learn/ShowMeArrow.vue'))
 import { useLeagues } from '@/web/background/Leagues'
 import { usePoeninja } from '@/web/background/Prices'
 import { startMilestoneWatch } from '@/web/milestones/milestone-store'
@@ -281,6 +285,7 @@ watch(viewRequest, (v) => {
   viewRequest.value = null
   const [top, sub] = v.split('/')
   const m = sub ? movedSubTab(top, sub) : { view: top, sub }
+  if (showMePending.value) { showMePending.value = false; pointRequest.value = showMeTarget(m.view, m.sub) }
   if (m.view === 'alerts') { bellOpen.value = true; return }
   if (m.sub && isView(m.view)) {
     setSub(m.view, m.sub)
