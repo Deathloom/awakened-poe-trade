@@ -28,7 +28,8 @@ export function createFilters (
     searchExact: {},
     trade: {
       offline: false,
-      onlineInLeague: false,
+      // 1 Jan 2027 (idea C7): bulk trades ask sellers online in this league (they answer)
+      onlineInLeague: true,
       merchantOnly: opts.merchantOnly &&
         // these are Divination Cards, and some items at start of league
         // that are on Currency Exchange but was not added to Bulk section of site yet

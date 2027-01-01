@@ -81,3 +81,16 @@ test('liquidity: thin, few, stale, none', () => {
   assert.equal(lq.liquidity({ total: 41, items: old, now }), null)
   assert.equal(lq.liquidity({ total: 30, items: [undefined, ...old], now }).level, 'stale')
 })
+
+test('price fixer filter: under half the first page\'s median, plus bait; needs 4 valued listings', () => {
+  const items = [L('f1', 20), L('f2', 24), L('r1', 50), L('r2', 55), L('r3', 60), L('r4', 62), L('r5', 70), L('d', 1, 'divine')]
+  const bait = lq.findBait(items, valueOf)
+  const hide = lq.priceFixers(items, valueOf, bait)
+  // median of 8 valued: (55 + 60) / 2 = 57.5, half = 28.75
+  assert.deepEqual([...hide].sort(), ['f1', 'f2'])
+  assert.equal(lq.priceFixers([L('a', 1), L('b', 50), L('c', 60)], valueOf, new Set()).size, 0)
+  assert.deepEqual([...lq.priceFixers([L('a', 40), L('b', 50), L('c', 55), L('d', 60)], valueOf, new Set(['x']))], ['x'])
+  // only the first page counts: 30 fair listings, one cheap one
+  const many = Array.from({ length: 30 }, (_, i) => L('m' + i, 100 + i))
+  assert.deepEqual([...lq.priceFixers([L('cheap', 10), ...many], valueOf, new Set())], ['cheap'])
+})

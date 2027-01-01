@@ -214,8 +214,9 @@ export default defineComponent({
           itemFilters.value,
         );
 
+        // 1 Jan 2027 (idea C7): bulk trades ask sellers online in this league (they answer)
         if (tradeAPI.value === "bulk") {
-          itemFilters.value.trade.listingType = "online";
+          itemFilters.value.trade.listingType = "onlineleague";
         }
         performance.mark("checked-item-switch-item-end");
       },

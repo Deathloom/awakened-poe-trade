@@ -173,7 +173,7 @@ export default defineComponent({
         get league () { return props.config.leagueId! },
         get offline () { return false },
         get listed () { return null },
-        get onlineInLeague () { return false },
+        get onlineInLeague () { return true },
         get currency () { return configWidget.value.defaultCurrency },
         set currency (value) { configWidget.value.defaultCurrency = value },
         get merchantOnly () { return configWidget.value.merchantOnly },

@@ -16,6 +16,9 @@
       <!-- Deathloom fork (W2): listing quality chips, all from the loaded listings -->
       <button v-if="list" type="button" :class="$style.chip" :title="currencyTitle" @click="stepCurrency">{{ currencyLabel }}</button>
       <span v-if="list && currencyView !== 'all'" class="ml-1 text-gray-500 whitespace-nowrap" :title="'Only the loaded listings are filtered; no new trade search'">{{ shownCount }} of {{ loadedCount }}</span>
+      <button v-if="list && fixers.size" type="button" :class="$style.chip" class="ml-1" :aria-pressed="!showFixers"
+        :title="showFixers ? 'Hide listings under half the first page\'s middle price again' : 'Listings under half the first page\'s middle price are hidden: likely price fixers. Press to show them.'"
+        @click="showFixers = !showFixers">{{ showFixers ? 'Hide' : 'Show' }} {{ fixers.size }} cheap {{ fixers.size === 1 ? 'outlier' : 'outliers' }}</button>
       <span v-if="spread" class="ml-2 whitespace-nowrap font-sans text-xs self-center" :title="spreadTitle">
         <span class="text-gray-500">Low</span> {{ spread.low }}
         <span class="text-gray-500 ml-1">≈</span> {{ spread.mid }}
@@ -128,7 +131,7 @@ import TradeLinks from './TradeLinks.vue'
 import { usePoeninja } from '@/web/background/Prices'
 import { getDetailsId } from '../trends/getDetailsId'
 import { ITEMS_ITERATOR } from '@/assets/data'
-import { ageTone, liquidity, sortByValue, findBait, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
+import { ageTone, liquidity, sortByValue, findBait, priceFixers, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
 import PriceHeadline from './PriceHeadline.vue'
 import WhyPrice from '../why-price/WhyPrice.vue'
 import { loadSellers, quietSeller, quietTitle } from '@/web/companion/seller-memory'
@@ -307,8 +310,13 @@ export default defineComponent({
     watch(searchResult, () => { now.value = Date.now() })
     const listed = computed(() => groupedResults.value.map(asQuality))
     const bait = computed(() => canValue.value ? findBait(listed.value, valueOf) : new Set<string>())
+    // 1 Jan 2027 (idea C11): price fixer filter, on for every check; the chip shows them again
+    const showFixers = ref(false)
+    watch(() => props.item, () => { showFixers.value = false })
+    const fixers = computed(() => canValue.value ? priceFixers(listed.value, valueOf, bait.value) : new Set<string>())
     const viewResults = computed<Row[]>(() => {
       let rows = groupedResults.value.filter(r => inCurrencyView(asQuality(r), currencyView.value, 'chaos'))
+      if (!showFixers.value) rows = rows.filter(r => !fixers.value.has(asQuality(r).id))
       if (byValue.value && canValue.value) rows = sortByValue(rows, r => valueOf(asQuality(r)))
       return rows
     })
@@ -360,6 +368,8 @@ export default defineComponent({
             : 'Trade site order. Click to sort by real value at the poe.ninja rate.')
         : 'No poe.ninja divine rate yet, so the trade site\'s order is kept'),
       bait,
+      fixers,
+      showFixers,
       spread,
       headline,
       memoKey,
