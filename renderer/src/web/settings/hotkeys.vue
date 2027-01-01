@@ -24,6 +24,46 @@
       </div>
     </SettingsCard>
 
+    <!-- 1 Jan 2027 (H9, E8): controller keys for Xbox and PlayStation pads -->
+    <SettingsCard title="Controller" game="both" icon="fa-gamepad">
+      <ui-toggle :modelValue="pad.enabled" @update:modelValue="setPad({ enabled: $event })">Controller keys</ui-toggle>
+      <div class="setting-help mt-0">
+        Off unless you turn it on. Each key is a button you hold plus one you press, so normal play doesn't set it off. It runs the same
+        action as the keyboard key above (that key has to be set), while Path of Exile is in front. Works with Xbox and PlayStation
+        controllers (and others Windows sees as a standard controller).
+      </div>
+      <template v-if="pad.enabled">
+        <div class="flex items-center gap-x-2">
+          <span>Controller</span>
+          <select :value="pad.layout" class="rounded bg-gray-800 px-1" aria-label="Controller type" @change="setPad({ layout: ($event.target as HTMLSelectElement).value as ControllerConfig['layout'] })">
+            <option value="auto">Find out by itself</option>
+            <option value="xbox">Xbox</option>
+            <option value="playstation">PlayStation</option>
+          </select>
+          <span v-if="pad.layout === 'auto'" class="text-gray-500 text-sm">Names below: {{ shownLayout === 'playstation' ? 'PlayStation' : 'Xbox' }}</span>
+        </div>
+        <div v-for="a of PAD_ACTIONS" :key="a.action" class="flex flex-wrap items-center gap-x-2">
+          <span class="w-64 shrink-0">{{ a.label }}</span>
+          <template v-if="bindingOf(a.action)">
+            <span class="text-gray-400">hold</span>
+            <select :value="bindingOf(a.action)!.hold" class="rounded bg-gray-800 px-1" :aria-label="`${a.label}: button to hold`" @change="setBinding(a.action, 'hold', Number(($event.target as HTMLSelectElement).value))">
+              <option v-for="i of PAD_BUTTON_LIST" :key="i" :value="i">{{ buttonIcon(i, shownLayout) }} {{ buttonName(i, shownLayout) }}</option>
+            </select>
+            <span class="text-gray-400">press</span>
+            <select :value="bindingOf(a.action)!.press" class="rounded bg-gray-800 px-1" :aria-label="`${a.label}: button to press`" @change="setBinding(a.action, 'press', Number(($event.target as HTMLSelectElement).value))">
+              <option v-for="i of PAD_BUTTON_LIST" :key="i" :value="i">{{ buttonIcon(i, shownLayout) }} {{ buttonName(i, shownLayout) }}</option>
+            </select>
+            <button class="ui-btn ui-btn-quiet" :title="`No controller key for this`" @click="removeBinding(a.action)"><i class="fas fa-times" /></button>
+          </template>
+          <button v-else class="ui-btn ui-btn-quiet" @click="addBinding(a.action)">Set a controller key</button>
+        </div>
+        <div class="setting-help">
+          Playing with a controller: Check needs the item under the game's cursor, as with the keyboard. Cards and panels over the game
+          still need the mouse or Shift+Space to click. A hold and press button that are the same, or used twice, are skipped.
+        </div>
+      </template>
+    </SettingsCard>
+
     <!-- UI review 13 Dec 2026: "Panels" split into Panel keys and App keys -->
     <SettingsCard title="Panel keys" game="both" icon="fa-columns">
       <div class="flex flex-col gap-1">
@@ -166,12 +206,14 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { cleanController, layoutOf, buttonName, buttonIcon, PAD_ACTIONS, PAD_BUTTONS, DEFAULT_CONTROLLER, type ControllerConfig, type PadAction, type PadLayout } from '@ipc/gamepad'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { configProp, configModelValue, _configModelValue, findWidget } from './utils'
 import { PriceCheckWidget, DelveGridWidget } from '@/web/overlay/interfaces'
 import { ItemCheckWidget } from '../item-check/widget.js'
 
+import UiToggle from '@/web/ui/UiToggle.vue'
 import UiRadio from '@/web/ui/UiRadio.vue'
 import GameTag from '@/web/ui/GameTag.vue'
 import HotkeyInput from './HotkeyInput.vue'
@@ -187,6 +229,23 @@ import { DEFAULT_PALETTE_KEY, hotkeyClash } from '../palette/palette-index'
 import HotkeysGeneric, { HotkeySchema } from '../settings/HotkeysGeneric.vue'
 
 const props = defineProps(configProp())
+// 1 Jan 2027 (H9): controller keys
+const pad = computed(() => cleanController(props.config.controller))
+const PAD_BUTTON_LIST = Array.from({ length: PAD_BUTTONS }, (_, i) => i)
+const connectedPad = ref('')
+function readPad () { connectedPad.value = (navigator.getGamepads?.() ?? []).find(p => p?.connected)?.id ?? '' }
+readPad()
+const shownLayout = computed<PadLayout>(() => layoutOf(connectedPad.value, pad.value.layout))
+function setPad (patch: Partial<ControllerConfig>) { props.config.controller = cleanController({ ...pad.value, ...patch }); readPad() }
+const bindingOf = (a: PadAction) => pad.value.bindings.find(b => b.action === a)
+function setBinding (a: PadAction, key: 'hold' | 'press', v: number) {
+  setPad({ bindings: pad.value.bindings.map(b => b.action === a ? { ...b, [key]: v } : b) })
+}
+function addBinding (a: PadAction) {
+  const def = DEFAULT_CONTROLLER.bindings.find(b => b.action === a)!
+  setPad({ bindings: [...pad.value.bindings, { ...def }] })
+}
+function removeBinding (a: PadAction) { setPad({ bindings: pad.value.bindings.filter(b => b.action !== a) }) }
 
 const hotkeys = computed<HotkeySchema[]>(() => {
   const priceCheckWidget = findWidget<PriceCheckWidget>('price-check', props.config)!

@@ -667,6 +667,7 @@ export type IpcEvent =
   IpcUserReportResult |
   IpcMilestone |
   IpcSettingsSync |
+  IpcGamepadAction |
   IpcSettingsSyncResult |
   IpcMilestoneResult |
   IpcToolsRequest |
@@ -794,6 +795,12 @@ type IpcMilestone =
 
 // Deathloom fork (1 Jan 2027, idea H7): settings sync through the Discord sign-in (off by
 // default). save: contents is already without this PC's folders and panel places.
+// Deathloom fork (1 Jan 2027, H9): a controller key (the overlay reads the pad) runs this action
+type IpcGamepadAction =
+  Event<'CLIENT->MAIN::gamepad-action', {
+    action: 'price-check' | 'toggle-overlay' | 'scan'
+  }>
+
 type IpcSettingsSync =
   Event<'CLIENT->MAIN::settings-sync', {
     requestId: number

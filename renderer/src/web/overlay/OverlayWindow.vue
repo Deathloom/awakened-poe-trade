@@ -45,6 +45,7 @@ import { registry } from './widget-registry.js'
 import { AppConfig, saveConfig, pushHostConfig } from '@/web/Config'
 import LoadingAnimation from './LoadingAnimation.vue'
 import { initGameSwitch } from '@/web/background/game-switch'
+import { initGamepad } from '@/web/gamepad/gamepad-listener'
 import UpdateToast from './UpdateToast.vue'
 import CalloutsSpeaker from '@/web/callouts/CalloutsSpeaker.vue'
 import WhatsNew from '../whats-new/WhatsNew.vue'
@@ -170,6 +171,8 @@ export default defineComponent({
     })
 
     onMounted(() => {
+      // 1 Jan 2027 (H9): controller keys (off unless turned on in Settings → Hotkeys)
+      if (Host.isElectron) initGamepad()
       nextTick(() => {
         Host.sendEvent({
           name: 'CLIENT->MAIN::used-recently',

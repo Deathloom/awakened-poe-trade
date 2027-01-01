@@ -27,6 +27,17 @@
           <p class="hint">Change them in Settings → Hotkeys. Keys for one job each (wiki, loot filter, map scan only…) are under Direct shortcuts there; they're optional because the card's Open as… switch does the same.</p>
         </section>
 
+        <!-- 1 Jan 2027 (E8): controller players -->
+        <section id="help-controller">
+          <h2>Playing with a controller</h2>
+          <ul class="list-disc pl-4 text-gray-300">
+            <li><b>Controller keys</b> (Settings → Hotkeys → Controller, off until you turn it on): hold one button and press another to Check the item under the game's cursor, open or close the overlay, or Scan. Xbox and PlayStation controllers both work, with their own button names.</li>
+            <li>A suggested layout: hold View (Create on PlayStation), then D-pad up for Check, D-pad down for the overlay, D-pad left for Scan. Change any of them there.</li>
+            <li>Works without the mouse: cards that open by themselves (zone, boss, level-up, death recap), the mini bar, price alerts and Windows notifications.</li>
+            <li>Needs the mouse or keyboard: clicking inside panels and the price check, typing in searches, and the Orbhoarder window.</li>
+          </ul>
+        </section>
+
         <section>
           <h2>Where is what (the Orbhoarder window)</h2>
           <p>A normal window for your second screen with everything in one place. Open it from the tray (double-click), or let it open when the game starts (Settings → General). Click a name to go there.</p>

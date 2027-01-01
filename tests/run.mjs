@@ -214,6 +214,7 @@ const MODULES = {
   wombgift: 'renderer/src/web/money/wombgift.ts',
   'pull-diff': 'main/src/pob/pull-diff.ts',
   'health-watch': 'ipc/health-watch.ts',
+  'gamepad': 'ipc/gamepad.ts',
   'watch-currency': 'renderer/src/web/market-history/watch-currency.ts',
   'settings-sync': 'ipc/settings-sync.ts',
   'update-rollback': 'ipc/update-rollback.ts',

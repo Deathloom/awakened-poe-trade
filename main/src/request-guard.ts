@@ -191,7 +191,9 @@ export const NOT_FROM_OTHER_DEVICES = new Set([
   // Deathloom fork (milestones): only this PC posts in #milestones or takes posts down
   'CLIENT->MAIN::milestone',
   // Deathloom fork (1 Jan 2027): settings sync uses this PC's keys and replaces its settings
-  'CLIENT->MAIN::settings-sync'
+  'CLIENT->MAIN::settings-sync',
+  // Deathloom fork (1 Jan 2027): controller keys press keys in the game on this PC
+  'CLIENT->MAIN::gamepad-action'
 ])
 const USER_ACTIONS_FROM_OTHER_DEVICES = new Set(['open-window-view'])
 const POB_SYNC_FROM_OTHER_DEVICES = new Set(['status', 'pull', 'push', 'syncNow'])
