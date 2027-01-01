@@ -33,6 +33,17 @@
           <ul class="list-disc pl-4 text-gray-400">
             <li v-for="m of r.boss.mechanics" :key="m">{{ m }}</li>
           </ul>
+          <!-- 1 Jan 2027 (3 Dec #22): your own checklist, shown on the boss card when you enter the arena -->
+          <template v-if="hasCard(r.boss.id)">
+            <label class="block text-gray-400 mt-1" :for="`boss-notes-${r.boss.id}`">Your checklist for the boss card (one line each)</label>
+            <textarea :id="`boss-notes-${r.boss.id}`" class="w-full bg-gray-800 rounded px-1 py-0.5 text-gray-200" rows="3" maxlength="2000"
+              :value="(bossNotes[baseId(r.boss.id)] ?? []).join('\n')" placeholder="Flask before the last phase&#10;Portal scroll ready"
+              @change="saveBossNotes(baseId(r.boss.id), ($event.target as HTMLTextAreaElement).value)" />
+            <div class="flex items-baseline gap-x-2 text-gray-500">
+              <button class="ui-btn ui-btn-quiet" title="Shows this boss's card over the game until your next zone change" @click="previewBossCard(baseId(r.boss.id))">Preview card</button>
+              <span>It opens by itself when you enter the arena (with the zone card switch on, League → Mechanics).</span>
+            </div>
+          </template>
         </div>
       </div>
       <div class="lg-sub">From the build's stats as last saved in Path of Building ({{ buildName }}). The bars are rules of thumb, not GGG numbers; a good dodge beats a big max hit.</div>
@@ -46,6 +57,8 @@ import { Host } from '@/web/background/IPC'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
 import { loadNotes, notesBusy, notesError, notesState, buildLabel } from './build-notes'
+import { parseBossNotes, notesFromText, bossesFor, BOSS_NOTES_KEY, BOSS_SHEET_PREFIX, type BossNotes } from '../cheats/boss-card'
+import { requestZoneCardPreview } from '../cheats/zone-sheet'
 import { loadProgress } from '../cheats/progress'
 import { readinessAll, VERDICT_LABEL, type Boss, type Readiness, type Verdict } from './boss-readiness'
 
@@ -71,6 +84,17 @@ const buildName = computed(() => notesState.value ? buildLabel(notesState.value.
 // Deathloom fork (P4): PoE2 has its own bosses
 const game = computed(() => AppConfig().game === 'poe2' ? 'poe2' as const : 'poe1' as const)
 const rows = computed<Readiness[]>(() => stats.value ? readinessAll(stats.value, uber.value, game.value) : [])
+// 1 Jan 2027 (3 Dec #22): boss card checklists (uber rows share the normal boss's card)
+const bossNotes = ref<BossNotes>((() => { try { return parseBossNotes(localStorage.getItem(BOSS_NOTES_KEY)) } catch { return {} } })())
+const baseId = (id: string) => id.replace(/^(p2-)?u-/, '$1')
+const hasCard = (id: string) => bossesFor(game.value).some(b => b.id === baseId(id))
+function saveBossNotes (id: string, text: string) {
+  const lines = notesFromText(text)
+  const next = Object.fromEntries(Object.entries({ ...bossNotes.value, [id]: lines }).filter(([, l]) => l.length))
+  bossNotes.value = next
+  try { localStorage.setItem(BOSS_NOTES_KEY, JSON.stringify(next)) } catch {}
+}
+function previewBossCard (id: string) { requestZoneCardPreview(BOSS_SHEET_PREFIX + id) }
 
 // "beaten" ticks from the league checklist (read only)
 const leagues = useLeagues()

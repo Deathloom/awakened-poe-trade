@@ -8,6 +8,7 @@
 // name can only add a sheet (it follows the area line for the same zone change).
 
 import { isLabArea } from '../companion/lab-helper'
+import { bossSheetForZone } from './boss-card'
 
 type Game = 'poe1' | 'poe2'
 
@@ -44,7 +45,8 @@ export function sheetForArea (code: string | undefined | null, game: Game): stri
 export function sheetForZoneName (name: string | undefined | null, game: Game): string | null {
   if (!name) return null
   const n = name.trim()
-  return rules(game).find(r => r.name?.test(n))?.sheet ?? null
+  // 1 Jan 2027 (3 Dec #22): a pinnacle boss's arena opens its boss card
+  return rules(game).find(r => r.name?.test(n))?.sheet ?? bossSheetForZone(n, game)
 }
 
 export interface ZoneSheetState {

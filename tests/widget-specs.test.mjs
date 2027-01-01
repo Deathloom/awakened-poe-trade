@@ -13,7 +13,7 @@ const CORE_ORDER = [
   'image-strip', 'delve-grid', 'pob-gear', 'trade-companion', 'campaign-guide',
   'market-history', 'setup-guide', 'market-search', 'zone-sheet',
   'death-recap', 'level-ping', 'tree-overlay', 'essence-scan', 'conquerors-card', 'hideout-news',
-  'coach-card'
+  'coach-card', 'mini-bar'
 ]
 const PANEL_TYPES = defs.EXTRA_PANELS.filter(p => p.widget).map(p => p.widget)
 

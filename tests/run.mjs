@@ -214,6 +214,8 @@ const MODULES = {
   wombgift: 'renderer/src/web/money/wombgift.ts',
   'pull-diff': 'main/src/pob/pull-diff.ts',
   'health-watch': 'ipc/health-watch.ts',
+  'mini-bar': 'renderer/src/web/mini-bar/mini-bar.ts',
+  'boss-card': 'renderer/src/web/cheats/boss-card.ts',
   'settings-sync': 'ipc/settings-sync.ts',
   'update-rollback': 'ipc/update-rollback.ts',
   callouts: 'renderer/src/web/callouts/callouts.ts',

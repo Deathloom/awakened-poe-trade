@@ -108,6 +108,11 @@
         <ui-toggle :modelValue="cards.level" @update:modelValue="v => setCard('level', v)">Level-up card</ui-toggle>
         <div class="setting-help">When you level up and there is something to do (passive points left, a gem you can use now, a new levelling tree), for 15 seconds. Also on the Levelling tab.</div>
       </div>
+      <!-- 1 Jan 2027 (3 Dec #15): the mini bar -->
+      <div>
+        <ui-toggle :modelValue="cards.mini" @update:modelValue="v => setCard('mini', v)">Mini bar</ui-toggle>
+        <div class="setting-help">One line over the game, top middle: the divine ratio, the league and the last price check's answer. For when you'd rather not have panels. Shift+Space to move it. Off unless you turn it on.</div>
+      </div>
       <div>
         <ui-toggle :modelValue="cards.coach" @update:modelValue="v => setCard('coach', v)">Coaching cards</ui-toggle>
         <div class="setting-help">A short tip the first time something new happens in game, once per tip and game. Also in Settings → General → Tips.</div>
@@ -187,6 +192,7 @@ import { zoneCardOn, setZoneCardOn } from '../cheats/zone-sheet'
 import { deathRecapOn, setDeathRecapOn } from '../companion/death-recap'
 import { hideoutCardOn, setHideoutCardOn } from '../companion/hideout-news'
 import { levelPingOn, setLevelPingOn } from '../companion/level-ping'
+import { miniBarOn, setMiniBarOn } from '../mini-bar/mini-bar'
 import { coachOn, setCoachOn } from '../learn/coach-store'
 import { defaultHudConfig } from '@/web/Config'
 import { PANELS } from '@/web/desktop/panels'
@@ -212,11 +218,12 @@ export default defineComponent({
     const hidden = computed(() => PANELS.filter(p => POE1_ONLY_PANELS.has(p.key)).map(p => p.label))
     const pinned = computed(() => HUD_PANELS.filter(p => pob.value.hud[p.key] && !(poe2.value && POE1_ONLY_PANELS.has(p.key))))
     // the cards over the game: their own switches (this PC's storage, saved straight away)
-    const cards = ref({ zone: zoneCardOn(), death: deathRecapOn(), level: levelPingOn(), hideout: hideoutCardOn(), coach: coachOn() })
+    const cards = ref({ zone: zoneCardOn(), death: deathRecapOn(), level: levelPingOn(), hideout: hideoutCardOn(), coach: coachOn(), mini: miniBarOn() })
     const snapValue = ref<SnapStep>(loadSnap())
     const snap = computed({ get: () => snapValue.value, set: (v: SnapStep) => { snapValue.value = v; saveSnap(v) } })
-    function setCard (k: 'zone' | 'death' | 'level' | 'hideout' | 'coach', on: boolean) {
+    function setCard (k: 'zone' | 'death' | 'level' | 'hideout' | 'coach' | 'mini', on: boolean) {
       if (k === 'zone') setZoneCardOn(on)
+      else if (k === 'mini') setMiniBarOn(on)
       else if (k === 'coach') setCoachOn(on)
       else if (k === 'death') setDeathRecapOn(on)
       else if (k === 'hideout') setHideoutCardOn(on)
@@ -239,7 +246,8 @@ export default defineComponent({
       { type: 'death-recap', label: 'Death recap card' },
       { type: 'hideout-news', label: 'Hideout card' },
       { type: 'level-ping', label: 'Level-up card' },
-      { type: 'coach-card', label: 'Coaching card' }
+      { type: 'coach-card', label: 'Coaching card' },
+      { type: 'mini-bar', label: 'Mini bar' }
     ]
     const opacityOf = (type: string) => Math.round(cardOpacity(props.config.cardOpacity?.[type]) * 100)
     function setOpacity (type: string, pct: number) {
