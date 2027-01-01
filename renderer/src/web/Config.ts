@@ -160,6 +160,8 @@ export interface Config {
   useIntlSite: boolean
   widgets: widget.Widget[]
   fontSize: number
+  // Deathloom fork (1 Jan 2027, H9): controller keys (missing = off); see ipc/gamepad.ts
+  controller?: import('@ipc/gamepad').ControllerConfig
   // Deathloom fork (idea 33): text size of the cards over the game, px; 0 = same as fontSize
   cardFontSize?: number
   // idea 30: how see-through each card over the game is, by panel type, in % (100 = solid)

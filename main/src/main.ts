@@ -513,6 +513,12 @@ app.on('ready', async () => {
         }
       })
       const shortcuts = await Shortcuts.create(logger, overlay, poeWindow, gameConfig, eventPipe)
+      // 1 Jan 2027 (H9): controller keys, read by the overlay, only while the game is in front
+      eventPipe.onEventAnyClient('CLIENT->MAIN::gamepad-action', ({ action }) => {
+        if (action !== 'price-check' && action !== 'toggle-overlay' && action !== 'scan') return
+        if (!poeWindow.isActive && action !== 'toggle-overlay') return
+        shortcuts.runPadAction(action)
+      })
       shortcutsRef = shortcuts
       shortcuts.hud = hud
       // Deathloom fork (W15): safety key / tray item, the game gets every click back

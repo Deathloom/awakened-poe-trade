@@ -228,6 +228,36 @@ export class Shortcuts {
           entry.shortcut.split(' + ').reverse().forEach(key => { uIOhook.keyToggle(UiohookKey[key as UiohookKeyT], 'up') })
         }
 
+        this.runEntry(entry, true)
+      })
+
+      if (!isOk) {
+        if (entry.action.type !== 'test-only') this.hotkeysTaken.push(entry.shortcut)
+        this.logger.write(`warn [Shortcuts] Failed to register a shortcut "${entry.shortcut}". It is already registered by another application.`)
+      }
+
+      if (entry.action.type === 'test-only') {
+        globalShortcut.unregister(shortcutToElectron(entry.shortcut))
+      }
+    }
+    this.onHotkeysTaken?.([...this.hotkeysTaken])
+  }
+
+  // Deathloom fork (1 Jan 2027, H9): a controller key runs the same action as its keyboard
+  // key (the overlay reads the pad). Only the listed actions, and only when that key is set.
+  runPadAction (action: 'price-check' | 'toggle-overlay' | 'scan') {
+    const entry = this.actions.find(e =>
+      action === 'price-check' ? (e.action.type === 'copy-item' && e.action.target === 'price-check')
+        : action === 'toggle-overlay' ? e.action.type === 'toggle-overlay'
+          : (e.action.type === 'ocr-text' && e.action.target === 'scan'))
+    if (!entry) {
+      this.logger.write(`info [Shortcuts] Controller: no keyboard key set for ${action}, so nothing to run`)
+      return
+    }
+    this.runEntry(entry, false)
+  }
+
+  private runEntry (entry: ShortcutAction, fromKeys: boolean) {
         if (entry.action.type === 'clicks-back') {
           // Deathloom fork (W15): safety key, the game gets every click back
           this.areaTracker.removeListeners()
@@ -300,7 +330,7 @@ export class Shortcuts {
             }).catch(() => {})
 
           pressKeysToCopyItemText(
-            (entry.keepModKeys) ? entry.shortcut.split(' + ').filter(key => isModKey(key)) : undefined,
+            (fromKeys && entry.keepModKeys) ? entry.shortcut.split(' + ').filter(key => isModKey(key)) : undefined,
             this.gameConfig.showModsKey
           )
         } else if (entry.action.type === 'ocr-text' && entry.action.target === 'scan') {
@@ -308,18 +338,6 @@ export class Shortcuts {
           // text read doesn't look like a map / waystone tooltip, the essence scan runs instead.
           this.scanMapMods(true)
         }
-      })
-
-      if (!isOk) {
-        if (entry.action.type !== 'test-only') this.hotkeysTaken.push(entry.shortcut)
-        this.logger.write(`warn [Shortcuts] Failed to register a shortcut "${entry.shortcut}". It is already registered by another application.`)
-      }
-
-      if (entry.action.type === 'test-only') {
-        globalShortcut.unregister(shortcutToElectron(entry.shortcut))
-      }
-    }
-    this.onHotkeysTaken?.([...this.hotkeysTaken])
   }
 
   private scanEssence (shot?: { imageData: ReturnType<GameWindow['screenshot']>, bounds: GameWindow['bounds'], cursor: { x: number, y: number } }) {
