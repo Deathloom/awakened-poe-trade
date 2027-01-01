@@ -215,6 +215,8 @@ const MODULES = {
   'pull-diff': 'main/src/pob/pull-diff.ts',
   'health-watch': 'ipc/health-watch.ts',
   'gamepad': 'ipc/gamepad.ts',
+  'mini-bar': 'renderer/src/web/mini-bar/mini-bar.ts',
+  'boss-card': 'renderer/src/web/cheats/boss-card.ts',
   'watch-currency': 'renderer/src/web/market-history/watch-currency.ts',
   'settings-sync': 'ipc/settings-sync.ts',
   'update-rollback': 'ipc/update-rollback.ts',

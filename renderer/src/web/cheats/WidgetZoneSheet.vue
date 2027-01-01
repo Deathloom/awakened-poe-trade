@@ -34,6 +34,7 @@ import Widget from '../overlay/Widget.vue'
 import type { WidgetManager } from '../overlay/interfaces'
 import { SHEETS } from './sheets'
 import { POE2_SHEETS } from './sheets-poe2'
+import { bossSheet, parseBossNotes, BOSS_NOTES_KEY } from './boss-card'
 import { nextZoneSheet, zoneCardOn, previewSheet, PREVIEW_KEY, PREVIEW_EVENT, ZONE_CARD_ON_KEY, type ZoneSheetState } from './zone-sheet'
 
 const props = defineProps<{ config: WidgetT & { anchor: Anchor } }>()
@@ -43,9 +44,16 @@ const game = computed(() => AppConfig().game === 'poe2' ? 'poe2' : 'poe1')
 const state = ref<ZoneSheetState>({ sheet: null, dismissed: false })
 // a Preview shows the card even with the switch off (until the next zone change)
 const preview = ref(false)
+// 1 Jan 2027 (3 Dec #22): boss cards, with your own checklist (read when the card opens)
+const bossNotesRaw = ref<string | null>(null)
+function readBossNotes () { try { bossNotesRaw.value = localStorage.getItem(BOSS_NOTES_KEY) } catch {} }
+readBossNotes()
+function findSheet (id: string) {
+  return (game.value === 'poe2' ? POE2_SHEETS : SHEETS).find(s => s.id === id) ?? bossSheet(id, game.value, parseBossNotes(bossNotesRaw.value))
+}
 const sheet = computed(() => {
   const id = state.value.sheet
-  return id ? (game.value === 'poe2' ? POE2_SHEETS : SHEETS).find(s => s.id === id) ?? null : null
+  return id ? findSheet(id) : null
 })
 
 // what this card last asked for ('show' / 'hide')
@@ -91,13 +99,15 @@ const sub = Host.onEvent('MAIN->CLIENT::game-log', (e) => {
 
 function showPreview (raw: string | null | undefined) {
   const id = previewSheet(raw)
-  if (!id || !(game.value === 'poe2' ? POE2_SHEETS : SHEETS).some(s => s.id === id)) return
+  readBossNotes()
+  if (!id || !findSheet(id)) return
   preview.value = true
   state.value = { sheet: id, dismissed: false }
   apply()
 }
 function onStorage (e: StorageEvent) {
-  if (e.key === PREVIEW_KEY) showPreview(e.newValue)
+  if (e.key === BOSS_NOTES_KEY) readBossNotes()
+  else if (e.key === PREVIEW_KEY) showPreview(e.newValue)
   // switch turned off / on in the Orbhoarder window
   else if (e.key === ZONE_CARD_ON_KEY) apply()
 }
