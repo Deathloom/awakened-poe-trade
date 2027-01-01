@@ -59,7 +59,7 @@ Shift+Space opens the full overlay. If the overlay or a panel ever keeps your mo
 
 ## Setting it up
 
-1. Install Orbhoarder. On first run it downloads our [PoB fork](https://github.com/Deathloom/PathOfBuilding) (once, then it keeps itself up to date). To share builds you need a Discord account (at least 14 days old).
+1. Install Orbhoarder. On first run it downloads our [PoB fork](https://github.com/Deathloom/PathOfBuilding) (once, then it keeps itself up to date). To share builds you need a Discord account (at least 14 days old) that is a member of the Orbhoarder Discord server.
 2. Press Ctrl+G, click the cloud button and **Sign in with Discord** (or **Use GitHub instead**). With Discord, turn on **Private sharing**, save your recovery code somewhere safe, and send friends your share code; approve their requests after comparing key check codes.
    Leave the folder fields in **Settings → Path of Building** empty to use the defaults (Orbhoarder's PoB, `Documents\Loot Goblin\Builds`); **Browse…** sets your own.
 3. Optional, in the same settings page: choose which panels show while playing, and set the chat buttons to copy or send.
