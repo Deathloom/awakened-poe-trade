@@ -10,6 +10,7 @@
           : 'No poe.ninja rate yet, so the listings below are not added up.'
       "
     />
+    <why-price :stats="stats" />
     <div class="mb-2 flex pl-2">
       <div class="flex items-baseline text-gray-500 mr-2">
         <span class="mr-1">{{ t(":matched") }}</span>
@@ -236,6 +237,7 @@ import {
   QualityListing,
 } from "@/web/price-check/trade/listing-quality";
 import PriceHeadline from "@/web/price-check/trade/PriceHeadline.vue";
+import WhyPrice from "@/web/price-check/why-price/WhyPrice.vue";
 import { loadSellers, quietSeller, quietTitle } from "@/web/companion/seller-memory";
 import { itemMemoKey } from "@/web/price-check/trade/last-checked"
 import { listingHeadline, sellLadder } from "@/web/price-check/trade/price-headline";
@@ -255,6 +257,7 @@ export default defineComponent({
     UiErrorBox,
     UiPopover,
     PriceHeadline,
+    WhyPrice,
   },
   props: {
     filters: {

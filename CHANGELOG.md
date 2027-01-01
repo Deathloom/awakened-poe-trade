@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 - Orbhoarder Discord server: every Thursday, #showcase-picks shows the week's #build-showcase posts with the most 🔥 (top 5, nothing when no post got one, never twice in a week; the Actions variable SHOWCASE_PICKS=off stops it), and 🔥 is #build-showcase's default reaction (#715)
+- Price check: a "Searched with 4 of 6 mods" line under the price opens into a short list of the mods the search asked for (with their ranges) and the ones it left out, in PoE1 and PoE2. Greyed-out buttons on the price check and in Settings now say why on hover, like "Pick a league first" or "Nothing to reset yet" (#718)
 
 ## [1.0.115] - 2026-12-30
 

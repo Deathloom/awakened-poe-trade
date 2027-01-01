@@ -8,7 +8,7 @@
       v-model="selected"
       @focus="onFocus"
       @change="onChange"
-      :disabled="filter.disabled"
+      :disabled="filter.disabled" :title="filter.disabled ? 'Tick the filter first to change it' : undefined"
     >
       <option
         v-for="option in options"
