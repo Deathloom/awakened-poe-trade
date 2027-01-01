@@ -92,9 +92,11 @@ export function metaBuildsText (game, lb, week, link) {
 }
 
 // 30 Dec 2026 (Gerhard's pick in place of off-meta builds): the week's #build-showcase posts
-// with the most 🔥 on their first message, top 5, at least one 🔥. threads: [{ id, name,
+// with the most 🔥 on their first message, top 5, at least one 🔥. Only posts whose author
+// added the "Pick me" tag (1 Jan 2027: featuring a member's post is their own choice). threads: [{ id, name,
 // created (ms), fire }]. Thread mentions link the post and ping nobody.
 export const FIRE = '🔥'
+export const PICK_ME = 'Pick me'
 export function snowflakeMs (id) { return Number((BigInt(id) >> 22n) + 1420070400000n) }
 export function showcasePicksText (threads, week, sinceMs, max = 5) {
   const clean = t => String(t).replace(/[*_~`|<>@#\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80)
@@ -103,9 +105,9 @@ export function showcasePicksText (threads, week, sinceMs, max = 5) {
     .sort((a, b) => b.fire - a.fire || a.created - b.created)
     .slice(0, max)
   if (!picks.length) return ''
-  return [`**Showcase picks, week ${week}:** the #build-showcase posts with the most ${FIRE} this week`,
+  return [`**Showcase picks, week ${week}:** the #build-showcase posts tagged "${PICK_ME}" with the most ${FIRE} this week`,
     ...picks.map((t, i) => `${i + 1}. <#${t.id}> ${clean(t.name)}: ${t.fire} ${FIRE}`),
-    `React ${FIRE} in #build-showcase to pick next week's.`].join('\n')
+    `React ${FIRE} in #build-showcase to pick next week's. To take part, add the "${PICK_ME}" tag to your post.`].join('\n')
 }
 
 // tip of the week from the app's guides text: alternates games by ISO week, steps through the tips
@@ -171,7 +173,9 @@ export function bugsToFile (threads, forum) {
   }
 }
 export function issueFor (thread) {
-  const title = `[Discord bug] ${String(thread.name).slice(0, 200)}`
+  // 1 Jan 2027 (his rule: player data only by the player's own choice): the issue on the public
+  // repo carries no member's words or name, only a link that opens for server members
+  const title = `[Discord bug] #bugs post ${String(thread.id).replace(/\D/g, '').slice(0, 25)}`
   const body = `Reported in the Orbhoarder Discord server, #bugs: https://discord.com/channels/${thread.guild_id}/${thread.id}\n\nA moderator tagged it "Send to GitHub". Read the post in Discord for the details (the bot doesn't copy what members wrote).\n\n---\n_Filed by the Discord posts workflow (tools/discord-posts.mjs)._`
   return { title, body, labels: ['from-discord'] }
 }
@@ -377,12 +381,14 @@ async function showcasePicks (d, now) {
   const last = await d(`/channels/${ch.id}/messages?limit=20`)
   if ((last ?? []).some(m => m.author?.id === me.id && m.content?.startsWith(`**Showcase picks, week ${week}:**`))) { console.log('Showcase picks already posted this week'); return }
   const since = now.getTime() - 7 * 86400000
+  const pickTag = (forum.available_tags ?? []).find(t => t.name?.toLowerCase() === PICK_ME.toLowerCase())?.id
+  if (!pickTag) { console.log(`::warning::#build-showcase has no "${PICK_ME}" tag yet (the Discord setup job adds it)`); return }
   const active = (await d(`/guilds/${GUILD}/threads/active`))?.threads ?? []
   const archived = (await d(`/channels/${forum.id}/threads/archived/public?limit=50`))?.threads ?? []
   const seen = new Set()
   const threads = []
   for (const t of [...active, ...archived]) {
-    if (t.parent_id !== forum.id || seen.has(t.id)) continue
+    if (t.parent_id !== forum.id || seen.has(t.id) || !(t.applied_tags ?? []).includes(pickTag)) continue
     seen.add(t.id)
     const created = snowflakeMs(t.id)
     if (created < since) continue

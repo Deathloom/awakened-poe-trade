@@ -8,7 +8,7 @@
   </div>
   <div class="mb-2" v-else-if="!leagues.error.value">
     <div class="flex-1 mb-1">{{ t('league') }}
-      <button class="btn" @click="leagues.load()" :disabled="leagues.isLoading.value">{{ t('Refresh') }}</button>
+      <button class="btn" @click="leagues.load()" :disabled="leagues.isLoading.value" :title="leagues.isLoading.value ? 'Loading the leagues…' : undefined">{{ t('Refresh') }}</button>
     </div>
     <div v-if="leagues.isLoading.value" class="mb-4">
       <i class="fas fa-info-circle text-gray-600"></i> {{ t('app.leagues_loading') }}</div>

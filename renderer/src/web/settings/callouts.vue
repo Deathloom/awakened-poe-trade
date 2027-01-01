@@ -30,7 +30,7 @@
         </div>
       </div>
       <div v-if="!voices.length" class="text-yellow-300">No Windows voices found, so nothing will be said. Add one in Windows Settings → Time &amp; language → Speech.</div>
-      <div><button class="ui-btn" :disabled="!voices.length" @click="test"><i class="fas fa-volume-up mr-1" />Test</button></div>
+      <div><button class="ui-btn" :disabled="!voices.length" :title="!voices.length ? 'Windows has no voices installed for speech' : undefined" @click="test"><i class="fas fa-volume-up mr-1" />Test</button></div>
     </SettingsCard>
     <SettingsCard v-if="supported" title="Alerts" game="both" icon="fa-bell">
       <div class="flex items-baseline">

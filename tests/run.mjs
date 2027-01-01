@@ -35,6 +35,7 @@ const MODULES = {
   'weapon-dps': 'renderer/src/web/price-check/open-affixes/weapon-dps.ts',
   'show-me': 'renderer/src/web/learn/show-me.ts',
   'vendor-hint': 'renderer/src/web/price-check/vendor-hint/vendor-hint.ts',
+  'why-price': 'renderer/src/web/price-check/why-price/why-price.ts',
   'open-affixes': 'renderer/src/web/price-check/open-affixes/open-affixes.ts',
   'item-patch-notes': 'renderer/src/web/price-check/patch-notes-chips/item-patch-notes.ts',
   'spirit-check': 'renderer/src/web/pob/spirit-check.ts',
