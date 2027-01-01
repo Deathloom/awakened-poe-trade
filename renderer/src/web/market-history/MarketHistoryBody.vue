@@ -25,6 +25,11 @@
     </div>
     <div v-else class="overflow-y-auto min-h-0 p-1">
       <price-alerts-summary />
+      <!-- 1 Jan 2027: how watched prices show (Automatic: divines from 1 divine up) -->
+      <div v-if="items.length" class="flex items-center gap-x-2 px-1 pb-1 text-xs text-gray-400">
+        <span>Prices in</span>
+        <button class="ui-btn ui-btn-quiet" :title="`Automatic shows divines from 1 divine up and ${unit.word} below; the other unit is always in the hover text. Click to change.`" @click="stepWatchCur">{{ watchCurrencyLabel(watchCur, unit.word) }}</button>
+      </div>
       <div v-if="watchNotice" class="p-1 mb-1 rounded bg-red-900 text-red-100 text-xs">{{ watchNotice }}</div>
       <div v-if="!items.length" class="p-1 text-gray-500">
         Nothing watched yet. Press the <i class="far fa-star" /> next to an item in the market list<template v-if="!poe2">, or next to its poe.ninja price in a price check</template>.
@@ -39,7 +44,7 @@
         <div class="flex items-center gap-x-2">
           <item-icon :icon="w.icon" :name="w.name" size="w-6 h-6" />
           <span class="truncate flex-1" :title="w.label">{{ w.label }}</span>
-          <span v-if="w.now" class="text-yellow-300 shrink-0">{{ fmt(w.now.chaos) }} {{ unit.short }}</span>
+          <span v-if="w.now" class="text-yellow-300 shrink-0" :title="watchPrice(w.now.chaos, divineRate, watchCur, unit.short).title">{{ watchPrice(w.now.chaos, divineRate, watchCur, unit.short).text }}</span>
           <span v-else class="text-gray-600 shrink-0 text-xs">no price</span>
           <span v-if="w.change != null" class="text-xs shrink-0 w-12 text-right" :class="w.change >= 0 ? 'text-green-500' : 'text-red-400'">
             {{ w.change >= 0 ? '+' : '' }}{{ Math.round(w.change) }}%</span>
@@ -103,6 +108,7 @@ import { AppConfig } from '@/web/Config'
 import { coreUnitFor } from './core-unit'
 import { useLeagues } from '@/web/background/Leagues'
 import { watchlist, removeWatch, recordPrices, dropOldAlerts, watchNotice, setWatchGroup, type WatchedItem } from './watchlist'
+import { watchPrice, parseWatchCurrency, nextWatchCurrency, watchCurrencyLabel, WATCH_CURRENCY_KEY, type WatchCurrency } from './watch-currency'
 import { oldAlertMove, groupWatched, WATCH_GROUPS, WATCH_FOLDED_KEY } from './watchlist-store'
 import { gameKey } from '../game-storage'
 
@@ -135,7 +141,14 @@ function setTab (t: Tab) {
   tab.value = t
   try { localStorage.setItem(TAB_KEY, t) } catch {}
 }
-const { findPriceByQuery, queuePricesFetch } = usePoeninja()
+const { findPriceByQuery, queuePricesFetch, xchgRate } = usePoeninja()
+// 1 Jan 2027: watch list currency (this PC; Automatic by default)
+const divineRate = computed(() => xchgRate.value)
+const watchCur = ref<WatchCurrency>((() => { try { return parseWatchCurrency(localStorage.getItem(WATCH_CURRENCY_KEY)) } catch { return 'auto' as const } })())
+function stepWatchCur () {
+  watchCur.value = nextWatchCurrency(watchCur.value)
+  try { localStorage.setItem(WATCH_CURRENCY_KEY, watchCur.value) } catch {}
+}
 // Deathloom fork (PoE2 parity P2): PoE2 prices are in exalted
 const unit = computed(() => coreUnitFor(AppConfig().game))
 const leagues = useLeagues()
