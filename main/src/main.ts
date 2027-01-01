@@ -556,8 +556,8 @@ app.on('ready', async () => {
       // Deathloom fork: find Client.txt next to the game once its window shows up
       poeWindow.onAttach(() => { void gameLogWatcher.findFromGameProcess() })
       // Deathloom fork: "Open the Orbhoarder window when the game starts"
-      OverlayController.events.on('attach', () => { desktop.gameStarted(); desktop2.gameStarted() })
-      OverlayController.events.on('detach', () => { desktop.gameClosed(); desktop2.gameClosed() })
+      OverlayController.events.on('attach', () => { desktop.gameStarted(); desktop2.gameStarted(); gameLogWatcher.setGameOpen(true) })
+      OverlayController.events.on('detach', () => { desktop.gameClosed(); desktop2.gameClosed(); gameLogWatcher.setGameOpen(false) })
       // Deathloom fork: first-run setup guide asks what was found
       eventPipe.onEventAnyClient('CLIENT->MAIN::pob-setup-probe', ({ requestId, accountName }) => {
         const send = eventPipe.replyTo()

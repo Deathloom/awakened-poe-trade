@@ -133,7 +133,7 @@ export class GameLogWatcher {
         // the old game's read position, before its log is let go
         if (this.posTimer) { clearTimeout(this.posTimer); this.posTimer = null }
         await fs.writeFile(old.posFile, JSON.stringify({ path: old.path, offset: old.offset })).catch(() => {})
-        unwatchFile(old.path)
+        unwatchFile(old.path, this.onChange)
         await old.file.close()
       }
     } else {
@@ -221,7 +221,7 @@ export class GameLogWatcher {
       const stats = await file.stat()
       // settings changed (other game, other path) while opening
       if (this._state || this._game !== game || this._wantedPath !== wanted) { await file.close(); return }
-      watchFile(logFile, { interval: 450 }, this.handleFileChange.bind(this))
+      watchFile(logFile, { interval: this.pollMs() }, this.onChange)
       this._state = {
         path: logFile,
         posFile: this.posFile,
@@ -249,6 +249,20 @@ export class GameLogWatcher {
     } catch {
       this.logger.write('error [GameLogWatcher] Failed to watch file.')
     }
+  }
+
+  // Deathloom fork (1 Jan 2027, idea G3): look at Client.txt every 450 ms while the game is
+  // open, and every 2.5 s after it closed (nothing writes to it then), to save CPU.
+  private gameOpen = true
+  private onChange = () => { this.handleFileChange() }
+  private pollMs () { return this.gameOpen ? 450 : 2500 }
+  setGameOpen (open: boolean) {
+    if (this.gameOpen === open) return
+    this.gameOpen = open
+    const st = this._state
+    if (!st) return
+    unwatchFile(st.path, this.onChange)
+    watchFile(st.path, { interval: this.pollMs() }, this.onChange)
   }
 
   private handleFileChange () {
