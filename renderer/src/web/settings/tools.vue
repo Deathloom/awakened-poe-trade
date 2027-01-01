@@ -5,7 +5,7 @@
   <div class="max-w-2xl p-2 text-sm flex flex-col gap-4">
     <SettingsCard v-if="shows('trouble')" title="Health check" game="both" icon="fa-stethoscope">
       <template #header>
-        <button class="ml-auto ui-btn" :disabled="busy === 'health'" @click="runHealth">
+        <button class="ml-auto ui-btn" :disabled="busy === 'health'" :title="busy === 'health' ? 'Checking…' : undefined" @click="runHealth">
           <i class="fas fa-stethoscope mr-1" :class="{ 'fa-spin': busy === 'health' }" />{{ health ? 'Check again' : 'Check now' }}</button>
       </template>
       <div class="setting-help mt-0">Checks what Orbhoarder needs: the game's files, Path of Building (PoE1 and PoE2), sign-in, internet, hotkeys and screen reading. It runs each time you open this page; use it when something doesn't work, or a friend asks why.</div>
@@ -25,8 +25,8 @@
     <SettingsCard v-if="shows('data')" title="Settings backup" game="both" icon="fa-save">
       <div class="setting-help mt-0">One file with all settings, hotkeys, panel layouts, notes, ticks and session data, to move to a new PC or share your setup with a friend. Your builds stay in their folder (build sync shares those). Sign-ins and keys are never in the file. On restore you pick what to take, and this PC's folders are kept unless you say otherwise.</div>
       <div class="flex gap-2">
-        <button class="ui-btn" :disabled="busy === 'backup'" @click="saveBackup"><i class="fas fa-file-export mr-1" />Save backup…</button>
-        <button class="ui-btn" :disabled="busy === 'backup'" @click="openBackup"><i class="fas fa-file-import mr-1" />Restore…</button>
+        <button class="ui-btn" :disabled="busy === 'backup'" :title="busy === 'backup' ? 'A backup or restore is running' : undefined" @click="saveBackup"><i class="fas fa-file-export mr-1" />Save backup…</button>
+        <button class="ui-btn" :disabled="busy === 'backup'" :title="busy === 'backup' ? 'A backup or restore is running' : undefined" @click="openBackup"><i class="fas fa-file-import mr-1" />Restore…</button>
       </div>
       <!-- Q24: what's in the file, and what to take from it -->
       <div v-if="pick" class="p-2 rounded border border-gray-700 bg-gray-800">
@@ -40,7 +40,7 @@
         <ui-checkbox v-model="pick.panelData" class="mt-1">Panel data (notes, ticks, watchlist, session and the like). Replaces this PC's copy straight away.</ui-checkbox>
         <ui-checkbox v-if="pick.settings && pick.summary.otherPaths?.length" v-model="pick.keepPaths" class="mt-1">Keep this PC's folders (game files, Path of Building, builds): the backup has other ones</ui-checkbox>
         <div class="flex gap-2 mt-2">
-          <button class="ui-btn ui-btn-primary" :disabled="!pick.settings && !pick.panelData" @click="restorePicked"><i class="fas fa-file-import mr-1" />Restore</button>
+          <button class="ui-btn ui-btn-primary" :disabled="!pick.settings && !pick.panelData" :title="!pick.settings && !pick.panelData ? 'Tick at least one thing to restore' : undefined" @click="restorePicked"><i class="fas fa-file-import mr-1" />Restore</button>
           <button class="ui-btn" @click="pick = null">Cancel</button>
         </div>
       </div>
@@ -53,7 +53,7 @@
         <div v-for="s of snapshots" :key="s.name" class="flex items-center gap-x-2 py-0.5">
           <i class="fas fa-history text-gray-500 w-4" />
           <span class="flex-1">Before {{ s.version }} <span class="text-gray-500">({{ snapshotDate(s.at) }})</span></span>
-          <button class="ui-btn" :disabled="busy === 'backup'" @click="openSnapshot(s.name)"><i class="fas fa-file-import mr-1" />Restore…</button>
+          <button class="ui-btn" :disabled="busy === 'backup'" :title="busy === 'backup' ? 'A backup or restore is running' : undefined" @click="openSnapshot(s.name)"><i class="fas fa-file-import mr-1" />Restore…</button>
         </div>
       </div>
     </SettingsCard>
@@ -62,8 +62,8 @@
     <SettingsCard v-if="shows('data')" title="Export to CSV" game="both" icon="fa-file-csv">
       <div class="setting-help mt-0">Saves your trade ledger or farming log as a CSV file that Excel or Google Sheets can open. It exports the game you're on now ({{ gameName }}); switch game to export the other one.</div>
       <div class="flex gap-2">
-        <button class="ui-btn" :disabled="busy === 'csv'" @click="exportCsv('ledger')"><i class="fas fa-file-csv mr-1" />Trade ledger…</button>
-        <button class="ui-btn" :disabled="busy === 'csv'" @click="exportCsv('farming')"><i class="fas fa-file-csv mr-1" />Farming log…</button>
+        <button class="ui-btn" :disabled="busy === 'csv'" :title="busy === 'csv' ? 'Saving…' : undefined" @click="exportCsv('ledger')"><i class="fas fa-file-csv mr-1" />Trade ledger…</button>
+        <button class="ui-btn" :disabled="busy === 'csv'" :title="busy === 'csv' ? 'Saving…' : undefined" @click="exportCsv('farming')"><i class="fas fa-file-csv mr-1" />Farming log…</button>
       </div>
       <div v-if="csvMsg" :class="csvErr ? 'text-red-400' : 'text-green-400'">{{ csvMsg }}</div>
     </SettingsCard>
@@ -71,7 +71,7 @@
     <!-- Deathloom fork (N4): redacted diagnostics zip for bug reports -->
     <SettingsCard v-if="shows('trouble')" title="Diagnostics for a bug report" game="both" icon="fa-file-archive">
       <div class="setting-help mt-0">Saves one .zip with the app log, system info, the health check and your settings, to attach to a bug report. Your Windows user name, account and character names, sign-in tokens, the phone key and LAN addresses are taken out first. Nothing is sent: you choose where to save it and who gets it.</div>
-      <button class="ui-btn" :disabled="busy === 'diagnostics'" @click="saveDiagnostics"><i class="fas fa-file-archive mr-1" />{{ busy === 'diagnostics' ? 'Collecting…' : 'Save diagnostics…' }}</button>
+      <button class="ui-btn" :disabled="busy === 'diagnostics'" :title="busy === 'diagnostics' ? 'Collecting…' : undefined" @click="saveDiagnostics"><i class="fas fa-file-archive mr-1" />{{ busy === 'diagnostics' ? 'Collecting…' : 'Save diagnostics…' }}</button>
       <div v-if="diagMsg" :class="diagErr ? 'text-red-400' : 'text-green-400'">{{ diagMsg }}</div>
     </SettingsCard>
     <!-- Deathloom fork (error log): where errors and scan misreads are written -->

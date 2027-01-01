@@ -86,8 +86,8 @@
           where they are, builds with the same name are skipped.
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" class="ui-btn" :disabled="copying || !existingPob" @click="copyBuilds()">{{ copying ? 'Copying…' : 'Copy builds' }}</button>
-          <button type="button" class="ui-btn" :disabled="copying" @click="copyFromFolder">Choose folder…</button>
+          <button type="button" class="ui-btn" :disabled="copying || !existingPob" :title="copying ? 'Copying…' : !existingPob ? 'No Path of Building install found to copy from' : undefined" @click="copyBuilds()">{{ copying ? 'Copying…' : 'Copy builds' }}</button>
+          <button type="button" class="ui-btn" :disabled="copying" :title="copying ? 'Copying…' : undefined" @click="copyFromFolder">Choose folder…</button>
           <span v-if="copyResult" class="text-sm" :class="copyResult.ok ? 'text-green-500' : 'text-red-400'">{{ copyResult.text }}</span>
         </div>
       </div>
@@ -110,7 +110,7 @@
         <span class="font-medium">Path of Building (PoE2)</span>
         <GameTag game="poe2" />
         <span v-if="poe2" class="text-gray-500 text-sm">playing now</span>
-        <button type="button" class="ui-btn ml-auto" :disabled="pob2Busy" @click="pob2Op('open')">{{ pob2Busy ? 'Downloading…' : 'Open' }}</button>
+        <button type="button" class="ui-btn ml-auto" :disabled="pob2Busy" :title="pob2Busy ? 'Path of Building (PoE2) is busy: wait for it to finish' : undefined" @click="pob2Op('open')">{{ pob2Busy ? 'Downloading…' : 'Open' }}</button>
       </header>
 
       <div>
@@ -163,7 +163,7 @@
         <div class="flex gap-1">
           <input v-model.trim="pasted" class="rounded bg-gray-800 px-1 flex-1 min-w-0 font-sans placeholder:text-gray-600 placeholder:italic"
             placeholder="Paste a build link (pobb.in, poe.ninja, maxroll…) or a PoB code" @keydown.enter="importBuild()">
-          <button type="button" class="ui-btn shrink-0" :disabled="pob2Busy || !pasted" @click="importBuild()">Open build</button>
+          <button type="button" class="ui-btn shrink-0" :disabled="pob2Busy || !pasted" :title="pob2Busy ? 'Path of Building (PoE2) is busy: wait for it to finish' : !pasted ? 'Paste a build link or code first' : undefined" @click="importBuild()">Open build</button>
         </div>
       </div>
 

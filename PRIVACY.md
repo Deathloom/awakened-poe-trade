@@ -110,9 +110,15 @@ Settings → Notifications → **Milestones and Discord** lists milestones Orbho
 
 | What leaves your PC | What never does |
 |---|---|
-| The milestone, the game and the league; your class only if you tick **Show my class**; a name only if you type one under **Post as** (otherwise the post says "A player") | Character and account names, your Discord name, wealth, stash or log lines |
+| The milestone, the game and the league; your class only if you tick **Show my class**; the name under **Post as** if you leave one there (it starts as your Discord display name from the sign-in; clear it and the post says "A player") | Character and account names, wealth, stash or log lines |
 
 The login service keeps a post's row with your opaque account id (not your Discord ID) while the post is up, so **Remove my posts** can always find it; after 30 days the row keeps only the account id, the milestone and the message id (the name and class you posted with are cleared). It takes at most 5 a day from you, and posts at most once per milestone, game and league. A GitHub workflow posts the queue in the server's #milestones channel about once an hour, without pinging anyone. **Remove my posts** takes every post of yours down within the hour and deletes the rows. **Share to #drops** (its own switch on the same page, off by default) adds a button to price checks worth at least the line you set; each press sends the item's name and a value band such as "5 to 20 divine" (never the exact price), the game, the league and your **Post as** name if you typed one. Only names poe.ninja lists are posted, at most 3 a day. **Post + role** gives you a one-time code; when you type `/claim` with it in Discord, the service keeps your Discord user ID only until the role is given (about an hour), then clears it.
+
+## The Orbhoarder Discord server
+
+- **#bugs to GitHub:** when a moderator tags a #bugs post "Send to GitHub", the issue on the public GitHub repo says only "#bugs post" with a link that opens for server members. It carries none of the post's words and no member's name (since 1 Jan 2027).
+- **#showcase-picks:** only #build-showcase posts whose author added the **Pick me** tag can be shown there, as a link to the post with its 🔥 count.
+- **#meta-builds:** poe.ninja's ladder summary (class and skill shares), with no character or account names.
 
 ## Your group's files
 

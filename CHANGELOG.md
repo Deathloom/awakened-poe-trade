@@ -11,7 +11,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Added
 - Orbhoarder Discord server: every Thursday, #showcase-picks shows the week's #build-showcase posts with the most 🔥 (top 5, nothing when no post got one, never twice in a week; the Actions variable SHOWCASE_PICKS=off stops it), and 🔥 is #build-showcase's default reaction (#715)
 - Settings → Tools → Speed and crashes shows how much of your PC's CPU Orbhoarder uses (now and over the last 30 minutes, aim under 1% while nothing is on screen), and Orbhoarder looks at the game's log less often after the game is closed. Testers get Go back one version in Settings → General → Updates: it installs the release before the one you have, signed like any update, and skips the version you left until a newer one comes out (#721)
+- Price check: a "Searched with 4 of 6 mods" line under the price opens into a short list of the mods the search asked for (with their ranges) and the ones it left out, in PoE1 and PoE2. Greyed-out buttons on the price check and in Settings now say why on hover, like "Pick a league first" or "Nothing to reset yet" (#718)
 
+### Changed
+- Player data only by the player's own choice: a #bugs post sent to GitHub no longer copies its title (the public issue says "#bugs post" and links to it), #showcase-picks shows only posts whose author added the new Pick me tag, and Privacy says what the Discord server does. Checked every other feature: milestones, Share to #drops, problem reports, build sync and Discord sign-in were already off until you turn them on, and tab and guide stats stay on your PC (#717)
 ### Fixed
 - Updated js-yaml, minimatch, node-tar and ws inside the app's packages for security advisories published on 1 Jan 2027, including the minimatch update Dependabot raised in #708 (#719)
 

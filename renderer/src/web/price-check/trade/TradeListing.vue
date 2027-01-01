@@ -5,6 +5,7 @@
     </div>
     <price-headline :memo-key="memoKey" :share-name="shareName" :ninja-divs="ninjaDivs" :ladder="ladder" :headline="headline" :game="1" :waiting="!list || !ready"
       :empty-text="canValue ? 'Too few priced listings to say what it is worth.' : 'No poe.ninja rate yet, so the listings below are not added up.'" />
+    <why-price :stats="stats" />
     <div class="mb-2 flex pl-2">
       <div class="flex items-baseline text-gray-500 mr-2">
         <span class="mr-1">{{ t(':matched') }}</span>
@@ -129,6 +130,7 @@ import { getDetailsId } from '../trends/getDetailsId'
 import { ITEMS_ITERATOR } from '@/assets/data'
 import { ageTone, liquidity, sortByValue, findBait, priceSpread, nextCurrencyView, inCurrencyView, repeatSellers as findRepeatSellers, formatValue, CurrencyView, QualityListing } from './listing-quality'
 import PriceHeadline from './PriceHeadline.vue'
+import WhyPrice from '../why-price/WhyPrice.vue'
 import { loadSellers, quietSeller, quietTitle } from '@/web/companion/seller-memory'
 import { itemMemoKey } from './last-checked'
 import { listingHeadline, sellLadder } from './price-headline'
@@ -237,7 +239,7 @@ function useTradeApi () {
 }
 
 export default defineComponent({
-  components: { OnlineFilter, TradeLinks, UiErrorBox, PriceHeadline },
+  components: { OnlineFilter, TradeLinks, UiErrorBox, PriceHeadline, WhyPrice },
   emits: ['reset'],
   props: {
     filters: {

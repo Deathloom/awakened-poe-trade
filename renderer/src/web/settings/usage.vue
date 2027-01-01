@@ -12,7 +12,7 @@
           :class="game === g.id ? g.on : g.off" @click="game = g.id">{{ g.label }}</button>
       </div>
       <span class="text-gray-500">{{ sinceText }}</span>
-      <button class="ml-auto ui-btn" :disabled="!summary.total" @click="copy">
+      <button class="ml-auto ui-btn" :disabled="!summary.total" :title="!summary.total ? 'Nothing counted yet' : undefined" @click="copy">
         <i class="fas mr-1" :class="copied ? 'fa-check' : 'fa-copy'" />{{ copied ? 'Copied' : 'Copy as text' }}</button>
     </div>
 
@@ -62,7 +62,7 @@
 
     <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-gray-700">
       <ui-toggle :modelValue="!off" @update:modelValue="toggle">Count which tabs I open</ui-toggle>
-      <button v-if="!confirmReset" class="ml-auto ui-btn" :disabled="!hasAny" @click="confirmReset = true">
+      <button v-if="!confirmReset" class="ml-auto ui-btn" :disabled="!hasAny" :title="!hasAny ? 'Nothing to reset yet' : undefined" @click="confirmReset = true">
         <i class="fas fa-eraser mr-1" />Clear counts…</button>
       <template v-else>
         <span class="ml-auto text-gray-300">Clear counts for both games?</span>
