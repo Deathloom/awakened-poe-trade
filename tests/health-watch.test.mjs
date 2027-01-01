@@ -99,3 +99,19 @@ test('memory: report from samples, climbing only after an hour of real growth', 
   for (let i = 0; i < 40; i++) many = hw.addMem(many, { at: i, mb: 100 })
   assert.equal(many.length, 36)
 })
+
+test('CPU watch: share of the whole PC, last 30 minutes, over the 1% aim', async () => {
+  const { cpuPercent, addCpu, cpuReport } = await import('./.build/health-watch.mjs')
+  assert.equal(cpuPercent([4, 2.5, -1, NaN], 8), 0.8)
+  assert.equal(cpuPercent([], 0), 0)
+  let list = []
+  for (let i = 0; i < 35; i++) list = addCpu(list, { at: i * 60_000, pct: i < 30 ? 0.4 : 3 })
+  assert.equal(list.length, 30)
+  assert.equal(addCpu(list, { at: 0, pct: NaN }), list)
+  const r = cpuReport(list)
+  assert.equal(r.nowPct, 3)
+  assert.equal(r.minutes, 29)
+  assert.equal(r.overTarget, false)
+  assert.equal(cpuReport(list.map(s => ({ ...s, pct: 2 }))).overTarget, true)
+  assert.equal(cpuReport([]), null)
+})

@@ -52,6 +52,14 @@
         <div v-if="report.memory.climbing" class="text-gray-400">It keeps climbing while it runs. Closing and opening Orbhoarder (tray icon → Quit) frees it; if it happens every session, save diagnostics and report it as a bug.</div>
       </template>
 
+      <!-- 1 Jan 2027 (idea G3): CPU use this run -->
+      <div class="mt-3 mb-1 font-semibold">CPU use</div>
+      <div v-if="!report.cpu" class="text-gray-400">First reading about 2 minutes after Orbhoarder starts, then every minute.</div>
+      <template v-else>
+        <div :class="{ 'text-yellow-300': report.cpu.overTarget }">All of Orbhoarder uses {{ report.cpu.nowPct }}% of your PC's CPU now<template v-if="report.cpu.minutes > 0">, {{ report.cpu.avgPct }}% on average over the last {{ report.cpu.minutes }} minutes</template>.</div>
+        <div class="text-gray-400">The aim is under 1% while nothing of Orbhoarder is on screen. Panels, price checks and Path of Building use more while they work.</div>
+      </template>
+
       <template v-if="report.recent.length">
         <div class="mt-3 mb-1 font-semibold">Recent problems</div>
         <div v-for="r of report.recent" :key="r.at + r.k" class="text-gray-400">

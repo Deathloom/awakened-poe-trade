@@ -239,3 +239,30 @@ export function memoryReport (list: MemSample[]): MemReport | null {
   const climbing = list.length >= 7 && hours >= 1 && last.mb >= first.mb * 1.5 && last.mb - first.mb >= 300
   return { nowMb: last.mb, startMb: first.mb, hours: Math.round(hours * 10) / 10, climbing }
 }
+
+// Deathloom fork (1 Jan 2027, idea G3): CPU watch. Main adds up the CPU use of all of
+// Orbhoarder's processes every minute (this run only, last 30 minutes) and shows it as a
+// share of the whole PC (all cores). The aim is under 1% while nothing is on screen.
+export interface CpuSample { at: number, pct: number }
+export interface CpuReport { nowPct: number, avgPct: number, minutes: number, overTarget: boolean }
+export const CPU_EVERY_MS = 60_000
+export const CPU_KEEP = 30
+export const CPU_TARGET_PCT = 1
+
+// Electron's percentCPUUsage is per process and per core (can pass 100 on many cores)
+export function cpuPercent (perProcess: number[], cores: number): number {
+  const sum = perProcess.reduce((a, p) => a + (Number.isFinite(p) && p > 0 ? p : 0), 0)
+  return Math.round((sum / Math.max(1, cores)) * 10) / 10
+}
+
+export function addCpu (list: CpuSample[], s: CpuSample): CpuSample[] {
+  if (!Number.isFinite(s.pct) || s.pct < 0) return list
+  return [...list, { at: s.at, pct: s.pct }].slice(-CPU_KEEP)
+}
+
+export function cpuReport (list: CpuSample[]): CpuReport | null {
+  if (!list.length) return null
+  const avg = list.reduce((a, s) => a + s.pct, 0) / list.length
+  const minutes = Math.round((list[list.length - 1].at - list[0].at) / 60_000)
+  return { nowPct: list[list.length - 1].pct, avgPct: Math.round(avg * 10) / 10, minutes, overTarget: list.length >= 5 && avg > CPU_TARGET_PCT }
+}

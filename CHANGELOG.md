@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 - Orbhoarder Discord server: every Thursday, #showcase-picks shows the week's #build-showcase posts with the most 🔥 (top 5, nothing when no post got one, never twice in a week; the Actions variable SHOWCASE_PICKS=off stops it), and 🔥 is #build-showcase's default reaction (#715)
+- Settings → Tools → Speed and crashes shows how much of your PC's CPU Orbhoarder uses (now and over the last 30 minutes, aim under 1% while nothing is on screen), and Orbhoarder looks at the game's log less often after the game is closed. Testers get Go back one version in Settings → General → Updates: it installs the release before the one you have, signed like any update, and skips the version you left until a newer one comes out (#721)
 
 ### Fixed
 - Updated js-yaml, minimatch, node-tar and ws inside the app's packages for security advisories published on 1 Jan 2027, including the minimatch update Dependabot raised in #708 (#719)

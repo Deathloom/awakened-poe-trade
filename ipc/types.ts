@@ -3,7 +3,7 @@ import type { PriceAlertInput, PriceAlertState, PriceAlertFired } from './price-
 import type { LootFilterWants } from './loot-filter'
 import type { LfEdit } from './loot-filter-edit'
 import type { NsTable } from './neversink-tiers'
-import type { HealthKind, HealthKindSummary, HealthHint, HealthSample, MemReport } from './health-watch'
+import type { HealthKind, HealthKindSummary, HealthHint, HealthSample, MemReport, CpuReport } from './health-watch'
 
 export interface HostConfig {
   shortcuts: ShortcutAction[]
@@ -561,6 +561,7 @@ export type IpcEvent =
   // events used by any type of Client:
   IpcSaveConfig |
   IpcUpdaterState |
+  IpcRollback |
   IpcGameLog |
   IpcGameLogCatchUpRequest |
   IpcGameLogCatchUp |
@@ -1048,11 +1049,17 @@ type IpcGameLogCatchUp =
 type IpcUpdaterState =
   Event<'MAIN->CLIENT::updater-state', UpdateInfo>
 
+// Deathloom fork (1 Jan 2027, idea #45): the answer to "Go back one version" (testers only).
+// ok: the older version is downloading (updater-state follows); else why not.
+type IpcRollback =
+  Event<'MAIN->CLIENT::rollback', { ok: true, version: string } | { ok: false, reason: 'not-testing' | 'not-supported' | 'none' | 'failed' }>
+
 // Hotkeyable actions are defined in `ShortcutAction`.
 // Actions below are triggered by user interaction with the UI.
 type IpcUserAction =
   Event<'CLIENT->MAIN::user-action', {
-    action: 'check-for-update' | 'update-and-restart' | 'quit'
+    // roll-back (1 Jan 2027): testers go back one version
+    action: 'check-for-update' | 'update-and-restart' | 'quit' | 'roll-back'
   } | {
     // Deathloom fork: start the Path of Building window (tray's Open Path of Building).
     // build: a .xml in your player folder (as the builds list spells it): PoB opens it
@@ -2056,6 +2063,8 @@ type IpcHealthReport =
     recent: HealthSample[]
     // 22 Dec ideas #42: memory of all Orbhoarder processes this run (null before the first sample)
     memory?: MemReport | null
+    // 1 Jan 2027 (idea G3): CPU use of all Orbhoarder processes, as a share of the whole PC
+    cpu?: CpuReport | null
   }>
 
 // a crash / PoB timeout / very slow answer just happened (shown over the game)

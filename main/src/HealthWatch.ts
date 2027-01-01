@@ -6,13 +6,15 @@
 
 import * as fs from 'fs'
 import * as path from 'path'
+import * as os from 'os'
 import { app } from 'electron'
 import type { ServerEvents } from './server'
 import type { Logger } from './RemoteLogger'
 import {
   addSample, cleanSample, readHealthState, summarize, healthHints, warnNow,
   HEALTH_WARN_GAP_MS, type HealthKind, type HealthSample, type HealthState,
-  addMem, memoryReport, MEM_EVERY_MS, type MemSample
+  addMem, memoryReport, MEM_EVERY_MS, type MemSample,
+  addCpu, cpuReport, cpuPercent, CPU_EVERY_MS, type CpuSample
 } from '../../ipc/health-watch'
 
 function file (): string {
@@ -27,6 +29,8 @@ export class HealthWatch {
   private saveTimer: NodeJS.Timeout | null = null
   // 22 Dec ideas #42: memory samples this run (not saved)
   private mem: MemSample[] = []
+  // 1 Jan 2027 (idea G3): CPU samples this run (not saved)
+  private cpu: CpuSample[] = []
 
   constructor (
     private server: ServerEvents,
@@ -62,6 +66,8 @@ export class HealthWatch {
     // first sample after start-up settled, then every 10 minutes
     setTimeout(() => { this.sampleMemory() }, 5 * 60_000).unref()
     setInterval(() => { this.sampleMemory() }, MEM_EVERY_MS).unref()
+    // the first call only starts Electron's CPU counters; each later one covers the minute before it
+    setInterval(() => { this.sampleCpu() }, CPU_EVERY_MS).unref()
   }
 
   private sampleMemory () {
@@ -69,6 +75,13 @@ export class HealthWatch {
       // workingSetSize is in kB
       const kb = app.getAppMetrics().reduce((a, m) => a + (m.memory?.workingSetSize ?? 0), 0)
       this.mem = addMem(this.mem, { at: Date.now(), mb: kb / 1024 })
+    } catch {}
+  }
+
+  private sampleCpu () {
+    try {
+      const pct = cpuPercent(app.getAppMetrics().map(m => m.cpu?.percentCPUUsage ?? 0), os.cpus().length)
+      this.cpu = addCpu(this.cpu, { at: Date.now(), pct })
     } catch {}
   }
 
@@ -98,7 +111,8 @@ export class HealthWatch {
       summary: summarize(this.state.samples),
       hints: healthHints(this.state.samples),
       recent: this.state.samples.filter(s => !s.ok || s.k === 'pob-crash').slice(-10).reverse(),
-      memory: memoryReport(this.mem)
+      memory: memoryReport(this.mem),
+      cpu: cpuReport(this.cpu)
     }
   }
 
