@@ -102,7 +102,7 @@
         },
         {
           "name": "showcase-picks",
-          "topic": "Every Thursday: the #build-showcase posts of the week with the most 🔥. The bot posts here.",
+          "topic": "Every Thursday: the #build-showcase posts of the week tagged Pick me with the most 🔥. Only posts whose author added the tag. The bot posts here.",
           "readonly": true
         },
         {
@@ -118,7 +118,7 @@
         {
           "name": "build-showcase",
           "type": "forum",
-          "topic": "One post per build: say the game, class and what it does. Path of Building links welcome. React 🔥 to builds you like: the most 🔥 of the week show in #showcase-picks on Thursdays.",
+          "topic": "One post per build: say the game, class and what it does. Path of Building links welcome. React 🔥 to builds you like. Add the Pick me tag to your post if you'd like it to be shown in #showcase-picks on Thursdays (only tagged posts are).",
           "default_reaction": "🔥",
           "needs_community": true,
           "tags": [
@@ -127,7 +127,8 @@
             "League starter",
             "Endgame",
             "Budget",
-            "Bossing"
+            "Bossing",
+            "Pick me"
           ]
         },
         {

@@ -62,7 +62,9 @@ test('#bugs: only posts tagged Send to GitHub and not yet On GitHub', () => {
   // code review 30 Dec: a tag anyone may apply never files an issue
   assert.deepEqual(bugsToFile(threads, { id: 'f', available_tags: [{ id: 's', name: 'Send to GitHub' }] }).threads, [])
   const issue = issueFor(r.threads[0])
-  assert.equal(issue.title, '[Discord bug] Crash on start')
+  // 1 Jan 2027: no member's words in the public issue
+  assert.match(issue.title, /^\[Discord bug\] #bugs post \d+$/)
+  assert.ok(!issue.title.includes('Crash on start') && !issue.body.includes('Crash on start'))
   assert.match(issue.body, /discord\.com\/channels\/g\/1/)
 })
 
@@ -148,7 +150,7 @@ test('30 Dec: Thursday showcase picks: the week\'s posts with the most 🔥, non
     { id: id(now - 9 * 86400000), name: 'Last week', created: now - 9 * 86400000, fire: 50 }
   ]
   const t = showcasePicksText(threads, 53, since)
-  assert.equal(t.split('\n')[0], '**Showcase picks, week 53:** the #build-showcase posts with the most 🔥 this week')
+  assert.equal(t.split('\n')[0], '**Showcase picks, week 53:** the #build-showcase posts tagged "Pick me" with the most 🔥 this week')
   assert.match(t.split('\n')[1], /^1\. <#\d+> Totem everyone build: 7 🔥$/)
   assert.match(t.split('\n')[2], /^2\. <#\d+> RF Chieftain budget: 3 🔥$/)
   assert.ok(!t.includes('Last week') && !t.includes('No fire'))

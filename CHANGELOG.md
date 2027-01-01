@@ -11,6 +11,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Added
 - Orbhoarder Discord server: every Thursday, #showcase-picks shows the week's #build-showcase posts with the most 🔥 (top 5, nothing when no post got one, never twice in a week; the Actions variable SHOWCASE_PICKS=off stops it), and 🔥 is #build-showcase's default reaction (#715)
 
+### Changed
+- Player data only by the player's own choice: a #bugs post sent to GitHub no longer copies its title (the public issue says "#bugs post" and links to it), #showcase-picks shows only posts whose author added the new Pick me tag, and Privacy says what the Discord server does. Checked every other feature: milestones, Share to #drops, problem reports, build sync and Discord sign-in were already off until you turn them on, and tab and guide stats stay on your PC (#717)
+
 ## [1.0.115] - 2026-12-30
 
 ### Fixed
